@@ -156,6 +156,11 @@ def _estado(linha: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+# D001-05: campos de negócio que as administradoras mantêm pela interface; o YAML (equipe ClearAI)
+# continua dono de URL, tipo, papel, trilha e parâmetros técnicos.
+CAMPOS_DA_INTERFACE = ("intervalo", "diaria_apos", "ativa", "validada_em")
+
+
 def registrar_versao(
     con: psycopg.Connection,
     codigo: str,
@@ -217,6 +222,13 @@ def sincronizar(con: psycopg.Connection, caminho: Path, *, ator: str, justificat
     resumo: dict[str, list[str]] = {"criadas": [], "alteradas": [], "desativadas": [], "sem_mudanca": []}
     with con.transaction():
         existentes = {r["fonte_codigo"]: r for r in con.execute("SELECT * FROM coleta.fonte_vigente")}
+        ultima_da_interface = {
+            r["fonte_codigo"]: r
+            for r in con.execute(
+                """SELECT DISTINCT ON (fonte_codigo) * FROM coleta.fonte_versao WHERE origem = 'interface'
+                   ORDER BY fonte_codigo, numero DESC"""
+            )
+        }
         for f in cat.fontes:
             novo = {
                 "nome": f.nome,
@@ -231,6 +243,11 @@ def sincronizar(con: psycopg.Connection, caminho: Path, *, ator: str, justificat
                 "validada_em": f.validada_em.isoformat() if f.validada_em else None,
             }
             novo["intervalo"] = _normalizar_intervalo(con, novo["intervalo"])
+            interface = ultima_da_interface.get(f.codigo)
+            if interface is not None:
+                # D001-05: frequência e ativação editadas pelas administradoras na interface prevalecem
+                for campo in CAMPOS_DA_INTERFACE:
+                    novo[campo] = _estado(interface)[campo]
             criado = registrar_versao(con, f.codigo, novo, ator=ator, justificativa=justificativa, origem="config")
             if criado is None:
                 resumo["sem_mudanca"].append(f.codigo)

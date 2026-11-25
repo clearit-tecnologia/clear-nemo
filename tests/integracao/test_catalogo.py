@@ -115,3 +115,29 @@ def test_ativa_sem_validacao_e_recusada(tmp_path):
 def test_horario_sem_aspas_e_recusado(tmp_path):
     with pytest.raises(catalogo.CatalogoInvalido, match="aspas"):
         catalogo.carregar(_escrever(tmp_path, BASE.replace('"06:30"', "6:30")))
+
+
+def test_sincronizacao_respeita_frequencia_e_ativacao_da_interface(banco, tmp_path):
+    with nbanco.conectar(banco.url_app) as con:
+        catalogo.sincronizar(con, _escrever(tmp_path, BASE), ator="kaike", justificativa="carga")
+        vig = con.execute("SELECT * FROM coleta.fonte_vigente WHERE fonte_codigo = 'cgibs-resolucoes'").fetchone()
+        pela_tela = catalogo._estado(vig) | {"intervalo": "2:00:00", "ativa": False}
+        catalogo.registrar_versao(
+            con,
+            "cgibs-resolucoes",
+            pela_tela,
+            ator="bianca",
+            justificativa="pausa durante a migração do portal",
+            origem="interface",
+        )
+        # a equipe ClearAI muda o seletor no YAML (e o YAML ainda diz 6 h e ativa)
+        r = catalogo.sincronizar(
+            con,
+            _escrever(tmp_path, BASE.replace("seletor_conteudo: main", "seletor_conteudo: '#conteudo'")),
+            ator="kaike",
+            justificativa="seletor novo",
+        )
+        assert r["alteradas"] == ["cgibs-resolucoes"]
+        vig = con.execute("SELECT * FROM coleta.fonte_vigente WHERE fonte_codigo = 'cgibs-resolucoes'").fetchone()
+    assert vig["parametros"]["seletor_conteudo"] == "#conteudo"
+    assert (vig["intervalo"], vig["ativa"]) == (timedelta(hours=2), False)
