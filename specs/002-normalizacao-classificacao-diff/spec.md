@@ -179,19 +179,64 @@ Então o tipo é `proposicao`, a origem é `regra` e o LLM não é chamado para 
 
 ## 8. Dúvidas em aberto
 
-- **D002-01** `Categorizar como "outros" e permitir o fiscal avaliar para oned` Tipos fora da lista (instrução normativa, portaria, parecer, perguntas e respostas, leiaute/esquema XSD, comunicado): criar `outro`, mapear para algum tipo existente, ou ampliar a lista? — *O tipo `tabela` já foi incluído para as tabelas de CST/cClassTrib (§5.5).*
-- **D002-02** `é um marcador adicional` "Transição" é um tributo à parte ou um marcador adicional (ex.: item de CBS **e** de transição)? A spec assume marcador combinável.
-- **D002-03** `não está mas pode incluir também` OCR para PDFs digitalizados está no MVP? (Custa CPU e adiciona dependência.)
-- **D002-04** `deixa em stand-by essa parte` O diff de RF02 vale só para NTs do Portal NF-e e NFS-e, ou também para documentos técnicos do CGIBS e notas técnicas da Suframa? — *Documento v1.0 (RF02): "nota técnica, schema ou tabela"; não menciona CGIBS nem Suframa.*
+- **D002-01** `[RESPONDIDO]` Tipos fora da lista (instrução normativa, portaria, parecer, perguntas e respostas, leiaute/esquema XSD, comunicado): criar `outro`, mapear para algum tipo existente, ou ampliar a lista? — *O tipo `tabela` já foi incluído para as tabelas de CST/cClassTrib (§5.5).*
+
+  **Resposta:** criar o tipo `outro`. Itens classificados como `outro` ficam disponíveis para o fiscal avaliar e definir para qual tipo devem ser mapeados ou se a lista deve ser ampliada.
+
+- **D002-02** `[RESPONDIDO]` "Transição" é um tributo à parte ou um marcador adicional (ex.: item de CBS **e** de transição)? A spec assume marcador combinável.
+
+  **Resposta:** é um marcador adicional, combinável com os tributos, conforme a spec já assume.
+
+- **D002-03** `[RESPONDIDO]` OCR para PDFs digitalizados está no MVP? (Custa CPU e adiciona dependência.)
+
+  **Resposta:** não estava previsto no MVP, mas está autorizada a sua inclusão.
+
+- **D002-04** `[STAND-BY]` O diff de RF02 vale só para NTs do Portal NF-e e NFS-e, ou também para documentos técnicos do CGIBS e notas técnicas da Suframa? — *Documento v1.0 (RF02): "nota técnica, schema ou tabela"; não menciona CGIBS nem Suframa.*
+
+  **Resposta:** em stand-by. Até nova definição, o diff vale apenas para o escopo do documento v1.0.
+
 - **D002-05** ✅ **Resolvida** (documento v1.0): RF06 = classificar a norma por tipo e tributo; RF07 = extrair data de vigência e prazos de adequação.
-- **D002-06** `a principio vamos trabalhar como sendo algo que não existe` Existe uma NT real com duas versões que o fiscal considere referência para validar o diff (ex.: NT 2025.002)? — *Ata de 27/10/2026: o painel será validado com a nota técnica prevista para novembro/2026.*
-- **D002-07** `sim, siga a proposta` Datas relativas ("na data de sua publicação", "primeiro dia do quarto mês subsequente") podem ser calculadas por código a partir da data de publicação, com o trecho como prova? Proposta do plano 002: sim, só para padrões fechados; os demais vão para revisão.
-- **D002-08** `vazia permitida` Item sem tributo da reforma (ex.: matéria do DOU ou proposição sobre imposto de renda) pode ficar com lista de tributos vazia? A spec diz "um ou mais". Proposta: lista vazia permitida.
-- **D002-09** `sim` Manchetes, proposições, tabelas e versões da Calculadora não têm vigência própria. Podem ficar com vigência "não aplicável", em vez de cair na fila de "vigência não identificada"? Proposta: sim.
-- **D002-10** `sim, segue a proposta` Itens da linha de base (D001-14) aparecem na fila de revisão? Proposta: sim, agrupados e recolhidos.
-- **D002-11** `sim, segue a proposta` Uma nova versão do Perfil Fiscal reclassifica os itens antigos? Proposta: não automaticamente (custo alto em CPU); reprocessamento sob demanda, gerando nova versão.
-- **D002-12** `sim, segue a proposta` A chave canônica de nota técnica na spec 001 inclui a versão (cada versão é um item)? Proposta: sim; a 002 liga as versões pelo número da NT.
-- **D002-13** `destaque na spec essa regra para eu validar` Itens complementares (manchetes e proposições) são classificados só por regra, sem IA? Proposta: sim, para poupar a fila de IA.
-- **D002-14** `sim` Além de vigência, homologação e produção, criar o tipo de data `prazo` para os prazos de adequação do RF07? Proposta: sim.
-- **D002-15** `Trecho obrigatório` Na correção humana de data, a fonte da informação é opcional (campo de observação) ou o trecho da norma é obrigatório? Proposta: observação opcional.
-- **D002-16** `sim, é exatamente isso mesmo` Tamanho da VM: o plano supõe pelo menos 16 vCPU (com AVX2) e 32 GB de RAM para o banco e o modelo de IA de cerca de 8B. Com menos, cai para um modelo de cerca de 4B e o prazo de 1 h dos diagnósticos (spec 005) precisa ser revisto.
+
+- **D002-06** `[RESPONDIDO]` Existe uma NT real com duas versões que o fiscal considere referência para validar o diff (ex.: NT 2025.002)? — *Ata de 27/10/2026: o painel será validado com a nota técnica prevista para novembro/2026.*
+
+  **Resposta:** a princípio, considerar que não existe NT de referência. A validação segue o previsto na ata de 27/10/2026.
+
+- **D002-07** `[RESPONDIDO]` Datas relativas ("na data de sua publicação", "primeiro dia do quarto mês subsequente") podem ser calculadas por código a partir da data de publicação, com o trecho como prova? Proposta do plano 002: sim, só para padrões fechados; os demais vão para revisão.
+
+  **Resposta:** sim, seguir a proposta.
+
+- **D002-08** `[RESPONDIDO]` Item sem tributo da reforma (ex.: matéria do DOU ou proposição sobre imposto de renda) pode ficar com lista de tributos vazia? A spec diz "um ou mais". Proposta: lista vazia permitida.
+
+  **Resposta:** sim, lista vazia permitida. Ajustar a spec de "um ou mais" para "zero ou mais".
+
+- **D002-09** `[RESPONDIDO]` Manchetes, proposições, tabelas e versões da Calculadora não têm vigência própria. Podem ficar com vigência "não aplicável", em vez de cair na fila de "vigência não identificada"? Proposta: sim.
+
+  **Resposta:** sim, seguir a proposta.
+
+- **D002-10** `[RESPONDIDO]` Itens da linha de base (D001-14) aparecem na fila de revisão? Proposta: sim, agrupados e recolhidos.
+
+  **Resposta:** sim, seguir a proposta.
+
+- **D002-11** `[RESPONDIDO]` Uma nova versão do Perfil Fiscal reclassifica os itens antigos? Proposta: não automaticamente (custo alto em CPU); reprocessamento sob demanda, gerando nova versão.
+
+  **Resposta:** sim, seguir a proposta.
+
+- **D002-12** `[RESPONDIDO]` A chave canônica de nota técnica na spec 001 inclui a versão (cada versão é um item)? Proposta: sim; a 002 liga as versões pelo número da NT.
+
+  **Resposta:** sim, seguir a proposta.
+
+- **D002-13** `[AGUARDA VALIDAÇÃO]` Itens complementares (manchetes e proposições) são classificados só por regra, sem IA? Proposta: sim, para poupar a fila de IA.
+
+  **Resposta:** destacar essa regra na spec para validação antes de aprovar.
+
+- **D002-14** `[RESPONDIDO]` Além de vigência, homologação e produção, criar o tipo de data `prazo` para os prazos de adequação do RF07? Proposta: sim.
+
+  **Resposta:** sim, criar o tipo `prazo`.
+
+- **D002-15** `[RESPONDIDO]` Na correção humana de data, a fonte da informação é opcional (campo de observação) ou o trecho da norma é obrigatório? Proposta: observação opcional.
+
+  **Resposta:** o trecho da norma é obrigatório (diverge da proposta).
+
+- **D002-16** `[RESPONDIDO]` Tamanho da VM: o plano supõe pelo menos 16 vCPU (com AVX2) e 32 GB de RAM para o banco e o modelo de IA de cerca de 8B. Com menos, cai para um modelo de cerca de 4B e o prazo de 1 h dos diagnósticos (spec 005) precisa ser revisto.
+
+  **Resposta:** confirmado: 16 vCPU (com AVX2) e 32 GB de RAM.

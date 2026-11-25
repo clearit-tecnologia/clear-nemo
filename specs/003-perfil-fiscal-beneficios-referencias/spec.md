@@ -217,11 +217,11 @@ Então a mudança é recusada; indicando ou cadastrando o substituto, ela é ace
 - **D003-05** `pode deixar ambos` O benefício da Zona Franca na compra deve ser um registro por tributo (4 registros, como proposto) ou um por tributo × estado de revenda?
 - **D003-06** `todo tipo de incentivo privado também` Há outros benefícios a incluir na versão 0 (ex.: incentivos da Sefaz-AM sobre serviços, crédito presumido)?
 - **D003-07** ✅ **Resolvida** (documento v1.0): RF10 = classificar clientes em público/privado e por ente; RF11 = perfil de crédito dos fornecedores. O Perfil Fiscal passou a RF14 (versionar a parametrização fiscal); o Mapa de Benefícios não tem ID (MAP-01).
-- **D003-08** `[PRECISA ESCLARECER]` O percentual de compras do Simples usado no resumo agregado vem da soma de `percentual_compras` do CSV? Se a coluna vier vazia, o resumo usa contagem de fornecedores?
+- **D003-08** `Sim` O percentual de compras do Simples usado no resumo agregado vem da soma de `percentual_compras` do CSV? Se a coluna vier vazia, o resumo usa contagem de fornecedores?
 - **D003-09** `Esclarecer melhor essa, não deu para entender direito` No resumo agregado para a IA, contagens pequenas podem identificar alguém (ex.: um único cliente municipal em RR). Proposta do plano 003: contagens abaixo de 3 aparecem como "menos de 3". Confirma o limite?
 - **D003-10** `a equipe redige e o fiscal aprova antes da carga em produção.` O texto do perfil versão 0 está aprovado, mas as **palavras-chave** dos 13 temas e das exclusões e os **termos da trilha Zona Franca** não. Proposta: a equipe redige e o fiscal aprova antes da carga em produção.
 - **D003-11** `[PRECISA ESCLARECER]` O trecho da evidência do Mapa precisa existir no texto extraído do item? Proposta: sim; quando o item não tem texto extraível, aceita com marca "sem extração" e destaque na tela.
-- **D003-12** `[PRECISA ESCLARECER]` Se a soma de `percentual_compras` passar de 100, a carga é aceita com aviso ou rejeitada? Proposta: aceita com aviso.
-- **D003-13** `[PRECISA ESCLARECER]` Tema do perfil pode ser apagado ou só desativado? Proposta: só desativado.
-- **D003-14** `[PRECISA ESCLARECER]` O que o perfil `leitura` vê nas referências? Proposta: Perfil, Mapa, histórico de cargas sem linhas e resumo agregado; linhas e pendências só administradora (ligada a D010-04 e D010-09).
-- **D003-15** `[PRECISA ESCLARECER]` Uma nova carga com muito menos registros que a vigente (ex.: queda de mais de 50%) só gera aviso ou exige confirmação? Proposta: só aviso.
+- **D003-12** `aceita com aviso` Se a soma de `percentual_compras` passar de 100, a carga é aceita com aviso ou rejeitada? Proposta: aceita com aviso.
+- **D003-13** `Desativado` Tema do perfil pode ser apagado ou só desativado? Proposta: só desativado.
+- **D003-14** `Seguir o que foi proposto` O que o perfil `leitura` vê nas referências? Proposta: Perfil, Mapa, histórico de cargas sem linhas e resumo agregado; linhas e pendências só administradora (ligada a D010-04 e D010-09).
+- **D003-15** `Confirmação` Uma nova carga com muito menos registros que a vigente (ex.: queda de mais de 50%) só gera aviso ou exige confirmação? Proposta: só aviso.
