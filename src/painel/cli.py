@@ -66,9 +66,10 @@ def _cmd_fontes_listar(args: argparse.Namespace) -> int:
     for f in linhas:
         freq = f"a cada {f['intervalo']}" if f["intervalo"] else f"diária após {f['diaria_apos']:%H:%M}"
         estado = "ativa" if f["ativa"] else "inativa"
+        validacao = f"validada em {tempo.formatar_data(f['validada_em'])}" if f["validada_em"] else "não validada"
         print(
             f"{f['fonte_codigo']} v{f['numero']} [{f['papel']}/{f['trilha']}/{f['tipo_coletor']}] {estado}, "
-            f"{freq}, validada em {tempo.formatar_data(f['validada_em'])} — {f['url']}"
+            f"{freq}, {validacao} — {f['url']}"
         )
     if not linhas:
         print("Catálogo vazio. Rode `painel fontes sincronizar`.")
