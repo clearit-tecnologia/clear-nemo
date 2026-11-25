@@ -84,6 +84,7 @@ class ParametrosInlabs(ParametrosComuns):
         min_length=1,
     )
     prazo_publicacao: str = "10:00"
+    cookie_sessao: str = "inlabs_session_cookie"
     max_arquivos_zip: int = Field(5000, ge=1)
     max_descompactado_mb: float = Field(500, gt=0)
 
