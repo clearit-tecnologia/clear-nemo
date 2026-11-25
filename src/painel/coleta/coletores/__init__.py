@@ -6,7 +6,7 @@ from painel.coleta.contrato import Coletor
 
 
 def registro() -> dict[str, Coletor]:
-    from painel.coleta.coletores import api_legislativo, html, inlabs, planalto_capitulos, rss
+    from painel.coleta.coletores import api_legislativo, html, inlabs, planalto_capitulos, rss, tabela
 
     coletores: list[Coletor] = [
         html.ColetorHtml(),
@@ -14,5 +14,6 @@ def registro() -> dict[str, Coletor]:
         inlabs.ColetorInlabs(),
         planalto_capitulos.ColetorPlanalto(),
         api_legislativo.ColetorLegislativo(),
+        tabela.ColetorTabela(),
     ]
     return {c.tipo: c for c in coletores}
