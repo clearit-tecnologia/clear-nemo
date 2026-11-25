@@ -61,7 +61,7 @@ Toda verificação é feita no servidor, não apenas escondendo botões.
 
 ### 5.3 Auditoria (RF39)
 - Registro **somente inclusão** (append-only) para toda alteração feita por pessoa: usuária,
-  data/hora (UTC; exibida em Manaus), entidade, ID, operação, **antes** e **depois** (JSON),
+  data/hora (UTC; exibida em São Paulo), entidade, ID, operação, **antes** e **depois** (JSON),
   justificativa (quando exigida), IP/origem.
 - Também auditados: login/logout, acesso negado, exportações, uploads.
 - Ninguém, nem administradora, edita ou apaga auditoria pela aplicação.
@@ -169,5 +169,5 @@ Então há registro na auditoria com usuária, tipo e filtros.
 - **D010-10** `[PRECISA ESCLARECER]` O aplicativo usa segredo de cliente ou certificado? Quem guarda e quem faz a rotação (proposta: equipe ClearAI)?
 - **D010-11** `[PRECISA ESCLARECER]` Onde termina o TLS: no próprio painel ou num proxy/balanceador corporativo?
 - **D010-12** `[PRECISA ESCLARECER]` O "Sair" encerra só a sessão do painel ou também a sessão Microsoft?
-- **D010-13** `[PRECISA ESCLARECER]` Frequência da verificação de integridade (proposta: diária, às 03:00 de Manaus).
+- **D010-13** `[PRECISA ESCLARECER]` Frequência da verificação de integridade (proposta: diária, às 03:00 de São Paulo).
 - **D010-14** `[PRECISA ESCLARECER]` Limite de linhas por exportação (proposta: 50 000).

@@ -11,7 +11,7 @@ Regras para todas as tarefas:
 - Teste antes ou junto com o código; a tarefa só está pronta com os testes listados passando.
 - **Nenhum teste usa LLM real.** O CI usa o adaptador `fixo` e o espião; a suíte com o modelo real
   roda à mão na VM (T13).
-- Relógio injetável em todos os testes de prazo; "hoje" é sempre o dia em America/Manaus.
+- Relógio injetável em todos os testes de prazo; "hoje" é sempre o dia em America/Sao_Paulo.
 - Se a implementação contradisser a spec ou o plano: parar, atualizar o documento e avisar.
 - `[P]` = pode ser feita em paralelo com outras `[P]` da mesma fase, com as dependências prontas.
 
@@ -36,7 +36,7 @@ Regras para todas as tarefas:
 - **Depende de:** plano 002 T05.
 
 ### T02 — Tarefas periódicas e vigilância (M3, M4) `[P]`
-- **Entregas:** `@periodica(tipo, hora_manaus)` no consumidor do `trabalhador`, com chave
+- **Entregas:** `@periodica(tipo, hora_local)` no consumidor do `trabalhador`, com chave
   `<tipo>:<aaaa-mm-dd>` (idempotente); o `vigia` publica `fila.periodica_atrasada` quando a
   periódica do dia não termina até 2 h depois da hora configurada.
 - **Testes:** integração com relógio falso — a periódica é enfileirada uma vez por dia; atraso gera um
@@ -107,7 +107,7 @@ Regras para todas as tarefas:
 - **Depende de:** T03, T07.
 
 ### T09 — Reavaliação diária `[P]`
-- **Entregas:** periódica `relevancia.reavaliar_prazos` (padrão 00:30 de Manaus), só com regras, que
+- **Entregas:** periódica `relevancia.reavaliar_prazos` (padrão 00:30 de São Paulo), só com regras, que
   reaproveita a camada da avaliação vigente e grava nova versão só quando algo muda.
 - **Testes:** integração — CA004-08 (31 dias hoje, 30 amanhã → `alta`; segunda execução no mesmo
   dia não duplica).

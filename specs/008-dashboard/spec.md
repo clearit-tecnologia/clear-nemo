@@ -70,7 +70,7 @@ Referência: `referencia/requisitos-v1.0.md`.
 8. **Saúde da coleta** — estado de cada fonte (último sucesso, falha atual).
 
 ### 5.2 Requisitos gerais
-- **Toda tela** mostra "Atualizado em dd/mm/aaaa hh:mm (horário de Manaus)" — momento da última
+- **Toda tela** mostra "Atualizado em dd/mm/aaaa hh:mm (horário de São Paulo)" — momento da última
   coleta bem-sucedida — e um aviso se alguma fonte está `com_falha`.
 - **Toda informação** é clicável até: item normativo → fonte original (URL), versão (hash), data
   de captura → diagnóstico (se houver).
@@ -117,7 +117,7 @@ Então mostra status, responsável, prazo e marca as atrasadas.
 **CA008-07 — Última atualização** (DSH-07, Princípio 5)
 Dado qualquer tela do sistema,
 Quando for exibida,
-Então mostra data/hora da última atualização em horário de Manaus, e o aviso de falha quando houver fonte `com_falha`.
+Então mostra data/hora da última atualização em horário de São Paulo, e o aviso de falha quando houver fonte `com_falha`.
 
 **CA008-08 — Rastreabilidade** (DSH-08, Princípio 7)
 Dado qualquer item exibido em qualquer bloco,

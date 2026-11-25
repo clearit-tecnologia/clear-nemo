@@ -47,7 +47,7 @@ Referência: `referencia/requisitos-v1.0.md` (documento de requisitos v1.0). Esc
 | --- | --- | --- | --- |
 | Relevância alta | item com relevância final `alta` (e diagnóstico, quando houver) | Teams + e-mail | imediato |
 | Resumo diário | itens `media` do dia + diagnósticos aguardando revisão | Teams + e-mail | 1×/dia (horário: D009-02) |
-| Resumo semanal | novidades, prioridades, vigências próximas, ações vencendo/atrasadas, falhas | Teams + e-mail | segunda-feira, entregue até 09h00 (Manaus) |
+| Resumo semanal | novidades, prioridades, vigências próximas, ações vencendo/atrasadas, falhas | Teams + e-mail | segunda-feira, entregue até 09h00 (São Paulo) |
 | Falha de coleta | spec 001 §6.8, incluindo fonte sem coleta há mais de 24 h (RNF02) | Teams + e-mail para o fiscal **e a equipe ClearAI** | imediato, com agrupamento |
 | Evento de segurança ou integridade | specs 001 §6.9 e 010 (login falho, acesso negado, falha de credencial, hash divergente) | Teams + e-mail para a **equipe ClearAI** | imediato, com agrupamento |
 | Falha de processamento | Princípio 5 (specs 002, 004, 005): texto não extraível, classificação ou diagnóstico pendente | Teams + e-mail para o fiscal | imediato, com agrupamento |
@@ -98,7 +98,7 @@ Então um único resumo é enviado com os três, e nenhum alerta imediato foi en
 
 **CA009-03 — Semanal** (RF35)
 Dado uma segunda-feira,
-Quando forem 09h00 em Manaus,
+Quando forem 09h00 em São Paulo,
 Então o resumo semanal já foi entregue.
 
 **CA009-04 — Só fiscal** (ALR-01)
@@ -161,7 +161,7 @@ Então a equipe ClearAI recebe um único alerta com tipo, conta, origem e horár
 ## 8. Dúvidas em aberto
 
 - **D009-01** `[PRECISA ESCLARECER]` Teams: webhook de um canal do time fiscal ou mensagem direta para cada uma? Webhooks de entrada do Office 365 estão sendo descontinuados; o caminho suportado é Workflows (Power Automate) ou bot — qual está disponível no tenant da ClearIT? — *Atualização (plano 009): os conectores do Office 365 foram retirados de 18 a 22/05/2026 (aviso MC1181996). Restam Workflows ou bot; mensagem direta a uma pessoa só pelo bot. Confirmar com o administrador do Microsoft 365.*
-- **D009-02** `[PRECISA ESCLARECER]` Horário do resumo diário (sugestão: 17h de Manaus)? Inclui fins de semana?
+- **D009-02** `[PRECISA ESCLARECER]` Horário do resumo diário (sugestão: 17h de São Paulo)? Inclui fins de semana?
 - **D009-03** `[PRECISA ESCLARECER]` O alerta imediato de `alta` deve esperar o diagnóstico (até 1 h) ou sair já e mandar o diagnóstico depois?
 - **D009-04** `[PRECISA ESCLARECER]` E-mail: SMTP corporativo ou Microsoft Graph? Remetente? — *Atualização (plano 009): o SMTP AUTH com autenticação básica no Exchange Online fica desativado por padrão no fim de 12/2026 (aviso MC786329); isso pesa a favor do Graph. Confirmar com o administrador do Microsoft 365.*
 - **D009-05** ✅ **Resolvida** (documento v1.0): RF34 define até 15 minutos para o alerta de relevância alta. CA009-01 atualizado.

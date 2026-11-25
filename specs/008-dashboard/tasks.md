@@ -47,7 +47,7 @@ Um commit por tarefa, em pt-BR, com teste junto (`008-Tnn: …`). Nada começa a
 ### T04 — Esqueleto do dashboard: grid, "Ir para o bloco", seções, abas do celular, `<details>`, `/painel/estado` + `atualizacao.js` sem renovar sessão
 - **Entrega / CA:** 07, 09, 10
 - **Testes:**
-  - CA008-07 (integração + e2e): Todas as rotas GET da 008 (percorridas por `app.routes`) mostram "Atualizado em dd/mm/aaaa hh:mm (horário de Manaus)" coerente com `coleta.ultima_atualizacao`; com uma fonte `com_falha`, o aviso aparece em todas.
+  - CA008-07 (integração + e2e): Todas as rotas GET da 008 (percorridas por `app.routes`) mostram "Atualizado em dd/mm/aaaa hh:mm (horário de São Paulo)" coerente com `coleta.ultima_atualizacao`; com uma fonte `com_falha`, o aviso aparece em todas.
   - CA008-09 (e2e): Playwright a 375 px (e 360 px): `document.scrollingElement.scrollWidth <= innerWidth` em `/`, nas páginas "Ver tudo" e na página do item; blocos legíveis (sem texto cortado por `overflow` oculto).
   - CA008-10 (e2e): `colorScheme: 'dark'` → atributo de tema escuro aplicado e tokens escuros; o botão de alternância troca para claro e a escolha persiste no recarregamento (cookie da 010).
 - **Depende de / bloqueio:** T01/T02 da 010
@@ -55,7 +55,7 @@ Um commit por tarefa, em pt-BR, com teste junto (`008-Tnn: …`). Nada começa a
 ### T05 — Bloco e página de saúde (`/coleta/saude`): fontes + falhas de processamento
 - **Entrega / CA:** 07
 - **Testes:**
-  - CA008-07 (integração + e2e): Todas as rotas GET da 008 (percorridas por `app.routes`) mostram "Atualizado em dd/mm/aaaa hh:mm (horário de Manaus)" coerente com `coleta.ultima_atualizacao`; com uma fonte `com_falha`, o aviso aparece em todas.
+  - CA008-07 (integração + e2e): Todas as rotas GET da 008 (percorridas por `app.routes`) mostram "Atualizado em dd/mm/aaaa hh:mm (horário de São Paulo)" coerente com `coleta.ultima_atualizacao`; com uma fonte `com_falha`, o aviso aparece em todas.
 - **Depende de / bloqueio:** D008-07 (parte de processamento)
 
 ### T06 — Feeds Governo × Mercado: filtros, efeito e pendências, selo Congresso, ato oficial, paginação

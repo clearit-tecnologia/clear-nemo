@@ -28,7 +28,7 @@ Status: **rascunho** · Spec: 001 (CHECKPOINT 1) · Constituição: v1.1 · Data
 | Testes | pytest, PostgreSQL real em container, servidor HTTP falso (stdlib) e `httpx.MockTransport` |
 | Empacotamento | `uv` (lockfile), imagem Docker única, Docker Compose |
 | Ambiente | Uma VM sem GPU na Infra Moderna (Nutanix); dev, homologação e produção por variáveis (RNF18) |
-| Fuso | Armazenamento em `timestamptz` UTC; apresentação e janelas de agendamento em `America/São Paulo` |
+| Fuso | Armazenamento em `timestamptz` UTC; apresentação e janelas de agendamento em `America/Sao_Paulo` |
 
 Layout do repositório (base para todas as features):
 
@@ -38,7 +38,7 @@ painel-tributario/
   config/fontes.yaml                 # catálogo versionado (§7)
   migracoes/0001_nucleo.sql, 0002_coleta.sql, ...   # numeração global; prefixo da feature no nome
   src/painel/
-    nucleo/      config, banco, migracoes, logs, tempo (relógio injetável, Manaus), arquivos,
+    nucleo/      config, banco, migracoes, logs, tempo (relógio injetável, São Paulo), arquivos,
                  eventos (publicar + esquemas versionados), auditoria, imutabilidade, batimento
     coleta/      catalogo, normalizacao, http (cliente educado, robots, ritmo), chaves (chave canônica),
                  executor, persistencia, agendador, vigia, coletores/{html,rss,inlabs,
@@ -63,7 +63,7 @@ Cada feature ganha seu subpacote (`painel/classificacao`, `painel/alertas`, ...)
 | P6 CPU primeiro | Coleta é trabalho de E/S, feito em sequência num único processo. Sem IA e sem GPU. |
 | P7 Rastreabilidade | Captura, ocorrência e versão de documento guardam URL, hash, data de captura (UTC) e fonte (`fonte_versao_id`). Tabelas normativas e de captura são imutáveis no banco. Mudança de catálogo vira nova `fonte_versao` com auditoria antes/depois. |
 | P8 Simplicidade | Um banco para dados, fila/eventos e ritmo. Agendador em processo, sem orquestrador. O `vigia` é um segundo processo da mesma aplicação e da mesma imagem, não uma peça nova. Cada dependência está justificada na §9. Fases futuras não ficam bloqueadas: cadastro manual de norma = nova `natureza` e nova origem de ocorrência; ERP e XML ficam fora. |
-| P9 pt-BR | Mensagens, `detalhe` de falha, nomes de eventos, campos de log, CLI e commits em pt-BR. Datas em UTC no banco. `nucleo.tempo` oferece a conversão para America/Manaus e o formato `dd/mm/aaaa hh:mm`. |
+| P9 pt-BR | Mensagens, `detalhe` de falha, nomes de eventos, campos de log, CLI e commits em pt-BR. Datas em UTC no banco. `nucleo.tempo` oferece a conversão para America/Sao_Paulo e o formato `dd/mm/aaaa hh:mm`. |
 | P10 Cada informação a quem age | Cada evento tem `categoria`. Os de categoria `operacional` e `seguranca` têm esquema fechado, **sem texto de norma**: fonte, URL, tipo de falha, tentativas, horários. A 001 não escolhe destinatário. A 009 mapeia categoria e tipo para as listas fechadas (fiscal, equipe ClearAI). TI interna e SOC não aparecem em lugar nenhum. |
 
 ## 4. Arquitetura
@@ -153,7 +153,7 @@ Um teste de migração percorre o catálogo do PostgreSQL e falha se alguma tabe
 | Tabela | I | Conteúdo / chaves |
 | --- | --- | --- |
 | `fonte` | sim | `codigo` PK (slug estável, ex.: `cgibs-resolucoes`), `criada_em`. |
-| `fonte_versao` | sim | `id` PK, `fonte_codigo`, `numero` (UNIQUE com a fonte), `nome`, `url`, `tipo_coletor`, `papel`, `trilha`, `intervalo` interval NULL, `diaria_apos` time NULL (Manaus), `parametros` jsonb (validado pelo esquema do tipo), `ativa`, `validada_em` date, `origem` (`config`/`interface`), `alterado_por`, `justificativa`, `criado_em`. CHECK: exatamente um entre `intervalo` e `diaria_apos`; `ativa` exige `validada_em`. |
+| `fonte_versao` | sim | `id` PK, `fonte_codigo`, `numero` (UNIQUE com a fonte), `nome`, `url`, `tipo_coletor`, `papel`, `trilha`, `intervalo` interval NULL, `diaria_apos` time NULL (São Paulo), `parametros` jsonb (validado pelo esquema do tipo), `ativa`, `validada_em` date, `origem` (`config`/`interface`), `alterado_por`, `justificativa`, `criado_em`. CHECK: exatamente um entre `intervalo` e `diaria_apos`; `ativa` exige `validada_em`. |
 | `captura` | sim | `id`, `fonte_versao_id`, `url`, `disparo` (`agendado`/`manual`), `iniciada_em`, `capturada_em`, `resultado` (`sucesso`/`sem_mudanca`/`falha`), `tipo_falha` (CHECK: preenchido se e só se falha), `detalhe` (pt-BR, higienizado), `tentativas`, `duracao_ms`, `hash_normalizado`, `versao_normalizacao`, `publicado_em`, `itens_novos`, `conteudo_sha256` (FK arquivo; só quando mudou e a fonte é oficial), `metadados` jsonb. |
 | `item` | sim | `id` uuid PK, `papel`, `natureza` (`documento`/`manchete`/`proposicao`/`alteracao_capitulo`/`versao_calculadora`), `trilha`, `chave_canonica` NULL, `chave_referida` NULL (ato citado por manchete ou proposição), `titulo`, `publicado_em`, `linha_de_base` bool, `captura_id`, `criado_em`. |
 | `ocorrencia` | sim | `id`, `item_id`, `fonte_versao_id`, `captura_id`, `url`, `titulo_na_fonte`, `publicado_em`, `capturado_em`, `metadados` jsonb (ex.: casa, id na API, situação inicial). UNIQUE (`fonte_codigo`, `url`). |
@@ -204,7 +204,7 @@ Os eventos são publicados na mesma transação dos dados (outbox). Os payloads 
 | `seguranca.credencial_ausente` / `seguranca.credencial_recusada` / `seguranca.acesso_bloqueado` | seguranca | `fonte_codigo`, `dominio`, `ocorrido_em`, `motivo` (sem segredo) | 009 (equipe ClearAI), 010 |
 
 **002**: consome os eventos de conteúdo. Lê o original por `nucleo.arquivo` + `painel.nucleo.arquivos.abrir(sha256)`. A fila de trabalho assíncrono (P6) é decidida no plano 002, com o padrão base `SELECT … FOR UPDATE SKIP LOCKED` no PostgreSQL.
-**008**: lê `coleta.fonte_saude`, `coleta.ultima_atualizacao`, item → ocorrências → `documento_versao` (hash, data de captura). Converte para Manaus com `nucleo.tempo`.
+**008**: lê `coleta.fonte_saude`, `coleta.ultima_atualizacao`, item → ocorrências → `documento_versao` (hash, data de captura). Converte para São Paulo com `nucleo.tempo`.
 **009**: consome `nucleo.evento` por `nucleo.evento_consumo` e decide destinatários pela categoria e pelo tipo. Agrupa por `chave_agrupamento` até `coleta.fonte_normalizada`. **Até a 009 entrar (16 a 20/11)**, os eventos se acumulam sem perda e ficam visíveis em `painel eventos listar` e no log ERROR. Na ativação, a 009 só envia o que ainda estiver em aberto (fonte ainda `com_falha`), sem despejar o histórico.
 **010**: herda `nucleo.auditoria` (antes da 010, `ator` = operador da sincronização, `tipo_ator` = `sistema` ou `pessoa` conforme o caso), `nucleo.tornar_imutavel()`, os eventos `seguranca.*` e `nucleo.arquivo` para a verificação periódica de hash (CA010-08), que roda no processo `vigia`.
 
@@ -238,7 +238,7 @@ fontes:
     tipo: html
     papel: oficial
     trilha: geral
-    frequencia: { intervalo: 6h }          # ou { diaria_apos: "06:30" } (Manaus)
+    frequencia: { intervalo: 6h }          # ou { diaria_apos: "06:30" } (São Paulo)
     ativa: false                           # só vira true com validada_em (D001-02)
     validada_em: null
     parametros:
@@ -312,7 +312,7 @@ class Coletor(Protocol):
 - Contexto: P8 proíbe orquestrador; a frequência muda por configuração (CA001-19); reinícios não podem perder coletas.
 - Decisão: tique de 30 s que consulta as fontes vencidas.
   - Fonte com `intervalo`: vence com a última tentativa + intervalo.
-  - Fonte com `diaria_apos`: vence quando não houve tentativa no dia (Manaus) e a hora já passou.
+  - Fonte com `diaria_apos`: vence quando não houve tentativa no dia (São Paulo) e a hora já passou.
   - Depois de uma falha, nova tentativa em `reintento_apos_falha` (padrão 1 h).
 - Alternativas: APScheduler (o estado do agendamento duplicaria o catálogo; um repositório de jobs em memória perde tudo no reinício); cron ou systemd (fora do processo e sem acesso ao catálogo).
 - Consequência: processo parado → fontes atrasadas executam ao voltar; a mudança de frequência vale no próximo tique.
@@ -409,7 +409,7 @@ O que se aproveita: user-agent e intervalo (48–49), estrutura do cliente (120�
 | protego | Parser de robots.txt conforme a RFC 9309 (curingas `*` e `$`) | `urllib.robotparser` (não trata curingas) |
 | pydantic 2 + pydantic-settings | Valida catálogo, parâmetros e payloads de evento; `SecretStr` evita segredo em repr e log; reusado pelos schemas da IA (P2) | dataclasses + validação manual |
 | PyYAML (`safe_load`) | Catálogo legível e revisável em PR; mesmo formato do Perfil Fiscal (003) | TOML (pior para listas aninhadas) |
-| tzdata | Garante `zoneinfo` America/Manaus em imagem enxuta | depender do tzdata do SO |
+| tzdata | Garante `zoneinfo` America/Sao_Paulo em imagem enxuta | depender do tzdata do SO |
 | openpyxl (**condicional**) | Só se a tabela SVRS for XLSX (D001-12) | — (CSV usa stdlib; PDF depende da extração da 002) |
 | pytest (dev) | Padrão de testes | unittest (mais verboso) |
 | ruff (dev) | Lint e formatação numa ferramenta só | flake8 + black + isort |
@@ -468,7 +468,7 @@ Um commit por tarefa, em pt-BR, com teste junto. Nenhuma tarefa começa antes da
 | # | Tarefa | CA / entrega | Bloqueio |
 | --- | --- | --- | --- |
 | T00 | `git init`, `pyproject` (uv), ruff, pytest, layout `src/painel`, Dockerfile, `compose.yaml`, `compose.teste.yaml`, `.env.exemplo` | base | Docker na VM (§13) |
-| T01 | `nucleo.config` (pydantic-settings, falha se faltar variável), `nucleo.tempo` (relógio, Manaus), `nucleo.logs` (JSON + filtro de segredos) | 14 (parte), 18 (parte) | — |
+| T01 | `nucleo.config` (pydantic-settings, falha se faltar variável), `nucleo.tempo` (relógio, São Paulo), `nucleo.logs` (JSON + filtro de segredos) | 14 (parte), 18 (parte) | — |
 | T02 | Executor de migrações + `0001_nucleo.sql` (papéis, `tornar_imutavel`, migracao, arquivo, evento, evento_consumo, auditoria, batimento, extensão vector) + teste de imutabilidade | base 010 | — |
 | T03 | `nucleo.arquivos` (endereçado por conteúdo, `salvar`/`abrir`/`verificar`) | 06 (parte) | — |
 | T04 | `nucleo.eventos` (publicar, esquemas versionados, `painel eventos listar`) e `nucleo.auditoria` | contratos §6 | — |

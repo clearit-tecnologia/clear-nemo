@@ -33,11 +33,11 @@ homologação com o provedor de teste.
 ### T01 — Aplicação web e layout de base
 - **Entregas:** fábrica FastAPI, `painel web executar`, serviço `web` no Compose, `GET /saude`;
   `base.html` com marcos ARIA, "Pular para o conteúdo", cabeçalho (nome, perfil, Sair, alternar tema)
-  e bloco "Atualizado em dd/mm/aaaa hh:mm (horário de Manaus)" com aviso de fonte com falha; tema
+  e bloco "Atualizado em dd/mm/aaaa hh:mm (horário de São Paulo)" com aviso de fonte com falha; tema
   claro/escuro por cookie e `prefers-color-scheme`; CSS com tokens de cor AA; filtros Jinja de data
-  em Manaus; páginas 403, 404 e 500 em pt-BR; cabeçalhos de segurança (CSP, HSTS,
+  em São Paulo; páginas 403, 404 e 500 em pt-BR; cabeçalhos de segurança (CSP, HSTS,
   `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'`).
-- **Testes:** integração — `lang="pt-BR"`; datas em Manaus; cabeçalhos presentes; `/saude` sem
+- **Testes:** integração — `lang="pt-BR"`; datas em São Paulo; cabeçalhos presentes; `/saude` sem
   sessão e sem dados.
 - **Depende de:** T00 (plano 001: T01).
 
@@ -124,7 +124,7 @@ homologação com o provedor de teste.
 - **Depende de:** T05.
 
 ### T10 — Exportação CSV `[P]`
-- **Entregas:** registro `Exportavel`, escritor CSV (UTF-8 com BOM, `;`, CRLF, datas em Manaus,
+- **Entregas:** registro `Exportavel`, escritor CSV (UTF-8 com BOM, `;`, CRLF, datas em São Paulo,
   cabeçalhos em pt-BR), `POST /exportar/<conjunto>`, limite de linhas, escape de fórmula (`=`, `+`,
   `-`, `@`, TAB, CR) só em células de texto, auditoria `exportar` antes do envio, exportação da
   auditoria.

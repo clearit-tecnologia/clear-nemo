@@ -45,7 +45,7 @@ Status: **rascunho** · Spec: 007 (CHECKPOINT 1) · Constituição: v1.1 · Base
 | `painel.nucleo.texto` (002) | Normalização (NFC, espaços, hífen de quebra) na validação de números e no fatiamento |
 | Extração por página `{paginas:[{n, texto}]}` em `nucleo.arquivo` (002) | Entrada do fatiador; página citada |
 | `painel.web`, `base.html`, `exige(Permissao.USAR_CHATBOT)`, CSRF, `resposta_em_fluxo`, `estatico/fluxo.js` (010) | Rotas `/chat`, SSE, aviso de espera, `aria-live` |
-| `nucleo.tempo` (Manaus), `nucleo.logs`, `nucleo.config` | Datas `dd/mm/aaaa`, logs JSON, variáveis |
+| `nucleo.tempo` (São Paulo), `nucleo.logs`, `nucleo.config` | Datas `dd/mm/aaaa`, logs JSON, variáveis |
 
 **Acrescenta**
 
@@ -82,7 +82,7 @@ Status: **rascunho** · Spec: 007 (CHECKPOINT 1) · Constituição: v1.1 · Base
 | P6 CPU primeiro | Embeddings pequenos em CPU; LLM 8B quantizado; indexação em fila assíncrona; streaming com aviso imediato de espera; k pequeno (6 trechos) e prefixo do prompt em cache. GPU é só troca de imagem ou parâmetro. |
 | P7 Rastreabilidade | Cada citação liga trecho → item → `documento_versao` (hash, data de captura) → fonte e página. Cada resposta grava trechos recuperados, pontuações, citações e versões. Tudo imutável. |
 | P8 Simplicidade | Vetores e texto no mesmo PostgreSQL; sem serviço de busca externo; fila do plano 002; mesma imagem do `llama-server` para `embed`; leitor de JSON incremental com a stdlib. Dependências novas: só o artefato GGUF e a extensão contrib (§9). |
-| P9 pt-BR | Prompt, mensagens fixas, eventos e tela em pt-BR; datas `dd/mm/aaaa` em Manaus; `tsvector` em português. |
+| P9 pt-BR | Prompt, mensagens fixas, eventos e tela em pt-BR; datas `dd/mm/aaaa` em São Paulo; `tsvector` em português. |
 | P10 Cada informação a quem age | `chatbot.indexacao_falhou` e `ia.indisponivel` são operacionais, com payload fechado e sem texto de norma nem pergunta. O conteúdo do chat não gera alerta. |
 
 ## 4. Arquitetura

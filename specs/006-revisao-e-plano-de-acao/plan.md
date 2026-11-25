@@ -33,7 +33,7 @@ Status: **rascunho** · Spec: 006 (CHECKPOINT 1) · Constituição: v1.1 · Base
 | `nucleo.trabalho` (002) | Pedido de novo diagnóstico, enfileirado pelo serviço da 005 |
 | Base web (010): FastAPI + Jinja2, `exige()`, CSRF, `historico_versoes`, `Exportavel`, tema e acessibilidade | Telas de revisão e de plano de ação |
 | `acesso.usuaria_vigente` (010) | Lista de responsáveis elegíveis (ADR-67) |
-| `nucleo.tempo` | "Hoje" em America/Manaus para atraso, ordem e lembrete |
+| `nucleo.tempo` | "Hoje" em America/Sao_Paulo para atraso, ordem e lembrete |
 | Padrão de testes (001, 010) | Banco clonado de template, provedor OIDC falso, relógio injetável, axe |
 
 **Acrescenta**
@@ -59,7 +59,7 @@ Status: **rascunho** · Spec: 006 (CHECKPOINT 1) · Constituição: v1.1 · Base
 | P6 CPU primeiro | A 006 não chama IA. O novo diagnóstico vai para a fila `ia` da 002/005. A ordem sugerida é O(n log n) em memória. |
 | P7 Rastreabilidade | Decisão, versão de diagnóstico, versão de ação e evidência são imutáveis. Corrigir = nova versão. A auditoria guarda antes e depois (prazo, responsável, status), usuária, data e justificativa. A evidência guarda hash. |
 | P8 Simplicidade | Nenhuma dependência nova, nenhum processo novo. A ordem é calculada na leitura, sem tabela nem rotina de recálculo. |
-| P9 pt-BR | Telas, mensagens, motivos da ordem, eventos e commits em pt-BR. `prazo` é `date`; "hoje" é a data de Manaus; exibição em `dd/mm/aaaa`. |
+| P9 pt-BR | Telas, mensagens, motivos da ordem, eventos e commits em pt-BR. `prazo` é `date`; "hoje" é a data de São Paulo; exibição em `dd/mm/aaaa`. |
 | P10 Cada informação a quem age | Responsável só entre as administradoras vigentes que estão na lista `fiscal` da 009 (ADR-67, D006-01). Nenhum lembrete vai a outra área. Os eventos da 006 são `conteudo` e a 009 não os encaminha à equipe ClearAI. |
 
 ## 4. Arquitetura
@@ -215,7 +215,7 @@ Regra `ordem-v1`:
 4. Motivo: "vence em N dias; esforço X" (ou "vence hoje"). Quando o esforço passa uma ação à frente de outra com prazo menor: "esforço alto; prazo na mesma janela (vence em N dias)".
 5. A posição 1 recebe `comece_por_aqui`.
 
-A ordem é calculada em cada leitura com `hoje` de Manaus, o que cobre "recalcular a cada mudança e na virada do dia" sem estado guardado.
+A ordem é calculada em cada leitura com `hoje` de São Paulo, o que cobre "recalcular a cada mudança e na virada do dia" sem estado guardado.
 
 ## 7. Configuração
 
@@ -369,7 +369,7 @@ Prioridade: T00 a T03 primeiro (independentes da 005), depois T04 a T07 assim qu
 | R5 Evidências com dados pessoais ou de clientes | Exposição (LGPD) | Só o time fiscal acessa; nunca vão para IA nem alerta; download `attachment`; retenção pela D006-05 |
 | R6 Link como evidência não tem hash do conteúdo | Prova frágil em auditoria | Link nunca vale para RN16; D006-11; a descrição é obrigatória |
 | R7 Disco cresce com anexos | Falta de espaço | Limite de 20 MB; deduplicação por conteúdo (001); monitorar o volume |
-| R8 "Hoje" calculado em UTC por engano | Atraso e lembrete com um dia de erro | Sempre `nucleo.tempo.hoje_manaus()`; teste perto da meia-noite UTC (20h em Manaus) |
+| R8 "Hoje" calculado em UTC por engano | Atraso e lembrete com um dia de erro | Sempre `nucleo.tempo.hoje_local()`; teste perto da meia-noite UTC (21h em São Paulo) |
 | R9 Decisão definitiva incomoda na prática | Pedido para "desfazer" | Novo diagnóstico a pedido; D006-08 |
 
 ## 13. Suposições e dúvidas

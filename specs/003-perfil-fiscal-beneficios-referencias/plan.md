@@ -24,7 +24,7 @@ Status: **rascunho** · Spec: 003 (CHECKPOINT 1) · Constituição: v1.1 · Base
 | Plano 001 | `nucleo.tornar_imutavel()` + papéis + teste de catálogo | Todas as tabelas da 003 marcadas "I" |
 | Plano 001 | `nucleo.arquivo` + `painel.nucleo.arquivos` | Original de cada CSV (SHA-256), coberto pela verificação de integridade da 010 |
 | Plano 001 | `nucleo.evento` (outbox) | `perfil.nova_versao`, `mapa.*`, `referencia.carga_concluida` |
-| Plano 001 | `nucleo.auditoria`, `nucleo.tempo`, `nucleo.logs`, `nucleo.config`, PyYAML (`safe_load`), pydantic | Auditoria, datas em Manaus, logs sem CNPJ, semente YAML, validação |
+| Plano 001 | `nucleo.auditoria`, `nucleo.tempo`, `nucleo.logs`, `nucleo.config`, PyYAML (`safe_load`), pydantic | Auditoria, datas em São Paulo, logs sem CNPJ, semente YAML, validação |
 | Plano 001 | `coleta.item` (`papel`) | Evidência do Mapa: FK para item, com `papel = 'oficial'` exigido pelo serviço |
 | Plano 002 | `painel.nucleo.texto.contem_trecho` | Conferência do trecho da evidência (D003-11) |
 | Plano 002 | `classificacao.extracao` (texto extraído) | Texto usado na conferência do trecho |
@@ -60,7 +60,7 @@ Status: **rascunho** · Spec: 003 (CHECKPOINT 1) · Constituição: v1.1 · Base
 | P6 CPU primeiro | Tudo é leve e síncrono: CSV de até 50 mil linhas, validação em memória. Nada vai para a fila `ia`. |
 | P7 Rastreabilidade | Versões do perfil e do Mapa, sugestões, decisões, cargas, linhas e erros são imutáveis. O original do CSV fica em `nucleo.arquivo`. Toda alteração humana entra em `nucleo.auditoria` na mesma transação. Consumidores gravam `perfil.numero`, `mapa.revisao` e `resumo.versao`. |
 | P8 Simplicidade | Sem dependência nova, sem processo novo, um schema. Tabela vigente por visão, sem cópia. ERP fica fora, mas a porta não bloqueia a fase seguinte. |
-| P9 pt-BR | Mensagens de validação, telas, CLI e eventos em pt-BR. Datas `dd/mm/aaaa hh:mm` (Manaus) na tela e UTC no banco. Percentual aceita vírgula decimal. |
+| P9 pt-BR | Mensagens de validação, telas, CLI e eventos em pt-BR. Datas `dd/mm/aaaa hh:mm` (São Paulo) na tela e UTC no banco. Percentual aceita vírgula decimal. |
 | P10 Cada informação a quem age | Eventos da 003 são da categoria `conteudo` (time fiscal) e trazem só contagens e códigos. Nenhum evento leva CNPJ ou razão social. A equipe ClearAI não recebe nada da 003. |
 
 ## 4. Arquitetura

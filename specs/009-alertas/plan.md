@@ -34,7 +34,7 @@ Status: **rascunho** · Spec: 009 (CHECKPOINT 1) · Constituição: v1.1 · Base
 | `nucleo.evento` + `nucleo.evento_consumo` + `nucleo.eventos.consumir` (002) | Consumidor `alertas`; consumo e criação do alerta na mesma transação |
 | `nucleo.trabalho` + `trabalho_tentativa` + `@tarefa` (002) | Entrega por canal: novas tentativas, arrendamento, histórico imutável de tentativas |
 | `nucleo.batimento` + `vigia` | Batimentos `despachante:*`; o vigia vigia o despachante |
-| `nucleo.auditoria`, `nucleo.tempo`, `nucleo.logs` (filtro de segredos), `nucleo.config` (`SecretStr`) | Sincronização das listas; horários de Manaus; segredos mascarados |
+| `nucleo.auditoria`, `nucleo.tempo`, `nucleo.logs` (filtro de segredos), `nucleo.config` (`SecretStr`) | Sincronização das listas; horários de São Paulo; segredos mascarados |
 | `GuardaPrivacidade` (002) | Barra padrões de CNPJ/CPF no texto final do alerta |
 | Jinja2 (010) | Modelos de e-mail (texto e HTML) e de texto dos cartões |
 | httpx (001), authlib (010) | Workflows e Graph por HTTP; token OAuth por credenciais do cliente |
@@ -64,7 +64,7 @@ Status: **rascunho** · Spec: 009 (CHECKPOINT 1) · Constituição: v1.1 · Base
 | P6 CPU primeiro | E/S leve: um envio por vez, timeouts curtos. Nenhuma IA. |
 | P7 Rastreabilidade | Alerta, entrega (cada tentativa, canal e destinatário), episódio, versão de lista e ativação são imutáveis. O alerta guarda os `evento_ids` de origem e a versão do modelo. |
 | P8 Simplicidade | Um processo novo, da mesma imagem, justificado pelo ADR-70. Fila, consumo e agendamento reutilizam a base. Nenhuma dependência de execução nova (§9). |
-| P9 pt-BR | Modelos, assuntos e cartões em pt-BR; datas `dd/mm/aaaa hh:mm` de Manaus. |
+| P9 pt-BR | Modelos, assuntos e cartões em pt-BR; datas `dd/mm/aaaa hh:mm` de São Paulo. |
 | P10 Cada informação a quem age | Duas listas fechadas; travas por categoria no código, além do mapa; conferência do destinatário no envio; TI interna, SOC e diretoria não existem no modelo. Alertas da equipe ClearAI são autossuficientes, sem link nem texto de norma. |
 
 ## 4. Arquitetura
@@ -408,14 +408,14 @@ Prioridade: T00 a T07 e T12 primeiro (falhas operacionais e de segurança já ac
 | R7 Cartão grande demais para o Teams | Resumo recusado | Truncar com link; o e-mail leva a versão completa |
 | R8 Contratos da 004/005 mudam | Retrabalho no consumidor | Contrato explícito na §6.2; testes com eventos de fixture |
 | R9 URL do Workflows vazada (o `sig` dá acesso de escrita ao canal) | Mensagens falsas no canal | Só em cofre ou env; nunca logada; rotação = recriar o gatilho |
-| R10 Horário de verão ou fuso | Resumo na hora errada | Manaus sem horário de verão; agenda em `America/Manaus` via `nucleo.tempo` |
+| R10 Horário de verão ou fuso | Resumo na hora errada | São Paulo sem horário de verão desde 2019 (o `zoneinfo` cobre um eventual retorno); agenda em `America/Sao_Paulo` via `nucleo.tempo` |
 
 ## 13. Suposições e dúvidas
 
 | ID | Situação | Suposição do plano | Se a resposta for outra |
 | --- | --- | --- | --- |
 | D009-01 | aberta (premissa atualizada: os conectores já foram retirados em 05/2026) | Adaptador `workflows` postando no canal do time fiscal; o lembrete aparece no canal | Mensagem direta pelo Workflows: um fluxo com "conversar com o Flow bot", com `destinatario` no corpo. Bot: implementar o adaptador `bot` (T15) e o runbook do Azure Bot; os modelos não mudam |
-| D009-02 | aberta | 17h de Manaus, segunda a sexta; o fim de semana entra no resumo de segunda; dia sem conteúdo não envia | Só configuração (`agenda.resumo_diario`) |
+| D009-02 | aberta | 17h de São Paulo, segunda a sexta; o fim de semana entra no resumo de segunda; dia sem conteúdo não envia | Só configuração (`agenda.resumo_diario`) |
 | D009-03 | aberta | Alerta `alta` sai na hora; quando o diagnóstico fica pronto, sai um complemento curto ("pré-diagnóstico pronto para revisão" + link), sem conteúdo da IA | Esperar o diagnóstico: o alerta é retido até `diagnostico.gerado` ou 60 min, o que vier antes; o CA009-01 (15 min) entra em conflito e precisa ser revisto |
 | D009-04 | aberta | `smtp` (relay corporativo ou XOAUTH2 no Exchange Online); remetente por variável | Graph: T15, app próprio com `Mail.Send` restrito à caixa remetente |
 | D009-06 | aberta (= D006-01) | Lembrete só para responsável da lista `fiscal` | Responsável externo exige mudar o P10 e criar uma terceira lista |

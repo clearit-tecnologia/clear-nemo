@@ -29,7 +29,7 @@ Status: **rascunho** · Spec: 005 (CHECKPOINT 1) · Constituição: v1.1 · Base
 | `coleta.item`, `coleta.vinculo`, `coleta.item_pendente_ato_oficial` (plano 001) | Papel, relacionados por vínculo e tarefa "buscar ato oficial" |
 | Leitores do Perfil Fiscal, do Mapa de Benefícios e `resumo_agregado()` (003; porta + fake) | Contexto da ClearIT |
 | `nucleo.auditoria` + `registrar`, `exige(REVISAR_DIAGNOSTICO)`, padrão versionado (010) | Novo pedido humano e versões humanas (006) |
-| `nucleo.tempo` | Data de geração e cálculos de prazo em Manaus |
+| `nucleo.tempo` | Data de geração e cálculos de prazo em São Paulo |
 
 **Acrescenta**
 

@@ -32,7 +32,7 @@ Status: **rascunho** · Spec: 004 (CHECKPOINT 1) · Constituição: v1.1 · Base
 | `coleta.item` (`papel`, `trilha`, `linha_de_base`, `natureza`) | Papel e trilha vêm do catálogo e nunca são inferidos (P1) |
 | `nucleo.auditoria` + `registrar`, `exige`, `ContextoAcesso`, `base.html`, CSRF (plano 010) | Reclassificação, confirmação e tela |
 | Leitor do Perfil Fiscal (porta + fake, T12 do plano 002) e `FonteReferencia.resumo_agregado()` (spec 003, CA003-13) | Temas, exclusões, termos da trilha e resumo agregado |
-| `nucleo.tempo` | "Hoje" em America/Manaus para as regras de prazo |
+| `nucleo.tempo` | "Hoje" em America/Sao_Paulo para as regras de prazo |
 
 **Acrescenta**
 
@@ -49,7 +49,7 @@ Status: **rascunho** · Spec: 004 (CHECKPOINT 1) · Constituição: v1.1 · Base
 | --- | --- | --- |
 | M1 | `ServicoIA.executar(..., tentativa: int)`. A 1ª tentativa usa temperatura 0. Da 2ª em diante, usa `ia.yaml: nova_tentativa_temperatura` (padrão 0,3) e `seed = 42 + tentativa`, gravados em `ia_chamada.parametros` | Com temperatura 0 e seed fixa, o `llama-server` repete a mesma saída inválida, e a nova tentativa do CA004-06 e do CA005-19 não serviria para nada. Continua reprodutível pelo registro. Vale também para a 002 |
 | M2 | A `GuardaPrivacidade` passa a separar dois tipos de variável. **Contexto da ClearIT** (perfil, mapa, resumo agregado): recusa CNPJ/CPF, como hoje. **Texto de norma**: CNPJ/CPF trocados por `[CNPJ]`/`[CPF]` antes do envio. O `contem_trecho` valida contra o texto mascarado, e a contagem vai para `ia_chamada.parametros.mascaras` | Um ato público com CNPJ (por exemplo, um ADE no DOU) travaria o item para sempre (P5). A máscara protege tanto quanto a recusa (P4) |
-| M3 | Tarefas periódicas por `@periodica(tipo, hora_manaus)`. Em cada varredura, o laço consumidor do `trabalhador` enfileira a periódica do dia com chave `<tipo>:<aaaa-mm-dd>` (idempotente) e `disponivel_em` na hora configurada | Reavaliação diária sem agendador novo (P8). O agendador do `coletor` (ADR-03) continua só com as fontes |
+| M3 | Tarefas periódicas por `@periodica(tipo, hora_local)`. Em cada varredura, o laço consumidor do `trabalhador` enfileira a periódica do dia com chave `<tipo>:<aaaa-mm-dd>` (idempotente) e `disponivel_em` na hora configurada | Reavaliação diária sem agendador novo (P8). O agendador do `coletor` (ADR-03) continua só com as fontes |
 | M4 | Vigia: periódica do dia não concluída até `hora + 2 h` gera `fila.periodica_atrasada` (operacional, uma vez por episódio) | P5, com verificação independente (mesma lógica do ADR-04) |
 | M5 | Na 002, o `ao_falhar` do `diff_nt` publica `classificacao.diff_nt_falhou` (`item_id`, `causa`, `tentativas`, `titulo`; categoria `conteudo`) | Hoje a falha do diff fica só no estado do trabalho, o que é uma lacuna de P5. Além disso, a 004 espera o diff para avaliar uma NT |
 
@@ -65,7 +65,7 @@ Status: **rascunho** · Spec: 004 (CHECKPOINT 1) · Constituição: v1.1 · Base
 | P6 CPU primeiro | A camada 1 resolve sem LLM a trilha ZFM, as exclusões e os itens sem relação com a reforma. Há uma chamada de LLM por item, com janela de 2.500 tokens. A reavaliação diária não usa LLM. A camada 2 é reaproveitada quando texto e perfil não mudam. |
 | P7 Rastreabilidade | Avaliações, motivos, trechos, sinalizações e decisões são imutáveis. Cada avaliação aponta para a classificação, o diff, a `ia_chamada` e as versões de prompt, schema, modelo, regras e perfil. |
 | P8 Simplicidade | Sem processo novo, sem dependência nova e sem agendador novo: só uma tabela de periódicas no consumidor existente (M3). |
-| P9 pt-BR | Motivos, telas, CLI, eventos e mensagens em pt-BR. "Hoje" em Manaus; datas `dd/mm/aaaa` na tela. |
+| P9 pt-BR | Motivos, telas, CLI, eventos e mensagens em pt-BR. "Hoje" em São Paulo; datas `dd/mm/aaaa` na tela. |
 | P10 Cada informação a quem age | `relevancia.*` é da categoria `conteudo` e só vai ao fiscal. A sinalização não gera evento. `fila.periodica_atrasada` é operacional, sem texto de norma. |
 
 ## 4. Arquitetura
@@ -103,7 +103,7 @@ flowchart LR
 | `classificacao.concluida` | Se o item é `nota_tecnica` e existe trabalho `classificacao.diff_nt` pendente ou em execução para ele (enfileirado na mesma transação da classificação), não faz nada e espera o diff (ADR-45). Nos demais casos, enfileira `relevancia.avaliar` (gatilho `classificacao`) |
 | `classificacao.diff_nt_gerado`, `classificacao.diff_nt_falhou` (M5), `classificacao.diff_tabela_gerado` | Enfileira `relevancia.avaliar` (gatilho `diff`) |
 | `classificacao.extracao_falhou`, `classificacao.pendente` | Nada: a 002 já alerta. O item fica sem avaliação (suposição na §13) |
-| Periódica `relevancia.reavaliar_prazos` (padrão 00:30 de Manaus) | Recalcula elevação e sinalização dos candidatos (§7.5); grava só o que mudou |
+| Periódica `relevancia.reavaliar_prazos` (padrão 00:30 de São Paulo) | Recalcula elevação e sinalização dos candidatos (§7.5); grava só o que mudou |
 
 **Tarefa `relevancia.avaliar`** (geral). Chave: `relevancia:<item>:<classificacao_id>:<diff_id ou 0>`.
 1. Roda a camada 1 (§7.4). Se ela decidir, consolida e grava na mesma transação.
@@ -118,7 +118,7 @@ Migração `NNNN_relevancia.sql`. "I" = imutável (`nucleo.tornar_imutavel`). To
 
 | Tabela | I | Conteúdo / chaves |
 | --- | --- | --- |
-| `avaliacao` | sim | Colunas principais: `id` uuid, `item_id`, `numero` (UNIQUE com o item), `anterior_id` NULL, `papel`, `linha_de_base`. Origem e decisão: `origem` (`regra`/`ia`/`sistema`/`humano`, vocabulário do 010 §5.4), `gatilho` (`classificacao`/`diff`/`reavaliacao_diaria`/`reclassificacao`/`reprocessamento`), `camada` (`1`/`2`/`humano`), `relevancia_camada`, `relevancia_final` (ambas `alta`/`media`/`baixa`/`nao_se_aplica`), `motivo_principal`, `justificativa` (texto da camada 2 ou da pessoa). Datas: `data_referencia` NULL, `tipo_data_referencia` (`vigencia`/`producao`) NULL, `trecho_data` NULL, `dias_ate_data` NULL, `data_avaliacao` (Manaus). Vínculos: `classificacao_id`, `extracao_id` NULL, `diff_nt_id` NULL, `diff_tabela_id` NULL, `camada2_origem_id` NULL (avaliação cuja camada 2 foi reaproveitada), `ia_chamada_id` NULL. Versões: `prompt_versao`, `schema_versao`, `modelo`, `adaptador`, `regras_versao`, `perfil_versao`. Autoria: `ator`, `criado_em`. CHECK: `justificativa` obrigatória quando `origem = 'humano'`; `relevancia_final` ≥ `relevancia_camada`, exceto quando `origem = 'humano'` |
+| `avaliacao` | sim | Colunas principais: `id` uuid, `item_id`, `numero` (UNIQUE com o item), `anterior_id` NULL, `papel`, `linha_de_base`. Origem e decisão: `origem` (`regra`/`ia`/`sistema`/`humano`, vocabulário do 010 §5.4), `gatilho` (`classificacao`/`diff`/`reavaliacao_diaria`/`reclassificacao`/`reprocessamento`), `camada` (`1`/`2`/`humano`), `relevancia_camada`, `relevancia_final` (ambas `alta`/`media`/`baixa`/`nao_se_aplica`), `motivo_principal`, `justificativa` (texto da camada 2 ou da pessoa). Datas: `data_referencia` NULL, `tipo_data_referencia` (`vigencia`/`producao`) NULL, `trecho_data` NULL, `dias_ate_data` NULL, `data_avaliacao` (São Paulo). Vínculos: `classificacao_id`, `extracao_id` NULL, `diff_nt_id` NULL, `diff_tabela_id` NULL, `camada2_origem_id` NULL (avaliação cuja camada 2 foi reaproveitada), `ia_chamada_id` NULL. Versões: `prompt_versao`, `schema_versao`, `modelo`, `adaptador`, `regras_versao`, `perfil_versao`. Autoria: `ator`, `criado_em`. CHECK: `justificativa` obrigatória quando `origem = 'humano'`; `relevancia_final` ≥ `relevancia_camada`, exceto quando `origem = 'humano'` |
 | `motivo` | sim | `avaliacao_id`, `ordem`, `codigo` (`trilha_zona_franca`/`exclusao`/`sem_termos_da_reforma`/`camada2`/`vigencia_proxima`/`alteracao_vigencia_90d`/`vigencia_365d`/`reclassificacao_humana`), `detalhe` NULL (ex.: `combustiveis`, `aliquota`), `regra` (nome da regra + versão), `termo` NULL, `trecho` NULL, `pagina` NULL, `data` NULL. Exibição: `exclusao:combustiveis` |
 | `trecho_ia` | sim | `avaliacao_id`, `tipo` (`justificativa`/`tema`/`alteracao`), `valor` NULL (tema ou tipo de alteração), `trecho`, `pagina` NULL. Só trechos validados |
 | `descarte_ia` | sim | `ia_chamada_id`, `item_id`, `campo` (`trechos`/`temas`/`alteracoes`), `valor`, `trecho`, `motivo` (`trecho_nao_encontrado`/`tema_inexistente`/`alteracao_resolvida_por_regra`), `criado_em` |
@@ -256,7 +256,7 @@ O CA004-04 depende das palavras-chave: `simples_emissao` (exclusão) não pode c
 - havendo várias, a **futura mais próxima**;
 - `homologacao` e `prazo` não entram (D004-14).
 
-`dias = data_referencia − hoje (Manaus)`. Regra de prazo só vale com `0 ≤ dias` (D004-10).
+`dias = data_referencia − hoje (São Paulo)`. Regra de prazo só vale com `0 ≤ dias` (D004-10).
 
 **Alteração estrutural**: alguma entrada válida em `alteracoes`, ou `leiaute` por diff (`qtd_campos + qtd_regras > 0` na NT; `incluídos + removidos + alterados > 0` na tabela).
 
@@ -282,7 +282,7 @@ termos_reforma: ["CBS", "IBS", "Imposto Seletivo", "reforma tributária", "LC 21
 termos_reforma_sensiveis_a_caixa: ["IS"]       # "IS" só em caixa alta e palavra inteira
 limites_dias: { vigencia_proxima: 30, alteracao_estrutural: 90, vigencia_365: 365 }
 descartados_inclui_baixa: true                   # D004-02
-reavaliacao: { hora_manaus: "00:30" }
+reavaliacao: { hora_local: "00:30" }
 avaliacao_conjunto: { cobertura_minima_alta: 0.95, precisao_minima_relevante: 0.70 }   # D004-01
 ```
 
@@ -454,7 +454,7 @@ Custo de CPU, com as hipóteses do plano 002 §12 (a medir na T18):
 | D004-01 | aberta | Limites do script: cobertura de `alta` ≥ 0,95 e precisão de "relevante" ≥ 0,70 (sugestão da spec), em configuração | Só configuração |
 | D004-02 | aberta | `baixa` também aparece na aba "Descartados" (`descartados_inclui_baixa: true`) | Uma linha de configuração; a 008 mostra `baixa` no feed |
 | D004-03 | aberta | Lista da spec como está: "crédito presumido" e "revenda presencial" disparam a trilha sozinhos | Lista de termos condicionais (exige ZFM/ALC/Amazônia Ocidental no texto): configuração + regra pequena |
-| D004-04 | aberta (a spec §5.3 já diz "da data da avaliação") | Conta a partir da data da avaliação (Manaus) | Da publicação: `data_avaliacao` → `publicado_em` em `datas`; a reavaliação diária perde o sentido para a RN22 |
+| D004-04 | aberta (a spec §5.3 já diz "da data da avaliação") | Conta a partir da data da avaliação (São Paulo) | Da publicação: `data_avaliacao` → `publicado_em` em `datas`; a reavaliação diária perde o sentido para a RN22 |
 | D004-05 | aberta | Complementar ZFM = `alta` como sinal, sem diagnóstico | Outra relevância: exceção na regra 1 por `papel` |
 | D004-06 | aberta | Conjunto fictício até a entrega do real | Novo arquivo `v2.yaml`; nada no código |
 | D004-09 | aberta | NT usa `producao`; sem produção, `vigencia` | Usar vigência: uma linha em `datas.data_referencia` (afeta a 005) |

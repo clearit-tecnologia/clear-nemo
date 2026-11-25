@@ -1,6 +1,6 @@
 # Constituição — Painel Tributário ClearIT
 
-Versão: 1.1 · Data: 29/10/2026 · Status: **proposta (aguardando aprovação)**
+Versão: 1.2 · Data: 25/11/2026 · Status: **proposta (aguardando aprovação)**
 
 Esta constituição define os princípios inegociáveis do Painel Tributário. Toda spec, plano,
 tarefa e linha de código deve respeitá-los. Quando uma spec ou plano entrar em conflito com
@@ -120,7 +120,7 @@ no histórico ao final do documento.
 
 - Todo texto visto pelo usuário (telas, alertas, e-mails, mensagens de erro, exportações) e
   todos os artefatos do projeto (specs, planos, tarefas, commits) em pt-BR.
-- Datas no formato `dd/mm/aaaa` e horário de Manaus (America/Manaus) na interface;
+- Datas no formato `dd/mm/aaaa` e horário de São Paulo (America/Sao_Paulo) na interface;
   armazenamento em UTC.
 
 ## Princípio 10 — Cada informação vai só a quem age sobre ela
@@ -153,3 +153,4 @@ no histórico ao final do documento.
 | --- | --- | --- | --- |
 | 1.0 | 29/10/2026 | Criação a partir da seção 6 do prompt do MVP | pendente |
 | 1.1 | 29/10/2026 | Referências e precedência (prompt e ata prevalecem; documento v1.0 para rastreabilidade); premissas confirmadas (Lucro Real, sistema fiscal externo, calculadora fora do sistema); SVRS, Câmara e Senado nas fontes (P1); regras por código e efeito `a_avaliar` (P2); descartados não voltam sozinhos e jurídico obrigatório (P3); acesso restrito ao Fiscal (P4); fonte parada há 24 h e alerta à equipe ClearAI (P5); fases futuras atualizadas pela ata (P8); novo Princípio 10, sobre papéis e destinatários | pendente |
+| 1.2 | 25/11/2026 | P9: fuso da interface e das janelas de agendamento passa de America/Manaus para **America/Sao_Paulo** (decisão do usuário em 25/11/2026); specs, planos e tarefas 001–010 ajustados | usuário (25/11/2026) |

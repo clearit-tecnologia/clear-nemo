@@ -17,7 +17,7 @@ Status: **rascunho** · Spec: 010 (CHECKPOINT 1) · Constituição: v1.1 · Base
 
 ## 2. Contexto técnico
 
-**Reusa do plano 001, sem mudança:** Python 3.12, PostgreSQL 16 + pgvector, psycopg 3 + SQL explícito, migrações SQL numeradas (`nucleo.migracao`), papel `painel_app`, `nucleo.tornar_imutavel()`, `nucleo.evento` (outbox, categoria `seguranca`), `nucleo.evento_consumo`, `nucleo.arquivo` e `painel.nucleo.arquivos` (`salvar`/`abrir`/`verificar`), `nucleo.tempo` (relógio injetável, Manaus), `nucleo.logs` (JSON, filtro de segredos), `nucleo.config` (pydantic-settings, `SecretStr`), processo `vigia`, Compose, uv e o padrão de testes (banco clonado de template, servidor HTTP falso em stdlib).
+**Reusa do plano 001, sem mudança:** Python 3.12, PostgreSQL 16 + pgvector, psycopg 3 + SQL explícito, migrações SQL numeradas (`nucleo.migracao`), papel `painel_app`, `nucleo.tornar_imutavel()`, `nucleo.evento` (outbox, categoria `seguranca`), `nucleo.evento_consumo`, `nucleo.arquivo` e `painel.nucleo.arquivos` (`salvar`/`abrir`/`verificar`), `nucleo.tempo` (relógio injetável, São Paulo), `nucleo.logs` (JSON, filtro de segredos), `nucleo.config` (pydantic-settings, `SecretStr`), processo `vigia`, Compose, uv e o padrão de testes (banco clonado de template, servidor HTTP falso em stdlib).
 
 **Acrescenta:**
 
@@ -35,7 +35,7 @@ Status: **rascunho** · Spec: 010 (CHECKPOINT 1) · Constituição: v1.1 · Base
 
 ```
 src/painel/
-  web/          app (fábrica FastAPI), cabecalhos de segurança, erros pt-BR, filtros Jinja (datas Manaus),
+  web/          app (fábrica FastAPI), cabecalhos de segurança, erros pt-BR, filtros Jinja (datas São Paulo),
                 templates/base.html + componentes (tabela, filtros, paginação, histórico, mensagens),
                 estatico/{painel.css, tema.js, fluxo.js}
   acesso/       oidc, perfis (roles|groups), sessao, csrf, autorizacao (Permissao, exige), usuarias,
@@ -59,7 +59,7 @@ migracoes/NNNN_acesso.sql, NNNN_integridade.sql   # número global atribuído no
 | P6 CPU primeiro | A web é leve. A verificação de hash tem orçamento por ciclo do `vigia`. O streaming fica disponível para a 007. |
 | P7 Rastreabilidade | A auditoria guarda usuária, data (UTC), antes, depois, IP e sessão, e não pode ser alterada (gatilhos + REVOKE). O padrão "correção = nova versão" vale para todas as features, e a integridade dos originais é verificável. |
 | P8 Simplicidade | Sem SPA, sem Node no build, sem Redis, sem chave de assinatura de cookie, sem fila nova, sem proxy reverso obrigatório. Quatro dependências de execução, justificadas na §9. |
-| P9 pt-BR | Telas, erros, rotas, CSV (cabeçalhos e datas `dd/mm/aaaa hh:mm`), eventos e commits em pt-BR. `<html lang="pt-BR">`. Filtros Jinja convertem UTC para America/Manaus via `nucleo.tempo`. |
+| P9 pt-BR | Telas, erros, rotas, CSV (cabeçalhos e datas `dd/mm/aaaa hh:mm`), eventos e commits em pt-BR. `<html lang="pt-BR">`. Filtros Jinja convertem UTC para America/Sao_Paulo via `nucleo.tempo`. |
 | P10 Cada informação a quem age | Perfis só para o time fiscal. Eventos `seguranca.*` têm esquema fechado (tipo, conta, origem, motivo, horário), sem dado fiscal, e a 009 os encaminha só à equipe ClearAI. SOC e TI interna não aparecem em lugar nenhum (decisão de 29/10/2026). |
 
 ## 4. Arquitetura
@@ -190,7 +190,7 @@ Matriz `Permissao` → perfil (`acesso/autorizacao.py`, fonte única):
 | **003** (fase A, a partir de 05/11) | Layout, `exige(EDITAR_PERFIL / ALTERAR_MAPA / UPLOAD_REFERENCIA)`, CSRF nos formulários, `receber_upload` (hash em `nucleo.arquivo`), `registrar` com `operacao='upload'` e `depois={tabela, sha256, aceitas, rejeitadas}` (sem linhas), padrão versionado para Perfil e Mapa (§5.4), componente de histórico. Registra `Exportavel` para Mapa e tabelas de referência (estas com `VER_REFERENCIA_INDIVIDUAL`). |
 | **006** | `exige(REVISAR_DIAGNOSTICO / GERIR_ACOES)`; evidências por `receber_upload` (entram na verificação de integridade, CA010-08); `acesso.usuaria_vigente` para responsáveis; padrão versionado para diagnóstico ajustado; `Exportavel` para diagnósticos e ações. |
 | **007** | Rota `POST /chat/perguntas` (CSRF) e `GET /chat/perguntas/<id>/fluxo` com `text/event-stream` (função utilitária `resposta_em_fluxo`), `exige(USAR_CHATBOT)`, `estatico/fluxo.js` com aviso de espera e `aria-live`. Auditoria de perguntas conforme D007-03. |
-| **008** | `base.html` com marcos ARIA, link "Pular para o conteúdo", cabeçalho (nome, perfil, Sair, alternar tema), bloco "Atualizado em dd/mm/aaaa hh:mm (horário de Manaus)" e aviso de fonte com falha, lidos de `coleta.ultima_atualizacao` em **toda** tela (DSH-07); `ctx.pode()` nos templates para esconder botões (CA008-12, sem substituir a checagem no servidor); tokens de cor que atendem a WCAG 2.1 AA nos dois temas; tabela responsiva (≥ 360 px); componente de histórico (CA010-07); verificação axe no CI; `Exportavel` para itens. |
+| **008** | `base.html` com marcos ARIA, link "Pular para o conteúdo", cabeçalho (nome, perfil, Sair, alternar tema), bloco "Atualizado em dd/mm/aaaa hh:mm (horário de São Paulo)" e aviso de fonte com falha, lidos de `coleta.ultima_atualizacao` em **toda** tela (DSH-07); `ctx.pode()` nos templates para esconder botões (CA008-12, sem substituir a checagem no servidor); tokens de cor que atendem a WCAG 2.1 AA nos dois temas; tabela responsiva (≥ 360 px); componente de histórico (CA010-07); verificação axe no CI; `Exportavel` para itens. |
 | **009** | Eventos `seguranca.*` (tabela abaixo) com esquema pydantic fechado, categoria `seguranca` → só equipe ClearAI. `chave_agrupamento` permite um alerta para várias tentativas (CA009-13). |
 | **002, 004, 005** | Padrão versionado (§5.4) para classificação, avaliação de relevância e diagnóstico, com `item_id` na auditoria (RF39) e componente de histórico. |
 
@@ -227,7 +227,7 @@ Requisições **sem sessão** não geram auditoria nem evento: vão para o login
 | `PAINEL_EXIGIR_MFA_CLAIM` | Defesa adicional: exige `mfa` em `amr` se o tenant emitir o claim | `false` |
 | `PAINEL_CSV_SEPARADOR`, `PAINEL_CSV_BOM` | `;` e `true` (D010-05) | padrão |
 | `PAINEL_EXPORTACAO_MAX_LINHAS` | Padrão 50 000 (D010-14) | padrão |
-| `PAINEL_INTEGRIDADE_HORA`, `PAINEL_INTEGRIDADE_ORCAMENTO_S` | Início da passada diária (03:00 de Manaus) e segundos por tique do `vigia` (60) | padrão |
+| `PAINEL_INTEGRIDADE_HORA`, `PAINEL_INTEGRIDADE_ORCAMENTO_S` | Início da passada diária (03:00 de São Paulo) e segundos por tique do `vigia` (60) | padrão |
 
 O `.env.exemplo` lista as variáveis sem valores. O teste de segredos da 001 (CA001-14) passa a incluir o segredo do cliente e os tokens do provedor falso.
 
@@ -295,7 +295,7 @@ Serviço `web`: mesma imagem, `command: painel web executar`, `depends_on: migra
 **ADR-10 Exportação CSV pela mesma consulta da tela.**
 - Decisão: um `Exportavel` por conjunto, com a mesma função de consulta da tela, os mesmos filtros e o mesmo `ContextoAcesso`. O arquivo é gerado em memória até `PAINEL_EXPORTACAO_MAX_LINHAS`; acima disso, mensagem pedindo filtro. Formato:
   - UTF-8 com BOM, separador `;`, linhas terminadas em CRLF, aspas mínimas;
-  - datas `dd/mm/aaaa hh:mm` em Manaus;
+  - datas `dd/mm/aaaa hh:mm` em São Paulo;
   - cabeçalhos em pt-BR.
 - Escape: células de texto que começam com `=`, `+`, `-`, `@`, TAB ou CR recebem o prefixo `'`. Números tipados não são escapados.
 - Auditoria (`exportar`) gravada antes do envio da resposta, com `depois={conjunto, filtros, colunas, linhas, sha256}`.
@@ -352,7 +352,7 @@ Testes de base (sem CA):
 - Sessão: expira por inatividade e por tempo máximo (relógio falso). Depois do logout, o mesmo cookie → login.
 - Cookies e segurança: flags dos cookies; cabeçalhos CSP (`default-src 'self'`; scripts só próprios), HSTS, `X-Content-Type-Options`, `Referrer-Policy` e `frame-ancestors 'none'`.
 - Configuração: `PAINEL_AMBIENTE=producao` com provedor `teste` não sobe.
-- Interface: datas em Manaus; `lang="pt-BR"`; Playwright + axe em `base.html`, página 403 e tela de auditoria nos dois temas, com navegação por teclado (base do CA008-13).
+- Interface: datas em São Paulo; `lang="pt-BR"`; Playwright + axe em `base.html`, página 403 e tela de auditoria nos dois temas, com navegação por teclado (base do CA008-13).
 
 ## 11. Ordem de implementação
 
@@ -362,7 +362,7 @@ Um commit por tarefa, em pt-BR, com teste junto. Nada começa antes da aprovaç�
 | --- | --- | --- | --- |
 | **Fase A** | **30/10 a 05/11, libera a 003** | | |
 | T00 | Migração `NNNN_acesso.sql`: colunas e índices de `nucleo.auditoria`, schema `acesso` (`sessao`, `login_pendente`, `usuaria_perfil` imutável, visão `usuaria_vigente`); teste de catálogo | 05 (parte) | T02 do plano 001 |
-| T01 | `painel.web`: fábrica do app, `painel web executar`, serviço `web` no Compose, `/saude`, `base.html` (marcos ARIA, pular para o conteúdo, "Atualizado em", tema por cookie + `prefers-color-scheme`), CSS com tokens AA, filtros de data Manaus, páginas de erro 403/404/500 em pt-BR, cabeçalhos de segurança | base 008 | — |
+| T01 | `painel.web`: fábrica do app, `painel web executar`, serviço `web` no Compose, `/saude`, `base.html` (marcos ARIA, pular para o conteúdo, "Atualizado em", tema por cookie + `prefers-color-scheme`), CSS com tokens AA, filtros de data São Paulo, páginas de erro 403/404/500 em pt-BR, cabeçalhos de segurança | base 008 | — |
 | T02 | Sessão (cookie, expiração, logout `POST /sair`) + CSRF (token + `Origin`) | base | — |
 | T03 | Cliente OIDC (Authlib) + `tests/apoio/oidc_falso.py` + perfil `oidc-teste` no Compose de dev + mapeamento `roles`/`groups` + trava de produção | 01, 02 (com provedor falso) | — |
 | T04 | Autorização: `Permissao`, matriz, `exige()`, `ContextoAcesso`, 403 + auditoria; teste de cobertura de rotas | 03 | D010-04, D007-01 (padrões assumidos) |
@@ -410,7 +410,7 @@ Um commit por tarefa, em pt-BR, com teste junto. Nada começa antes da aprovaç�
 | **D010-10** | **nova** (registrada na spec) | Segredo de cliente no cofre ou em env, rotacionado pela equipe ClearAI | Certificado (`PAINEL_ENTRA_CERTIFICADO`) já previsto |
 | **D010-11** | **nova** (registrada na spec) | TLS terminado no uvicorn, sem proxy | Proxy ou balanceador corporativo: definir `PAINEL_WEB_PROXIES_CONFIAVEIS` e dispensar o certificado local |
 | **D010-12** | **nova** (registrada na spec) | Logout encerra só a sessão local (texto da spec) | `PAINEL_LOGOUT_ENTRA=true` também encerra a sessão Microsoft |
-| **D010-13** | **nova** (registrada na spec) | Verificação diária às 03:00 de Manaus; arquivo órfão gera só aviso operacional | Só configuração; órfão como evento de segurança muda o esquema do evento |
+| **D010-13** | **nova** (registrada na spec) | Verificação diária às 03:00 de São Paulo; arquivo órfão gera só aviso operacional | Só configuração; órfão como evento de segurança muda o esquema do evento |
 | **D010-14** | **nova** (registrada na spec) | Limite de 50 000 linhas por exportação | Só configuração |
 | — | suposição | Usuária com os dois papéis = `administradora` | Tratar como erro de configuração e recusar o login |
 | — | suposição | "Login falho" (spec §5.3, CA009-13) = recusas vistas pelo painel (sem perfil, token ou `state` inválido, erro do provedor). Senha ou MFA errados ficam nos registros de entrada do Entra ID | Exigir senha ou MFA falhos no alerta pede a integração com os registros de entrada do Entra ID via Graph (dependência e permissão novas) |

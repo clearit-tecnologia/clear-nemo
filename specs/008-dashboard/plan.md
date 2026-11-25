@@ -24,7 +24,7 @@ Status: **rascunho** · Spec: 008 (CHECKPOINT 1) · Constituição: v1.1 · Base
 
 | Item | Uso na 008 |
 | --- | --- |
-| FastAPI + Jinja2, `base.html`, CSS com tokens AA, `tema.js`, filtros de data Manaus, páginas de erro (010) | Todas as telas |
+| FastAPI + Jinja2, `base.html`, CSS com tokens AA, `tema.js`, filtros de data São Paulo, páginas de erro (010) | Todas as telas |
 | `exige(Permissao.VER)`, `ctx.pode()`, CSRF (010) | Rotas de leitura; botões de ação só para quem pode |
 | Componente `historico_versoes` (010) | Classificação, relevância e diagnóstico na página do item |
 | `Exportavel` + `POST /exportar/<conjunto>` (010) | Conjunto `itens` (feeds com os mesmos filtros) |
@@ -63,7 +63,7 @@ Status: **rascunho** · Spec: 008 (CHECKPOINT 1) · Constituição: v1.1 · Base
 | P6 CPU primeiro | Leitura barata: SQL com índices e limites por bloco; sem IA no dashboard. |
 | P7 Rastreabilidade | Todo item tem link para `/itens/{id}`, com fonte (URL), versão (hash), data de captura e diagnóstico. Cada contagem liga à lista filtrada que a compõe (RNF24). |
 | P8 Simplicidade | Sem tabela nova, sem cache, sem visão materializada, sem biblioteca de gráficos e sem SPA; nenhuma dependência nova. |
-| P9 pt-BR | Textos, rótulos ARIA e datas `dd/mm/aaaa hh:mm (horário de Manaus)`; `lang="pt-BR"`. |
+| P9 pt-BR | Textos, rótulos ARIA e datas `dd/mm/aaaa hh:mm (horário de São Paulo)`; `lang="pt-BR"`. |
 | P10 Cada informação a quem age | Acesso só por perfis do time fiscal (010). Nenhum alerta sai do dashboard. |
 
 ## 4. Arquitetura
@@ -118,7 +118,7 @@ flowchart LR
 | `linha_tempo(p_hoje date, p_destaque int, p_ate date)` | função SQL | `item_id`, `tipo_data`, `data`, `trecho`, `secao` (`proximos_30`/`depois`/`ultimos_30`), excluídos os descartados |
 | `cartoes_tema(p_hoje date, p_dias int, p_temas text[])` | função SQL | Por tema: `novidades`, `ultimo_item_id`, `ultimo_titulo`, `diag_pendentes` |
 
-`p_hoje` vem de `nucleo.tempo` (relógio injetável, data em Manaus), nunca de `now()` dentro da função. Isso garante testes determinísticos e reúso pelo resumo semanal da 009.
+`p_hoje` vem de `nucleo.tempo` (relógio injetável, data em São Paulo), nunca de `now()` dentro da função. Isso garante testes determinísticos e reúso pelo resumo semanal da 009.
 
 **Índices exigidos** (criados pelas migrações das features donas; a 008 só cria os que faltarem, com justificativa no commit):
 - `coleta.item (papel, publicado_em DESC)` e `coleta.item (trilha)`;
@@ -251,7 +251,7 @@ estado: { intervalo_s: 120 }
 - Alternativa: componentes JS próprios para colapso e abas (mais código, risco de acessibilidade).
 
 **ADR-99 Funções SQL parametrizadas por `p_hoje`.**
-- Decisão: prioridades, linha do tempo e cartões ficam como funções SQL `STABLE` com `p_hoje` explícito (Manaus, de `nucleo.tempo`).
+- Decisão: prioridades, linha do tempo e cartões ficam como funções SQL `STABLE` com `p_hoje` explícito (São Paulo, de `nucleo.tempo`).
 - Alternativas: SQL só no Python (a 009 duplicaria as regras); visões com `now()` (testes dependentes do relógio do banco).
 - Consequência: uma regra só para o dashboard e o resumo semanal da 009.
 
@@ -278,7 +278,7 @@ Base dos planos 001, 002 e 010, mais:
 | 04 | integração | 3 itens com tema `split_payment` na janela (1 descartado). O cartão "Split payment" mostra **2**, o último item com link e o contador ligado a `/temas/split_payment`, que lista os mesmos 2. |
 | 05 | integração | Vigências em 15/11/2026 e 01/12/2026 (`p_hoje` = 10/11/2026) + item `vigencia_nao_identificada`. Ordem cronológica, as duas na seção "Próximos 30 dias", o não identificado na seção própria com link de revisão (D008-07). |
 | 06 | integração | Ações `a_fazer`, `em_andamento` (uma atrasada), `concluida`, `cancelada`. O bloco mostra status, responsável e prazo `dd/mm/aaaa`, "Atrasada" em texto e ícone, a ordem da `plano.ordem_sugerida()` (espiã: chamada, não recalculada) e "Comece por aqui" na primeira. "Minhas ações" filtra pelo `ator_id`. |
-| 07 | integração + e2e | Todas as rotas GET da 008 (percorridas por `app.routes`) mostram "Atualizado em dd/mm/aaaa hh:mm (horário de Manaus)" coerente com `coleta.ultima_atualizacao`; com uma fonte `com_falha`, o aviso aparece em todas. |
+| 07 | integração + e2e | Todas as rotas GET da 008 (percorridas por `app.routes`) mostram "Atualizado em dd/mm/aaaa hh:mm (horário de São Paulo)" coerente com `coleta.ultima_atualizacao`; com uma fonte `com_falha`, o aviso aparece em todas. |
 | 08 | integração | Para cada bloco e página "Ver tudo", o teste extrai todos os itens exibidos e confere `href` para `/itens/{id}`. Em cada página de item: URL da fonte, hash da versão, data de captura e, se houver, link do diagnóstico. Complementar: captura e aviso do Princípio 1. O original responde com `nosniff` (e `sandbox` para HTML). |
 | 09 | e2e | Playwright a 375 px (e 360 px): `document.scrollingElement.scrollWidth <= innerWidth` em `/`, nas páginas "Ver tudo" e na página do item; blocos legíveis (sem texto cortado por `overflow` oculto). |
 | 10 | e2e | `colorScheme: 'dark'` → atributo de tema escuro aplicado e tokens escuros; o botão de alternância troca para claro e a escolha persiste no recarregamento (cookie da 010). |
@@ -294,7 +294,7 @@ Testes sem CA:
 - todas as rotas declaram permissão (teste da 010);
 - transação de leitura recusa escrita;
 - contrato de leitura ausente → 500 em pt-BR + log ERROR;
-- datas em Manaus;
+- datas em São Paulo;
 - exportação de itens = ids da tela com o mesmo filtro (CA010-09).
 
 ## 11. Ordem de implementação
@@ -339,7 +339,7 @@ Um commit por tarefa, em pt-BR, com teste junto (`008-Tnn: …`). Nada começa a
 
 | ID | Situação | Suposição do plano | Se a resposta for outra |
 | --- | --- | --- | --- |
-| D008-02 | aberta | Últimos 7 dias corridos (texto da §5.1) | `prioridades.janela: semana_corrente` (segunda a domingo, Manaus); só configuração |
+| D008-02 | aberta | Últimos 7 dias corridos (texto da §5.1) | `prioridades.janela: semana_corrente` (segunda a domingo, São Paulo); só configuração |
 | D008-03 | aberta | Sem identidade visual: tokens AA da 010 e nome "Painel Tributário ClearIT" em texto | Troca de variáveis CSS e logo; o contraste é reverificado pelo axe |
 | D008-04 | aberta | Os seis cartões da spec, em configuração e validados contra o Perfil | `temas_cartoes: perfil` (todos os temas, exceto `zona_franca`, que tem bloco próprio) |
 | **D008-05** | **nova** (registrada na spec) | Ordem mista das Prioridades = atrasadas → prioridade → prazo → mais recente (ADR-96) | Outra chave: só a função `dashboard.prioridades` muda |

@@ -156,7 +156,7 @@ Regras para todas as tarefas:
 
 ### T19 — Agendador
 - **Objetivo:** `coleta.agendador` e `painel coletor executar`.
-- **Entregas:** tique de 30 s; fontes vencidas por intervalo ou janela diária (Manaus); uma por vez,
+- **Entregas:** tique de 30 s; fontes vencidas por intervalo ou janela diária (São Paulo); uma por vez,
   da mais atrasada; nova tentativa após falha em 1 h; lock global (segunda instância falha alto);
   batimento; o `coletor` confere o batimento do `vigia`.
 - **Testes:** unidade — cálculo de vencimento; integração com relógio falso — CA001-01 (nada às
