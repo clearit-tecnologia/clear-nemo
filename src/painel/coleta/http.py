@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import threading
 import time
 from collections.abc import Callable
@@ -31,6 +32,8 @@ log = logging.getLogger(__name__)
 ESPERAS_S = (2.0, 4.0, 8.0)
 CACHE_ROBOTS_S = 24 * 3600
 MAX_REDIRECIONAMENTOS = 5
+RETRY_AFTER_MAX_S = 60  # 429 com Retry-After maior: não espera; vira falha `limite_taxa` (D001-17)
+ROBOTS_BLOQUEIO_APOS = "24 hours"  # robots.txt falhando (5xx/rede) por mais tempo vira bloqueio (D001-17)
 TOKEN_UA = "PainelTributarioClearIT"  # noqa: S105 (token do robots.txt, não é segredo)
 
 _RESERVA_SQL = """
@@ -41,6 +44,39 @@ ON CONFLICT (dominio) DO UPDATE
 RETURNING greatest(0, extract(epoch FROM r.proxima_liberacao - make_interval(secs => %(i)s)
                                          - clock_timestamp()))::float8 AS esperar_s
 """
+
+
+_LOGIN = re.compile(r"(?i)/(login|logon|signin|sign-in|entrar|acesso|autenticacao|auth|sso|cas)(/|\b|\.|\?|$)")
+_DESAFIO = re.compile(
+    rb"(?i)(g-recaptcha|hcaptcha|cf-challenge|challenge-platform|cf-turnstile|captcha|"
+    rb"acesso negado|access denied|request blocked|just a moment|verifique se voc\xc3\xaa \xc3\xa9 humano|"
+    rb"are you a robot|n\xc3\xa3o sou um rob\xc3\xb4)"
+)
+
+
+def trecho_de(conteudo: bytes, limite: int = 300) -> str:
+    """Pedaço curto e legível de uma resposta (para o evento de bloqueio)."""
+    texto = conteudo[:4000].decode("utf-8", errors="replace")
+    texto = re.sub(r"<script.*?</script>|<style.*?</style>", " ", texto, flags=re.S | re.I)
+    texto = re.sub(r"<[^>]+>", " ", texto)
+    return " ".join(texto.split())[:limite]
+
+
+def parece_desafio(conteudo: bytes) -> bool:
+    """Página de desafio, captcha ou "acesso negado" servida com HTTP 200 (bloqueio disfarçado)."""
+    return bool(_DESAFIO.search(conteudo[:200_000]))
+
+
+def falha_desafio(url: str, conteudo: bytes) -> FalhaColeta:
+    return FalhaColeta(
+        "bloqueio_desafio",
+        f"página de desafio/captcha em {url}",
+        dominio=_host(url),
+        bloqueio=True,
+        status=200,
+        trecho=trecho_de(conteudo),
+        url=url,
+    )
 
 
 def user_agent(contato: str) -> str:
@@ -176,6 +212,19 @@ class ClienteEducado:
             resp = self._com_tentativas(metodo, atual, cabecalhos, dados, repetir, tamanho_max_mb)
             if resp.status in (301, 302, 303, 307, 308) and "location" in resp.cabecalhos:
                 destino = urljoin(atual, resp.cabecalhos["location"])
+                if (
+                    metodo != "POST"
+                    and _LOGIN.search(urlsplit(destino).path or "/")
+                    and not _LOGIN.search(urlsplit(atual).path or "/")
+                ):
+                    raise FalhaColeta(
+                        "login_exigido",
+                        f"{atual} redireciona para página de login",
+                        dominio=_host(atual),
+                        bloqueio=True,
+                        status=resp.status,
+                        url=atual,
+                    )
                 if metodo == "POST" and resp.status in (301, 302, 303):
                     metodo, dados = "GET", None
                 atual = destino
@@ -189,11 +238,29 @@ class ClienteEducado:
 
     def _falha_status(self, resp: Resposta) -> FalhaColeta:
         host = _host(resp.url)
-        if resp.status in (401, 403, 429):
+        msg = f"HTTP {resp.status} em {resp.url}"
+        if resp.status in (401, 403, 451):
             return FalhaColeta(
-                "acesso_negado", f"HTTP {resp.status} em {resp.url}", tentativas=resp.tentativas, dominio=host
+                "acesso_negado",
+                msg,
+                tentativas=resp.tentativas,
+                dominio=host,
+                bloqueio=True,
+                status=resp.status,
+                trecho=trecho_de(resp.conteudo),
+                url=resp.url,
             )
-        return FalhaColeta("http", f"HTTP {resp.status} em {resp.url}", tentativas=resp.tentativas, dominio=host)
+        if resp.status == 429:
+            return FalhaColeta(
+                "limite_taxa",
+                msg,
+                tentativas=resp.tentativas,
+                dominio=host,
+                status=429,
+                trecho=trecho_de(resp.conteudo),
+                url=resp.url,
+            )
+        return FalhaColeta("http", msg, tentativas=resp.tentativas, dominio=host, status=resp.status, url=resp.url)
 
     def _com_tentativas(
         self,
@@ -206,6 +273,7 @@ class ClienteEducado:
     ) -> Resposta:
         total = 1 + (len(self._esperas) if repetir else 0)
         ultima_falha: FalhaColeta | None = None
+        resp: Resposta | None = None
         for tentativa in range(1, total + 1):
             self.tentativas_max_observadas = max(self.tentativas_max_observadas, tentativa)
             try:
@@ -222,6 +290,12 @@ class ClienteEducado:
                     return resp
             if tentativa < total:
                 espera = self._esperas[tentativa - 1]
+                if ultima_falha is not None and ultima_falha.tipo == "limite_taxa" and resp is not None:
+                    pedido = _retry_after(resp.cabecalhos.get("retry-after"))
+                    if pedido is not None and pedido > RETRY_AFTER_MAX_S:
+                        ultima_falha.tentativas = tentativa
+                        raise ultima_falha
+                    espera = max(espera, pedido or 0)
                 log.warning(
                     "nova tentativa",
                     extra={
@@ -278,33 +352,78 @@ class ClienteEducado:
         if esperar > 0:
             self._dormir(esperar)
 
+    def _banco(self):
+        if self._con is None:
+            self._con = conectar(self._url_banco, autocommit=True)
+        return self._con
+
     def _conferir_robots(self, url: str) -> None:
         partes = urlsplit(url)
         chave = f"{partes.scheme}://{partes.netloc}"
         regras = self._robots.obter(chave)
         if regras is False:
-            regras = self._baixar_robots(chave)
+            regras = self._obter_robots(chave)
             self._robots.guardar(chave, regras)
         if regras is not None and not regras.can_fetch(url, TOKEN_UA):
             raise FalhaColeta(
                 "robots",
                 f"robots.txt de {partes.hostname} proíbe {partes.path or '/'}",
                 dominio=partes.hostname,
+                bloqueio=True,
+                url=url,
             )
 
-    def _baixar_robots(self, base: str) -> Protego | None:
+    def _obter_robots(self, origem: str) -> Protego | None:
+        """Baixa o robots.txt; se o site falhar (5xx/rede), usa a última cópia válida (D001-17)."""
+        host = _host(origem)
+        try:
+            conteudo = self._baixar_robots(origem)
+        except FalhaColeta as falha:
+            con = self._banco()
+            copia = con.execute(
+                """INSERT INTO coleta.robots_copia AS r (origem, conteudo, obtido_em, falha_desde)
+                   VALUES (%s, NULL, now(), now())
+                   ON CONFLICT (origem) DO UPDATE SET falha_desde = coalesce(r.falha_desde, now())
+                   RETURNING (xmax <> 0) AS existia, conteudo, falha_desde,
+                             now() - falha_desde > %s::interval AS vencida""",
+                (origem, ROBOTS_BLOQUEIO_APOS),
+            ).fetchone()
+            if copia["vencida"]:
+                raise FalhaColeta(
+                    "robots_indisponivel",
+                    f"robots.txt de {host} inacessível há mais de 24 h",
+                    tentativas=falha.tentativas,
+                    dominio=host,
+                    bloqueio=True,
+                    status=falha.status,
+                    url=f"{origem}/robots.txt",
+                ) from None
+            if copia["existia"]:
+                log.warning("robots.txt inacessível; usando a última cópia válida", extra={"origem": origem})
+                return Protego.parse(copia["conteudo"]) if copia["conteudo"] is not None else None
+            raise FalhaColeta(
+                "robots_indisponivel",
+                f"robots.txt de {host} inacessível ({falha.tipo}) e sem cópia",
+                tentativas=falha.tentativas,
+                dominio=host,
+                status=falha.status,
+            ) from None
+        if self._url_banco:
+            self._banco().execute(
+                """INSERT INTO coleta.robots_copia AS r (origem, conteudo, obtido_em, falha_desde)
+                   VALUES (%s, %s, now(), NULL)
+                   ON CONFLICT (origem) DO UPDATE SET conteudo = excluded.conteudo, obtido_em = now(),
+                     falha_desde = NULL""",
+                (origem, conteudo),
+            )
+        return Protego.parse(conteudo) if conteudo is not None else None
+
+    def _baixar_robots(self, base: str) -> str | None:
+        """Texto do robots.txt; None = ausente (4xx, tudo liberado). Falha em 5xx, 429 e rede."""
         url = f"{base}/robots.txt"
         host = _host(url)
         for _ in range(MAX_REDIRECIONAMENTOS + 1):
-            try:
-                resp = self._com_tentativas("GET", url, None, None, True, 1)
-            except FalhaColeta as falha:
-                raise FalhaColeta(
-                    "robots_indisponivel",
-                    f"robots.txt de {host} inacessível ({falha.tipo})",
-                    tentativas=falha.tentativas,
-                    dominio=host,
-                ) from None
+            resp = self._com_tentativas("GET", url, None, None, True, 1)
             if resp.status in (301, 302, 303, 307, 308) and "location" in resp.cabecalhos:
                 url = urljoin(url, resp.cabecalhos["location"])  # RFC 9309: seguir até 5 saltos
                 continue
@@ -314,11 +433,27 @@ class ClienteEducado:
                     f"robots.txt de {host} respondeu HTTP {resp.status}",
                     tentativas=resp.tentativas,
                     dominio=host,
+                    status=resp.status,
                 )
             if 400 <= resp.status < 500:
                 return None  # RFC 9309: robots.txt ausente = liberado
-            return Protego.parse(resp.conteudo.decode("utf-8", errors="replace"))
+            return resp.conteudo.decode("utf-8", errors="replace")
         raise FalhaColeta("robots_indisponivel", f"robots.txt de {host} com redirecionamentos demais", dominio=host)
+
+
+def _retry_after(valor: str | None) -> float | None:
+    if not valor:
+        return None
+    try:
+        return max(0.0, float(valor))
+    except ValueError:
+        from datetime import UTC, datetime
+        from email.utils import parsedate_to_datetime
+
+        try:
+            return max(0.0, (parsedate_to_datetime(valor) - datetime.now(UTC)).total_seconds())
+        except (TypeError, ValueError):
+            return None
 
 
 def _host(url: str) -> str:

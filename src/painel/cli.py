@@ -104,6 +104,18 @@ def _cmd_coletar(args: argparse.Namespace) -> int:
     return 0 if r.resultado != "falha" else 2
 
 
+def _cmd_fontes_retomar(args: argparse.Namespace) -> int:
+    from datetime import UTC, datetime
+
+    from painel.coleta import persistencia
+    from painel.nucleo import banco
+
+    with banco.conectar(_url_banco()) as con:
+        persistencia.retomar(con, args.fonte, ator=args.ator, justificativa=args.justificativa, agora=datetime.now(UTC))
+    print(f"Fonte {args.fonte} retomada; o agendador volta a coletá-la no próximo tique.")
+    return 0
+
+
 def _cmd_coletor_executar(args: argparse.Namespace) -> int:
     from painel.coleta import agendador
 
@@ -166,6 +178,11 @@ def construir_parser() -> argparse.ArgumentParser:
     sinc.set_defaults(func=_cmd_fontes_sincronizar)
     fontes.add_parser("listar", help="lista a versão vigente de cada fonte").set_defaults(func=_cmd_fontes_listar)
     fontes.add_parser("saude", help="estado de cada fonte e última atualização").set_defaults(func=_cmd_fontes_saude)
+    ret = fontes.add_parser("retomar", help="retoma fonte suspensa por bloqueio (D001-17)")
+    ret.add_argument("fonte")
+    ret.add_argument("--ator", required=True)
+    ret.add_argument("--justificativa", required=True)
+    ret.set_defaults(func=_cmd_fontes_retomar)
 
     coletar = sub.add_parser("coletar", help="executa uma fonte agora (disparo manual)")
     coletar.add_argument("fonte")

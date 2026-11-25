@@ -76,5 +76,6 @@ def test_saude_falha_e_limiar(banco):
         )
         criar_captura(con, fv, capturada_em=AGORA + timedelta(hours=8))
         assert estado(AGORA + timedelta(hours=8))["estado"] == "ok"
-        assert estado(AGORA + timedelta(hours=8 + 25, minutes=1))["estado"] == "com_falha"
-        assert estado(AGORA + timedelta(hours=8 + 24, minutes=59))["estado"] == "ok"
+        # D001-16: saúde do coletor = 24 h fixas desde a última tentativa bem-sucedida
+        assert estado(AGORA + timedelta(hours=8 + 24, minutes=1))["estado"] == "com_falha"
+        assert estado(AGORA + timedelta(hours=8 + 23, minutes=59))["estado"] == "ok"

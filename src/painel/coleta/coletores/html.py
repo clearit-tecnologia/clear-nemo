@@ -27,6 +27,7 @@ from painel.coleta.contrato import (
     ResultadoColeta,
     RevalidacaoAnexo,
 )
+from painel.coleta.http import falha_desafio, parece_desafio
 from painel.coleta.parametros import ParametrosHtml
 
 _TIPOS_ANEXO = ("application/pdf", "application/xml", "text/xml", "application/zip", "application/octet-stream")
@@ -42,6 +43,8 @@ class ColetorHtml:
         soup = normalizacao.limpar_html(BeautifulSoup(resp.conteudo, "lxml"))
         conteudo = soup.select_one(p.seletor_conteudo)
         if conteudo is None:
+            if parece_desafio(resp.conteudo):
+                raise falha_desafio(resp.url, resp.conteudo)
             raise FalhaColeta("seletor_ausente", f"seletor '{p.seletor_conteudo}' não encontrado em {fonte.url}")
         texto = normalizacao.normalizar(conteudo.get_text(" "), p.ruidos)
         if len(texto) < p.minimo_caracteres:

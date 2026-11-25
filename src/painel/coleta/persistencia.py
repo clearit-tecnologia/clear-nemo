@@ -664,25 +664,43 @@ def _capitulos(
 
 # ---- falha ----------------------------------------------------------------------------------
 
-_SEGURANCA = {
+_CREDENCIAL = {
     "credencial_ausente": esquemas.CredencialAusente,
     "credencial_recusada": esquemas.CredencialRecusada,
-    "robots": esquemas.AcessoBloqueado,
-    "robots_indisponivel": esquemas.AcessoBloqueado,
-    "acesso_negado": esquemas.AcessoBloqueado,
 }
+LIMITE_TAXA_SEGUIDAS = 3  # 429 em 3 execuções seguidas vira bloqueio (D001-17)
+
+
+def _limite_taxa_seguidas(con, codigo: str) -> int:
+    """Quantas capturas seguidas (a partir da última) terminaram em `limite_taxa`."""
+    n = 0
+    for r in con.execute(
+        "SELECT tipo_falha FROM coleta.captura WHERE fonte_codigo = %s ORDER BY id DESC LIMIT %s",
+        (codigo, LIMITE_TAXA_SEGUIDAS),
+    ):
+        if r["tipo_falha"] != "limite_taxa":
+            break
+        n += 1
+    return n
 
 
 def gravar_falha(con: psycopg.Connection, exe: Execucao, falha: FalhaColeta, url: str) -> int:
+    """Captura `falha` + evento `coleta.falha` (registro; o alarme de TI é o `sem_sucesso_24h`, D001-16).
+    Bloqueio (D001-17): evento de segurança imediato e suspensão da fonte até a retomada manual."""
     from urllib.parse import urlsplit
 
     fonte = exe.fonte
     detalhe = logs.higienizar(falha.detalhe)
+    tentativas = falha.tentativas if falha.tentativas is not None else exe.tentativas
     with con.transaction():
+        bloqueio = falha.bloqueio
+        if falha.tipo == "limite_taxa" and _limite_taxa_seguidas(con, fonte.codigo) >= LIMITE_TAXA_SEGUIDAS - 1:
+            bloqueio = True
+            detalhe = f"{detalhe} (HTTP 429 em {LIMITE_TAXA_SEGUIDAS} execuções seguidas)"
         captura_id = con.execute(
             """INSERT INTO coleta.captura (fonte_versao_id, fonte_codigo, url, disparo, iniciada_em, capturada_em,
-                 resultado, tipo_falha, detalhe, tentativas, duracao_ms)
-               VALUES (%s, %s, %s, %s, %s, %s, 'falha', %s, %s, %s, %s) RETURNING id""",
+                 resultado, tipo_falha, detalhe, tentativas, duracao_ms, bloqueio, status_http)
+               VALUES (%s, %s, %s, %s, %s, %s, 'falha', %s, %s, %s, %s, %s, %s) RETURNING id""",
             (
                 fonte.id,
                 fonte.codigo,
@@ -692,8 +710,10 @@ def gravar_falha(con: psycopg.Connection, exe: Execucao, falha: FalhaColeta, url
                 exe.capturada_em,
                 falha.tipo,
                 detalhe,
-                falha.tentativas if falha.tentativas is not None else exe.tentativas,
+                tentativas,
                 exe.duracao_ms,
+                bloqueio,
+                falha.status,
             ),
         ).fetchone()["id"]
         eventos.publicar(
@@ -703,7 +723,7 @@ def gravar_falha(con: psycopg.Connection, exe: Execucao, falha: FalhaColeta, url
                 fonte_nome=fonte.nome,
                 url=url,
                 tipo_falha=falha.tipo,
-                tentativas=falha.tentativas if falha.tentativas is not None else exe.tentativas,
+                tentativas=tentativas,
                 ocorrido_em=exe.capturada_em,
                 ultimo_sucesso_em=_ultimo_sucesso(con, fonte.codigo),
                 captura_id=captura_id,
@@ -711,16 +731,73 @@ def gravar_falha(con: psycopg.Connection, exe: Execucao, falha: FalhaColeta, url
             origem=ORIGEM,
             chave_agrupamento=f"falha:{fonte.codigo}",
         )
-        modelo = _SEGURANCA.get(falha.tipo)
-        if modelo is not None:
+        dominio = falha.dominio or (urlsplit(url).hostname or "")
+        credencial = _CREDENCIAL.get(falha.tipo)
+        if credencial is not None:
             eventos.publicar(
                 con,
-                modelo(
-                    fonte_codigo=fonte.codigo,
-                    dominio=falha.dominio or (urlsplit(url).hostname or ""),
-                    ocorrido_em=exe.capturada_em,
-                    motivo=detalhe,
-                ),
+                credencial(fonte_codigo=fonte.codigo, dominio=dominio, ocorrido_em=exe.capturada_em, motivo=detalhe),
                 origem=ORIGEM,
             )
+        if bloqueio:
+            con.execute(
+                """INSERT INTO coleta.suspensao (fonte_codigo, tipo_falha, motivo, status_http, captura_id, criada_em)
+                   VALUES (%s, %s, %s, %s, %s, %s)""",
+                (fonte.codigo, falha.tipo, detalhe, falha.status, captura_id, exe.capturada_em),
+            )
+            eventos.publicar(
+                con,
+                esquemas.AcessoBloqueado(
+                    fonte_codigo=fonte.codigo,
+                    dominio=dominio,
+                    ocorrido_em=exe.capturada_em,
+                    motivo=detalhe,
+                    url=falha.url or url,
+                    status=falha.status,
+                    trecho=logs.higienizar(falha.trecho),
+                    tipo_falha=falha.tipo,
+                    fonte_suspensa=True,
+                ),
+                origem=ORIGEM,
+                chave_agrupamento=f"bloqueio:{fonte.codigo}",
+            )
+            log.error(
+                "fonte bloqueada pelo site e suspensa; retomada manual",
+                extra={"fonte": fonte.codigo, "tipo_falha": falha.tipo, "status": falha.status},
+            )
     return captura_id
+
+
+def suspensao_aberta(con: psycopg.Connection, codigo: str) -> dict[str, Any] | None:
+    return con.execute(
+        "SELECT * FROM coleta.suspensao_aberta WHERE fonte_codigo = %s ORDER BY id DESC LIMIT 1", (codigo,)
+    ).fetchone()
+
+
+def retomar(con: psycopg.Connection, codigo: str, *, ator: str, justificativa: str, agora: datetime) -> int:
+    """Retomada manual de fonte suspensa por bloqueio (D001-17), com auditoria."""
+    from painel.nucleo import auditoria
+
+    if not justificativa or not justificativa.strip():
+        raise ValueError("Retomar uma fonte suspensa exige justificativa")
+    with con.transaction():
+        s = suspensao_aberta(con, codigo)
+        if s is None:
+            raise ValueError(f"A fonte {codigo} não está suspensa")
+        con.execute(
+            "INSERT INTO coleta.retomada (suspensao_id, ator, justificativa, criada_em) VALUES (%s, %s, %s, %s)",
+            (s["id"], ator, justificativa, agora),
+        )
+        auditoria.registrar(
+            con,
+            ator=ator,
+            tipo_ator="pessoa",
+            entidade="coleta.fonte",
+            entidade_id=codigo,
+            operacao="retomar",
+            antes={"suspensa": True, "motivo": s["motivo"]},
+            depois={"suspensa": False},
+            justificativa=justificativa,
+            origem="cli",
+        )
+    return s["id"]

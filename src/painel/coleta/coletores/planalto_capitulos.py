@@ -22,6 +22,7 @@ from painel.coleta.contrato import (
     FonteVigente,
     ResultadoColeta,
 )
+from painel.coleta.http import falha_desafio, parece_desafio
 from painel.coleta.parametros import ParametrosPlanalto
 
 
@@ -93,6 +94,8 @@ class ColetorPlanalto:
         soup = normalizacao.limpar_html(BeautifulSoup(resp.conteudo, "lxml"))
         alvo = soup.select_one(p.seletor_conteudo)
         if alvo is None:
+            if parece_desafio(resp.conteudo):
+                raise falha_desafio(resp.url, resp.conteudo)
             raise FalhaColeta("seletor_ausente", f"seletor '{p.seletor_conteudo}' não encontrado em {fonte.url}")
         for tachado in alvo.find_all(["strike", "s", "del"]):
             tachado.decompose()  # texto revogado (tachado) não faz parte do texto compilado vigente

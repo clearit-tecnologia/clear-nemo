@@ -153,7 +153,14 @@ class CredencialRecusada(_Seguranca):
 
 
 class AcessoBloqueado(_Seguranca):
+    """Bloqueio pelo site (D001-17). Campos novos opcionais: extensão compatível do esquema v1."""
+
     tipo = "seguranca.acesso_bloqueado"
+    url: str | None = None
+    status: int | None = None
+    trecho: str | None = None  # pedaço curto da página de bloqueio (nunca texto de norma)
+    tipo_falha: str | None = None
+    fonte_suspensa: bool = False
 
 
 REGISTRO: dict[str, type[Evento]] = {

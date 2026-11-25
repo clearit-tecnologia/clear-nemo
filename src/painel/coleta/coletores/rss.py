@@ -11,6 +11,7 @@ from email.utils import parsedate_to_datetime
 
 from painel.coleta import chaves, normalizacao, xmlseguro
 from painel.coleta.contrato import Candidato, ContextoColeta, FalhaColeta, FonteVigente, ResultadoColeta
+from painel.coleta.http import falha_desafio, parece_desafio
 from painel.coleta.parametros import ParametrosRss
 
 
@@ -35,7 +36,12 @@ class ColetorRss:
     def coletar(self, fonte: FonteVigente, ctx: ContextoColeta) -> ResultadoColeta:
         p = ParametrosRss.model_validate(fonte.parametros)
         resp = ctx.http.get(fonte.url)
-        raiz = xmlseguro.ler(resp.conteudo, fonte.url)
+        try:
+            raiz = xmlseguro.ler(resp.conteudo, fonte.url)
+        except FalhaColeta:
+            if parece_desafio(resp.conteudo):
+                raise falha_desafio(resp.url, resp.conteudo) from None
+            raise
         itens: list[tuple[str, str, datetime | None]] = []
         if xmlseguro.local(raiz.tag) == "feed":  # Atom
             for e in xmlseguro.filhos(raiz, "entry"):

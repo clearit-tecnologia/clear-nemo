@@ -32,6 +32,7 @@ from painel.coleta.contrato import (
     ResultadoColeta,
     TramitacaoColetada,
 )
+from painel.coleta.http import falha_desafio, parece_desafio
 from painel.coleta.parametros import ParametrosLegislativo
 from painel.coleta.termos import Termos
 from painel.nucleo import tempo
@@ -50,6 +51,8 @@ def _json(resp, origem: str) -> Any:
     try:
         return json.loads(resp.conteudo)
     except (ValueError, UnicodeDecodeError):
+        if parece_desafio(resp.conteudo):
+            raise falha_desafio(resp.url, resp.conteudo) from None
         raise FalhaColeta("formato_invalido", f"resposta não é JSON em {origem}") from None
 
 

@@ -65,7 +65,8 @@ def vencidas(con: psycopg.Connection, agora: datetime) -> list[str]:
            FROM coleta.fonte_vigente f
            LEFT JOIN LATERAL (SELECT capturada_em, resultado FROM coleta.captura c
                               WHERE c.fonte_codigo = f.fonte_codigo ORDER BY id DESC LIMIT 1) u ON true
-           WHERE f.ativa"""
+           WHERE f.ativa
+             AND NOT EXISTS (SELECT 1 FROM coleta.suspensao_aberta s WHERE s.fonte_codigo = f.fonte_codigo)"""
     ).fetchall()
     fila = []
     for r in linhas:

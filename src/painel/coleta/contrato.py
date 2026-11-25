@@ -31,20 +31,41 @@ TipoFalha = Literal[
     "formato_invalido",
     "tamanho_excedido",
     "erro_interno",
+    "limite_taxa",
+    "login_exigido",
+    "bloqueio_desafio",
+    "lista_reduzida",
 ]
 
 
 class FalhaColeta(Exception):
-    """Falha esperada e classificada. `detalhe` é pt-BR e nunca contém texto da página nem segredo."""
+    """Falha esperada e classificada. `detalhe` é pt-BR e nunca contém texto da página nem segredo.
+
+    `bloqueio=True` (D001-17): a fonte bloqueou o robô. Gera evento de segurança e suspende a fonte
+    até a retomada manual. `trecho` é um pedaço curto da resposta (página de bloqueio), para análise.
+    """
 
     def __init__(
-        self, tipo: TipoFalha, detalhe: str, *, tentativas: int | None = None, dominio: str | None = None
+        self,
+        tipo: TipoFalha,
+        detalhe: str,
+        *,
+        tentativas: int | None = None,
+        dominio: str | None = None,
+        bloqueio: bool = False,
+        status: int | None = None,
+        trecho: str | None = None,
+        url: str | None = None,
     ) -> None:
         super().__init__(f"{tipo}: {detalhe}")
         self.tipo = tipo
         self.detalhe = detalhe
         self.tentativas = tentativas
         self.dominio = dominio
+        self.bloqueio = bloqueio
+        self.status = status
+        self.trecho = trecho
+        self.url = url
 
 
 @dataclass(frozen=True)

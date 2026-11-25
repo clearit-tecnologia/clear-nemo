@@ -62,6 +62,10 @@ class FonteDesconhecida(LookupError):
     pass
 
 
+class FonteSuspensa(RuntimeError):
+    """Fonte suspensa por bloqueio do site (D001-17): só volta com `painel fontes retomar`."""
+
+
 def executar(amb: Ambiente, codigo: str, *, disparo: str = "agendado") -> ResultadoExecucao | None:
     """Executa uma fonte. None = a fonte já está em execução em outro processo."""
     with conectar(amb.url_banco) as con:
@@ -83,6 +87,13 @@ def _executar(con, amb: Ambiente, codigo: str, disparo: str) -> ResultadoExecuca
     if linha is None:
         raise FonteDesconhecida(f"Fonte desconhecida: {codigo}")
     fonte = FonteVigente.de_linha(linha)
+    suspensa = persistencia.suspensao_aberta(con, fonte.codigo)
+    if suspensa is not None:
+        con.rollback()
+        raise FonteSuspensa(
+            f"A fonte {fonte.codigo} está suspensa desde {suspensa['criada_em']:%d/%m/%Y %H:%M} UTC por bloqueio "
+            f"({suspensa['tipo_falha']}). Analise e use `painel fontes retomar`."
+        )
     anterior = persistencia.estado_anterior(con, fonte)
     con.commit()
 
