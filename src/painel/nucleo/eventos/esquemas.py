@@ -1,0 +1,177 @@
+"""Esquemas versionados dos eventos (plano 001 §6).
+
+Cada tipo tem categoria e versão fixas. Mudança incompatível = nova versão do esquema.
+Eventos `operacional` e `seguranca` têm esquema fechado e nunca carregam texto de norma nem
+dado de cliente/fornecedor (Princípio 10).
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import ClassVar, Literal
+
+from pydantic import BaseModel, ConfigDict
+
+Categoria = Literal["conteudo", "operacional", "seguranca"]
+
+
+class Evento(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    tipo: ClassVar[str]
+    categoria: ClassVar[Categoria]
+    versao: ClassVar[int] = 1
+
+
+# ---- conteúdo -------------------------------------------------------------------------------
+
+
+class ItemCriado(Evento):
+    tipo = "coleta.item_criado"
+    categoria = "conteudo"
+    item_id: str
+    papel: Literal["oficial", "complementar"]
+    natureza: str
+    trilha: str
+    fonte_codigo: str
+    linha_de_base: bool
+
+
+class OcorrenciaAdicionada(Evento):
+    tipo = "coleta.ocorrencia_adicionada"
+    categoria = "conteudo"
+    item_id: str
+    ocorrencia_id: int
+    fonte_codigo: str
+
+
+class DocumentoNovaVersao(Evento):
+    tipo = "coleta.documento_nova_versao"
+    categoria = "conteudo"
+    documento_id: int
+    documento_versao_id: int
+    versao_anterior_id: int | None
+    item_id: str
+    sha256: str
+    sha256_anterior: str | None
+
+
+class TabelaNovaVersao(Evento):
+    tipo = "coleta.tabela_nova_versao"
+    categoria = "conteudo"
+    documento_id: int
+    documento_versao_id: int
+    versao_anterior_id: int | None
+    item_id: str
+    sha256: str
+    sha256_anterior: str | None
+    fonte_codigo: str
+
+
+class CapituloAlterado(Evento):
+    tipo = "coleta.capitulo_alterado"
+    categoria = "conteudo"
+    item_id: str
+    capitulo_anterior_id: int | None
+    capitulo_novo_id: int | None
+    trilha: str
+
+
+class Tramitacao(Evento):
+    tipo = "coleta.tramitacao"
+    categoria = "conteudo"
+    item_id: str
+    evento_tramitacao_id: int
+    relevante: bool
+
+
+class VinculoCriado(Evento):
+    tipo = "coleta.vinculo_criado"
+    categoria = "conteudo"
+    item_origem_id: str
+    item_destino_id: str
+    motivo: Literal["mesma_chave", "sancao", "correspondencia_casa"]
+
+
+# ---- operacional ----------------------------------------------------------------------------
+
+
+class ColetaFalha(Evento):
+    tipo = "coleta.falha"
+    categoria = "operacional"
+    fonte_codigo: str
+    fonte_nome: str
+    url: str
+    tipo_falha: str
+    tentativas: int
+    ocorrido_em: datetime
+    ultimo_sucesso_em: datetime | None
+    captura_id: int
+
+
+class FonteNormalizada(Evento):
+    tipo = "coleta.fonte_normalizada"
+    categoria = "operacional"
+    fonte_codigo: str
+    fonte_nome: str
+    voltou_em: datetime
+    falhou_desde: datetime
+
+
+class SemSucesso24h(Evento):
+    tipo = "coleta.sem_sucesso_24h"
+    categoria = "operacional"
+    fonte_codigo: str
+    fonte_nome: str
+    ultimo_sucesso_em: datetime | None
+    limiar_horas: float
+
+
+class ProcessoParado(Evento):
+    tipo = "coleta.processo_parado"
+    categoria = "operacional"
+    processo: Literal["coletor", "vigia"]
+    ultimo_batimento_em: datetime | None
+
+
+# ---- segurança ------------------------------------------------------------------------------
+
+
+class _Seguranca(Evento):
+    categoria = "seguranca"
+    fonte_codigo: str
+    dominio: str
+    ocorrido_em: datetime
+    motivo: str
+
+
+class CredencialAusente(_Seguranca):
+    tipo = "seguranca.credencial_ausente"
+
+
+class CredencialRecusada(_Seguranca):
+    tipo = "seguranca.credencial_recusada"
+
+
+class AcessoBloqueado(_Seguranca):
+    tipo = "seguranca.acesso_bloqueado"
+
+
+REGISTRO: dict[str, type[Evento]] = {
+    m.tipo: m
+    for m in (
+        ItemCriado,
+        OcorrenciaAdicionada,
+        DocumentoNovaVersao,
+        TabelaNovaVersao,
+        CapituloAlterado,
+        Tramitacao,
+        VinculoCriado,
+        ColetaFalha,
+        FonteNormalizada,
+        SemSucesso24h,
+        ProcessoParado,
+        CredencialAusente,
+        CredencialRecusada,
+        AcessoBloqueado,
+    )
+}

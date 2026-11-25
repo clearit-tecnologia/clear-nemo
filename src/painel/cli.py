@@ -29,6 +29,23 @@ def _cmd_db_migrar(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_eventos_listar(args: argparse.Namespace) -> int:
+    import json
+
+    from painel.nucleo import banco, eventos, tempo
+
+    with banco.conectar(_url_banco()) as con:
+        linhas = eventos.listar(con, tipo=args.tipo, categoria=args.categoria, limite=args.limite)
+    for e in linhas:
+        print(
+            f"#{e['id']} {tempo.formatar(e['ocorrido_em'])} [{e['categoria']}] {e['tipo']} "
+            + json.dumps(e["payload"], ensure_ascii=False)
+        )
+    if not linhas:
+        print("Nenhum evento.")
+    return 0
+
+
 def construir_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="painel", description="Painel Tributário ClearIT")
     sub = p.add_subparsers(dest="comando", required=True)
@@ -37,6 +54,13 @@ def construir_parser() -> argparse.ArgumentParser:
     migrar = db.add_parser("migrar", help="aplica as migrações pendentes")
     migrar.add_argument("--diretorio", default=os.environ.get("PAINEL_MIGRACOES_DIR", "migracoes"))
     migrar.set_defaults(func=_cmd_db_migrar)
+
+    ev = sub.add_parser("eventos", help="eventos (outbox)").add_subparsers(dest="acao", required=True)
+    listar = ev.add_parser("listar", help="lista os eventos mais recentes")
+    listar.add_argument("--tipo")
+    listar.add_argument("--categoria", choices=["conteudo", "operacional", "seguranca"])
+    listar.add_argument("--limite", type=int, default=50)
+    listar.set_defaults(func=_cmd_eventos_listar)
     return p
 
 
