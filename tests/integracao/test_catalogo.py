@@ -71,9 +71,7 @@ def test_mudanca_de_frequencia_gera_versao_e_auditoria(banco, tmp_path):
             justificativa="fiscal pediu 2 h",
         )
         assert r3["alteradas"] == ["cgibs-resolucoes"]
-        vig = con.execute(
-            "SELECT * FROM coleta.fonte_vigente WHERE fonte_codigo = 'cgibs-resolucoes'"
-        ).fetchone()
+        vig = con.execute("SELECT * FROM coleta.fonte_vigente WHERE fonte_codigo = 'cgibs-resolucoes'").fetchone()
         assert (vig["numero"], vig["intervalo"]) == (2, timedelta(hours=2))
         aud = con.execute(
             "SELECT * FROM nucleo.auditoria WHERE entidade_id = 'cgibs-resolucoes' ORDER BY id"
@@ -92,13 +90,9 @@ def test_fonte_removida_vira_versao_inativa(banco, tmp_path):
     )
     with nbanco.conectar(banco.url_app) as con:
         catalogo.sincronizar(con, _escrever(tmp_path, BASE), ator="kaike", justificativa="carga")
-        r = catalogo.sincronizar(
-            con, _escrever(tmp_path, so_rss), ator="kaike", justificativa="sai do escopo"
-        )
+        r = catalogo.sincronizar(con, _escrever(tmp_path, so_rss), ator="kaike", justificativa="sai do escopo")
         assert r["desativadas"] == ["cgibs-resolucoes"]
-        vig = con.execute(
-            "SELECT * FROM coleta.fonte_vigente WHERE fonte_codigo = 'cgibs-resolucoes'"
-        ).fetchone()
+        vig = con.execute("SELECT * FROM coleta.fonte_vigente WHERE fonte_codigo = 'cgibs-resolucoes'").fetchone()
         assert vig["ativa"] is False and vig["numero"] == 2
 
 

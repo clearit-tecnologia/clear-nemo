@@ -20,9 +20,7 @@ class EventoInvalido(ValueError):
     pass
 
 
-def publicar(
-    con: psycopg.Connection, evento: Evento, *, origem: str, chave_agrupamento: str | None = None
-) -> int:
+def publicar(con: psycopg.Connection, evento: Evento, *, origem: str, chave_agrupamento: str | None = None) -> int:
     if type(evento).tipo not in REGISTRO or REGISTRO[type(evento).tipo] is not type(evento):
         raise EventoInvalido(f"Tipo de evento não registrado: {type(evento).__name__}")
     payload = logs.higienizar(evento.model_dump(mode="json"))

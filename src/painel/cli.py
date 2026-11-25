@@ -51,9 +51,7 @@ def _cmd_fontes_sincronizar(args: argparse.Namespace) -> int:
     from painel.nucleo import banco
 
     with banco.conectar(_url_banco()) as con:
-        resumo = catalogo.sincronizar(
-            con, Path(args.catalogo), ator=args.ator, justificativa=args.justificativa
-        )
+        resumo = catalogo.sincronizar(con, Path(args.catalogo), ator=args.ator, justificativa=args.justificativa)
     for chave, codigos in resumo.items():
         if codigos:
             print(f"{chave.replace('_', ' ')}: {', '.join(codigos)}")
@@ -92,9 +90,7 @@ def construir_parser() -> argparse.ArgumentParser:
     sinc.add_argument("--ator", required=True, help="quem está aplicando (vai para a auditoria)")
     sinc.add_argument("--justificativa", required=True)
     sinc.set_defaults(func=_cmd_fontes_sincronizar)
-    fontes.add_parser("listar", help="lista a versão vigente de cada fonte").set_defaults(
-        func=_cmd_fontes_listar
-    )
+    fontes.add_parser("listar", help="lista a versão vigente de cada fonte").set_defaults(func=_cmd_fontes_listar)
 
     ev = sub.add_parser("eventos", help="eventos (outbox)").add_subparsers(dest="acao", required=True)
     listar = ev.add_parser("listar", help="lista os eventos mais recentes")

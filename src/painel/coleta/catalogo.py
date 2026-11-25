@@ -73,9 +73,7 @@ class FonteConfig(BaseModel):
     codigo: str = Field(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")
     nome: str = Field(min_length=3)
     url: str = Field(pattern=r"^https?://")
-    tipo: Literal[
-        "html", "rss", "inlabs", "planalto_capitulos", "calculadora_versao", "tabela", "api_legislativo"
-    ]
+    tipo: Literal["html", "rss", "inlabs", "planalto_capitulos", "calculadora_versao", "tabela", "api_legislativo"]
     papel: Literal["oficial", "complementar"]
     trilha: Literal["geral", "zona_franca"] = "geral"
     frequencia: Frequencia
@@ -217,9 +215,7 @@ def registrar_versao(
     return linha["id"]
 
 
-def sincronizar(
-    con: psycopg.Connection, caminho: Path, *, ator: str, justificativa: str
-) -> dict[str, list[str]]:
+def sincronizar(con: psycopg.Connection, caminho: Path, *, ator: str, justificativa: str) -> dict[str, list[str]]:
     """Aplica o catálogo numa transação única. Devolve as fontes criadas, alteradas e desativadas."""
     if not justificativa or not justificativa.strip():
         raise CatalogoInvalido(["justificativa obrigatória (--justificativa)"])
@@ -237,17 +233,13 @@ def sincronizar(
                 "papel": f.papel,
                 "trilha": f.trilha,
                 "intervalo": _intervalo_pg(f.frequencia.intervalo),
-                "diaria_apos": f.frequencia.diaria_apos.strftime("%H:%M")
-                if f.frequencia.diaria_apos
-                else None,
+                "diaria_apos": f.frequencia.diaria_apos.strftime("%H:%M") if f.frequencia.diaria_apos else None,
                 "parametros": efetivos[f.codigo],
                 "ativa": f.ativa,
                 "validada_em": f.validada_em.isoformat() if f.validada_em else None,
             }
             novo["intervalo"] = _normalizar_intervalo(con, novo["intervalo"])
-            criado = registrar_versao(
-                con, f.codigo, novo, ator=ator, justificativa=justificativa, origem="config"
-            )
+            criado = registrar_versao(con, f.codigo, novo, ator=ator, justificativa=justificativa, origem="config")
             if criado is None:
                 resumo["sem_mudanca"].append(f.codigo)
             else:

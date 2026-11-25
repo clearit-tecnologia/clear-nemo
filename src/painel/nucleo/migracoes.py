@@ -80,9 +80,7 @@ def aplicar(url: str, diretorio: Path) -> list[str]:
                     if not m.preparo:
                         con.execute("SET LOCAL ROLE painel_migracao")
                     con.execute(sql)
-                    con.execute(
-                        "INSERT INTO nucleo.migracao (nome, sha256) VALUES (%s, %s)", (m.nome, m.sha256)
-                    )
+                    con.execute("INSERT INTO nucleo.migracao (nome, sha256) VALUES (%s, %s)", (m.nome, m.sha256))
                 log.info("migração aplicada", extra={"migracao": m.nome})
                 aplicadas_agora.append(m.nome)
         finally:

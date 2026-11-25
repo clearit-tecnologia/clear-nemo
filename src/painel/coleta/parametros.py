@@ -105,9 +105,7 @@ class ParametrosPlanalto(ParametrosComuns):
 class ParametrosCalculadora(ParametrosComuns):
     minimo_caracteres: int = Field(1, ge=1)
     extrator: Literal["json", "regex", "cabecalho"]
-    caminho: str = Field(
-        min_length=1, description="caminho JSON (a.b.c), regex com 1 grupo ou nome do cabeçalho"
-    )
+    caminho: str = Field(min_length=1, description="caminho JSON (a.b.c), regex com 1 grupo ou nome do cabeçalho")
 
     @field_validator("caminho")
     @classmethod
@@ -128,9 +126,7 @@ class ParametrosTabela(ParametrosComuns):
 class ParametrosLegislativo(ParametrosComuns):
     minimo_caracteres: int = Field(1, ge=1)
     casa: Literal["camara", "senado"]
-    termos: list[str] = Field(
-        default=["LC 214/2025", "LC 227/2026", "IBS", "CBS", "reforma tributária"], min_length=1
-    )
+    termos: list[str] = Field(default=["LC 214/2025", "LC 227/2026", "IBS", "CBS", "reforma tributária"], min_length=1)
     andamentos_relevantes: list[str] = Field(
         default=[
             "aprovação em plenário",

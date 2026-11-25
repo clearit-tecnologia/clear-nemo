@@ -147,7 +147,8 @@ class ResultadoColeta:
     revalidacoes: list[RevalidacaoAnexo] = field(default_factory=list)
     capitulos_documento: tuple[Anexo, list[CapituloColetado]] | None = None
     metadados: dict[str, Any] = field(default_factory=dict)
-    sem_mudanca_forcado: bool = False  # ex.: Calculadora com a mesma versão
+    versao_normalizacao: str = "1/"
+    total_candidatos: int | None = None  # tamanho da lista na fonte (feed vazio, histórico)
 
 
 @dataclass(frozen=True)

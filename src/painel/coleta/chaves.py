@@ -74,9 +74,7 @@ def chave_ato(texto: str) -> str | None:
                 continue  # "Lei CGIBS nº" não existe; evita casar texto estranho
             numero = m.group("numero").replace(".", "")
             ano = m.group("ano1") or m.group("ano2") or m.group("ano3")
-            chave = (
-                f"{slug}-{_slug_orgao(orgao)}:{int(numero)}/{ano}" if orgao else f"{slug}:{int(numero)}/{ano}"
-            )
+            chave = f"{slug}-{_slug_orgao(orgao)}:{int(numero)}/{ano}" if orgao else f"{slug}:{int(numero)}/{ano}"
             if melhor is None or m.start() < melhor[0]:
                 melhor = (m.start(), chave)
             break

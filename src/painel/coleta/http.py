@@ -147,9 +147,7 @@ class ClienteEducado:
         aceitar: tuple[int, ...] = (200,),
         tamanho_max_mb: float | None = None,
     ) -> Resposta:
-        return self._requisitar(
-            "GET", url, cabecalhos=cabecalhos, aceitar=aceitar, tamanho_max_mb=tamanho_max_mb
-        )
+        return self._requisitar("GET", url, cabecalhos=cabecalhos, aceitar=aceitar, tamanho_max_mb=tamanho_max_mb)
 
     def post(self, url: str, *, dados: dict[str, str], aceitar: tuple[int, ...] = (200,)) -> Resposta:
         """POST (login do INLABS). Não é repetido: repetir login recusado pode bloquear a conta."""
@@ -195,9 +193,7 @@ class ClienteEducado:
             return FalhaColeta(
                 "acesso_negado", f"HTTP {resp.status} em {resp.url}", tentativas=resp.tentativas, dominio=host
             )
-        return FalhaColeta(
-            "http", f"HTTP {resp.status} em {resp.url}", tentativas=resp.tentativas, dominio=host
-        )
+        return FalhaColeta("http", f"HTTP {resp.status} em {resp.url}", tentativas=resp.tentativas, dominio=host)
 
     def _com_tentativas(
         self,
@@ -267,9 +263,7 @@ class ClienteEducado:
                     partes.append(bloco)
                 return Resposta(str(r.url), r.status_code, r.headers, b"".join(partes), tentativa)
         except httpx.TimeoutException:
-            raise FalhaColeta(
-                "timeout", f"tempo esgotado em {url}", tentativas=tentativa, dominio=host
-            ) from None
+            raise FalhaColeta("timeout", f"tempo esgotado em {url}", tentativas=tentativa, dominio=host) from None
         except httpx.TransportError as erro:
             raise FalhaColeta(
                 "rede", f"erro de rede em {url}: {type(erro).__name__}", tentativas=tentativa, dominio=host
@@ -324,9 +318,7 @@ class ClienteEducado:
             if 400 <= resp.status < 500:
                 return None  # RFC 9309: robots.txt ausente = liberado
             return Protego.parse(resp.conteudo.decode("utf-8", errors="replace"))
-        raise FalhaColeta(
-            "robots_indisponivel", f"robots.txt de {host} com redirecionamentos demais", dominio=host
-        )
+        raise FalhaColeta("robots_indisponivel", f"robots.txt de {host} com redirecionamentos demais", dominio=host)
 
 
 def _host(url: str) -> str:

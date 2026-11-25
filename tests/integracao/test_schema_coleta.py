@@ -27,19 +27,16 @@ def test_indice_unico_impede_item_oficial_duplicado(banco):
 
 def test_fonte_complementar_nao_gera_item_oficial(banco):
     with nbanco.conectar(banco.url_app) as con:
-        fv = criar_fonte(
-            con, "contabeis-rss", papel="complementar", tipo="rss", url="https://www.contabeis.com.br/rss"
-        )
+        fv = criar_fonte(con, "contabeis-rss", papel="complementar", tipo="rss", url="https://www.contabeis.com.br/rss")
         cap = criar_captura(con, fv)
+        _item(con, cap)
         with pytest.raises(psycopg.errors.RaiseException, match="papel oficial"):
-            _item(con, cap)
+            con.commit()
 
 
 def test_complementar_so_guarda_manchete_ou_proposicao(banco):
     with nbanco.conectar(banco.url_app) as con:
-        fv = criar_fonte(
-            con, "contabeis-rss", papel="complementar", tipo="rss", url="https://www.contabeis.com.br/rss"
-        )
+        fv = criar_fonte(con, "contabeis-rss", papel="complementar", tipo="rss", url="https://www.contabeis.com.br/rss")
         cap = criar_captura(con, fv)
         with pytest.raises(psycopg.errors.CheckViolation), con.transaction():
             _item(con, cap, papel="complementar", natureza="documento", chave=None)
@@ -70,9 +67,7 @@ def test_saude_falha_e_limiar(banco):
         assert estado(AGORA)["estado"] == "com_falha"  # ativa há semanas e nunca coletou
         criar_captura(con, fv, capturada_em=AGORA)
         assert estado(AGORA)["estado"] == "ok"
-        criar_captura(
-            con, fv, resultado="falha", tipo_falha="seletor_ausente", capturada_em=AGORA + timedelta(hours=6)
-        )
+        criar_captura(con, fv, resultado="falha", tipo_falha="seletor_ausente", capturada_em=AGORA + timedelta(hours=6))
         s = estado(AGORA + timedelta(hours=7))
         assert (s["estado"], s["tipo_falha_atual"], s["falhas_consecutivas"]) == (
             "com_falha",

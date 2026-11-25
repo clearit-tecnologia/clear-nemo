@@ -90,7 +90,7 @@ CREATE TABLE coleta.item (
   titulo         text NOT NULL,
   publicado_em   timestamptz,
   linha_de_base  boolean NOT NULL DEFAULT false,
-  captura_id     bigint NOT NULL REFERENCES coleta.captura (id),
+  captura_id     bigint NOT NULL REFERENCES coleta.captura (id) DEFERRABLE INITIALLY DEFERRED,
   criado_em      timestamptz NOT NULL DEFAULT now(),
   -- Princípio 1: complementar só guarda manchete ou proposição; oficial nunca é manchete.
   CHECK ((papel = 'complementar') = (natureza IN ('manchete', 'proposicao')))
@@ -103,6 +103,7 @@ CREATE INDEX item_referida_idx ON coleta.item (chave_referida) WHERE chave_refer
 SELECT nucleo.tornar_imutavel('coleta.item');
 
 -- O papel do item é o papel da fonte que o criou (nenhum código infere papel).
+-- Gatilhos e FKs para captura são adiados ao COMMIT: a captura é gravada no fim da transação.
 CREATE FUNCTION coleta.conferir_papel_item() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE papel_fonte text;
 BEGIN
@@ -115,15 +116,15 @@ BEGIN
   END IF;
   RETURN NEW;
 END $$;
-CREATE TRIGGER conferir_papel BEFORE INSERT ON coleta.item
-  FOR EACH ROW EXECUTE FUNCTION coleta.conferir_papel_item();
+CREATE CONSTRAINT TRIGGER conferir_papel AFTER INSERT ON coleta.item
+  DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION coleta.conferir_papel_item();
 
 CREATE TABLE coleta.ocorrencia (
   id              bigserial PRIMARY KEY,
   item_id         uuid NOT NULL REFERENCES coleta.item (id),
   fonte_versao_id bigint NOT NULL REFERENCES coleta.fonte_versao (id),
   fonte_codigo    text NOT NULL REFERENCES coleta.fonte (codigo),
-  captura_id      bigint NOT NULL REFERENCES coleta.captura (id),
+  captura_id      bigint NOT NULL REFERENCES coleta.captura (id) DEFERRABLE INITIALLY DEFERRED,
   url             text NOT NULL,
   titulo_na_fonte text NOT NULL,
   publicado_em    timestamptz,
@@ -146,8 +147,8 @@ BEGIN
   END IF;
   RETURN NEW;
 END $$;
-CREATE TRIGGER conferir_papel BEFORE INSERT ON coleta.ocorrencia
-  FOR EACH ROW EXECUTE FUNCTION coleta.conferir_papel_ocorrencia();
+CREATE CONSTRAINT TRIGGER conferir_papel AFTER INSERT ON coleta.ocorrencia
+  DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION coleta.conferir_papel_ocorrencia();
 
 -- ---- documentos e versões -------------------------------------------------------------------
 
@@ -164,7 +165,7 @@ CREATE TABLE coleta.documento_versao (
   documento_id bigint NOT NULL REFERENCES coleta.documento (id),
   numero       integer NOT NULL CHECK (numero >= 1),
   sha256       text NOT NULL REFERENCES nucleo.arquivo (sha256),
-  captura_id   bigint NOT NULL REFERENCES coleta.captura (id),
+  captura_id   bigint NOT NULL REFERENCES coleta.captura (id) DEFERRABLE INITIALLY DEFERRED,
   capturado_em timestamptz NOT NULL,
   metadados    jsonb NOT NULL DEFAULT '{}',
   UNIQUE (documento_id, numero)
@@ -214,18 +215,29 @@ CREATE TABLE coleta.evento_tramitacao (
   descricao     text NOT NULL,
   relevante     boolean NOT NULL,
   regra_versao  text NOT NULL,
-  captura_id    bigint NOT NULL REFERENCES coleta.captura (id),
+  captura_id    bigint NOT NULL REFERENCES coleta.captura (id) DEFERRABLE INITIALLY DEFERRED,
   UNIQUE (ocorrencia_id, id_externo)
 );
 CREATE INDEX evento_tramitacao_item_idx ON coleta.evento_tramitacao (item_id, ocorrido_em);
 SELECT nucleo.tornar_imutavel('coleta.evento_tramitacao');
+
+-- Norma gerada informada depois (sanção): o item é imutável, então a referência entra aqui.
+CREATE TABLE coleta.referencia_proposicao (
+  item_id        uuid NOT NULL REFERENCES coleta.item (id),
+  chave_referida text NOT NULL,
+  captura_id     bigint NOT NULL REFERENCES coleta.captura (id) DEFERRABLE INITIALLY DEFERRED,
+  criado_em      timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (item_id, chave_referida)
+);
+CREATE INDEX referencia_proposicao_chave_idx ON coleta.referencia_proposicao (chave_referida);
+SELECT nucleo.tornar_imutavel('coleta.referencia_proposicao');
 
 CREATE TABLE coleta.vinculo (
   id              bigserial PRIMARY KEY,
   item_origem_id  uuid NOT NULL REFERENCES coleta.item (id),
   item_destino_id uuid NOT NULL REFERENCES coleta.item (id),
   motivo          text NOT NULL CHECK (motivo IN ('mesma_chave', 'sancao', 'correspondencia_casa')),
-  captura_id      bigint NOT NULL REFERENCES coleta.captura (id),
+  captura_id      bigint NOT NULL REFERENCES coleta.captura (id) DEFERRABLE INITIALLY DEFERRED,
   criado_em       timestamptz NOT NULL DEFAULT now(),
   UNIQUE (item_origem_id, item_destino_id),
   CHECK (item_origem_id <> item_destino_id)

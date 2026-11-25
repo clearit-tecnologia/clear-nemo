@@ -31,9 +31,9 @@ def test_toda_tabela_imutavel_tem_gatilhos_e_revogacao(banco):
             }
             assert {"imutavel_linha", "imutavel_trunc"} <= gatilhos, f"{tabela} sem gatilhos de imutabilidade"
             for privilegio in ("UPDATE", "DELETE", "TRUNCATE"):
-                tem = con.execute(
-                    "SELECT has_table_privilege('painel_app', %s, %s)", (tabela, privilegio)
-                ).fetchone()[0]
+                tem = con.execute("SELECT has_table_privilege('painel_app', %s, %s)", (tabela, privilegio)).fetchone()[
+                    0
+                ]
                 assert not tem, f"painel_app tem {privilegio} em {tabela}"
 
 
