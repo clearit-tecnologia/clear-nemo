@@ -110,6 +110,14 @@ def _cmd_coletor_executar(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_vigia_executar(args: argparse.Namespace) -> int:
+    from painel.coleta import vigia
+    from painel.nucleo.tempo import RelogioSistema
+
+    vigia.executar_laco(_url_banco(), RelogioSistema())
+    return 0
+
+
 def _cmd_saude_batimento(args: argparse.Namespace) -> int:
     """Healthcheck do Compose: 0 se o processo bateu há menos de 10 min."""
     from datetime import UTC, datetime
@@ -147,6 +155,9 @@ def construir_parser() -> argparse.ArgumentParser:
 
     coletor = sub.add_parser("coletor", help="processo coletor").add_subparsers(dest="acao", required=True)
     coletor.add_parser("executar", help="agendador em processo").set_defaults(func=_cmd_coletor_executar)
+
+    vig = sub.add_parser("vigia", help="processo vigia").add_subparsers(dest="acao", required=True)
+    vig.add_parser("executar", help="regra das 24 h e batimentos").set_defaults(func=_cmd_vigia_executar)
 
     saude = sub.add_parser("saude", help="saúde").add_subparsers(dest="acao", required=True)
     bat = saude.add_parser("batimento", help="confere o batimento de um processo (healthcheck)")
