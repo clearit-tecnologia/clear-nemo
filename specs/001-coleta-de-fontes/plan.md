@@ -534,3 +534,24 @@ Prioridade na semana: T00 a T06 primeiro, porque destravam a 002 e a 003, que co
 | — | suposição | Docker/Compose disponível na VM Nutanix | Unidades systemd com a mesma CLI; muda só a T23 |
 | — | em aberto | Ferramenta de observabilidade (Dynatrace, RNF17, ou outra) e monitoramento externo da VM | Adaptador exportador lendo `coleta.metrica_coletor` + coleta dos logs em stdout; nenhuma mudança no núcleo |
 | — | dependência externa | D009-07 (destinos da equipe ClearAI) e D009-01/04 (canais) | Não afetam a 001: os eventos já estão prontos para a 009 |
+
+## 14. Notas de implementação (25/11/2026)
+
+Ajustes feitos durante a implementação de T00 a T22. Nenhum muda o comportamento descrito na spec 001.
+
+| # | Onde | Ajuste | Motivo |
+| --- | --- | --- | --- |
+| N1 | Ambiente de dev/teste | Grupo de dependências `pg-local` (`pgserver`: PostgreSQL 16 + pgvector embarcado) e `scripts/pg-local.sh`. `compose.teste.yaml` continua valendo onde houver Docker | A VM de desenvolvimento não tem Docker nem sudo. Não entra na imagem de produção |
+| N2 | `0002_coleta.sql` | FKs para `coleta.captura` são `DEFERRABLE INITIALLY DEFERRED` e a conferência de papel de item e ocorrência virou *constraint trigger* adiado | A captura é imutável e nasce no fim da transação, já com `resultado` e `itens_novos`; itens e ocorrências são gravados antes |
+| N3 | `0002_coleta.sql` | Nova tabela imutável `coleta.referencia_proposicao` (item, chave da norma gerada) | O item é imutável; a sanção chega depois da criação da proposição e precisa ficar registrada para o vínculo `sancao` |
+| N4 | `0002_coleta.sql` | Nova tabela mutável `coleta.documento_verificacao` (ETag, Last-Modified, última verificação) | Estado operacional da revalidação de anexos (ADR-08); não é registro normativo |
+| N5 | `0002_coleta.sql` | `coleta.saude_em(instante)` e `coleta.metricas_em(instante)`; as visões `fonte_saude` e `metrica_coletor` chamam as funções com `now()` | O `vigia` e os testes usam o relógio injetável |
+| N6 | `captura.tipo_falha` | Valores fechados: `rede`, `timeout`, `http`, `acesso_negado` (401/403/429), `robots`, `robots_indisponivel`, `seletor_ausente`, `conteudo_curto`, `feed_vazio`, `credencial_ausente`, `credencial_recusada`, `zip_ausente`, `zip_invalido`, `formato_invalido`, `tamanho_excedido`, `erro_interno` | Mapa para `seguranca.*` da D001-17 fica explícito |
+| N7 | Catálogo, DOU | `dou-inlabs` roda **de hora em hora**; o coletor lembra as edições já processadas e, depois de baixar a do dia, as demais execuções são `sem_mudanca` sem nenhuma requisição | Com "diária após 6h", uma edição publicada depois das 6h só seria lida no dia seguinte |
+| N8 | `planalto_capitulos` | Capítulo identificado pelo caminho `LIVRO > TÍTULO > CAPÍTULO`; texto tachado (revogado) é ignorado; a 1ª versão é só linha de base | A numeração dos capítulos recomeça em cada título da LC 214 |
+| N9 | `html` | Revalidação de anexos limitada a `max_revalidacoes` (padrão 20) por execução, dos mais antigos para os mais novos | Com centenas de anexos e 2 s por requisição, revalidar tudo a cada 6 h não cabe |
+| N10 | CLI | `painel saude batimento coletor|vigia` | Healthcheck do Compose |
+| N11 | `api_legislativo` | Câmara pela API v2; Senado por `materia/pesquisa/lista.json` e `materia/movimentacoes/{codigo}.json`. Fixtures sintéticas | Formatos a confirmar com as APIs reais na validação (D001-02) |
+
+Riscos novos: feriado nacional em dia útil gera `zip_ausente` depois das 10:00 (alarme falso no DOU,
+uma vez por feriado); `pgserver` é só ferramenta de desenvolvimento.

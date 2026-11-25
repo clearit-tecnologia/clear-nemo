@@ -1,6 +1,6 @@
 # Tarefas 001 — Coleta de fontes
 
-Status: **rascunho** · Spec: 001 (CHECKPOINT 1) · Plano: `plan.md` (rascunho) · Constituição: v1.1 ·
+Status: **em implementação (25/11/2026)** · Spec: 001 (CHECKPOINT 1) · Plano: `plan.md` (rascunho) · Constituição: v1.1 ·
 Data: 29/10/2026
 
 **Pré-requisito:** nenhuma tarefa começa antes da aprovação da spec 001 e do plano 001
@@ -17,6 +17,7 @@ Regras para todas as tarefas:
 ## Fase 1 — Base do projeto (destrava 002 e 003)
 
 ### T00 — Repositório e esqueleto
+- **Status:** ✅ feita (25/11/2026)
 - **Objetivo:** criar a base que todas as features usam.
 - **Entregas:** `git init`; `pyproject.toml` com `uv` e lockfile; ruff; pytest; layout `src/painel/`
   (`nucleo/`, `coleta/`, `cli.py`) e `tests/{unidade,integracao,fixtures}/`; `Dockerfile`;
@@ -27,6 +28,7 @@ Regras para todas as tarefas:
 - **Bloqueio:** Docker disponível na VM (suposição do plano §13); não bloqueia o desenvolvimento local.
 
 ### T01 — Configuração, tempo e logs
+- **Status:** ✅ feita
 - **Objetivo:** `nucleo.config`, `nucleo.tempo`, `nucleo.logs`.
 - **Entregas:** pydantic-settings com prefixo `PAINEL_` (processo não sobe se faltar variável
   obrigatória); `SecretStr` para segredos; relógio injetável; formato `dd/mm/aaaa hh:mm`; logs JSON em stdout com filtro que mascara segredos.
@@ -36,6 +38,7 @@ Regras para todas as tarefas:
 - **Depende de:** T00.
 
 ### T02 — Migrações e schema `nucleo`
+- **Status:** ✅ feita
 - **Objetivo:** executor de migrações e `migracoes/0001_nucleo.sql`.
 - **Entregas:** papéis `painel_migracao` e `painel_app`; função `nucleo.tornar_imutavel(regclass)`;
   tabelas `migracao`, `arquivo`, `evento`, `evento_consumo`, `auditoria`, `batimento`; extensão
@@ -46,6 +49,7 @@ Regras para todas as tarefas:
 - **Depende de:** T00.
 
 ### T03 — Armazenamento de originais `[P]`
+- **Status:** ✅ feita
 - **Objetivo:** `nucleo.arquivos`, endereçado por conteúdo.
 - **Entregas:** `salvar`, `abrir`, `verificar`; caminho `sha256/ab/cd/<hash>`; gravação em arquivo
   temporário, `fsync`, `rename` atômico, `chmod 0444`; registro em `nucleo.arquivo`; mesmo conteúdo
@@ -56,6 +60,7 @@ Regras para todas as tarefas:
 - **Depende de:** T02.
 
 ### T04 — Eventos (outbox) e auditoria `[P]`
+- **Status:** ✅ feita
 - **Objetivo:** `nucleo.eventos` e `nucleo.auditoria`.
 - **Entregas:** `publicar(evento)` na mesma transação dos dados; esquemas pydantic versionados em
   `painel/nucleo/eventos/esquemas.py` (todos os tipos do plano §6); categoria obrigatória
@@ -66,6 +71,7 @@ Regras para todas as tarefas:
 - **Depende de:** T02.
 
 ### T05 — Schema `coleta`
+- **Status:** ✅ feita
 - **Objetivo:** `migracoes/0002_coleta.sql`.
 - **Entregas:** tabelas, índices de deduplicação e visões do plano §5 (`fonte_vigente`,
   `fonte_saude`, `ultima_atualizacao`, `item_pendente_ato_oficial`, `metrica_coletor`);
@@ -75,6 +81,7 @@ Regras para todas as tarefas:
 - **Depende de:** T02.
 
 ### T06 — Catálogo de fontes
+- **Status:** ✅ feita
 - **Objetivo:** `coleta.catalogo` e `painel fontes sincronizar|listar`.
 - **Entregas:** modelo do `config/fontes.yaml` (plano §7.2) validado por pydantic, com os parâmetros
   validados pelo esquema de cada tipo de coletor; nova `fonte_versao` só para o que mudou; auditoria
@@ -88,6 +95,7 @@ Regras para todas as tarefas:
 ## Fase 2 — Núcleo da coleta
 
 ### T07 — Normalização e hash `[P]`
+- **Status:** ✅ feita
 - **Objetivo:** `coleta.normalizacao` com `VERSAO_NORMALIZACAO`.
 - **Entregas:** NFC; remoção de `<script>`, `<style>` e comentários; espaços colapsados e
   minúsculas; remoção de horários; ruídos configurados por fonte; nova linha de base quando a versão
@@ -97,6 +105,7 @@ Regras para todas as tarefas:
 - **Depende de:** T00.
 
 ### T08 — Cliente HTTP educado e servidor falso
+- **Status:** ✅ feita
 - **Objetivo:** `coleta.http` e a fixture de servidor HTTP falso usada por todos os testes.
 - **Entregas:** user-agent `PainelTributarioClearIT/<versão> (+<contato>)`; robots.txt com protego
   e cache de 24 h por host (4xx = liberado; 5xx ou rede = falha `robots_indisponivel`); reserva de
@@ -111,6 +120,7 @@ Regras para todas as tarefas:
 - **Depende de:** T05.
 
 ### T09 — Contrato de coletor, executor e persistência
+- **Status:** ✅ feita
 - **Objetivo:** `Coletor` (Protocol), `coleta.executor`, `coleta.persistencia`.
 - **Entregas:** `ResultadoColeta` e `FalhaColeta(tipo, detalhe)`; lock consultivo por fonte;
   medição de duração; classificação de resultado (`sucesso`, `sem_mudanca`, `falha`); toda exceção
@@ -123,6 +133,7 @@ Regras para todas as tarefas:
 - **Depende de:** T03, T04, T07, T08.
 
 ### T10 — Coletor `html`
+- **Status:** ✅ feita
 - **Objetivo:** `coletores/html.py`.
 - **Entregas:** seletor de conteúdo obrigatório (ausente = `seletor_ausente`); links novos como
   candidatos; anexos PDF/XML arquivados (ou o próprio HTML quando não há anexo); nova versão de
@@ -134,6 +145,7 @@ Regras para todas as tarefas:
 - **Depende de:** T09.
 
 ### T11 — Chave canônica e deduplicação `[P]`
+- **Status:** ✅ feita
 - **Objetivo:** `coleta.chaves`.
 - **Entregas:** regras de chave por tipo de ato (resolução CGIBS, NT, lei complementar etc.); chave
   `sha256:<hash>` quando não há chave extraível; vínculo complementar → oficial; nunca deduplicar por
@@ -144,6 +156,7 @@ Regras para todas as tarefas:
 - **Depende de:** T05.
 
 ### T12 — Coletor `rss`
+- **Status:** ✅ feita
 - **Objetivo:** `coletores/rss.py`.
 - **Entregas:** hash sobre a lista ordenada (título, link); só título, link e data; feed bruto não
   arquivado; feed vazio quando o histórico tinha itens = `feed_vazio`.
@@ -155,6 +168,7 @@ Regras para todas as tarefas:
 ## Fase 3 — Agendamento, vigilância e saúde
 
 ### T19 — Agendador
+- **Status:** ✅ feita
 - **Objetivo:** `coleta.agendador` e `painel coletor executar`.
 - **Entregas:** tique de 30 s; fontes vencidas por intervalo ou janela diária (São Paulo); uma por vez,
   da mais atrasada; nova tentativa após falha em 1 h; lock global (segunda instância falha alto);
@@ -165,6 +179,7 @@ Regras para todas as tarefas:
 - **Depende de:** T06, T09.
 
 ### T20 — Vigia `[P]`
+- **Status:** ✅ feita (limite da suposição D001-16)
 - **Objetivo:** `coleta.vigia` e `painel vigia executar`, em processo separado.
 - **Entregas:** laço de 5 min; limite por fonte (suposição D001-16: maior entre 24 h e a
   frequência, mais 1 h); evento `coleta.sem_sucesso_24h` uma vez por episódio; batimento do
@@ -176,6 +191,7 @@ Regras para todas as tarefas:
 - **Bloqueio:** D001-16 (só o valor do limite; o mecanismo não muda).
 
 ### T21 — Saúde e métricas `[P]`
+- **Status:** ✅ feita
 - **Objetivo:** visões de saúde e métricas prontas para a 008, e `painel fontes saude`.
 - **Entregas:** `fonte_saude` (estado `ok`, `com_falha`, `nunca_coletada`, `inativa`),
   `ultima_atualizacao`, `metrica_coletor` (janelas de 24 h e 7 dias).
@@ -187,6 +203,7 @@ Regras para todas as tarefas:
 ## Fase 4 — Coletores específicos
 
 ### T13 — Coletor `inlabs` `[P]`
+- **Status:** ✅ feita (D001-07 e D001-15 com valor padrão)
 - **Objetivo:** `coletores/inlabs.py`.
 - **Entregas:** login verificado explicitamente e nunca repetido quando recusado; data da edição em
   America/Sao_Paulo; seções configuráveis (padrão `DO1`); pré-filtro por termos (suposição D001-15);
@@ -202,6 +219,7 @@ Regras para todas as tarefas:
 - **Bloqueio:** D001-07 e D001-15 (parâmetros com valor padrão; não impedem a implementação).
 
 ### T14 — Coletor `planalto_capitulos` `[P]`
+- **Status:** ✅ feita
 - **Objetivo:** `coletores/planalto_capitulos.py`.
 - **Entregas:** segmentação por capítulo, hash por capítulo, item `alteracao_capitulo` com textos
   anterior e novo arquivados; capítulo da ZFM/ALC com trilha `zona_franca`.
@@ -210,6 +228,7 @@ Regras para todas as tarefas:
 - **Depende de:** T09.
 
 ### T15 — Coletor `api_legislativo`: Câmara `[P]`
+- **Status:** ✅ feita (D001-13 com lista padrão; commit junto com T16)
 - **Objetivo:** `coletores/api_legislativo.py` (parte Câmara).
 - **Entregas:** busca por LC 214/2025, LC 227/2026, "IBS", "CBS" e "reforma tributária" em ementa e
   indexação (palavra inteira, sem diferenciar acento nem caixa); um item por proposição; eventos de
@@ -222,6 +241,7 @@ Regras para todas as tarefas:
 - **Bloqueio:** D001-13 (só a lista de andamentos; há valor padrão).
 
 ### T16 — Coletor `api_legislativo`: Senado, correspondência e sanção
+- **Status:** ✅ feita
 - **Objetivo:** completar `api_legislativo`.
 - **Entregas:** Senado; ocorrência no mesmo item quando a API informa a correspondência entre as
   casas; sanção com norma gerada → `chave_referida` → vínculo quando a lei for coletada; resposta
@@ -233,6 +253,7 @@ Regras para todas as tarefas:
 - **Depende de:** T13 (para o teste de sanção com a lei vinda do DOU), T15.
 
 ### T17 — Coletor `tabela` (SVRS) `[P]`
+- **Status:** ✅ feita (validação de colunas só para CSV até a D001-12)
 - **Objetivo:** `coletores/tabela.py`.
 - **Entregas:** download, hash, `documento_versao`, evento `coleta.tabela_nova_versao`; validação de
   colunas obrigatórias e de mínimo de linhas por formato.
@@ -244,6 +265,7 @@ Regras para todas as tarefas:
   entra a dependência `openpyxl` (plano §9).
 
 ### T18 — Coletor `calculadora_versao`
+- **Status:** ⛔ bloqueada (D001-04)
 - **Objetivo:** `coletores/calculadora_versao.py`.
 - **Entregas:** leitura só da versão da base, por extrator configurável; nenhuma chamada de cálculo.
 - **Testes:** integração — CA001-16 (X → Y gera o item; o servidor recebeu só a URL de versão),
@@ -255,6 +277,7 @@ Regras para todas as tarefas:
 ## Fase 5 — Catálogo inicial e implantação
 
 ### T22 — Catálogo inicial e fixtures reais
+- **Status:** 🟡 parcial: `config/fontes.yaml` com 18 fontes inativas; Suframa, Sefaz-AM, SVRS e Calculadora fora até D001-03/04/12; fixtures reais e ativação dependem da D001-02
 - **Objetivo:** `config/fontes.yaml` com todas as fontes da spec §6.1, todas `ativa: false`.
 - **Entregas:** URLs e parâmetros iniciais; fixtures reais higienizadas em `tests/fixtures/` quando
   for possível acessar os portais; ativação fonte a fonte depois da validação (`validada_em`).
@@ -262,12 +285,15 @@ Regras para todas as tarefas:
 - **Bloqueio:** **D001-02** (validação de URLs e seletores), D001-03 (URLs da Suframa e da Sefaz-AM).
 
 ### T23 — Implantação
+- **Status:** 🟡 parcial: `docs/runbook-coleta.md` e Compose prontos; produção depende de D001-10 e D001-11
 - **Objetivo:** Compose de produção e runbook curto.
 - **Entregas:** `compose.yaml` com `restart: unless-stopped` e healthcheck pelo batimento; volume de
   originais incluído no backup (RNF16); runbook em pt-BR (subir, migrar, sincronizar o catálogo,
   ativar uma fonte, ler eventos e saúde).
 - **Depende de:** T19, T20, T21, T22.
 - **Bloqueio:** D001-10 (contato do user-agent), D001-11 (proxy e saída para a internet).
+
+Desvios registrados no plano, §14 (N1 a N11).
 
 ## Ordem sugerida na semana de 28/10 a 06/11
 
