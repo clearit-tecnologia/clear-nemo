@@ -219,6 +219,15 @@ Então a mudança é recusada; indicando ou cadastrando o substituto, ela é ace
 - **D003-07** ✅ **Resolvida** (documento v1.0): RF10 = classificar clientes em público/privado e por ente; RF11 = perfil de crédito dos fornecedores. O Perfil Fiscal passou a RF14 (versionar a parametrização fiscal); o Mapa de Benefícios não tem ID (MAP-01).
 - **D003-08** `[PRECISA ESCLARECER]` O percentual de compras do Simples usado no resumo agregado vem da soma de `percentual_compras` do CSV? Se a coluna vier vazia, o resumo usa contagem de fornecedores?
 - **D003-09** `Esclarecer melhor essa, não deu para entender direito` No resumo agregado para a IA, contagens pequenas podem identificar alguém (ex.: um único cliente municipal em RR). Proposta do plano 003: contagens abaixo de 3 aparecem como "menos de 3". Confirma o limite?
+  - *Explicação (25/11/2026):* a IA nunca recebe a lista de clientes, só um resumo com números (Princípio 4),
+    por exemplo "clientes municipais em RR: 1". Mesmo sem nome nem CNPJ, quem conhece a carteira deduz
+    **quem** é esse único cliente, e a informação deixa de ser anônima. A proposta é trocar números muito
+    pequenos por uma faixa: a IA passa a ver "clientes municipais em RR: menos de 3".
+    Exemplo — carteira real: 40 municipais em SP, 2 em RR, 1 federal no AM. O que a IA recebe:
+    "municipais em SP: 40; municipais em RR: menos de 3; federais no AM: menos de 3".
+    Para o diagnóstico nada muda: a IA continua sabendo que **existem** clientes municipais em RR.
+    **Pergunta:** 3 está bom como limite (abaixo disso vira "menos de 3")? Outras opções: 5 (mais
+    proteção, menos detalhe) ou não esconder nada (aceitar o risco).
 - **D003-10** `a equipe redige e o fiscal aprova antes da carga em produção.` O texto do perfil versão 0 está aprovado, mas as **palavras-chave** dos 13 temas e das exclusões e os **termos da trilha Zona Franca** não. Proposta: a equipe redige e o fiscal aprova antes da carga em produção.
 - **D003-11** `[PRECISA ESCLARECER]` O trecho da evidência do Mapa precisa existir no texto extraído do item? Proposta: sim; quando o item não tem texto extraível, aceita com marca "sem extração" e destaque na tela.
 - **D003-12** `[PRECISA ESCLARECER]` Se a soma de `percentual_compras` passar de 100, a carga é aceita com aviso ou rejeitada? Proposta: aceita com aviso.

@@ -51,6 +51,26 @@ Referência: `referencia/requisitos-v1.0.md` (documento de requisitos v1.0). Esc
 - Cada classificação registra a origem (`regra`, `llm` ou `humano`), versão do prompt/schema/modelo e,
   quando LLM, o trecho que justifica.
 
+> **⚠️ REGRA PARA VALIDAÇÃO DO FISCAL — itens complementares sem IA (D002-13)**
+>
+> Itens de fonte **complementar** (manchetes de RSS/portais e proposições da Câmara e do Senado)
+> **nunca vão ao LLM**. São classificados só por regra, com origem `regra`:
+>
+> | Campo | Como é definido |
+> | --- | --- |
+> | Tipo | `noticia` para manchete; `proposicao` para proposição |
+> | Tributo | Por palavra-chave no título/ementa ("IBS", "CBS", "Imposto Seletivo", termos de transição); pode ficar vazio (D002-08) |
+> | Temas | Pelas palavras-chave dos temas do Perfil Fiscal (spec 003) |
+> | Vigência | "Não aplicável" (D002-09): manchete e proposição não são norma |
+>
+> **Por quê:** complementar só sinaliza (Princípio 1) e nunca fundamenta diagnóstico; poupa a fila
+> de IA em CPU (Princípio 6) para os documentos oficiais.
+> **Consequência:** uma manchete com palavras fora das listas pode ficar sem tributo ou tema e,
+> portanto, com relevância menor no filtro (spec 004). O ato oficial correspondente, quando
+> coletado, passa pela classificação completa (regra + IA).
+> **Alternativa, se o fiscal preferir:** mandar manchetes também ao LLM — cerca de 30 a 60 chamadas
+> a mais por dia na fila de IA; muda só configuração.
+
 ### 5.3 Vigência e prazos
 - Extrair a data de início de vigência e demais prazos (ex.: "a partir de 01/01/2027", "prazo
   de adequação até ...").
