@@ -265,7 +265,7 @@ Regras para todas as tarefas:
   entra a dependência `openpyxl` (plano §9).
 
 ### T18 — Coletor `calculadora_versao`
-- **Status:** ⛔ bloqueada (D001-04)
+- **Status:** desbloqueada pela D001-04 (releases do GitHub); ver plano §15
 - **Objetivo:** `coletores/calculadora_versao.py`.
 - **Entregas:** leitura só da versão da base, por extrator configurável; nenhuma chamada de cálculo.
 - **Testes:** integração — CA001-16 (X → Y gera o item; o servidor recebeu só a URL de versão),
@@ -335,3 +335,29 @@ T13 a T18 podem escorregar sem bloquear as specs 002 e 003.
 | T20 | D001-16 | Só o valor do limite |
 | T13 | D001-07, D001-15 | Parâmetros com padrão; não bloqueia |
 | T15 | D001-13 | Lista com padrão; não bloqueia |
+
+## Fase 6 — Ajustes pelas respostas de 25/11/2026 (plano §15)
+
+### T24 — Bloqueio x falha e suspensão (D001-17)
+- **Entregas:** classificação nova de respostas (401, 403, 451, login, desafio, 429 com `Retry-After`); cópia do robots.txt no banco; suspensão automática e `painel fontes retomar`; evento de bloqueio com status e trecho.
+- **Testes:** 403 → evento + suspensa + agendador não executa; 429 em 3 execuções seguidas → bloqueio; robots 5xx com cópia válida → coleta segue; sem cópia → falha; após 24 h → bloqueio; 5xx → sem evento de segurança; captcha com 200 → bloqueio.
+
+### T25 — Saúde do coletor: 24 h fixas e tentativa a cada 6 h (D001-16)
+- **Testes:** fonte mensal tentada a cada 6 h; 25 h sem sucesso → `sem_sucesso_24h`; fonte diária não gera alarme falso.
+
+### T26 — Silêncio da fonte e quebra silenciosa (D001-16)
+- **Testes:** fonte diária sem item novo há 31 h (dias úteis) → `fonte_em_silencio` uma vez; fim de semana não conta; suspensão manual; lista vazia/reduzida → falha `lista_reduzida`.
+
+### T27 — DOU: todas as seções, filtro em duas etapas, ZIP arquivado, refiltrar (D001-07, D001-15)
+- **Testes:** matéria da DO3 sem termo forte não vira item; com termo forte vira; ZIP arquivado e `inlabs_edicao` com contagens; `refiltrar` cria itens de linha de base.
+
+### T28 — Linha de base: resumo, alteração e refazer (D001-14)
+- **Testes:** `linha_de_base_concluida` uma vez; nova versão de anexo de item da linha de base sai com `linha_de_base = false`; `refazer-linha-de-base` não gera alerta.
+
+### T29 — (era T18) Coletor `calculadora_versao` por releases do GitHub (D001-04)
+
+### T30 — Sincronização respeita edições da interface (D001-05)
+
+### T31 — Catálogo: Suframa, Sefaz-AM, Calculadora, seções do DOU, contato do UA (D001-03, D001-10)
+
+### T32 — Validação nas fontes reais (D001-02)
