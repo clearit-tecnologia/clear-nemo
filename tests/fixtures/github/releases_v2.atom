@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom"><id>tag:github.com,2008:releases</id><title>Release notes</title>
+<updated>2026-11-25T12:00:00Z</updated><entry><id>tag:github.com,2008:Repository/1/1.7.2</id><updated>2026-11-25T12:00:00Z</updated>
+<link rel="alternate" type="text/html" href="https://github.com/ReceitaFederal/calculadora-rtc-regime-regular/releases/tag/1.7.2"/>
+<title>1.7.2</title><content type="html">Notas da versão 1.7.2</content></entry><entry><id>tag:github.com,2008:Repository/1/1.6.1</id><updated>2026-10-27T12:00:00Z</updated>
+<link rel="alternate" type="text/html" href="https://github.com/ReceitaFederal/calculadora-rtc-regime-regular/releases/tag/1.6.1"/>
+<title>1.6.1</title><content type="html">Notas da versão 1.6.1</content></entry><entry><id>tag:github.com,2008:Repository/1/1.5.0</id><updated>2026-09-01T12:00:00Z</updated>
+<link rel="alternate" type="text/html" href="https://github.com/ReceitaFederal/calculadora-rtc-regime-regular/releases/tag/1.5.0"/>
+<title>1.5.0</title><content type="html">Notas da versão 1.5.0</content></entry></feed>

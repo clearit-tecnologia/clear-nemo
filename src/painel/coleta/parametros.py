@@ -171,14 +171,17 @@ class ParametrosPlanalto(ParametrosComuns):
 
 
 class ParametrosCalculadora(ParametrosComuns):
+    """D001-04: versão da base = tags das releases do repositório oficial no GitHub (feed Atom)."""
+
     minimo_caracteres: int = Field(1, ge=1)
-    extrator: Literal["json", "regex", "cabecalho"]
-    caminho: str = Field(min_length=1, description="caminho JSON (a.b.c), regex com 1 grupo ou nome do cabeçalho")
+    extrator: Literal["atom_releases", "json", "regex"] = "atom_releases"
+    caminho: str | None = Field(None, description="json: caminho a.b.c; regex: expressão com 1 grupo")
+    minimo_versoes: int = Field(1, ge=1)  # feed sem nenhuma tag = falha (quebra silenciosa)
 
     @field_validator("caminho")
     @classmethod
-    def _caminho(cls, v: str) -> str:
-        return v.strip()
+    def _caminho(cls, v: str | None) -> str | None:
+        return v.strip() if v else v
 
 
 class ParametrosTabela(ParametrosComuns):
