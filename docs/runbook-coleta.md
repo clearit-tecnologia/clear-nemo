@@ -85,6 +85,17 @@ Fazem parte do backup: o banco (`pg_dump` ou snapshot do volume `banco`) **e** o
 
 ```bash
 uv sync
-scripts/pg-local.sh iniciar          # PostgreSQL 16 + pgvector em 127.0.0.1:54329
+scripts/pg-local.sh iniciar          # PostgreSQL 16 + pgvector em 127.0.0.1:54329 (dados em ~/.cache/painel-tributario/pg)
 uv run pytest                        # inclui o teste lento de ritmo (~20 s); -m "not lento" para pular
 ```
+
+### Repositório compartilhado
+
+O repositório fica em `/srv/projeto/painel-tributario` (grupo `projeto`). Na primeira vez, cada pessoa roda:
+
+```bash
+git config --global --add safe.directory /srv/projeto/painel-tributario   # a pasta é de root:projeto
+```
+
+Duas pessoas usando o PostgreSQL local na mesma VM precisam de portas diferentes: `PAINEL_PG_PORTA=54330 scripts/pg-local.sh iniciar`
+e `PAINEL_TESTE_BANCO_URL=postgresql://postgres@127.0.0.1:54330/postgres uv run pytest`.

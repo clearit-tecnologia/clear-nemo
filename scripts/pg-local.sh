@@ -4,7 +4,9 @@
 # Uso: scripts/pg-local.sh iniciar|parar|estado
 set -euo pipefail
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
-DADOS="$RAIZ/.dev/pg"
+# Dados fora do repositório: o repositório fica na pasta compartilhada /srv/projeto (permissão de grupo),
+# e o PostgreSQL exige diretório de dados só do dono. Cada pessoa tem o seu banco de desenvolvimento.
+DADOS="${PAINEL_PG_DADOS:-$HOME/.cache/painel-tributario/pg}"
 PORTA="${PAINEL_PG_PORTA:-54329}"
 BIN="$(cd "$RAIZ" && uv run --quiet python -c 'import pgserver, pathlib; print(pathlib.Path(pgserver.__file__).parent / "pginstall" / "bin")')"
 
