@@ -37,6 +37,8 @@ class ParametrosHtml(ParametrosComuns):
     regra_chave: str | None = None
     baixar_anexos: bool = True
     extensoes_anexo: list[str] = [".pdf", ".xml", ".xsd", ".zip"]
+    max_revalidacoes: int = Field(20, ge=0, description="anexos conhecidos reconsultados por execução")
+    revalidar_apos_h: float = Field(24, gt=0)
 
     _filtro = field_validator("filtro_link")(_regex_valida)
 
