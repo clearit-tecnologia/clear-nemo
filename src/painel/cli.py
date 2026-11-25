@@ -46,6 +46,37 @@ def _cmd_eventos_listar(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_fontes_sincronizar(args: argparse.Namespace) -> int:
+    from painel.coleta import catalogo
+    from painel.nucleo import banco
+
+    with banco.conectar(_url_banco()) as con:
+        resumo = catalogo.sincronizar(
+            con, Path(args.catalogo), ator=args.ator, justificativa=args.justificativa
+        )
+    for chave, codigos in resumo.items():
+        if codigos:
+            print(f"{chave.replace('_', ' ')}: {', '.join(codigos)}")
+    return 0
+
+
+def _cmd_fontes_listar(args: argparse.Namespace) -> int:
+    from painel.nucleo import banco, tempo
+
+    with banco.conectar(_url_banco()) as con:
+        linhas = con.execute("SELECT * FROM coleta.fonte_vigente ORDER BY fonte_codigo").fetchall()
+    for f in linhas:
+        freq = f"a cada {f['intervalo']}" if f["intervalo"] else f"diária após {f['diaria_apos']:%H:%M}"
+        estado = "ativa" if f["ativa"] else "inativa"
+        print(
+            f"{f['fonte_codigo']} v{f['numero']} [{f['papel']}/{f['trilha']}/{f['tipo_coletor']}] {estado}, "
+            f"{freq}, validada em {tempo.formatar_data(f['validada_em'])} — {f['url']}"
+        )
+    if not linhas:
+        print("Catálogo vazio. Rode `painel fontes sincronizar`.")
+    return 0
+
+
 def construir_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="painel", description="Painel Tributário ClearIT")
     sub = p.add_subparsers(dest="comando", required=True)
@@ -54,6 +85,16 @@ def construir_parser() -> argparse.ArgumentParser:
     migrar = db.add_parser("migrar", help="aplica as migrações pendentes")
     migrar.add_argument("--diretorio", default=os.environ.get("PAINEL_MIGRACOES_DIR", "migracoes"))
     migrar.set_defaults(func=_cmd_db_migrar)
+
+    fontes = sub.add_parser("fontes", help="catálogo de fontes").add_subparsers(dest="acao", required=True)
+    sinc = fontes.add_parser("sincronizar", help="aplica config/fontes.yaml (nova versão só do que mudou)")
+    sinc.add_argument("--catalogo", default=os.environ.get("PAINEL_CATALOGO", "config/fontes.yaml"))
+    sinc.add_argument("--ator", required=True, help="quem está aplicando (vai para a auditoria)")
+    sinc.add_argument("--justificativa", required=True)
+    sinc.set_defaults(func=_cmd_fontes_sincronizar)
+    fontes.add_parser("listar", help="lista a versão vigente de cada fonte").set_defaults(
+        func=_cmd_fontes_listar
+    )
 
     ev = sub.add_parser("eventos", help="eventos (outbox)").add_subparsers(dest="acao", required=True)
     listar = ev.add_parser("listar", help="lista os eventos mais recentes")

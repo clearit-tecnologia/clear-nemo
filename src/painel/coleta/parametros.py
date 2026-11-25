@@ -1,0 +1,153 @@
+"""Parâmetros de cada tipo de coletor (plano 001 §7.4).
+
+Validam `fonte_versao.parametros` na sincronização do catálogo: um erro aqui aborta a
+sincronização inteira, nunca na hora da coleta.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+
+class ParametrosComuns(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    minimo_caracteres: int = Field(200, ge=1)
+    timeout_s: float = Field(30, gt=0, le=300)
+    tamanho_max_mb: float = Field(100, gt=0, le=1024)
+
+
+def _regex_valida(valor: str | None) -> str | None:
+    if valor is not None:
+        try:
+            re.compile(valor)
+        except re.error as erro:
+            raise ValueError(f"expressão regular inválida: {erro}") from None
+    return valor
+
+
+class ParametrosHtml(ParametrosComuns):
+    seletor_conteudo: str = Field(min_length=1)
+    seletor_links: str = "a[href]"
+    filtro_link: str | None = None
+    ruidos: list[str] = []
+    regra_chave: str | None = None
+    baixar_anexos: bool = True
+    extensoes_anexo: list[str] = [".pdf", ".xml", ".xsd", ".zip"]
+
+    _filtro = field_validator("filtro_link")(_regex_valida)
+
+    @field_validator("ruidos")
+    @classmethod
+    def _ruidos(cls, v: list[str]) -> list[str]:
+        for r in v:
+            _regex_valida(r)
+        return v
+
+
+class ParametrosRss(ParametrosComuns):
+    minimo_caracteres: int = Field(1, ge=1)
+    minimo_itens_historico: int = Field(3, ge=1)
+    regra_chave_referida: bool = True
+
+
+class ParametrosInlabs(ParametrosComuns):
+    minimo_caracteres: int = Field(1, ge=1)
+    url_base: str = "https://inlabs.in.gov.br"
+    secoes: list[Literal["DO1", "DO2", "DO3", "DO1E", "DO2E", "DO3E"]] = ["DO1"]
+    termos: list[str] = Field(
+        default=[
+            "LC 214/2025",
+            "Lei Complementar nº 214",
+            "LC 227/2026",
+            "Lei Complementar nº 227",
+            "IBS",
+            "CBS",
+            "reforma tributária",
+            "cClassTrib",
+            "Comitê Gestor",
+        ],
+        min_length=1,
+    )
+    prazo_publicacao: str = "10:00"
+    max_arquivos_zip: int = Field(5000, ge=1)
+    max_descompactado_mb: float = Field(500, gt=0)
+
+    @field_validator("prazo_publicacao")
+    @classmethod
+    def _hora(cls, v: str) -> str:
+        if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", v):
+            raise ValueError("use hh:mm")
+        return v
+
+
+class ParametrosPlanalto(ParametrosComuns):
+    padrao_capitulo: str = r"^\s*CAP[ÍI]TULO\s+[IVXLCDM]+(?:-[A-Z])?\b"
+    capitulo_trilha_zfm: str = r"zona\s+franca\s+de\s+manaus|[áa]reas?\s+de\s+livre\s+com[ée]rcio"
+    seletor_conteudo: str = "body"
+    chave_documento: str = "lei-complementar:214/2025"
+
+    _p = field_validator("padrao_capitulo", "capitulo_trilha_zfm")(_regex_valida)
+
+
+class ParametrosCalculadora(ParametrosComuns):
+    minimo_caracteres: int = Field(1, ge=1)
+    extrator: Literal["json", "regex", "cabecalho"]
+    caminho: str = Field(
+        min_length=1, description="caminho JSON (a.b.c), regex com 1 grupo ou nome do cabeçalho"
+    )
+
+    @field_validator("caminho")
+    @classmethod
+    def _caminho(cls, v: str) -> str:
+        return v.strip()
+
+
+class ParametrosTabela(ParametrosComuns):
+    minimo_caracteres: int = Field(1, ge=1)
+    seletor_link_arquivo: str | None = None
+    formato: Literal["csv", "xlsx", "pdf", "desconhecido"] = "desconhecido"
+    separador_csv: str = ";"
+    codificacao_csv: str = "utf-8-sig"
+    colunas_obrigatorias: list[str] = []
+    minimo_linhas: int = Field(1, ge=0)
+
+
+class ParametrosLegislativo(ParametrosComuns):
+    minimo_caracteres: int = Field(1, ge=1)
+    casa: Literal["camara", "senado"]
+    termos: list[str] = Field(
+        default=["LC 214/2025", "LC 227/2026", "IBS", "CBS", "reforma tributária"], min_length=1
+    )
+    andamentos_relevantes: list[str] = Field(
+        default=[
+            "aprovação em plenário",
+            "aprovado em plenário",
+            "remessa à sanção",
+            "enviado à sanção",
+            "sanção",
+            "sancionada",
+            "transformado em norma jurídica",
+            "veto",
+            "vetado",
+            "arquivada",
+            "arquivamento",
+        ],
+        min_length=1,
+    )
+    campos_obrigatorios: list[str] = []
+    dias_busca: int = Field(30, ge=1, le=3650)
+
+
+PARAMETROS_POR_TIPO: dict[str, type[ParametrosComuns]] = {
+    "html": ParametrosHtml,
+    "rss": ParametrosRss,
+    "inlabs": ParametrosInlabs,
+    "planalto_capitulos": ParametrosPlanalto,
+    "calculadora_versao": ParametrosCalculadora,
+    "tabela": ParametrosTabela,
+    "api_legislativo": ParametrosLegislativo,
+}
