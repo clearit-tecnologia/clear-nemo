@@ -1,0 +1,169 @@
+# Catálogo de fontes do Painel Tributário (spec 001 §6.1, plano §7.2).
+# Mantido pela equipe ClearAI por configuração versionada (suposição D001-05).
+# Aplicar: painel fontes sincronizar --ator <nome> --justificativa "<motivo>"
+#
+# TODAS as fontes entram com `ativa: false`. Uma fonte só é ativada depois de validar URL e seletores
+# contra o portal real (D001-02) e registrar a data em `validada_em`.
+# Horários de `diaria_apos` no fuso de São Paulo, sempre entre aspas.
+versao_formato: 1
+padroes: {minimo_caracteres: 200, timeout_s: 30, tamanho_max_mb: 100}
+dominios_proibidos: [in.gov.br, www.in.gov.br]
+
+fontes:
+  # ---- Receita Federal — Reforma Tributária do Consumo ----------------------------------------
+  - codigo: receita-rtc-legislacao
+    nome: "Receita RTC — Legislação"
+    url: https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/acoes-e-programas/programas-e-atividades/reforma-tributaria-do-consumo/legislacao
+    tipo: html
+    papel: oficial
+    frequencia: {intervalo: 6h}
+    parametros: {seletor_conteudo: "#content", regra_chave: ato}
+
+  - codigo: receita-rtc-noticias
+    nome: "Receita RTC — Últimas notícias"
+    url: https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/acoes-e-programas/programas-e-atividades/reforma-tributaria-do-consumo/ultimas-noticias/noticias
+    tipo: html
+    papel: oficial
+    frequencia: {intervalo: 6h}
+    parametros: {seletor_conteudo: "#content", regra_chave: ato}
+
+  - codigo: receita-rtc-documentos-fiscais
+    nome: "Receita RTC — Documentos fiscais"
+    # URL a validar (D001-02): caminho inferido a partir das demais páginas do programa.
+    url: https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/acoes-e-programas/programas-e-atividades/reforma-tributaria-do-consumo/documentos-fiscais
+    tipo: html
+    papel: oficial
+    frequencia: {intervalo: 6h}
+    parametros: {seletor_conteudo: "#content", regra_chave: nota_tecnica_nfe}
+
+  - codigo: receita-rtc-piloto-cbs
+    nome: "Receita RTC — Piloto da CBS"
+    # URL a validar (D001-02): caminho inferido a partir das demais páginas do programa.
+    url: https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/acoes-e-programas/programas-e-atividades/reforma-tributaria-do-consumo/piloto-da-cbs
+    tipo: html
+    papel: oficial
+    frequencia: {intervalo: 6h}
+    parametros: {seletor_conteudo: "#content", regra_chave: ato}
+
+  - codigo: receita-rtc-entenda
+    nome: "Receita RTC — Entenda a Reforma (cronograma da transição)"
+    url: https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/acoes-e-programas/programas-e-atividades/reforma-tributaria-do-consumo/entenda
+    tipo: html
+    papel: oficial
+    frequencia: {intervalo: 30d}
+    parametros: {seletor_conteudo: "#content", baixar_anexos: false}
+
+  # ---- CGIBS (uma fonte por subpágina) ----------------------------------------------------------
+  - codigo: cgibs-resolucoes
+    nome: "CGIBS — Resoluções"
+    url: https://cgibs.gov.br/resolucoes
+    tipo: html
+    papel: oficial
+    frequencia: {intervalo: 6h}
+    parametros: {seletor_conteudo: "main", regra_chave: ato}
+
+  - codigo: cgibs-atos-conjuntos
+    nome: "CGIBS — Atos Conjuntos"
+    url: https://cgibs.gov.br/atos-conjuntos
+    tipo: html
+    papel: oficial
+    frequencia: {intervalo: 6h}
+    parametros: {seletor_conteudo: "main", regra_chave: ato}
+
+  - codigo: cgibs-atos-tecnicos-conjuntos
+    nome: "CGIBS — Atos Técnicos Conjuntos"
+    url: https://cgibs.gov.br/atos-tecnicos-conjuntos
+    tipo: html
+    papel: oficial
+    frequencia: {intervalo: 6h}
+    parametros: {seletor_conteudo: "main", regra_chave: ato}
+
+  - codigo: cgibs-comunicados
+    nome: "CGIBS — Comunicados Oficiais"
+    url: https://cgibs.gov.br/comunicados-oficiais
+    tipo: html
+    papel: oficial
+    frequencia: {intervalo: 6h}
+    parametros: {seletor_conteudo: "main", regra_chave: ato}
+
+  - codigo: cgibs-documentos-tecnicos
+    nome: "CGIBS — Documentos Técnicos"
+    url: https://cgibs.gov.br/documentos-tecnicos
+    tipo: html
+    papel: oficial
+    frequencia: {intervalo: 6h}
+    parametros: {seletor_conteudo: "main"}
+
+  # ---- Documentos fiscais eletrônicos -----------------------------------------------------------
+  - codigo: nfe-notas-tecnicas
+    nome: "Portal Nacional da NF-e — Notas Técnicas"
+    url: https://www.nfe.fazenda.gov.br/portal/listaConteudo.aspx?tipoConteudo=04BIflQt1aY=
+    tipo: html
+    papel: oficial
+    frequencia: {intervalo: 6h}
+    parametros: {seletor_conteudo: "#conteudoDinamico", filtro_link: 'exibirArquivo|\.pdf', regra_chave: nota_tecnica_nfe}
+
+  - codigo: nfse-documentacao-tecnica
+    nome: "Portal NFS-e Nacional — Documentação técnica"
+    url: https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica
+    tipo: html
+    papel: oficial
+    frequencia: {intervalo: 6h}
+    parametros: {seletor_conteudo: "#content", filtro_link: '\.pdf|nota-tecnica', regra_chave: nota_tecnica_nfse}
+
+  # ---- DOU via INLABS ---------------------------------------------------------------------------
+  # Roda de hora em hora: a edição do dia é baixada uma única vez, assim que publicada; depois disso
+  # as execuções do dia são `sem_mudanca` sem nenhuma requisição. Seções: D001-07; termos: D001-15.
+  - codigo: dou-inlabs
+    nome: "Diário Oficial da União (INLABS)"
+    url: https://inlabs.in.gov.br
+    tipo: inlabs
+    papel: oficial
+    frequencia: {intervalo: 1h}
+    parametros: {url_base: "https://inlabs.in.gov.br", secoes: [DO1], prazo_publicacao: "10:00"}
+
+  # ---- Trilha Zona Franca -----------------------------------------------------------------------
+  - codigo: planalto-lc214
+    nome: "Planalto — LC 214/2025 compilada (por capítulo)"
+    url: https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm
+    tipo: planalto_capitulos
+    papel: oficial
+    trilha: zona_franca
+    frequencia: {diaria_apos: "07:00"}
+    parametros: {chave_documento: "lei-complementar:214/2025"}
+
+  # Suframa (notas técnicas e notícias) e Sefaz-AM (legislação): fora do catálogo até haver URL (D001-03).
+  # Portal DF-e SVRS (tabelas de CST e cClassTrib): fora até haver URL e formato (D001-12).
+  # Calculadora de Tributos (versão da base): fora até a D001-04; coletor bloqueado (T18).
+
+  # ---- Complementares (só manchete e link) ------------------------------------------------------
+  - codigo: contabeis-rss
+    nome: "Portal Contábeis — RSS"
+    url: https://www.contabeis.com.br/rss
+    tipo: rss
+    papel: complementar
+    frequencia: {intervalo: 6h}
+
+  - codigo: reformatributaria-rss
+    nome: "Portal da Reforma Tributária — RSS"
+    # Feed a validar (D001-02).
+    url: https://www.reformatributaria.com/feed/
+    tipo: rss
+    papel: complementar
+    frequencia: {intervalo: 6h}
+
+  - codigo: camara-proposicoes
+    nome: "Câmara dos Deputados — proposições (dados abertos)"
+    url: https://dadosabertos.camara.leg.br/api/v2
+    tipo: api_legislativo
+    papel: complementar
+    frequencia: {diaria_apos: "07:00"}
+    parametros: {casa: camara}
+
+  - codigo: senado-materias
+    nome: "Senado Federal — matérias (dados abertos)"
+    url: https://legis.senado.leg.br/dadosabertos
+    tipo: api_legislativo
+    papel: complementar
+    frequencia: {diaria_apos: "07:30"}
+    parametros: {casa: senado}
