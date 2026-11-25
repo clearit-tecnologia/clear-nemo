@@ -53,8 +53,22 @@ def carregar() -> Config:
         raise ConfiguracaoInvalida(
             "Configuração inválida; o processo não sobe. Verifique: " + _nomes_ausentes(erro, "PAINEL_")
         ) from None
-    logs.registrar_segredo(cfg.banco_url.get_secret_value())
+    registrar_url_banco(cfg.banco_url.get_secret_value())
     return cfg
+
+
+def registrar_url_banco(url: str) -> None:
+    """Mascara a URL inteira e também a senha isolada (crua e decodificada) que vier nela."""
+    from urllib.parse import unquote, urlsplit
+
+    logs.registrar_segredo(url)
+    try:
+        senha = urlsplit(url).password
+    except ValueError:
+        senha = None
+    if senha:
+        logs.registrar_segredo(senha)
+        logs.registrar_segredo(unquote(senha))
 
 
 def carregar_segredos_inlabs() -> SegredosInlabs:

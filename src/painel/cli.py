@@ -17,7 +17,9 @@ def _url_banco() -> str:
     url = os.environ.get("PAINEL_BANCO_URL")
     if not url:
         raise SystemExit("PAINEL_BANCO_URL não definida; o processo não sobe.")
-    logs.registrar_segredo(url)
+    from painel.nucleo.config import registrar_url_banco
+
+    registrar_url_banco(url)
     return url
 
 

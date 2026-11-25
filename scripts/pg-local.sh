@@ -14,14 +14,16 @@ case "${1:-}" in
   iniciar)
     if [ ! -f "$DADOS/PG_VERSION" ]; then
       mkdir -p "$DADOS"
-      "$BIN/initdb" -D "$DADOS" -U postgres --auth=trust --encoding=UTF8 --locale=C.UTF-8 >/dev/null
+      # trust só vale pelo socket Unix, que fica no diretório de dados (0700): nenhum outro usuário da VM entra.
+      "$BIN/initdb" -D "$DADOS" -U postgres --auth-local=trust --auth-host=reject --encoding=UTF8 --locale=C.UTF-8 >/dev/null
       echo "timezone = 'UTC'" >> "$DADOS/postgresql.conf"
     fi
     if ! "$BIN/pg_ctl" -D "$DADOS" status >/dev/null 2>&1; then
       "$BIN/pg_ctl" -D "$DADOS" -l "$DADOS/servidor.log" -w \
-        -o "-p $PORTA -k $DADOS -c listen_addresses=127.0.0.1" start >/dev/null
+        -o "-p $PORTA -k $DADOS -c listen_addresses=''" start >/dev/null
     fi
-    echo "PostgreSQL local em postgresql://postgres@127.0.0.1:$PORTA/postgres"
+    chmod 700 "$DADOS"
+    echo "PostgreSQL local (só socket Unix): postgresql://postgres@/postgres?host=$DADOS&port=$PORTA"
     ;;
   parar)
     "$BIN/pg_ctl" -D "$DADOS" -w stop >/dev/null && echo "PostgreSQL local parado"

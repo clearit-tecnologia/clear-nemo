@@ -49,6 +49,7 @@ class Ambiente:
     esperas_s: tuple[float, ...] = (2.0, 4.0, 8.0)
     transporte: httpx.BaseTransport | None = None
     segredos: Any = None
+    permitir_rede_local: bool = False  # só nos testes
 
     def obter_coletores(self) -> Mapping[str, Coletor]:
         if self.coletores is None:
@@ -108,6 +109,7 @@ def _executar(con, amb: Ambiente, codigo: str, disparo: str) -> ResultadoExecuca
         esperas_s=amb.esperas_s,
         transporte=amb.transporte,
         timeout_s=float(params.get("timeout_s", 30)),
+        permitir_rede_local=amb.permitir_rede_local,
         tamanho_max_mb=float(params.get("tamanho_max_mb", 100)),
     )
     falha: FalhaColeta | None = None

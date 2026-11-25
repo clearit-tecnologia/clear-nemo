@@ -38,6 +38,7 @@ def ambiente(banco, tmp_path, *, relogio=None, segredos=None, intervalo_dominio_
         dormir=lambda s: None,
         esperas_s=(0, 0, 0),
         segredos=segredos,
+        permitir_rede_local=True,
     )
 
 

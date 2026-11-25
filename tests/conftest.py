@@ -18,7 +18,12 @@ from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
 RAIZ = Path(__file__).resolve().parent.parent
 MIGRACOES = RAIZ / "migracoes"
-URL_ADMIN = os.environ.get("PAINEL_TESTE_BANCO_URL", "postgresql://postgres@127.0.0.1:54329/postgres")
+# Padrão: PostgreSQL de scripts/pg-local.sh, só por socket Unix no diretório de dados (0700).
+_SOCKET = os.path.expanduser(os.environ.get("PAINEL_PG_DADOS", "~/.cache/painel-tributario/pg"))
+URL_ADMIN = os.environ.get(
+    "PAINEL_TESTE_BANCO_URL",
+    f"postgresql://postgres@/postgres?host={_SOCKET}&port={os.environ.get('PAINEL_PG_PORTA', '54329')}",
+)
 
 
 def url_para(banco: str, usuario: str | None = None) -> str:

@@ -817,32 +817,17 @@ def suspensao_aberta(con: psycopg.Connection, codigo: str) -> dict[str, Any] | N
 
 
 def retomar(con: psycopg.Connection, codigo: str, *, ator: str, justificativa: str, agora: datetime) -> int:
-    """Retomada manual de fonte suspensa por bloqueio (D001-17), com auditoria."""
-    from painel.nucleo import auditoria
-
+    """Retomada manual de fonte suspensa por bloqueio (D001-17). A função no banco grava a retomada e a
+    auditoria juntas; `painel_app` não insere direto em `coleta.retomada` (migração 0005)."""
     if not justificativa or not justificativa.strip():
         raise ValueError("Retomar uma fonte suspensa exige justificativa")
     with con.transaction():
-        s = suspensao_aberta(con, codigo)
-        if s is None:
-            raise ValueError(f"A fonte {codigo} não está suspensa")
-        con.execute(
-            "INSERT INTO coleta.retomada (suspensao_id, ator, justificativa, criada_em) VALUES (%s, %s, %s, %s)",
-            (s["id"], ator, justificativa, agora),
-        )
-        auditoria.registrar(
-            con,
-            ator=ator,
-            tipo_ator="pessoa",
-            entidade="coleta.fonte",
-            entidade_id=codigo,
-            operacao="retomar",
-            antes={"suspensa": True, "motivo": s["motivo"]},
-            depois={"suspensa": False},
-            justificativa=justificativa,
-            origem="cli",
-        )
-    return s["id"]
+        try:
+            return con.execute(
+                "SELECT coleta.retomar_fonte(%s, %s, %s, %s) AS id", (codigo, ator, justificativa, agora)
+            ).fetchone()["id"]
+        except psycopg.errors.RaiseException as erro:
+            raise ValueError(str(erro.diag.message_primary)) from None
 
 
 def refazer_linha_de_base(

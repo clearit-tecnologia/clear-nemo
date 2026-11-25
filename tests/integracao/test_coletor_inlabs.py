@@ -81,7 +81,13 @@ def test_credencial_ausente_e_recusada_sem_vazar_senha(banco, servidor, tmp_path
     assert r2.tipo_falha == "credencial_recusada"
     assert [c for c in s.caminhos() if c == "/logar.php"] == ["/logar.php"]  # login não repetido
     tipos = [e["tipo"] for e in consulta(banco, "SELECT tipo FROM nucleo.evento ORDER BY id")]
-    assert tipos == ["coleta.falha", "seguranca.credencial_ausente", "coleta.falha", "seguranca.credencial_recusada"]
+    assert tipos == [
+        "coleta.falha",
+        "seguranca.credencial_ausente",
+        "coleta.falha",
+        "seguranca.credencial_recusada",
+        "seguranca.acesso_bloqueado",  # login recusado suspende a fonte (D001-17)
+    ]
     from painel.nucleo.logs import FormatadorJson
 
     registros = "\n".join(FormatadorJson().format(r) for r in caplog.records)

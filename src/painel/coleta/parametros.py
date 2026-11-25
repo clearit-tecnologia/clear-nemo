@@ -149,6 +149,7 @@ class ParametrosInlabs(ParametrosComuns):
     prazo_publicacao: str = "10:00"
     cookie_sessao: str = "inlabs_session_cookie"
     max_arquivos_zip: int = Field(5000, ge=1)
+    max_zip_mb: float = Field(100, gt=0)  # download do ZIP (memória)
     max_descompactado_mb: float = Field(500, gt=0)
 
     @field_validator("prazo_publicacao")

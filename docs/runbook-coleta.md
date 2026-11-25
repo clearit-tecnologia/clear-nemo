@@ -98,7 +98,7 @@ Fazem parte do backup: o banco (`pg_dump` ou snapshot do volume `banco`) **e** o
 
 ```bash
 uv sync
-scripts/pg-local.sh iniciar          # PostgreSQL 16 + pgvector em 127.0.0.1:54329 (dados em ~/.cache/painel-tributario/pg)
+scripts/pg-local.sh iniciar          # PostgreSQL 16 + pgvector só por socket Unix (dados em ~/.cache/painel-tributario/pg, 0700)
 uv run pytest                        # inclui o teste lento de ritmo (~20 s); -m "not lento" para pular
 ```
 
@@ -111,4 +111,5 @@ git config --global --add safe.directory /srv/projeto/painel-tributario   # a pa
 ```
 
 Duas pessoas usando o PostgreSQL local na mesma VM precisam de portas diferentes: `PAINEL_PG_PORTA=54330 scripts/pg-local.sh iniciar`
-e `PAINEL_TESTE_BANCO_URL=postgresql://postgres@127.0.0.1:54330/postgres uv run pytest`.
+(os testes leem `PAINEL_PG_PORTA`). O banco local só aceita conexão pelo socket Unix, dentro do diretório
+de dados de cada pessoa: nenhum outro usuário da VM consegue entrar.

@@ -5,8 +5,8 @@ Uma requisição por fonte (mais o robots.txt), pelo cliente educado: respeita r
 de cálculo. Registra para cada URL: abre / lista itens datados / exige JS / bloqueada.
 
 Uso (o contato do user-agent vem do ambiente, nunca do repositório):
-    PAINEL_CONTATO_UA=<contato da D001-10> PAINEL_BANCO_URL=postgresql://painel_app@127.0.0.1:54329/painel_dev \\
-        uv run python scripts/validar_fontes.py [--saida docs/validacao-fontes.md]
+    export PAINEL_BANCO_URL="postgresql://painel_app@/painel_dev?host=$HOME/.cache/painel-tributario/pg&port=54329"
+    PAINEL_CONTATO_UA=<contato da D001-10> uv run python scripts/validar_fontes.py [--saida docs/validacao-fontes.md]
 """
 
 from __future__ import annotations

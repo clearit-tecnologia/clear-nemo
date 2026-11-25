@@ -18,6 +18,7 @@ import hashlib
 import io
 import json
 import zipfile
+import zlib
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from urllib.parse import urlsplit
@@ -215,10 +216,14 @@ class ColetorInlabs:
             )
         except FalhaColeta as falha:
             if falha.tipo == "acesso_negado":
-                raise FalhaColeta("credencial_recusada", "login no INLABS recusado", dominio=dominio) from None
+                raise FalhaColeta(
+                    "credencial_recusada", "login no INLABS recusado", dominio=dominio, bloqueio=True
+                ) from None
             raise
         if not any(c.name == p.cookie_sessao for c in ctx.http.cookies.jar):
-            raise FalhaColeta("credencial_recusada", "login no INLABS recusado (sem cookie de sessão)", dominio=dominio)
+            raise FalhaColeta(  # suspende: repetir login recusado pode bloquear a conta (D001-17)
+                "credencial_recusada", "login no INLABS recusado (sem cookie de sessão)", dominio=dominio, bloqueio=True
+            )
 
     def _baixar_zip(
         self, ctx: ContextoColeta, p: ParametrosInlabs, dia: date, secao: str, agora: datetime, *, extra: bool = False
@@ -227,7 +232,7 @@ class ColetorInlabs:
         resp = ctx.http.get(
             f"{p.url_base}/index.php?p={dia.isoformat()}&dl={nome}",
             aceitar=(200, 404),
-            tamanho_max_mb=p.max_descompactado_mb,
+            tamanho_max_mb=p.max_zip_mb,
         )
         dia_util = calendario.dia_util(dia, set(p.feriados))
         prazo = tempo.local_para_utc(dia, time.fromisoformat(p.prazo_publicacao))
@@ -259,7 +264,7 @@ class ColetorInlabs:
                 nome = i.filename.replace("\\", "/").rsplit("/", 1)[-1]
                 saida.append((nome, z.read(i)))
             return saida
-        except zipfile.BadZipFile:
+        except (zipfile.BadZipFile, zlib.error, RuntimeError, NotImplementedError, EOFError):
             raise FalhaColeta("zip_invalido", f"ZIP {secao} corrompido") from None
 
 

@@ -1,12 +1,19 @@
-# Implantação na VM (dev, homologação e produção mudam só pelo .env; RNF18).
+# Implantação na VM (dev, homologação e produção mudam só pelos arquivos de ambiente; RNF18).
+# Cada serviço recebe só as variáveis de que precisa (auditoria de segurança de 25/11/2026):
+#   env/comum.env       PAINEL_AMBIENTE, PAINEL_ARQUIVOS_DIR, PAINEL_CONTATO_UA, proxy (D001-11)
+#   env/app.env         PAINEL_BANCO_URL com o usuário painel_app
+#   env/inlabs.env      INLABS_EMAIL, INLABS_SENHA (só o coletor)
+#   env/migracao.env    PAINEL_BANCO_URL com o administrador (só o migrar)
+#   env/db.env          POSTGRES_PASSWORD (só o db)
+# Nenhum desses arquivos é versionado (ver .env.exemplo).
 name: painel-tributario
 services:
   db:
     image: pgvector/pgvector:pg16
     restart: unless-stopped
+    env_file: [env/db.env]
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${PAINEL_PG_SENHA_ADMIN:?defina no .env}
       POSTGRES_DB: painel
       TZ: UTC
     volumes:
@@ -19,9 +26,7 @@ services:
   migrar:
     build: .
     command: ["db", "migrar"]
-    env_file: .env
-    environment:
-      PAINEL_BANCO_URL: ${PAINEL_BANCO_URL_MIGRACAO:?defina no .env}
+    env_file: [env/migracao.env]
     depends_on:
       db: { condition: service_healthy }
     restart: "no"
@@ -29,7 +34,7 @@ services:
   coletor:
     build: .
     command: ["coletor", "executar"]
-    env_file: .env
+    env_file: [env/comum.env, env/app.env, env/inlabs.env]
     volumes:
       - originais:/dados/originais
     depends_on:
@@ -43,7 +48,7 @@ services:
   vigia:
     build: .
     command: ["vigia", "executar"]
-    env_file: .env
+    env_file: [env/comum.env, env/app.env]
     volumes:
       - originais:/dados/originais:ro
     depends_on:

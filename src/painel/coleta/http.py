@@ -11,8 +11,10 @@
 
 from __future__ import annotations
 
+import ipaddress
 import logging
 import re
+import socket
 import threading
 import time
 from collections.abc import Callable
@@ -32,6 +34,7 @@ log = logging.getLogger(__name__)
 ESPERAS_S = (2.0, 4.0, 8.0)
 CACHE_ROBOTS_S = 24 * 3600
 MAX_REDIRECIONAMENTOS = 5
+DOMINIOS_PROIBIDOS = frozenset({"in.gov.br", "www.in.gov.br"})  # bloqueia robôs; o DOU vem pelo INLABS
 RETRY_AFTER_MAX_S = 60  # 429 com Retry-After maior: não espera; vira falha `limite_taxa` (D001-17)
 ROBOTS_BLOQUEIO_APOS = "24 hours"  # robots.txt falhando (5xx/rede) por mais tempo vira bloqueio (D001-17)
 TOKEN_UA = "PainelTributarioClearIT"  # noqa: S105 (token do robots.txt, não é segredo)
@@ -140,8 +143,12 @@ class ClienteEducado:
         timeout_s: float = 30.0,
         tamanho_max_mb: float = 100.0,
         cache_robots: _CacheRobots = CACHE_ROBOTS,
+        permitir_rede_local: bool = False,
+        dominios_proibidos: frozenset[str] = DOMINIOS_PROIBIDOS,
     ) -> None:
         self.ua = user_agent(contato)
+        self._rede_local = permitir_rede_local  # só nos testes (servidor falso em 127.0.0.1)
+        self._proibidos = frozenset(d.lower() for d in dominios_proibidos)
         self._url_banco = url_banco
         self._intervalo = intervalo_dominio_s
         self._dormir = dormir
@@ -208,6 +215,7 @@ class ClienteEducado:
     ) -> Resposta:
         atual = url
         for _ in range(MAX_REDIRECIONAMENTOS + 1):
+            self._conferir_destino(atual)
             self._conferir_robots(atual)
             resp = self._com_tentativas(metodo, atual, cabecalhos, dados, repetir, tamanho_max_mb)
             if resp.status in (301, 302, 303, 307, 308) and "location" in resp.cabecalhos:
@@ -227,6 +235,15 @@ class ClienteEducado:
                     )
                 if metodo == "POST" and resp.status in (301, 302, 303):
                     metodo, dados = "GET", None
+                elif metodo == "POST" and _origem(destino) != _origem(atual):
+                    # 307/308 reenviariam o corpo (ex.: e-mail e senha do INLABS) para outro destino
+                    raise FalhaColeta(
+                        "http",
+                        f"POST em {atual} redirecionado para outra origem; recusado",
+                        dominio=_host(atual),
+                        status=resp.status,
+                        url=atual,
+                    )
                 atual = destino
                 continue
             if resp.status in aceitar:
@@ -352,6 +369,28 @@ class ClienteEducado:
         if esperar > 0:
             self._dormir(esperar)
 
+    def _conferir_destino(self, url: str) -> None:
+        """Todo destino (inicial e cada redirecionamento): só http(s), nunca domínio proibido (in.gov.br,
+        usar o INLABS) e nunca rede interna (SSRF: loopback, privada, link-local, metadados de nuvem)."""
+        partes = urlsplit(url)
+        host = (partes.hostname or "").lower()
+        if partes.scheme not in ("http", "https") or not host:
+            raise FalhaColeta("http", f"destino inválido: {url}", dominio=host)
+        if host in self._proibidos:
+            raise FalhaColeta("http", f"domínio proibido {host} (usar o INLABS)", dominio=host, url=url)
+        if self._rede_local:
+            return
+        try:
+            enderecos = {i[4][0] for i in socket.getaddrinfo(host, partes.port or 443, proto=socket.IPPROTO_TCP)}
+        except socket.gaierror:
+            raise FalhaColeta("rede", f"não foi possível resolver {host}", dominio=host) from None
+        for endereco in enderecos:
+            ip = ipaddress.ip_address(endereco.split("%")[0])
+            if not ip.is_global:
+                raise FalhaColeta(
+                    "http", f"{host} aponta para endereço interno ({ip}); recusado", dominio=host, url=url
+                )
+
     def _banco(self):
         if self._con is None:
             self._con = conectar(self._url_banco, autocommit=True)
@@ -439,6 +478,11 @@ class ClienteEducado:
                 return None  # RFC 9309: robots.txt ausente = liberado
             return resp.conteudo.decode("utf-8", errors="replace")
         raise FalhaColeta("robots_indisponivel", f"robots.txt de {host} com redirecionamentos demais", dominio=host)
+
+
+def _origem(url: str) -> tuple[str, str, int | None]:
+    p = urlsplit(url)
+    return (p.scheme, (p.hostname or "").lower(), p.port)
 
 
 def _retry_after(valor: str | None) -> float | None:

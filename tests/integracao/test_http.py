@@ -16,6 +16,7 @@ def _cliente(banco, **kw):
         "contato": CONTATO,
         "intervalo_dominio_s": 0,
         "dormir": lambda s: None,
+        "permitir_rede_local": True,
     }
     return ClienteEducado(**(padrao | kw))
 
@@ -126,13 +127,13 @@ def test_ritmo_de_2s_por_dominio_entre_clientes_e_threads(banco, servidor):
     outro.definir("/x", "ok")
 
     def agendado():
-        with ClienteEducado(url_banco=banco.url_app, contato=CONTATO) as c:
+        with ClienteEducado(url_banco=banco.url_app, contato=CONTATO, permitir_rede_local=True) as c:
             for i in range(3):
                 c.get(s.url(f"/fonte{i}"))
                 c.get(s.url(f"/fonte{i}/anexo.pdf"))
 
     def manual():
-        with ClienteEducado(url_banco=banco.url_app, contato=CONTATO) as c:
+        with ClienteEducado(url_banco=banco.url_app, contato=CONTATO, permitir_rede_local=True) as c:
             c.get(s.url("/fonte4"))
             c.get(outro.url("/x"))
 
