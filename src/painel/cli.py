@@ -75,6 +75,55 @@ def _cmd_fontes_listar(args: argparse.Namespace) -> int:
     return 0
 
 
+def _ambiente():
+    from painel.coleta import executor
+    from painel.nucleo import config
+    from painel.nucleo.arquivos import Armazenamento
+    from painel.nucleo.tempo import RelogioSistema
+
+    cfg = config.carregar()
+    return executor.Ambiente(
+        url_banco=cfg.banco_url.get_secret_value(),
+        armazenamento=Armazenamento(cfg.arquivos_dir),
+        contato=cfg.contato_ua,
+        relogio=RelogioSistema(),
+        segredos=config.carregar_segredos_inlabs(),
+    )
+
+
+def _cmd_coletar(args: argparse.Namespace) -> int:
+    from painel.coleta import executor
+
+    r = executor.executar(_ambiente(), args.fonte, disparo="manual")
+    if r is None:
+        print(f"A fonte {args.fonte} já está em execução em outro processo.")
+        return 1
+    falha = f" ({r.tipo_falha})" if r.tipo_falha else ""
+    print(f"{r.fonte}: {r.resultado}{falha}, {r.itens_novos} item(ns) novo(s), captura #{r.captura_id}")
+    return 0 if r.resultado != "falha" else 2
+
+
+def _cmd_coletor_executar(args: argparse.Namespace) -> int:
+    from painel.coleta import agendador
+
+    agendador.executar_laco(_ambiente())
+    return 0
+
+
+def _cmd_saude_batimento(args: argparse.Namespace) -> int:
+    """Healthcheck do Compose: 0 se o processo bateu há menos de 10 min."""
+    from datetime import UTC, datetime
+
+    from painel.coleta.vigilancia import LIMITE_BATIMENTO
+    from painel.nucleo import banco, batimento
+
+    with banco.conectar(_url_banco()) as con:
+        ultimo = batimento.ultimo(con, args.processo)
+    ok = ultimo is not None and datetime.now(UTC) - ultimo <= LIMITE_BATIMENTO
+    print(f"{args.processo}: {'ok' if ok else 'sem batimento recente'}")
+    return 0 if ok else 1
+
+
 def construir_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="painel", description="Painel Tributário ClearIT")
     sub = p.add_subparsers(dest="comando", required=True)
@@ -91,6 +140,18 @@ def construir_parser() -> argparse.ArgumentParser:
     sinc.add_argument("--justificativa", required=True)
     sinc.set_defaults(func=_cmd_fontes_sincronizar)
     fontes.add_parser("listar", help="lista a versão vigente de cada fonte").set_defaults(func=_cmd_fontes_listar)
+
+    coletar = sub.add_parser("coletar", help="executa uma fonte agora (disparo manual)")
+    coletar.add_argument("fonte")
+    coletar.set_defaults(func=_cmd_coletar)
+
+    coletor = sub.add_parser("coletor", help="processo coletor").add_subparsers(dest="acao", required=True)
+    coletor.add_parser("executar", help="agendador em processo").set_defaults(func=_cmd_coletor_executar)
+
+    saude = sub.add_parser("saude", help="saúde").add_subparsers(dest="acao", required=True)
+    bat = saude.add_parser("batimento", help="confere o batimento de um processo (healthcheck)")
+    bat.add_argument("processo", choices=["coletor", "vigia"])
+    bat.set_defaults(func=_cmd_saude_batimento)
 
     ev = sub.add_parser("eventos", help="eventos (outbox)").add_subparsers(dest="acao", required=True)
     listar = ev.add_parser("listar", help="lista os eventos mais recentes")

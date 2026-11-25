@@ -55,6 +55,10 @@ def hoje_local(relogio: Relogio) -> date:
     return para_local(relogio.agora()).date()
 
 
+def hoje_local_de(momento: datetime) -> date:
+    return para_local(momento).date()
+
+
 def local_para_utc(dia: date, hora: time) -> datetime:
     return datetime.combine(dia, hora, tzinfo=FUSO_LOCAL).astimezone(UTC)
 
