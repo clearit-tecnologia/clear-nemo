@@ -133,6 +133,20 @@ def _cmd_inlabs_refiltrar(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_fontes_refazer_base(args: argparse.Namespace) -> int:
+    from datetime import UTC, datetime
+
+    from painel.coleta import persistencia
+    from painel.nucleo import banco
+
+    with banco.conectar(_url_banco()) as con:
+        persistencia.refazer_linha_de_base(
+            con, args.fonte, ator=args.ator, justificativa=args.justificativa, agora=datetime.now(UTC)
+        )
+    print(f"A próxima coleta de {args.fonte} refaz a linha de base (sem alertas em massa).")
+    return 0
+
+
 def _cmd_coletor_executar(args: argparse.Namespace) -> int:
     from painel.coleta import agendador
 
@@ -195,6 +209,11 @@ def construir_parser() -> argparse.ArgumentParser:
     sinc.set_defaults(func=_cmd_fontes_sincronizar)
     fontes.add_parser("listar", help="lista a versão vigente de cada fonte").set_defaults(func=_cmd_fontes_listar)
     fontes.add_parser("saude", help="estado de cada fonte e última atualização").set_defaults(func=_cmd_fontes_saude)
+    rb = fontes.add_parser("refazer-linha-de-base", help="próxima coleta vira linha de base (D001-14)")
+    rb.add_argument("fonte")
+    rb.add_argument("--ator", required=True)
+    rb.add_argument("--justificativa", required=True)
+    rb.set_defaults(func=_cmd_fontes_refazer_base)
     ret = fontes.add_parser("retomar", help="retoma fonte suspensa por bloqueio (D001-17)")
     ret.add_argument("fonte")
     ret.add_argument("--ator", required=True)

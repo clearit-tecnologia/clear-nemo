@@ -198,6 +198,7 @@ class EstadoAnterior:
     metadados: dict[str, Any]  # metadados da última captura de sucesso (ex.: versão da Calculadora)
     capitulos: list[dict[str, Any]]  # capítulos da última versão (planalto)
     proposicoes: dict[str, dict[str, Any]]  # chave → {ids externos de tramitação já vistos}
+    refazer_linha_de_base: bool = False  # D001-14: pedido manual depois da última coleta bem-sucedida
 
 
 @dataclass

@@ -45,6 +45,7 @@ class Execucao:
 
 @dataclass
 class _Contagem:
+    linha_de_base: bool = False
     itens_novos: int = 0
     versoes_novas: int = 0
     ocorrencias_novas: int = 0
@@ -57,7 +58,7 @@ class _Contagem:
 
 def estado_anterior(con: psycopg.Connection, fonte: FonteVigente) -> EstadoAnterior:
     ult = con.execute(
-        """SELECT hash_normalizado, versao_normalizacao, metadados FROM coleta.captura
+        """SELECT hash_normalizado, versao_normalizacao, metadados, capturada_em FROM coleta.captura
            WHERE fonte_codigo = %s AND resultado IN ('sucesso', 'sem_mudanca') ORDER BY id DESC LIMIT 1""",
         (fonte.codigo,),
     ).fetchone()
@@ -114,8 +115,14 @@ def estado_anterior(con: psycopg.Connection, fonte: FonteVigente) -> EstadoAnter
             "id_externo": r["id_externo"],
             "tramitacoes": set(r["tramitacoes"] or []),
         }
+    refazer = con.execute(
+        "SELECT max(criado_em) AS em FROM coleta.refazer_linha_de_base WHERE fonte_codigo = %s", (fonte.codigo,)
+    ).fetchone()["em"]
+    refazer_agora = bool(refazer and ult and refazer > ult["capturada_em"])
     return EstadoAnterior(
-        hash_normalizado=ult["hash_normalizado"] if ult else None,
+        refazer_linha_de_base=refazer_agora,
+        # refazer: o coletor reavalia a página inteira, como numa primeira coleta
+        hash_normalizado=ult["hash_normalizado"] if ult and not refazer_agora else None,
         versao_normalizacao=ult["versao_normalizacao"] if ult else None,
         urls_conhecidas=urls,
         anexos_conhecidos=anexos,
@@ -159,7 +166,7 @@ def gravar_sucesso(
     fonte = exe.fonte
     with con.transaction():
         captura_id = _proximo_id_captura(con)
-        primeira = anterior.hash_normalizado is None or forcar_linha_de_base
+        primeira = anterior.hash_normalizado is None or forcar_linha_de_base or anterior.refazer_linha_de_base
         for ed in res.edicoes_inlabs:
             zip_sha = armazenamento.salvar(
                 con, ed.zip.conteudo, tipo_mime="application/zip", nome_original=ed.zip.nome_original
@@ -180,7 +187,7 @@ def gravar_sucesso(
                     exe.capturada_em,
                 ),
             )
-        cont = _Contagem()
+        cont = _Contagem(linha_de_base=primeira)
         for cand in res.candidatos:
             if fonte.papel == "oficial":
                 _candidato_oficial(con, armazenamento, exe, captura_id, cand, primeira, cont)
@@ -258,6 +265,17 @@ def gravar_sucesso(
             ),
         )
         _talvez_normalizada(con, exe, captura_id, cont)
+        if primeira and not forcar_linha_de_base:
+            _publicar(
+                con,
+                cont,
+                esquemas.LinhaDeBaseConcluida(
+                    fonte_codigo=fonte.codigo,
+                    captura_id=captura_id,
+                    itens=cont.itens_novos,
+                    refeita=anterior.refazer_linha_de_base,
+                ),
+            )
     return captura_id, resultado, cont.itens_novos
 
 
@@ -391,6 +409,7 @@ def _versionar(
         "item_id": doc["item_id"],
         "sha256": sha,
         "sha256_anterior": ultima["sha256"] if ultima else None,
+        "linha_de_base": cont.linha_de_base,
     }
     if tabela:
         _publicar(con, cont, esquemas.TabelaNovaVersao(**comum, fonte_codigo=exe.fonte.codigo))
@@ -824,3 +843,34 @@ def retomar(con: psycopg.Connection, codigo: str, *, ator: str, justificativa: s
             origem="cli",
         )
     return s["id"]
+
+
+def refazer_linha_de_base(
+    con: psycopg.Connection, codigo: str, *, ator: str, justificativa: str, agora: datetime
+) -> None:
+    """D001-14: a próxima coleta da fonte é tratada como primeira (itens novos entram como linha de base,
+    sem alerta em massa). Itens já conhecidos não são recriados."""
+    from painel.nucleo import auditoria
+
+    if not justificativa or not justificativa.strip():
+        raise ValueError("Refazer a linha de base exige justificativa")
+    with con.transaction():
+        if con.execute("SELECT 1 FROM coleta.fonte WHERE codigo = %s", (codigo,)).fetchone() is None:
+            raise ValueError(f"Fonte desconhecida: {codigo}")
+        con.execute(
+            "INSERT INTO coleta.refazer_linha_de_base (fonte_codigo, ator, justificativa, criado_em) "
+            "VALUES (%s, %s, %s, %s)",
+            (codigo, ator, justificativa, agora),
+        )
+        auditoria.registrar(
+            con,
+            ator=ator,
+            tipo_ator="pessoa",
+            entidade="coleta.fonte",
+            entidade_id=codigo,
+            operacao="refazer_linha_de_base",
+            antes=None,
+            depois={"em": agora.isoformat()},
+            justificativa=justificativa,
+            origem="cli",
+        )

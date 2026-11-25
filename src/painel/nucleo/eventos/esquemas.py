@@ -53,6 +53,7 @@ class DocumentoNovaVersao(Evento):
     item_id: str
     sha256: str
     sha256_anterior: str | None
+    linha_de_base: bool = False  # da captura (D001-14): alteração posterior de item da base é evento normal
 
 
 class TabelaNovaVersao(Evento):
@@ -65,6 +66,19 @@ class TabelaNovaVersao(Evento):
     sha256: str
     sha256_anterior: str | None
     fonte_codigo: str
+    linha_de_base: bool = False
+
+
+class LinhaDeBaseConcluida(Evento):
+    """Fim da 1ª coleta (ou da refeita) de uma fonte (D001-14). Base para o resumo único da 004/009:
+    itens de relevância alta publicados nos últimos 30 dias."""
+
+    tipo = "coleta.linha_de_base_concluida"
+    categoria = "conteudo"
+    fonte_codigo: str
+    captura_id: int
+    itens: int
+    refeita: bool
 
 
 class CapituloAlterado(Evento):
@@ -181,6 +195,7 @@ REGISTRO: dict[str, type[Evento]] = {
     m.tipo: m
     for m in (
         ItemCriado,
+        LinhaDeBaseConcluida,
         OcorrenciaAdicionada,
         DocumentoNovaVersao,
         TabelaNovaVersao,

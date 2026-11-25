@@ -139,6 +139,7 @@ def test_sem_mudanca_e_normalizacao(banco, tmp_path):
     assert tipos == [
         "coleta.item_criado",
         "coleta.documento_nova_versao",
+        "coleta.linha_de_base_concluida",
         "coleta.falha",
         "coleta.falha",
         "coleta.fonte_normalizada",
