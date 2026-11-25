@@ -332,22 +332,29 @@ WHERE i.papel = 'complementar'
     SELECT 1 FROM coleta.vinculo v JOIN coleta.item d ON d.id = v.item_destino_id
     WHERE v.item_origem_id = i.id AND d.papel = 'oficial');
 
-CREATE VIEW coleta.metrica_coletor AS
-SELECT j.janela, c.fonte_codigo, fv.tipo_coletor,
-       count(*) FILTER (WHERE c.resultado = 'sucesso')::integer AS sucessos,
-       count(*) FILTER (WHERE c.resultado = 'sem_mudanca')::integer AS sem_mudanca,
-       count(*) FILTER (WHERE c.resultado = 'falha')::integer AS falhas,
-       coalesce((SELECT jsonb_object_agg(t.tipo_falha, t.n) FROM (
-                  SELECT c2.tipo_falha, count(*) AS n FROM coleta.captura c2
-                  WHERE c2.fonte_codigo = c.fonte_codigo AND c2.resultado = 'falha'
-                    AND c2.capturada_em > now() - j.duracao
-                  GROUP BY c2.tipo_falha) t), '{}'::jsonb) AS falhas_por_tipo,
-       percentile_disc(0.5) WITHIN GROUP (ORDER BY c.duracao_ms) AS duracao_p50_ms,
-       percentile_disc(0.95) WITHIN GROUP (ORDER BY c.duracao_ms) AS duracao_p95_ms,
-       sum(c.itens_novos)::integer AS itens_novos
-FROM (VALUES ('24h', interval '24 hours'), ('7d', interval '7 days')) AS j (janela, duracao)
-JOIN coleta.captura c ON c.capturada_em > now() - j.duracao
-JOIN coleta.fonte_versao fv ON fv.id = c.fonte_versao_id
-GROUP BY j.janela, j.duracao, c.fonte_codigo, fv.tipo_coletor;
+CREATE FUNCTION coleta.metricas_em(p_agora timestamptz)
+RETURNS TABLE (
+  janela text, fonte_codigo text, tipo_coletor text, sucessos integer, sem_mudanca integer, falhas integer,
+  falhas_por_tipo jsonb, duracao_p50_ms integer, duracao_p95_ms integer, itens_novos integer
+) LANGUAGE sql STABLE AS $$
+  SELECT j.janela, c.fonte_codigo, fv.tipo_coletor,
+         count(*) FILTER (WHERE c.resultado = 'sucesso')::integer,
+         count(*) FILTER (WHERE c.resultado = 'sem_mudanca')::integer,
+         count(*) FILTER (WHERE c.resultado = 'falha')::integer,
+         coalesce((SELECT jsonb_object_agg(t.tipo_falha, t.n) FROM (
+                    SELECT c2.tipo_falha, count(*) AS n FROM coleta.captura c2
+                    WHERE c2.fonte_codigo = c.fonte_codigo AND c2.resultado = 'falha'
+                      AND c2.capturada_em > p_agora - j.duracao AND c2.capturada_em <= p_agora
+                    GROUP BY c2.tipo_falha) t), '{}'::jsonb),
+         percentile_disc(0.5) WITHIN GROUP (ORDER BY c.duracao_ms),
+         percentile_disc(0.95) WITHIN GROUP (ORDER BY c.duracao_ms),
+         sum(c.itens_novos)::integer
+  FROM (VALUES ('24h', interval '24 hours'), ('7d', interval '7 days')) AS j (janela, duracao)
+  JOIN coleta.captura c ON c.capturada_em > p_agora - j.duracao AND c.capturada_em <= p_agora
+  JOIN coleta.fonte_versao fv ON fv.id = c.fonte_versao_id
+  GROUP BY j.janela, j.duracao, c.fonte_codigo, fv.tipo_coletor
+$$;
+
+CREATE VIEW coleta.metrica_coletor AS SELECT * FROM coleta.metricas_em(now());
 
 GRANT SELECT ON ALL TABLES IN SCHEMA coleta TO painel_app;

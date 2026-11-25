@@ -132,6 +132,22 @@ def _cmd_saude_batimento(args: argparse.Namespace) -> int:
     return 0 if ok else 1
 
 
+def _cmd_fontes_saude(args: argparse.Namespace) -> int:
+    from painel.nucleo import banco, tempo
+
+    with banco.conectar(_url_banco()) as con:
+        linhas = con.execute("SELECT * FROM coleta.fonte_saude ORDER BY estado <> 'com_falha', codigo").fetchall()
+        geral = con.execute("SELECT * FROM coleta.ultima_atualizacao").fetchone()
+    print(
+        f"Atualizado em {tempo.formatar(geral['atualizado_em'])} (horário de São Paulo)"
+        + (f" — {geral['fontes_com_falha']} fonte(s) com falha" if geral["ha_fonte_com_falha"] else "")
+    )
+    for s in linhas:
+        falha = f" [{s['tipo_falha_atual']}, {s['falhas_consecutivas']} seguida(s)]" if s["tipo_falha_atual"] else ""
+        print(f"{s['estado']:<15} {s['codigo']:<35} último sucesso {tempo.formatar(s['ultimo_sucesso_em'])}{falha}")
+    return 0
+
+
 def construir_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="painel", description="Painel Tributário ClearIT")
     sub = p.add_subparsers(dest="comando", required=True)
@@ -148,6 +164,7 @@ def construir_parser() -> argparse.ArgumentParser:
     sinc.add_argument("--justificativa", required=True)
     sinc.set_defaults(func=_cmd_fontes_sincronizar)
     fontes.add_parser("listar", help="lista a versão vigente de cada fonte").set_defaults(func=_cmd_fontes_listar)
+    fontes.add_parser("saude", help="estado de cada fonte e última atualização").set_defaults(func=_cmd_fontes_saude)
 
     coletar = sub.add_parser("coletar", help="executa uma fonte agora (disparo manual)")
     coletar.add_argument("fonte")
