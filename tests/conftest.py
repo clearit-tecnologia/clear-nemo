@@ -1,0 +1,1 @@
+"""Configuração comum dos testes."""

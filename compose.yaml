@@ -1,0 +1,59 @@
+# Implantação na VM (dev, homologação e produção mudam só pelo .env; RNF18).
+name: painel-tributario
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${PAINEL_PG_SENHA_ADMIN:?defina no .env}
+      POSTGRES_DB: painel
+      TZ: UTC
+    volumes:
+      - banco:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d painel"]
+      interval: 10s
+      retries: 10
+
+  migrar:
+    build: .
+    command: ["db", "migrar"]
+    env_file: .env
+    environment:
+      PAINEL_BANCO_URL: ${PAINEL_BANCO_URL_MIGRACAO:?defina no .env}
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  coletor:
+    build: .
+    command: ["coletor", "executar"]
+    env_file: .env
+    volumes:
+      - originais:/dados/originais
+    depends_on:
+      migrar: { condition: service_completed_successfully }
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "painel", "saude", "batimento", "coletor"]
+      interval: 60s
+      retries: 3
+
+  vigia:
+    build: .
+    command: ["vigia", "executar"]
+    env_file: .env
+    volumes:
+      - originais:/dados/originais:ro
+    depends_on:
+      migrar: { condition: service_completed_successfully }
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "painel", "saude", "batimento", "vigia"]
+      interval: 60s
+      retries: 3
+
+volumes:
+  banco:
+  originais:
