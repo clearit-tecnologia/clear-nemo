@@ -50,8 +50,8 @@ fontes:
     url: https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/acoes-e-programas/programas-e-atividades/reforma-tributaria-do-consumo/entenda
     tipo: html
     papel: oficial
-    frequencia: {intervalo: 30d}
-    parametros: {seletor_conteudo: "#content", baixar_anexos: false}
+    frequencia: {intervalo: 6h}  # D001-16: tentada a cada 6 h; o que é mensal é a publicação
+    parametros: {seletor_conteudo: "#content", baixar_anexos: false, publicacao_esperada: 30d}
 
   # ---- CGIBS (uma fonte por subpágina) ----------------------------------------------------------
   - codigo: cgibs-resolucoes
@@ -113,14 +113,19 @@ fontes:
 
   # ---- DOU via INLABS ---------------------------------------------------------------------------
   # Roda de hora em hora: a edição do dia é baixada uma única vez, assim que publicada; depois disso
-  # as execuções do dia são `sem_mudanca` sem nenhuma requisição. Seções: D001-07; termos: D001-15.
+  # as execuções do dia são `sem_mudanca` sem nenhuma requisição. Todas as seções (D001-07); filtro em
+  # duas etapas e lista de termos editável pelo time tributário (D001-15, padrão em parametros.py).
   - codigo: dou-inlabs
     nome: "Diário Oficial da União (INLABS)"
     url: https://inlabs.in.gov.br
     tipo: inlabs
     papel: oficial
     frequencia: {intervalo: 1h}
-    parametros: {url_base: "https://inlabs.in.gov.br", secoes: [DO1], prazo_publicacao: "10:00"}
+    parametros:
+      url_base: "https://inlabs.in.gov.br"
+      prazo_publicacao: "10:00"
+      publicacao_esperada: 1d
+      dias_uteis: true
 
   # ---- Trilha Zona Franca -----------------------------------------------------------------------
   - codigo: planalto-lc214
@@ -132,9 +137,94 @@ fontes:
     frequencia: {diaria_apos: "07:00"}
     parametros: {chave_documento: "lei-complementar:214/2025"}
 
-  # Suframa (notas técnicas e notícias) e Sefaz-AM (legislação): fora do catálogo até haver URL (D001-03).
-  # Portal DF-e SVRS (tabelas de CST e cClassTrib): fora até haver URL e formato (D001-12).
-  # Calculadora de Tributos (versão da base): fora até a D001-04; coletor bloqueado (T18).
+  # Suframa e Sefaz-AM (D001-03, levantamento de 25/11/2026). Seletores a confirmar na validação (D001-02).
+  # Defeso eleitoral (jul–out/2026): use `silencio_suspenso_ate` para não gerar aviso de silêncio.
+  - codigo: suframa-noticias
+    nome: "Suframa — Notícias"
+    url: https://www.gov.br/suframa/pt-br/assuntos/noticias
+    tipo: html
+    papel: oficial
+    trilha: zona_franca
+    frequencia: {intervalo: 6h}
+    parametros: {seletor_conteudo: "#content", baixar_anexos: false, regra_chave: ato, publicacao_esperada: 3d}
+
+  - codigo: suframa-estudos
+    nome: "Suframa — Estudos socioeconômicos (notas técnicas da COGEA)"
+    url: https://www.gov.br/suframa/pt-br/centrais-de-conteudo/estudos
+    tipo: html
+    papel: oficial
+    trilha: zona_franca
+    frequencia: {intervalo: 6h}
+    parametros: {seletor_conteudo: "#content"}
+
+  - codigo: suframa-resolucoes-cas
+    nome: "Suframa — Resoluções do CAS"
+    # Lista carregada por JavaScript (D001-03). Sem navegador headless (P8): fica inativa; a alternativa
+    # (monitorar o carimbo "Atualizado em" da página) é definida na validação.
+    url: https://www.gov.br/suframa/pt-br/composicao/cas/resolucoes-do-cas
+    tipo: html
+    papel: oficial
+    trilha: zona_franca
+    frequencia: {intervalo: 6h}
+    parametros: {seletor_conteudo: "#content", regra_chave: ato}
+
+  - codigo: suframa-decretos
+    nome: "Suframa — Legislação: decretos"
+    url: https://www.gov.br/suframa/pt-br/acesso-a-informacao/legislacao/decretos
+    tipo: html
+    papel: oficial
+    trilha: zona_franca
+    frequencia: {intervalo: 6h}
+    parametros: {seletor_conteudo: "#content", regra_chave: ato}
+
+  - codigo: suframa-leis
+    nome: "Suframa — Legislação: leis"
+    url: https://www.gov.br/suframa/pt-br/acesso-a-informacao/legislacao/leis
+    tipo: html
+    papel: oficial
+    trilha: zona_franca
+    frequencia: {intervalo: 6h}
+    parametros: {seletor_conteudo: "#content", regra_chave: ato}
+
+  - codigo: sefaz-am-silt-ultimas
+    nome: "Sefaz-AM — SILT: últimas normas publicadas"
+    # robots.txt de sistemas.sefaz.am.gov.br não pôde ser lido no levantamento: confirmar antes de ativar.
+    url: https://sistemas.sefaz.am.gov.br/silt
+    tipo: html
+    papel: oficial
+    trilha: zona_franca
+    frequencia: {intervalo: 6h}
+    parametros: {seletor_conteudo: "body", regra_chave: ato}
+
+  - codigo: sefaz-am-silt-decretos
+    nome: "Sefaz-AM — SILT: decretos"
+    url: https://sistemas.sefaz.am.gov.br/silt/norma/decreto
+    tipo: html
+    papel: oficial
+    trilha: zona_franca
+    frequencia: {intervalo: 6h}
+    parametros: {seletor_conteudo: "body", regra_chave: ato}
+
+  - codigo: sefaz-am-noticias
+    nome: "Sefaz-AM — Notícias"
+    url: https://www.sefaz.am.gov.br/noticias?page=0
+    tipo: html
+    papel: oficial
+    trilha: zona_franca
+    frequencia: {intervalo: 6h}
+    parametros: {seletor_conteudo: "body", baixar_anexos: false}
+
+  # Portal DF-e SVRS (tabelas de CST e cClassTrib): fora do catálogo; a resposta da D001-12 não está
+  # no arquivo da spec (só o identificador foi restaurado).
+
+  # ---- Calculadora de Tributos (D001-04): só detecta nova versão; nada é calculado ---------------
+  - codigo: calculadora-rtc
+    nome: "Calculadora de Tributos (RTC) — versões da base"
+    url: https://github.com/ReceitaFederal/calculadora-rtc-regime-regular/releases.atom
+    tipo: calculadora_versao
+    papel: oficial
+    frequencia: {intervalo: 6h}
+    parametros: {extrator: atom_releases}
 
   # ---- Complementares (só manchete e link) ------------------------------------------------------
   - codigo: contabeis-rss

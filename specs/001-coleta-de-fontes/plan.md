@@ -566,7 +566,7 @@ uma vez por feriado); `pgserver` é só ferramenta de desenvolvimento.
 | D001-05 | Ambos (admins e devs) | A sincronização do YAML **não sobrescreve** frequência e ativação de fonte cuja versão vigente veio da interface (`origem = interface`); campos técnicos continuam no YAML. A tela fica com a 008/010 | T30 |
 | D001-07 | Todas as seções do DOU | `secoes` padrão: DO1, DO2, DO3 e extras (DO1E, DO2E, DO3E) | T27 |
 | D001-09 | Guardar 5 anos | Sem expurgo no MVP (já era a suposição) | — |
-| D001-10 | Contato provisório `kmaciel@clearit.com.br` | Valor de `PAINEL_CONTATO_UA` no runbook (continua variável de ambiente) | T31 |
+| D001-10 | Contato provisório definido na própria D001-10 | Valor de `PAINEL_CONTATO_UA` (variável de ambiente, fora do repositório) | T31 |
 | D001-12 | Respondida, mas o texto não está no arquivo | **Continua em aberto** na prática: coletor `tabela` segue com o formato suposto | — |
 | D001-13 | Proposta em níveis, aguarda validação do tributário | Mantém o §6.11 até a validação (como a própria resposta pede) | — |
 | D001-14 | Confirma + resumo único + robustez | (a) linha de base só nasce de captura completa e sem erro (já atendido pela transação única); (b) evento `coleta.linha_de_base_concluida` ao fim da 1ª coleta, para a 004/009 montarem o **resumo único** (relevância alta e publicação nos últimos 30 dias: depende da 004); (c) reaparecimento não alerta (deduplicação por ocorrência, já atendido); (d) alteração de item da linha de base é evento normal: payload de `documento_nova_versao`/`tabela_nova_versao` ganha `linha_de_base` da **captura**, não do item; (e) comando `painel fontes refazer-linha-de-base` | T28 |

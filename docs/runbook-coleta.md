@@ -10,7 +10,8 @@ Horários exibidos no fuso de São Paulo; o banco guarda tudo em UTC.
 - Arquivo `.env` criado a partir de `.env.exemplo`, com:
   - `PAINEL_AMBIENTE` (`dev`, `homologacao` ou `producao`);
   - `PAINEL_BANCO_URL` (usuário `painel_app`) e `PAINEL_BANCO_URL_MIGRACAO` (administrador);
-  - `PAINEL_ARQUIVOS_DIR` e `PAINEL_CONTATO_UA` (contato do user-agent, D001-10, **em aberto**);
+  - `PAINEL_ARQUIVOS_DIR` e `PAINEL_CONTATO_UA` (contato do user-agent: o endereço definido na D001-10 da
+    spec 001; fica só no `.env`, nunca no repositório);
   - `INLABS_EMAIL` e `INLABS_SENHA` (preferir cofre; nunca em código, log ou commit).
 - Sem `PAINEL_CONTATO_UA` ou qualquer variável obrigatória, o processo **não sobe** (de propósito).
 
@@ -61,15 +62,27 @@ docker compose logs -f coletor vigia                  # logs JSON
 - `com_falha`: a última coleta falhou **ou** a fonte passou do limite sem sucesso
   (max(24 h, frequência) + 1 h, suposição D001-16).
 - Até a feature 009 entrar, os alertas ficam como eventos no banco (nada se perde) e no log ERROR.
-- Eventos de segurança: credencial ausente ou recusada (INLABS), robots.txt que proíbe ou está
-  inacessível, HTTP 401/403/429 (suposição D001-17).
+- Saúde do coletor (D001-16): toda fonte é tentada pelo menos a cada 6 h; alarme de TI só com 24 h sem
+  tentativa bem-sucedida (`coleta.sem_sucesso_24h`). Falha isolada fica registrada (`coleta.falha`).
+- Silêncio da fonte (D001-16): `coleta.fonte_em_silencio` é aviso ao responsável, não alarme de TI.
+- Bloqueio (D001-17): robots.txt que proíbe, 401, 403, 451, redirecionamento para login, página de
+  desafio/captcha, robots.txt fora do ar há mais de 24 h, 429 em 3 execuções seguidas. Gera
+  `seguranca.acesso_bloqueado` e **suspende a fonte**. Nunca contornar. Depois de analisar (ou de obter
+  acesso oficial do órgão): `painel fontes retomar <codigo> --ator ... --justificativa ...`.
+- Refazer a linha de base de uma fonte (ex.: depois de mudança de layout):
+  `painel fontes refazer-linha-de-base <codigo> --ator ... --justificativa ...`.
+- Reaplicar a lista de termos do DOU a um período passado (sem acessar o INLABS; entra como linha de base):
+  `painel inlabs refiltrar --desde aaaa-mm-dd --ate aaaa-mm-dd --ator ... --justificativa ...`.
 
 ## 5. Tipos de falha
 
 | `tipo_falha` | O que fazer |
 | --- | --- |
 | `rede`, `timeout`, `http` | Ver se o portal está fora; o agendador tenta de novo em 1 h |
-| `acesso_negado`, `robots`, `robots_indisponivel` | Portal bloqueou ou mudou o robots.txt; **não contornar**, decidir com o fiscal |
+| `acesso_negado`, `login_exigido`, `bloqueio_desafio`, `robots` | Bloqueio: fonte suspensa; **não contornar**; pedir acesso oficial ao órgão e retomar |
+| `robots_indisponivel` | robots.txt fora do ar: usa a última cópia válida; sem cópia, não coleta; após 24 h vira bloqueio |
+| `limite_taxa` | HTTP 429: o coletor respeita o `Retry-After`; na 3ª execução seguida vira bloqueio |
+| `lista_reduzida` | A página "funciona", mas listou muito menos itens que o habitual: layout mudou ou passou a usar JavaScript |
 | `seletor_ausente`, `conteudo_curto`, `feed_vazio`, `formato_invalido` | Layout ou formato mudou: ajustar parâmetros no YAML |
 | `credencial_ausente`, `credencial_recusada` | Conferir as credenciais do INLABS no cofre; o login recusado **não** é repetido |
 | `zip_ausente`, `zip_invalido` | Edição do DOU não saiu ou veio corrompida; conferir no INLABS |
