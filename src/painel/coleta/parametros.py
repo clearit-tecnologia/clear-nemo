@@ -98,6 +98,8 @@ class ParametrosInlabs(ParametrosComuns):
 
 class ParametrosPlanalto(ParametrosComuns):
     padrao_capitulo: str = r"^\s*CAP[ÍI]TULO\s+[IVXLCDM]+(?:-[A-Z])?\b"
+    padroes_hierarquia: list[str] = [r"^\s*LIVRO\s+[IVXLCDM]+(?:-[A-Z])?\b", r"^\s*T[ÍI]TULO\s+[IVXLCDM]+(?:-[A-Z])?\b"]
+    minimo_capitulos: int = Field(3, ge=1)
     capitulo_trilha_zfm: str = r"zona\s+franca\s+de\s+manaus|[áa]reas?\s+de\s+livre\s+com[ée]rcio"
     seletor_conteudo: str = "body"
     chave_documento: str = "lei-complementar:214/2025"

@@ -176,7 +176,17 @@ def gravar_sucesso(
                 cont,
             )
         if res.capitulos_documento is not None:
-            _capitulos(con, armazenamento, exe, captura_id, *res.capitulos_documento, anterior, primeira, cont)
+            _capitulos(
+                con,
+                armazenamento,
+                exe,
+                captura_id,
+                *res.capitulos_documento,
+                anterior,
+                primeira,
+                cont,
+                chave_documento=res.metadados.get("chave_documento"),
+            )
 
         mudou = (
             res.hash_normalizado != anterior.hash_normalizado or res.versao_normalizacao != anterior.versao_normalizacao
@@ -564,8 +574,90 @@ def _capitulos(
     anterior: EstadoAnterior,
     primeira: bool,
     cont,
+    *,
+    chave_documento: str | None,
 ) -> None:
-    raise NotImplementedError("capítulos: implementado na T14")
+    """Texto compilado por capítulo (spec 001 §6.6). Capítulo alterado, incluído ou removido gera item
+    `alteracao_capitulo` com os textos anterior e novo arquivados. A primeira captura só registra a base."""
+    oc = con.execute(
+        "SELECT item_id::text FROM coleta.ocorrencia WHERE fonte_codigo = %s AND url = %s",
+        (exe.fonte.codigo, documento.url),
+    ).fetchone()
+    if oc is not None:
+        item_doc = oc["item_id"]
+    else:
+        cand = Candidato(
+            url=documento.url,
+            titulo=f"Texto compilado — {chave_documento or documento.url}",
+            natureza="documento",
+            chave_canonica=chave_documento,
+        )
+        existente = None
+        if chave_documento:
+            existente = con.execute(
+                "SELECT id::text FROM coleta.item WHERE papel = 'oficial' AND chave_canonica = %s", (chave_documento,)
+            ).fetchone()
+        item_doc = (
+            existente["id"] if existente else _novo_item(con, exe, captura_id, cand, chave_documento, primeira, cont)
+        )
+        oc_id = _nova_ocorrencia(con, exe, captura_id, item_doc, cand, cont)
+        if existente and oc_id:
+            _publicar(
+                con,
+                cont,
+                esquemas.OcorrenciaAdicionada(item_id=item_doc, ocorrencia_id=oc_id, fonte_codigo=exe.fonte.codigo),
+            )
+    if not _versionar(con, armazenamento, exe, captura_id, item_doc, documento.url, documento, cont):
+        return
+    versao_id = con.execute(
+        """SELECT dv.id FROM coleta.documento_versao dv JOIN coleta.documento d ON d.id = dv.documento_id
+           WHERE d.url = %s ORDER BY dv.numero DESC LIMIT 1""",
+        (documento.url,),
+    ).fetchone()["id"]
+    novos: dict[str, dict[str, Any]] = {}
+    for c in capitulos:
+        sha_texto = armazenamento.salvar(
+            con, c.texto.encode("utf-8"), tipo_mime="text/plain; charset=utf-8", nome_original=f"{c.rotulo}.txt"
+        )
+        cid = con.execute(
+            """INSERT INTO coleta.capitulo_versao (documento_versao_id, ordem, rotulo, titulo, hash_normalizado,
+                 texto_sha256, trilha) VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id""",
+            (versao_id, c.ordem, c.rotulo, c.titulo, c.hash_normalizado, sha_texto, c.trilha),
+        ).fetchone()["id"]
+        novos[c.rotulo] = {"id": cid, "capitulo": c}
+    if not anterior.capitulos:
+        return  # primeira versão conhecida: linha de base, nada a comparar
+    antigos = {a["rotulo"]: a for a in anterior.capitulos}
+    for rotulo in list(novos) + [r for r in antigos if r not in novos]:
+        novo, antigo = novos.get(rotulo), antigos.get(rotulo)
+        if novo and antigo and novo["capitulo"].hash_normalizado == antigo["hash_normalizado"]:
+            continue
+        c = novo["capitulo"] if novo else None
+        trilha = c.trilha if c else antigo["trilha"]
+        titulo_cap = c.titulo if c else antigo["titulo"]
+        situacao = "alterado" if (novo and antigo) else ("incluído" if novo else "removido")
+        cand = Candidato(
+            url=f"{documento.url}#capitulo={rotulo}&versao={versao_id}",
+            titulo=f"Alteração no texto compilado — {rotulo} ({titulo_cap}) — capítulo {situacao}",
+            natureza="alteracao_capitulo",
+            trilha=trilha,
+        )
+        item_id = _novo_item(con, exe, captura_id, cand, None, False, cont)
+        _nova_ocorrencia(con, exe, captura_id, item_id, cand, cont)
+        con.execute(
+            "INSERT INTO coleta.item_capitulo (item_id, capitulo_anterior_id, capitulo_novo_id) VALUES (%s, %s, %s)",
+            (item_id, antigo["id"] if antigo else None, novo["id"] if novo else None),
+        )
+        _publicar(
+            con,
+            cont,
+            esquemas.CapituloAlterado(
+                item_id=item_id,
+                capitulo_anterior_id=antigo["id"] if antigo else None,
+                capitulo_novo_id=novo["id"] if novo else None,
+                trilha=trilha,
+            ),
+        )
 
 
 # ---- falha ----------------------------------------------------------------------------------
