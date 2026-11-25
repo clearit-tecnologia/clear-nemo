@@ -51,7 +51,7 @@ markers = [
 line-length = 110
 target-version = "py312"
 src = ["src", "tests"]
-extend-exclude = ["referencia"]
+extend-exclude = ["referencia", "specs", "*.md"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "S", "BLE", "RUF"]

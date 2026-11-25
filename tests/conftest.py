@@ -1,1 +1,72 @@
-"""Configuração comum dos testes."""
+"""Configuração comum dos testes.
+
+Integração: PostgreSQL 16 + pgvector real. Cada teste usa um banco clonado de um template já
+migrado (`CREATE DATABASE … TEMPLATE`), porque os gatilhos de imutabilidade impedem limpar com DELETE.
+Banco: `PAINEL_TESTE_BANCO_URL` (administrador). Padrão: `scripts/pg-local.sh iniciar`.
+"""
+
+from __future__ import annotations
+
+import os
+import uuid
+from dataclasses import dataclass
+from pathlib import Path
+
+import psycopg
+import pytest
+from psycopg.conninfo import conninfo_to_dict, make_conninfo
+
+RAIZ = Path(__file__).resolve().parent.parent
+MIGRACOES = RAIZ / "migracoes"
+URL_ADMIN = os.environ.get("PAINEL_TESTE_BANCO_URL", "postgresql://postgres@127.0.0.1:54329/postgres")
+
+
+def url_para(banco: str, usuario: str | None = None) -> str:
+    partes = conninfo_to_dict(URL_ADMIN)
+    partes["dbname"] = banco
+    if usuario:
+        partes["user"] = usuario
+        partes.pop("password", None)
+    return make_conninfo(**partes)
+
+
+def _admin() -> psycopg.Connection:
+    try:
+        return psycopg.connect(URL_ADMIN, autocommit=True)
+    except psycopg.OperationalError as erro:
+        pytest.fail(
+            "PostgreSQL de teste indisponível. Rode `scripts/pg-local.sh iniciar` ou "
+            f"`docker compose -f compose.teste.yaml up -d` e defina PAINEL_TESTE_BANCO_URL. Erro: {erro}",
+            pytrace=False,
+        )
+
+
+@dataclass(frozen=True)
+class BancoTeste:
+    nome: str
+    url_admin: str
+    url_app: str
+
+
+@pytest.fixture(scope="session")
+def banco_template() -> str:
+    from painel.nucleo import migracoes
+
+    nome = f"painel_tpl_{os.getpid()}"
+    with _admin() as con:
+        con.execute(f'DROP DATABASE IF EXISTS "{nome}" WITH (FORCE)')
+        con.execute(f'CREATE DATABASE "{nome}"')
+    migracoes.aplicar(url_para(nome), MIGRACOES)
+    yield nome
+    with _admin() as con:
+        con.execute(f'DROP DATABASE IF EXISTS "{nome}" WITH (FORCE)')
+
+
+@pytest.fixture
+def banco(banco_template) -> BancoTeste:
+    nome = f"painel_t_{uuid.uuid4().hex[:12]}"
+    with _admin() as con:
+        con.execute(f'CREATE DATABASE "{nome}" TEMPLATE "{banco_template}"')
+    yield BancoTeste(nome, url_para(nome), url_para(nome, "painel_app"))
+    with _admin() as con:
+        con.execute(f'DROP DATABASE IF EXISTS "{nome}" WITH (FORCE)')
