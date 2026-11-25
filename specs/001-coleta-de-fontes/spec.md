@@ -346,19 +346,187 @@ Então ela é coletada como item complementar e segue para o filtro de relevânc
 ## 9. Dúvidas em aberto
 
 - **D001-01** ✅ **Resolvida** (documento v1.0): RF01 = coleta com frequência configurável; RF04 = arquivamento do original; RF05 = deduplicação. Rastreabilidade corrigida na seção 3.
-- **D001-02** `[PRECISA ESCLARECER]` Validação das URLs/seletores: posso acessar os portais agora (a partir desta VM) para validar, ou a validação será feita pelo time técnico? O protótipo indica revisão em 16/10/2026.
-- **D001-03** `[PRECISA ESCLARECER]` Quais são as URLs exatas da Suframa (notas técnicas e notícias) e da legislação da Sefaz-AM a monitorar?
-- **D001-04** `[PRECISA ESCLARECER]` Como a versão da base da Calculadora de Tributos é exposta (página, endpoint, arquivo para download)? Qual URL? — *Documento v1.0: API REST pública, também instalável localmente; a URL não é informada.*
-- **D001-05** `[PRECISA ESCLARECER]` Quem pode alterar a frequência e o catálogo de fontes: administradoras pela interface, ou a equipe ClearAI por configuração versionada?
+- **D001-02** `[RESPONDIDO — AUTORIZADO]` Validação das URLs/seletores: **está autorizado acessar os portais a partir desta VM** para validar URLs e seletores e ativar as fontes, respeitando o robots.txt, o user-agent definido no D001-10 e as regras de bloqueio do D001-17. Prioridade: fontes do D001-03 e do D001-12. Registrar o resultado de cada URL (abre / lista itens datados / exige JS / bloqueada).
+
+
+- **D001-03** `[RESPONDIDO]` Quais são as URLs exatas da Suframa (notas técnicas e notícias) e da legislação da Sefaz-AM a monitorar?
+
+  **Resposta (levantamento de 25/11/2026):**
+
+  **Suframa: notícias e notas técnicas**
+  | Página | URL | Observação |
+  |---|---|---|
+  | Notícias | https://www.gov.br/suframa/pt-br/assuntos/noticias | HTML estático; paginação `?b_start:int=30`; 3–5 publicações/semana |
+  | Estudos Socioeconômicos (notas técnicas) | https://www.gov.br/suframa/pt-br/centrais-de-conteudo/estudos | Notas técnicas da COGEA sobre a reforma (ex.: NT 06/2025, NT 13/2025); listagem sem datas |
+  | Resoluções do CAS | https://www.gov.br/suframa/pt-br/composicao/cas/resolucoes-do-cas | Lista carregada via JavaScript; monitorar o carimbo "Atualizado em" ou usar navegador headless |
+  | Decretos | https://www.gov.br/suframa/pt-br/acesso-a-informacao/legislacao/decretos | Tabela estática (ex.: Decreto 12.955/2026, que regulamenta a CBS) |
+  | Leis | https://www.gov.br/suframa/pt-br/acesso-a-informacao/legislacao/leis | Tabela estática (LC 214/2025, LC 227/2026) |
+
+  **Sefaz-AM: legislação tributária**
+  | Página | URL | Observação |
+  |---|---|---|
+  | SILT: últimas normas publicadas | https://sistemas.sefaz.am.gov.br/silt | Lista leis, decretos e resoluções GSEFAZ com data; a URL antiga (online.sefaz.am.gov.br/silt) redireciona para cá |
+  | SILT: Decretos | https://sistemas.sefaz.am.gov.br/silt/norma/decreto | Inclui alterações do RICMS e do regulamento da Lei 2.826 (incentivos) |
+  | Notícias Sefaz-AM | https://www.sefaz.am.gov.br/noticias?page=0 | HTML renderizado no servidor; inclui comunicados sobre IBS/CBS |
+
+  **Pendências:**
+  - O robots.txt de `sistemas.sefaz.am.gov.br` não pôde ser lido (erro ou tempo esgotado). Confirmar com `curl` antes de ativar a coleta do SILT.
+  - Não verificado: listagens de Resoluções GSEFAZ e Decretos concessivos no SILT, Portarias da Suframa, DOE-SEFAZ e Diário Oficial do Estado (https://diario.imprensaoficial.am.gov.br/).
+  - Fonte complementar recomendada: resoluções do Comitê Gestor do IBS (https://www.cgibs.gov.br/resolucoes).
+
+
+- **D001-04** `[RESPONDIDO]` Como a versão da base da Calculadora de Tributos é exposta? Qual URL?
+
+  **Resposta (verificado em 25/11/2026):** a base é o repositório oficial https://github.com/ReceitaFederal/calculadora-rtc-regime-regular, e a versão é exposta pelas **releases** do GitHub.
+  | Uso | URL | Observação |
+  |---|---|---|
+  | **Detecção de nova versão (recomendado)** | https://github.com/ReceitaFederal/calculadora-rtc-regime-regular/releases.atom | Feed Atom público, sem autenticação; cada entrada traz versão, data e link |
+  | Alternativa via API | https://api.github.com/repos/ReceitaFederal/calculadora-rtc-regime-regular/releases/latest | JSON; sem token, o limite é de 60 requisições/hora por IP (suficiente para a coleta diária, mas compartilhado com outros usos do mesmo IP) |
+  | Página humana | https://github.com/ReceitaFederal/calculadora-rtc-regime-regular/releases | Para leitura das notas de versão |
+
+  **Versão vigente:** 1.7.2 (25/11/2026); anterior 1.6.1 (27/10/2026).
+  **Regra:** o identificador do item é o nome da tag (ex.: `1.7.2`); nova tag = novo item. Na primeira coleta, aplicar a linha de base (D001-14).
+
+- **D001-05** `Ambos, preferencialmente teremos um admin (Bianca e Katiane) e os devs` Quem pode alterar a frequência e o catálogo de fontes: administradoras pela interface, ou a equipe ClearAI por configuração versionada?
 - **D001-06** ✅ **Resolvida** (documento v1.0): portais a cada 6 h; DOU via INLABS diária, após 6h; Calculadora diária (seção 4 do documento).
-- **D001-07** `[PRECISA ESCLARECER]` Quais seções do DOU coletar (só DO1, ou também DO2/DO3/extras)?
+- **D001-07** `todos` Quais seções do DOU coletar (só DO1, ou também DO2/DO3/extras)?
 - **D001-08** ✅ **Resolvida** (documento v1.0): as páginas Legislação, Últimas notícias, Documentos fiscais e Piloto da CBS da Receita são **oficiais**; "Entenda a Reforma" é usada como **referência do cronograma** e verificada mensalmente; como é conteúdo da Receita, mantém o papel `oficial` (Princípio 1), já que a constituição só tem `oficial` e `complementar`. As quatro páginas estão no catálogo da §6.1.
-- **D001-09** `[PRECISA ESCLARECER]` Prazo de retenção dos originais arquivados e das capturas (há exigência de guarda por N anos?). — *Documento v1.0 (RNF14): mínimo de 5 anos, "confirmar prazo com o fiscal".*
-- **D001-10** `[PRECISA ESCLARECER]` Qual endereço de contato vai no user-agent (o protótipo usa `ti@clearit.com.br`)?
-- **D001-11** `[PRECISA ESCLARECER]` A VM on-premises tem saída para a internet para esses domínios, ou há proxy corporativo a configurar?
-- **D001-12** `[PRECISA ESCLARECER]` Qual a URL exata e o formato (XLSX, CSV ou PDF) das tabelas de CST e cClassTrib no Portal DF-e SVRS? Se for só PDF, o diff estruturado depende de extrair a tabela do PDF.
-- **D001-13** `[PRECISA ESCLARECER]` Câmara e Senado: quais andamentos da tramitação contam como relevantes? Até a resposta, vale a sugestão do §6.11. — *Critério de busca resolvido em 29/10/2026: LC 214/2025, LC 227/2026 e os termos "IBS", "CBS" e "reforma tributária".*
-- **D001-14** `[PRECISA ESCLARECER]` Na primeira coleta de cada fonte, os itens já publicados (às vezes centenas) entram como **linha de base**: são registrados e classificados, mas não disparam alerta imediato. Confirma? Proposta do plano 001.
-- **D001-15** `[PRECISA ESCLARECER]` DOU via INLABS: só viram item as matérias que casam com uma lista editável de termos (os do §6.11 mais "cClassTrib" e "Comitê Gestor")? Sem esse pré-filtro, a classificação por IA em CPU pode não dar conta do volume. Proposta do plano 001.
-- **D001-16** `[PRECISA ESCLARECER]` Regra das 24 h (RNF02): aplicada ao pé da letra, gera alarme falso todo dia nas fontes diárias (DOU, SVRS, Calculadora, Câmara, Senado) e alarme permanente na fonte mensal. Proposta do plano 001: limite por fonte = o maior entre 24 h e a frequência da fonte, mais 1 h de tolerância.
-- **D001-17** `[PRECISA ESCLARECER]` O que conta como "bloqueio" para gerar evento de segurança (§6.9)? Proposta do plano 001: robots.txt que proíbe ou está inacessível, e respostas HTTP 401, 403 ou 429.
+- **D001-09** `manter 5 anos` Prazo de retenção dos originais arquivados e das capturas (há exigência de guarda por N anos?). — *Documento v1.0 (RNF14): mínimo de 5 anos, "confirmar prazo com o fiscal".*
+- **D001-10** `por enquanto mantém kmaciel@clearit.com.br como prototipo` Qual endereço de contato vai no user-agent (o protótipo usa `ti@clearit.com.br`)?
+- **D001-11** `[PRECISA ESCLARECER — BLOQUEIA PRODUÇÃO]` A resposta anterior ("será configurado o painelfiscal.clearit.com.br") define o endereço do painel, mas não responde à pergunta de rede. Falta a infraestrutura confirmar:
+  1. A VM sai direto para a internet ou passa por proxy corporativo? Se houver proxy: endereço, porta e se exige autenticação.
+  2. Há inspeção TLS no proxy? Se sim, qual certificado raiz deve ser instalado na VM.
+  3. Os domínios abaixo estão liberados na saída: `gov.br`, `sefaz.am.gov.br` (incluindo `sistemas.` e `online.`), `cgibs.gov.br`, `dfe-portal.svrs.rs.gov.br`, `cff.svrs.rs.gov.br`, `nfe.fazenda.gov.br`, `inlabs.in.gov.br`, `camara.leg.br`, `senado.leg.br`, `github.com` e `api.github.com`.
+  4. O acesso à API CFF do SVRS usa certificado de cliente (D001-12): o proxy permite autenticação mútua TLS ou é preciso abrir exceção?
+
+- **D001-12** `[RESPONDIDO — VALIDAR COM A BIANCA]` Qual a URL exata e o formato das tabelas de CST e cClassTrib no Portal DF-e SVRS? *(manter o conteúdo da resposta já registrada; só restaurado o identificador)*
+
+
+- **D001-13** `[PROPOSTA — AGUARDA VALIDAÇÃO DO TRIBUTÁRIO]` Câmara e Senado: quais andamentos da tramitação contam como relevantes? Até a resposta, vale a sugestão do §6.11. — *Critério de busca resolvido em 29/10/2026: LC 214/2025, LC 227/2026 e os termos "IBS", "CBS" e "reforma tributária".*
+
+  **Proposta de resposta:** classificar cada andamento em três níveis e alertar só nos dois primeiros.
+
+  **Nível 1: alerta imediato** (muda ou pode mudar a lei em curto prazo)
+  - Apresentação de proposição (PLP, PL, PEC ou MP) que altere a LC 214/2025 ou a LC 227/2026
+  - Parecer de relator ou de comissão (apresentado ou aprovado)
+  - Aprovação de requerimento de urgência
+  - Inclusão na Ordem do Dia do Plenário e votação em Plenário (aprovação ou rejeição)
+  - Remessa à outra Casa, envio à sanção, sanção, veto e promulgação
+  - Sessão do Congresso que aprecie veto ligado ao tema (manutenção ou derrubada)
+
+  **Nível 2: entra no resumo diário ou semanal** (sinaliza movimento, sem efeito imediato)
+  - Designação ou troca de relator
+  - Apresentação de emendas e de substitutivo
+  - Audiência pública ou debate em comissão sobre o tema
+  - Apensação a outra proposição já monitorada
+
+  **Nível 3: registrar sem notificar** (andamento burocrático)
+  - Recebimento, leitura, encaminhamento à publicação, despachos de protocolo, juntada de documentos, arquivamento ou desarquivamento automático de fim de legislatura
+
+  **Regra de prioridade adicional:** qualquer andamento dos níveis 1 ou 2 sobe um nível de urgência quando o texto da proposição, ementa, emenda ou parecer mencionar "Zona Franca de Manaus", "Áreas de Livre Comércio", "Amazônia Ocidental", "Suframa" ou os artigos da LC 214/2025 sobre ZFM e ALCs (arts. 438 a 470).
+
+  **Observações:**
+  - Vetos são apreciados em sessão conjunta do Congresso Nacional. Confirmar se essa fonte está no escopo ou se só Câmara e Senado são coletados separadamente.
+  - Medidas provisórias que alterem as LCs também entram, embora tramitem por rito próprio.
+  - Até a validação, aplicar o §6.11. Se ele for mais restritivo que esta proposta, manter o §6.11 e tratar esta lista como alvo da próxima versão.
+
+
+- **D001-14** `[Respondida]` Na primeira coleta de cada fonte, os itens já publicados (às vezes centenas) entram como **linha de base**: são registrados e classificados, mas não disparam alerta imediato. Confirma? Proposta do plano 001.
+
+  **Resposta proposta:** confirma, com dois ajustes.
+
+  **1. Regra geral (mantida)**
+  - Na primeira coleta bem-sucedida de cada fonte, todos os itens encontrados são gravados com a marca `linha_de_base = true`, classificados normalmente e não disparam alerta imediato.
+
+  **2. Ajuste A: resumo único da linha de base**
+  - Itens da linha de base com relevância **alta** e data de publicação nos últimos **30 dias** entram em um resumo único, enviado uma vez ao final da primeira coleta.
+  - Objetivo: não perder uma norma relevante publicada pouco antes de o sistema entrar no ar.
+  - Itens sem data identificável não entram no resumo.
+
+  **3. Ajuste B: regras de robustez**
+  - **Coleta com falha:** a linha de base só é considerada criada após uma coleta completa e sem erro. Se a primeira tentativa falhar no meio, a próxima continua como primeira coleta, e os itens parciais não viram "novidades".
+  - **Fonte incluída depois:** qualquer fonte adicionada ao sistema no futuro segue a mesma regra na sua primeira coleta.
+  - **Reaparecimento:** um item da linha de base que some e volta à listagem (paginação, reordenação, instabilidade do site) não gera alerta.
+  - **Alteração de conteúdo:** se um item da linha de base for depois alterado (título, arquivo anexo, nova versão, como nas tabelas cClassTrib ou nas resoluções do CAS), a alteração é tratada como evento novo e segue as regras normais de alerta.
+  - **Reprocessamento:** deve haver um comando manual para refazer a linha de base de uma fonte, por exemplo após mudança de layout que quebre a identificação dos itens, sem disparar alertas em massa.
+
+  **Parâmetros a validar:** janela de 30 dias para o resumo e corte de relevância "alta".
+
+- **D001-15** `[Respondida]` DOU via INLABS: só viram item as matérias que casam com uma lista editável de termos (os do §6.11 mais "cClassTrib" e "Comitê Gestor")? Sem esse pré-filtro, a classificação por IA em CPU pode não dar conta do volume. Proposta do plano 001.
+
+  **Resposta proposta:** confirma o pré-filtro por termos, com os ajustes abaixo.
+
+  **1. Filtro em duas etapas antes da IA**
+  - **Etapa 1, metadados:** usar os metadados do XML do INLABS (seção, órgão e tipo de ato) para priorizar a Seção 1 e os órgãos ligados ao tema: Suframa, Ministério da Fazenda / Receita Federal, MDIC, Comitê Gestor do IBS e Confaz. Seções 2 e 3 (pessoal, contratos, licitações) ficam fora, salvo casamento de termo forte.
+  - **Etapa 2, termos:** só vira item a matéria que casar com ao menos um termo da lista editável. Só esses itens seguem para a classificação por IA.
+
+  **2. Lista de termos (versão inicial, editável)**
+  - Termos do §6.11 (LC 214/2025, LC 227/2026, "IBS", "CBS", "reforma tributária")
+  - "cClassTrib", "Comitê Gestor"
+  - Sugestões de inclusão: "Imposto Seletivo", "Zona Franca de Manaus", "Áreas de Livre Comércio", "Amazônia Ocidental", "Suframa", "crédito presumido"
+
+  **3. Regras de casamento**
+  - Ignorar maiúsculas, minúsculas e acentos.
+  - Siglas curtas ("IBS", "CBS") só casam como palavra inteira, para não pegar trechos de outras palavras ou códigos.
+  - Aceitar variações de citação de lei: "LC 214", "LCP 214", "Lei Complementar nº 214", "Lei Complementar 214/2025".
+
+  **4. Guardar tudo, classificar só o filtrado**
+  - O XML bruto de todas as edições é armazenado, mesmo o que não casar.
+  - Quando a lista de termos mudar, é possível reaplicar o filtro em um período passado. As matérias que passarem a casar entram pela regra da linha de base (D001-14), sem alerta em massa.
+
+  **5. Controle de volume**
+  - Registrar por edição: total de matérias, quantas passaram em cada etapa e o tempo de classificação.
+  - Se o volume filtrado ainda superar a capacidade da CPU, aplicar uma pontuação simples por regras (órgão + quantidade de termos) e mandar à IA primeiro as de maior pontuação.
+
+  **6. Governança da lista**
+  - A lista de termos é versionada (quem alterou, quando e por quê), e a alteração cabe ao time tributário, não ao desenvolvimento.
+  
+- **D001-16** `[Respondida]` Regra das 24 h (RNF02): aplicada ao pé da letra, gera alarme falso todo dia nas fontes diárias (DOU, SVRS, Calculadora, Câmara, Senado) e alarme permanente na fonte mensal. Proposta do plano 001: limite por fonte = o maior entre 24 h e a frequência da fonte, mais 1 h de tolerância.
+
+  **Resposta proposta:** separar dois indicadores. A proposta do plano vale para o segundo, não para o RNF02.
+
+  **1. Saúde do coletor (RNF02, mantido ao pé da letra)**
+  - Mede o tempo desde a última **tentativa de coleta bem-sucedida**: a página ou API respondeu e foi lida, havendo ou não item novo.
+  - Toda fonte é verificada pelo menos a cada 6 h, independentemente da frequência de publicação. Uma fonte mensal continua sendo checada várias vezes por dia; o que é mensal é a publicação, não a coleta.
+  - Cada execução faz até 3 novas tentativas com intervalo crescente. Se todas falharem, registra a falha, mas não alerta ainda.
+  - **Alerta TI:** mais de 24 h sem nenhuma tentativa bem-sucedida. Com coletas a cada 6 h, isso significa umas 4 execuções seguidas falhando, o que elimina o alarme falso sem relaxar a regra.
+
+  **2. Silêncio da fonte (indicador novo, onde entra a proposta do plano)**
+  - Mede o tempo desde o último **item novo** publicado.
+  - Limite por fonte = frequência esperada de publicação + tolerância de 25% (mínimo de 1 h). Exemplos: fonte diária = cerca de 30 h; fonte mensal = cerca de 38 dias.
+  - O limite considera o calendário: fins de semana, feriados e dias sem expediente não contam para fontes de dias úteis (ex.: DOU). Deve haver uma suspensão manual por fonte para períodos conhecidos, como o defeso eleitoral, quando a Suframa e a Sefaz-AM ficaram de julho a outubro de 2026 sem publicar notícias.
+  - **Ação:** aviso ao responsável pela fonte (não alarme de TI), porque silêncio pode ser normal ou indicar mudança de layout que o coletor não percebeu.
+
+  **3. Detecção de quebra silenciosa**
+  - Se a coleta "funciona" mas a página passa a retornar zero itens, ou muito menos que o habitual, tratar como falha de saúde do coletor (indicador 1), e não como silêncio. É o sinal típico de mudança de layout ou de página que passou a depender de JavaScript.
+
+  **Proposta de redação para o RNF02:** "3 novas tentativas com intervalo crescente; fonte sem tentativa de coleta bem-sucedida por mais de 24 h alerta TI. A ausência de itens novos é monitorada à parte, com limite por fonte proporcional à frequência de publicação."
+
+
+- **D001-17** `[Respondida]` O que conta como "bloqueio" para gerar evento de segurança (§6.9)? Proposta do plano 001: robots.txt que proíbe ou está inacessível, e respostas HTTP 401, 403 ou 429.
+
+  **Resposta proposta:** confirma a base, com ajustes de classificação e de ação.
+
+  **1. Eventos de bloqueio (geram evento de segurança e suspendem a fonte)**
+  | Situação | Tratamento |
+  |---|---|
+  | robots.txt proíbe o caminho coletado | Não coletar. Evento imediato |
+  | robots.txt retorna 5xx ou tempo esgotado | Tratar como proibição total (RFC 9309). Evento após persistir por 24 h; até lá, usar a última cópia válida do robots.txt, se houver |
+  | HTTP 401 ou redirecionamento para página de login | Bloqueio: o sistema não faz login. Evento imediato |
+  | HTTP 403 ou 451 | Bloqueio. Evento imediato |
+  | Resposta 200 com página de desafio, captcha ou "acesso negado" | Bloqueio disfarçado. Evento imediato (detectar por marcadores no HTML e pela ausência da estrutura esperada) |
+
+  **2. Não é bloqueio (falha de coleta, segue o RNF02 / D001-16)**
+  | Situação | Tratamento |
+  |---|---|
+  | robots.txt retorna 404 ou outro 4xx | Coleta permitida (RFC 9309). Sem evento |
+  | HTTP 429 isolado | Limite de taxa: respeitar o cabeçalho `Retry-After` e reduzir a frequência. Vira evento de bloqueio só se persistir por 3 execuções seguidas |
+  | HTTP 5xx, tempo esgotado, erro de DNS ou TLS | Instabilidade do site: falha de coleta, sem evento de segurança |
+
+  **3. Ações quando há bloqueio**
+  - Suspender automaticamente a coleta daquela fonte. A retomada é manual, após análise.
+  - Registrar o evento com fonte, URL, status, trecho da resposta e data/hora. Um evento por episódio, sem repetir a cada execução.
+  - Avisar TI/segurança e o responsável pela fonte.
+
+  **4. Regra de conduta (fixa)**
+  - Diante de bloqueio, o sistema nunca tenta contornar: sem troca de IP, de user-agent, de proxy ou uso de navegador para burlar desafio. Se a fonte for essencial, o caminho é pedir acesso oficial ao órgão (ex.: canal de dados abertos, API ou liberação do IP do coletor).
