@@ -90,21 +90,59 @@ class ParametrosRss(ParametrosComuns):
     regra_chave_referida: bool = True
 
 
+_SECAO = Literal["DO1", "DO2", "DO3", "DO1E", "DO2E", "DO3E"]
+_CITACOES_LC = [
+    "LC 214/2025",
+    "LC 214",
+    "LCP 214",
+    "Lei Complementar nº 214",
+    "Lei Complementar 214/2025",
+    "LC 227/2026",
+    "LC 227",
+    "LCP 227",
+    "Lei Complementar nº 227",
+    "Lei Complementar 227/2026",
+]
+
+
 class ParametrosInlabs(ParametrosComuns):
+    """DOU via INLABS (D001-07: todas as seções; D001-15: filtro em duas etapas)."""
+
     minimo_caracteres: int = Field(1, ge=1)
     url_base: str = "https://inlabs.in.gov.br"
-    secoes: list[Literal["DO1", "DO2", "DO3", "DO1E", "DO2E", "DO3E"]] = ["DO1"]
+    # Seções regulares: edição ausente em dia útil depois do prazo é falha. Extras: podem não existir.
+    secoes: list[_SECAO] = ["DO1", "DO2", "DO3"]
+    secoes_extras: list[_SECAO] = ["DO1E", "DO2E", "DO3E"]
+    # Etapa 1 (metadados): seções que passam direto; as demais só com termo forte.
+    secoes_prioritarias: list[_SECAO] = ["DO1", "DO1E"]
+    orgaos_prioritarios: list[str] = [
+        "Superintendência da Zona Franca de Manaus",
+        "Suframa",
+        "Ministério da Fazenda",
+        "Receita Federal",
+        "Ministério do Desenvolvimento, Indústria, Comércio e Serviços",
+        "Comitê Gestor do Imposto sobre Bens e Serviços",
+        "Comitê Gestor do IBS",
+        "Conselho Nacional de Política Fazendária",
+        "Confaz",
+    ]
+    # Suposição (plano §15): termos fortes = citações das LCs + cClassTrib + Comitê Gestor do IBS.
+    termos_fortes: list[str] = [*_CITACOES_LC, "cClassTrib", "Comitê Gestor do IBS"]
+    # Etapa 2 (termos), versão inicial editável da D001-15, com as sugestões de inclusão.
     termos: list[str] = Field(
         default=[
-            "LC 214/2025",
-            "Lei Complementar nº 214",
-            "LC 227/2026",
-            "Lei Complementar nº 227",
+            *_CITACOES_LC,
             "IBS",
             "CBS",
             "reforma tributária",
             "cClassTrib",
             "Comitê Gestor",
+            "Imposto Seletivo",
+            "Zona Franca de Manaus",
+            "Áreas de Livre Comércio",
+            "Amazônia Ocidental",
+            "Suframa",
+            "crédito presumido",
         ],
         min_length=1,
     )

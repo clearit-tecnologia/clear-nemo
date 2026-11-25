@@ -7,7 +7,7 @@ Coletores são funções de "buscar e interpretar": recebem a fonte vigente e um
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, ClassVar, Literal, Protocol
 
 from pydantic import BaseModel
@@ -158,6 +158,19 @@ class RevalidacaoAnexo:
     last_modified: str | None = None
 
 
+@dataclass(frozen=True)
+class EdicaoInlabs:
+    """Edição do DOU baixada (D001-15: todo ZIP é arquivado, com as contagens do filtro)."""
+
+    data: date
+    secao: str
+    zip: Anexo
+    total_materias: int
+    etapa1: int
+    etapa2: int
+    filtro_versao: str
+
+
 @dataclass
 class ResultadoColeta:
     hash_normalizado: str
@@ -169,6 +182,7 @@ class ResultadoColeta:
     capitulos_documento: tuple[Anexo, list[CapituloColetado]] | None = None
     metadados: dict[str, Any] = field(default_factory=dict)
     versao_normalizacao: str = "1/"
+    edicoes_inlabs: list[EdicaoInlabs] = field(default_factory=list)
     total_candidatos: int | None = None  # tamanho da lista na fonte (feed vazio, histórico)
 
 

@@ -116,6 +116,23 @@ def _cmd_fontes_retomar(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_inlabs_refiltrar(args: argparse.Namespace) -> int:
+    from datetime import date
+
+    from painel.coleta import refiltragem
+
+    r = refiltragem.refiltrar(
+        _ambiente(),
+        args.fonte,
+        date.fromisoformat(args.desde),
+        date.fromisoformat(args.ate),
+        ator=args.ator,
+        justificativa=args.justificativa,
+    )
+    print(f"{r['edicoes']} edição(ões) refiltrada(s); {r['itens_novos']} item(ns) novo(s) como linha de base.")
+    return 0
+
+
 def _cmd_coletor_executar(args: argparse.Namespace) -> int:
     from painel.coleta import agendador
 
@@ -187,6 +204,15 @@ def construir_parser() -> argparse.ArgumentParser:
     coletar = sub.add_parser("coletar", help="executa uma fonte agora (disparo manual)")
     coletar.add_argument("fonte")
     coletar.set_defaults(func=_cmd_coletar)
+
+    inl = sub.add_parser("inlabs", help="DOU via INLABS").add_subparsers(dest="acao", required=True)
+    rf = inl.add_parser("refiltrar", help="reaplica o filtro de termos a edições arquivadas (D001-15)")
+    rf.add_argument("--fonte", default="dou-inlabs")
+    rf.add_argument("--desde", required=True, help="aaaa-mm-dd")
+    rf.add_argument("--ate", required=True, help="aaaa-mm-dd")
+    rf.add_argument("--ator", required=True)
+    rf.add_argument("--justificativa", required=True)
+    rf.set_defaults(func=_cmd_inlabs_refiltrar)
 
     coletor = sub.add_parser("coletor", help="processo coletor").add_subparsers(dest="acao", required=True)
     coletor.add_parser("executar", help="agendador em processo").set_defaults(func=_cmd_coletor_executar)

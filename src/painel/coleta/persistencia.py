@@ -151,12 +151,35 @@ def gravar_sucesso(
     exe: Execucao,
     res: ResultadoColeta,
     anterior: EstadoAnterior,
+    *,
+    forcar_linha_de_base: bool = False,
+    origem_edicao: str = "coleta",
 ) -> tuple[int, str, int]:
     """Grava uma execução bem-sucedida. Devolve (captura_id, resultado, itens_novos)."""
     fonte = exe.fonte
     with con.transaction():
         captura_id = _proximo_id_captura(con)
-        primeira = anterior.hash_normalizado is None
+        primeira = anterior.hash_normalizado is None or forcar_linha_de_base
+        for ed in res.edicoes_inlabs:
+            zip_sha = armazenamento.salvar(
+                con, ed.zip.conteudo, tipo_mime="application/zip", nome_original=ed.zip.nome_original
+            )
+            con.execute(
+                """INSERT INTO coleta.inlabs_edicao (data, secao, zip_sha256, total_materias, etapa1, etapa2,
+                     filtro_versao, origem, captura_id, criado_em) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                (
+                    ed.data,
+                    ed.secao,
+                    zip_sha,
+                    ed.total_materias,
+                    ed.etapa1,
+                    ed.etapa2,
+                    ed.filtro_versao,
+                    origem_edicao,
+                    captura_id,
+                    exe.capturada_em,
+                ),
+            )
         cont = _Contagem()
         for cand in res.candidatos:
             if fonte.papel == "oficial":

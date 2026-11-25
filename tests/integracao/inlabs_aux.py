@@ -23,16 +23,25 @@ def zip_de(*xmls: str) -> bytes:
     return buf.getvalue()
 
 
-def montar(servidor, dia: str = "2026-11-25", *xmls: str, login_ok: bool = True):
+def montar(
+    servidor,
+    dia: str = "2026-11-25",
+    *xmls: str,
+    login_ok: bool = True,
+    outras: dict[str, tuple[str, ...]] | None = None,
+):
+    """DO1 com `xmls`; DO2 e DO3 com os XMLs de `outras` (vazias por padrão); extras inexistentes (404)."""
     s = servidor()
     s.definir("/robots.txt", "")
     cab = {"Set-Cookie": "inlabs_session_cookie=abc123; Path=/"} if login_ok else {}
     s.definir("/logar.php", RespostaFalsa(200, "<html>ok</html>", cab))
-    if xmls:
-        s.definir(
-            f"/index.php?p={dia}&dl={dia}-DO1.zip",
-            RespostaFalsa(200, zip_de(*xmls), {"Content-Type": "application/zip"}),
-        )
+    if xmls or outras:
+        secoes = {"DO1": xmls, "DO2": (), "DO3": ()} | (outras or {})
+        for secao, arquivos in secoes.items():
+            s.definir(
+                f"/index.php?p={dia}&dl={dia}-{secao}.zip",
+                RespostaFalsa(200, zip_de(*arquivos), {"Content-Type": "application/zip"}),
+            )
     return s
 
 
