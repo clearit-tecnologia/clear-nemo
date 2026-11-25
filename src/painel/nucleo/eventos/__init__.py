@@ -82,3 +82,38 @@ def listar(
 
 def _valor(linha: Any, chave: str) -> Any:
     return linha[chave] if isinstance(linha, dict) else linha[0]
+
+
+def consumir(
+    url_banco: str,
+    consumidor: str,
+    tipos: list[str],
+    tratar,
+    *,
+    limite: int = 100,
+) -> tuple[int, int]:
+    """Consome eventos pendentes, um por transação: `tratar(con, evento)` e o registro em
+    `evento_consumo` entram juntos. Se `tratar` falhar, o evento continua pendente (próxima varredura)
+    e os demais seguem. Devolve (consumidos, falhas)."""
+    import logging
+
+    from painel.nucleo.banco import conectar
+
+    log = logging.getLogger(__name__)
+    ok = falhas = 0
+    with conectar(url_banco) as con:
+        lista = pendentes(con, consumidor, tipos, limite)
+        con.commit()
+        for evento in lista:
+            try:
+                with con.transaction():
+                    resultado = tratar(con, evento) or "processado"
+                    registrar_consumo(con, consumidor, evento["id"], resultado)
+                ok += 1
+            except Exception:
+                falhas += 1
+                log.exception(
+                    "falha ao consumir evento",
+                    extra={"consumidor": consumidor, "evento": evento["id"], "tipo": evento["tipo"]},
+                )
+    return ok, falhas
