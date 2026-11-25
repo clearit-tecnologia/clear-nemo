@@ -100,16 +100,18 @@ def estado_anterior(con: psycopg.Connection, fonte: FonteVigente) -> EstadoAnter
     ]
     proposicoes: dict[str, dict[str, Any]] = {}
     for r in con.execute(
-        """SELECT i.chave_canonica, i.id::text AS item_id, array_agg(t.id_externo) FILTER (WHERE t.id IS NOT NULL)
-                  AS tramitacoes
+        """SELECT coalesce(o.metadados->>'chave', i.chave_canonica) AS chave, i.id::text AS item_id,
+                  o.metadados->>'id_externo' AS id_externo,
+                  array_agg(t.id_externo) FILTER (WHERE t.id IS NOT NULL) AS tramitacoes
            FROM coleta.ocorrencia o JOIN coleta.item i ON i.id = o.item_id
            LEFT JOIN coleta.evento_tramitacao t ON t.ocorrencia_id = o.id
            WHERE o.fonte_codigo = %s AND i.natureza = 'proposicao'
-           GROUP BY i.chave_canonica, i.id""",
+           GROUP BY 1, i.id, o.metadados->>'id_externo'""",
         (fonte.codigo,),
     ):
-        proposicoes[r["chave_canonica"]] = {
+        proposicoes[r["chave"]] = {
             "item_id": r["item_id"],
+            "id_externo": r["id_externo"],
             "tramitacoes": set(r["tramitacoes"] or []),
         }
     return EstadoAnterior(

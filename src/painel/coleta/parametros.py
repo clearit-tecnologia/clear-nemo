@@ -150,6 +150,8 @@ class ParametrosLegislativo(ParametrosComuns):
     )
     campos_obrigatorios: list[str] = []
     dias_busca: int = Field(30, ge=1, le=3650)
+    max_paginas: int = Field(5, ge=1, le=50)
+    itens_por_pagina: int = Field(100, ge=1, le=100)
 
 
 PARAMETROS_POR_TIPO: dict[str, type[ParametrosComuns]] = {
