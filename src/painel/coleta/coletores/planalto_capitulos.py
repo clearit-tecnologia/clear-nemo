@@ -85,6 +85,7 @@ def segmentar(texto: str, p: ParametrosPlanalto) -> list[CapituloColetado]:
 
 
 class ColetorPlanalto:
+    verificar_quebra = True  # D001-16: lista vazia ou muito menor que o habitual é falha
     tipo = "planalto_capitulos"
     Parametros = ParametrosPlanalto
 

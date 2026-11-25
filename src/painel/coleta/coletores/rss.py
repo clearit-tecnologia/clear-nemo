@@ -30,6 +30,7 @@ def _data(valor: str) -> datetime | None:
 
 
 class ColetorRss:
+    verificar_quebra = True  # D001-16: lista vazia ou muito menor que o habitual é falha
     tipo = "rss"
     Parametros = ParametrosRss
 

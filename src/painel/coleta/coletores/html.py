@@ -34,6 +34,7 @@ _TIPOS_ANEXO = ("application/pdf", "application/xml", "text/xml", "application/z
 
 
 class ColetorHtml:
+    verificar_quebra = True  # D001-16: lista vazia ou muito menor que o habitual é falha
     tipo = "html"
     Parametros = ParametrosHtml
 

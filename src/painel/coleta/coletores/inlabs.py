@@ -29,7 +29,7 @@ from painel.coleta.contrato import (
 )
 from painel.coleta.parametros import ParametrosInlabs
 from painel.coleta.termos import Termos
-from painel.nucleo import tempo
+from painel.nucleo import calendario, tempo
 
 MAX_DATAS_LEMBRADAS = 10
 
@@ -133,7 +133,7 @@ class ColetorInlabs:
             aceitar=(200, 404),
             tamanho_max_mb=p.max_descompactado_mb,
         )
-        dia_util = dia.weekday() < 5
+        dia_util = calendario.dia_util(dia, set(p.feriados))
         prazo = tempo.local_para_utc(dia, time.fromisoformat(p.prazo_publicacao))
         if resp.status == 404 or not resp.conteudo:
             if dia_util and agora >= prazo:

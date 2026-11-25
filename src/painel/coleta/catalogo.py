@@ -11,7 +11,6 @@ D001-05 (em aberto): o catálogo é mantido pela equipe ClearAI por configuraç�
 
 from __future__ import annotations
 
-import re
 from datetime import date, time, timedelta
 from pathlib import Path
 from typing import Any, Literal
@@ -22,11 +21,8 @@ import yaml
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
-from painel.coleta.parametros import PARAMETROS_POR_TIPO
+from painel.coleta.parametros import PARAMETROS_POR_TIPO, duracao
 from painel.nucleo import auditoria
-
-_DURACAO = re.compile(r"^\s*(\d+)\s*(min|h|d)\s*$")
-_UNIDADE = {"min": "minutes", "h": "hours", "d": "days"}
 
 
 class CatalogoInvalido(ValueError):
@@ -35,11 +31,7 @@ class CatalogoInvalido(ValueError):
         self.erros = erros
 
 
-def interpretar_duracao(texto: str) -> timedelta:
-    m = _DURACAO.match(texto)
-    if not m:
-        raise ValueError(f"duração inválida {texto!r}; use por exemplo 30min, 6h ou 30d")
-    return timedelta(**{_UNIDADE[m.group(2)]: int(m.group(1))})
+interpretar_duracao = duracao
 
 
 class Frequencia(BaseModel):

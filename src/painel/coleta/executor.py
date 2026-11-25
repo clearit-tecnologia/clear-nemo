@@ -120,6 +120,7 @@ def _executar(con, amb: Ambiente, codigo: str, disparo: str) -> ResultadoExecuca
             http=cliente, relogio=amb.relogio, anterior=anterior, segredos=amb.segredos, disparo=disparo
         )  # type: ignore[arg-type]
         resultado = coletor.coletar(fonte, ctx)
+        _conferir_quebra_silenciosa(coletor, fonte, resultado, anterior)
     except FalhaColeta as f:
         falha = f
     except Exception as erro:  # qualquer erro inesperado vira falha visível
@@ -152,6 +153,22 @@ def _executar(con, amb: Ambiente, codigo: str, disparo: str) -> ResultadoExecuca
     captura_id = persistencia.gravar_falha(con, exe, falha, fonte.url)
     _log_execucao(fonte, fonte.url, exe.duracao_ms, "falha", 0, falha.tipo)
     return ResultadoExecucao(fonte.codigo, captura_id, "falha", 0, falha.tipo)
+
+
+def _conferir_quebra_silenciosa(coletor, fonte: FonteVigente, res, anterior) -> None:
+    """D001-16: a coleta "funciona", mas a lista some ou cai muito em relação às 3 últimas capturas."""
+    if not getattr(coletor, "verificar_quebra", False) or res.total_candidatos is None:
+        return
+    historico = anterior.itens_historico[:3]
+    if len(historico) < 3 or min(historico) <= 0:
+        return
+    queda = float(fonte.parametros.get("queda_maxima", 0.5))
+    if res.total_candidatos == 0 or res.total_candidatos < queda * min(historico):
+        raise FalhaColeta(
+            "lista_reduzida",
+            f"a página listou {res.total_candidatos} item(ns); as 3 últimas capturas tinham {historico} "
+            "(possível mudança de layout ou página que passou a depender de JavaScript)",
+        )
 
 
 def _log_execucao(

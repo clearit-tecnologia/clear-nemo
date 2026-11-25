@@ -24,6 +24,7 @@ from painel.nucleo.banco import conectar
 log = logging.getLogger(__name__)
 TIQUE_S = 30
 REINTENTO_APOS_FALHA = timedelta(hours=1)
+TENTATIVA_MINIMA = timedelta(hours=6)  # D001-16: toda fonte é tentada pelo menos a cada 6 h
 TRAVA_AGENDADOR = 727_003
 
 
@@ -42,21 +43,23 @@ class Agenda:
 
 def vence_em(a: Agenda, agora: datetime) -> datetime | None:
     """Momento em que a fonte vence (None = não vence hoje / ainda não)."""
-    if a.intervalo is not None:
-        if a.ultima_tentativa is None:
+    if a.ultima_tentativa is None:
+        if a.intervalo is not None:
             return datetime.min.replace(tzinfo=agora.tzinfo)
-        espera = min(a.intervalo, REINTENTO_APOS_FALHA) if a.ultima_falhou else a.intervalo
+    if a.intervalo is not None:
+        espera = min(a.intervalo, TENTATIVA_MINIMA)
+        if a.ultima_falhou:
+            espera = min(espera, REINTENTO_APOS_FALHA)
         return a.ultima_tentativa + espera
     assert a.diaria_apos is not None
     hoje = tempo.hoje_local_de(agora)
     abertura = tempo.local_para_utc(hoje, a.diaria_apos)
-    if agora < abertura:
-        return None
-    if a.ultima_tentativa is None or a.ultima_tentativa < abertura:
-        return abertura
-    if a.ultima_falhou:
-        return a.ultima_tentativa + REINTENTO_APOS_FALHA
-    return None
+    candidatos = []
+    if agora >= abertura and (a.ultima_tentativa is None or a.ultima_tentativa < abertura):
+        candidatos.append(abertura)
+    if a.ultima_tentativa is not None:
+        candidatos.append(a.ultima_tentativa + (REINTENTO_APOS_FALHA if a.ultima_falhou else TENTATIVA_MINIMA))
+    return min(candidatos) if candidatos else None
 
 
 def vencidas(con: psycopg.Connection, agora: datetime) -> list[str]:

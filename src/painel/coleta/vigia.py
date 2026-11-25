@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import logging
 import threading
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import psycopg
 
@@ -22,6 +22,65 @@ from painel.nucleo.tempo import Relogio
 
 log = logging.getLogger(__name__)
 LACO_S = 300
+
+
+TOLERANCIA_SILENCIO = 1.25  # D001-16: esperada + 25%
+SILENCIO_MINIMO = timedelta(hours=1)
+
+
+def verificar_silencio(con: psycopg.Connection, agora: datetime) -> list[str]:
+    """Silêncio da fonte (D001-16): tempo desde o último item novo além de `publicacao_esperada` × 1,25.
+    Um evento por episódio (fonte + último item novo). Fonte suspensa ou com silêncio suspenso não conta."""
+    from painel.coleta.parametros import ParametrosComuns, duracao
+    from painel.nucleo import calendario, tempo
+
+    publicadas = []
+    for s in con.execute(
+        """SELECT s.*, f.parametros FROM coleta.saude_em(%s) s
+           JOIN coleta.fonte_vigente f ON f.fonte_codigo = s.codigo
+           WHERE s.ativa AND s.suspensa_desde IS NULL
+             AND f.parametros->>'publicacao_esperada' IS NOT NULL""",
+        (agora,),
+    ).fetchall():
+        p = ParametrosComuns.model_validate(
+            {k: v for k, v in s["parametros"].items() if k in ParametrosComuns.model_fields}
+        )
+        if p.silencio_suspenso_ate is not None and tempo.hoje_local_de(agora) <= p.silencio_suspenso_ate:
+            continue
+        base = s["ultimo_item_novo_em"] or s["ativada_em"]
+        if base is None:
+            continue
+        limite = max(duracao(p.publicacao_esperada) * TOLERANCIA_SILENCIO, SILENCIO_MINIMO)
+        decorrido = calendario.tempo_util(base, agora, set(p.feriados)) if p.dias_uteis else agora - base
+        if decorrido <= limite:
+            continue
+        evento = esquemas.FonteEmSilencio(
+            fonte_codigo=s["codigo"],
+            fonte_nome=s["nome"],
+            ultimo_item_novo_em=s["ultimo_item_novo_em"],
+            publicacao_esperada=p.publicacao_esperada,
+            limite_horas=round(limite.total_seconds() / 3600, 1),
+            decorrido_horas=round(decorrido.total_seconds() / 3600, 1),
+            dias_uteis=p.dias_uteis,
+        )
+        marca = json.dumps(evento.model_dump(mode="json")["ultimo_item_novo_em"])
+        if con.execute(
+            """SELECT 1 FROM nucleo.evento WHERE tipo = 'coleta.fonte_em_silencio' AND payload->>'fonte_codigo' = %s
+                 AND payload->'ultimo_item_novo_em' = %s::jsonb LIMIT 1""",
+            (s["codigo"], marca),
+        ).fetchone():
+            continue
+        eventos.publicar(con, evento, origem="vigia", chave_agrupamento=f"silencio:{s['codigo']}")
+        log.warning(
+            "fonte em silêncio além do esperado", extra={"fonte": s["codigo"], "decorrido_h": evento.decorrido_horas}
+        )
+        publicadas.append(s["codigo"])
+    return publicadas
+
+
+def verificar_silencio_url(url_banco: str, agora: datetime) -> list[str]:
+    with conectar(url_banco) as con, con.transaction():
+        return verificar_silencio(con, agora)
 
 
 def verificar_fontes(con: psycopg.Connection, agora: datetime) -> list[str]:
@@ -59,6 +118,7 @@ def passada(url_banco: str, relogio: Relogio) -> list[str]:
     with conectar(url_banco) as con, con.transaction():
         batimento.registrar(con, "vigia", agora)
         vigilancia.conferir_batimento(con, "coletor", agora, origem="vigia")
+        verificar_silencio(con, agora)
         return verificar_fontes(con, agora)
 
 

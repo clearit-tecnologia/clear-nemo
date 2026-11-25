@@ -126,6 +126,20 @@ class SemSucesso24h(Evento):
     limiar_horas: float
 
 
+class FonteEmSilencio(Evento):
+    """D001-16: fonte sem item novo além do esperado. Aviso ao responsável, não alarme de TI."""
+
+    tipo = "coleta.fonte_em_silencio"
+    categoria = "operacional"
+    fonte_codigo: str
+    fonte_nome: str
+    ultimo_item_novo_em: datetime | None
+    publicacao_esperada: str
+    limite_horas: float
+    decorrido_horas: float
+    dias_uteis: bool
+
+
 class ProcessoParado(Evento):
     tipo = "coleta.processo_parado"
     categoria = "operacional"
@@ -177,6 +191,7 @@ REGISTRO: dict[str, type[Evento]] = {
         FonteNormalizada,
         SemSucesso24h,
         ProcessoParado,
+        FonteEmSilencio,
         CredencialAusente,
         CredencialRecusada,
         AcessoBloqueado,

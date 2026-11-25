@@ -7,9 +7,20 @@ sincronização inteira, nunca na hora da coleta.
 from __future__ import annotations
 
 import re
+from datetime import date, timedelta
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+_DURACAO = re.compile(r"^\s*(\d+)\s*(min|h|d)\s*$")
+
+
+def duracao(texto: str) -> timedelta:
+    m = _DURACAO.match(texto)
+    if not m:
+        raise ValueError(f"duração inválida {texto!r}; use por exemplo 30min, 6h ou 30d")
+    unidade = {"min": "minutes", "h": "hours", "d": "days"}[m.group(2)]
+    return timedelta(**{unidade: int(m.group(1))})
 
 
 class ParametrosComuns(BaseModel):
@@ -18,6 +29,20 @@ class ParametrosComuns(BaseModel):
     minimo_caracteres: int = Field(200, ge=1)
     timeout_s: float = Field(30, gt=0, le=300)
     tamanho_max_mb: float = Field(100, gt=0, le=1024)
+    # Silêncio da fonte (D001-16): frequência esperada de PUBLICAÇÃO (não de coleta). None = não monitora.
+    publicacao_esperada: str | None = None
+    dias_uteis: bool = False  # conta só dias úteis (ex.: DOU)
+    feriados: list[date] = []  # feriados extras (estaduais, municipais, pontos facultativos decretados)
+    silencio_suspenso_ate: date | None = None  # suspensão manual (ex.: defeso eleitoral)
+    # Quebra silenciosa (D001-16): queda da lista abaixo desta fração do menor dos 3 últimos = falha
+    queda_maxima: float = Field(0.5, ge=0, le=1)
+
+    @field_validator("publicacao_esperada")
+    @classmethod
+    def _publicacao(cls, v: str | None) -> str | None:
+        if v is not None:
+            duracao(v)
+        return v
 
 
 def _regex_valida(valor: str | None) -> str | None:
