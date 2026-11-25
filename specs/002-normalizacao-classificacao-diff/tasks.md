@@ -1,6 +1,6 @@
 # Tarefas 002 — Normalização, classificação e diff
 
-Status: **rascunho** · Spec: 002 (CHECKPOINT 1) · Plano: `plan.md` (rascunho) · Constituição: v1.1 ·
+Status: **em implementação (25/11/2026)** · Spec: 002 (CHECKPOINT 1) · Plano: `plan.md` (rascunho) · Constituição: v1.1 ·
 Data: 29/10/2026
 
 **Pré-requisito:** nenhuma tarefa começa antes da aprovação da spec 002 e do plano 002. Depende da
@@ -115,7 +115,7 @@ Regras para todas as tarefas:
   vazio); PDF gigante não trava a fila `geral`.
 - **CA:** CA002-13.
 - **Depende de:** T08.
-- **Bloqueio:** D002-03 (só se o OCR entrar no MVP).
+- **OCR (D002-03, resolvida):** PDF sem texto passa por OCR (pypdfium2 + Tesseract `por`); CA002-18.
 
 ### T11 — Consumidor `classificacao`
 - **Entregas:** mapa de eventos `coleta.*` → trabalhos; prioridades por etapa; itens de linha de base
@@ -156,7 +156,8 @@ Regras para todas as tarefas:
   justificativa); CA002-06 (item aparece na fila de revisão).
 - **CA:** CA002-06, CA002-08.
 - **Depende de:** T13.
-- **Bloqueio:** D002-15 (só se o trecho virar obrigatório).
+- **D002-15 (resolvida):** trecho obrigatório e conferido no texto do item; CA002-20. Itens `outro`
+  entram na fila de revisão (D002-01, CA002-19).
 
 ## Fase 3 — Diffs
 

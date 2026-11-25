@@ -1,6 +1,6 @@
 # Plano 002 — Normalização, classificação e diff
 
-Status: **rascunho** · Spec: 002 (CHECKPOINT 1) · Constituição: v1.1 · Base: plano 001 · Data: 29/10/2026
+Status: **em implementação (25/11/2026)** · Spec: 002 (CHECKPOINT 1) · Constituição: v1.2 · Base: plano 001 · Data: 29/10/2026
 
 > Além da feature 002, este plano fixa três peças compartilhadas, que as features 004, 005 e 007 reutilizam: a **fila de trabalho assíncrono** (`nucleo.trabalho`), o **adaptador de LLM** (`painel.nucleo.ia`) e o **registro de prompts, schemas e chamadas de IA**. Para mudar essas peças, o plano da feature tem de justificar a mudança, como já acontece com a base do plano 001.
 
@@ -577,3 +577,18 @@ Prioridade: T00 a T06 primeiro, porque destravam 004 e 005 (fila e IA). Depois T
 | Plano 007 | `llama-server` com `--parallel 2` (um slot reservado ao chat), `gerar_estruturado_stream` no adaptador e resultado `cancelada` em `ia_chamada`; pausa cooperativa no laço `ia`; segundo `llama-server` para embeddings | Plano 007, ADR-81 e ADR-86 |
 | Plano 007 | Evento `classificacao.texto_extraido` ganha `capitulo_versao_id` (extensão compatível) | Plano 007 §6 |
 | Plano 009 | Processo novo `despachante` (em vez de despachar no `vigia`, para que o `vigia` parado também gere alerta); fila `alertas` em `nucleo.trabalho` | Plano 009, ADR-70 e ADR-71 |
+
+## Adendo (25/11/2026) — respostas do fiscal às dúvidas D002
+
+| Dúvida | Resposta | Efeito no plano |
+| --- | --- | --- |
+| D002-01 | Tipo `outro`, fiscal avalia | Mantida a suposição (`outro` + `tipo_detalhe`). A visão `fila_revisao` passa a incluir itens com `tipo = outro` sem correção humana posterior (motivo `tipo_outro`) |
+| D002-02 | Marcador combinável | Mantida a suposição |
+| D002-03 | OCR entra | Nova extração `pdf_ocr`: PDF sem texto → páginas renderizadas por **pypdfium2** (Apache-2.0/BSD, roda sem binário do SO) e lidas pelo **Tesseract** (`tesseract-ocr` + `tesseract-ocr-por` na imagem Docker), chamado por subprocesso com timeout. Limites próprios: `ocr_max_paginas` (padrão 50), `ocr_timeout_s` por página (60) e 300 dpi. Sem texto mesmo com OCR → `texto_nao_extraivel`. Tesseract ausente no ambiente com OCR ligado → o processo não sobe (falhar alto). Estimativa: 3 a 10 s por página em CPU, fila `geral` |
+| D002-04 | CGIBS e Suframa em stand-by | Diff de NT só para itens das fontes listadas em `config/classificacao.yaml` → `diff_nt.fontes` (padrão: `nfe-notas-tecnicas`, `nfse-documentacao-tecnica`); as demais NTs são classificadas, mas sem diff |
+| D002-06 | Não há NT real | Fixtures fictícias (reportlab) seguem sendo a referência; a validação com NT real fica para quando houver |
+| D002-07 a 12, 14, 16 | "Sim, segue a proposta" | Suposições do §13 viram decisões |
+| D002-13 | Regra destacada para validação | Implementada como proposta; mudar para LLM é só configuração (`ia.yaml` → `classificacao.complementares_llm: false`) |
+| D002-15 | **Trecho obrigatório** | `corrigir` exige `trecho` em toda data informada; o trecho precisa estar no texto extraído do item (`contem_trecho`) ou, se o item não tem extração (manchete, proposição), no título ou na ementa. Senão, recusa em pt-BR (CA002-20). `observacao` continua opcional |
+
+Dependências novas: `pypdfium2` (renderização para OCR) e o binário `tesseract` na imagem (infraestrutura).
