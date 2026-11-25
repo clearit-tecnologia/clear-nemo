@@ -40,6 +40,15 @@ class ParametrosHtml(ParametrosComuns):
 
     _filtro = field_validator("filtro_link")(_regex_valida)
 
+    @field_validator("regra_chave")
+    @classmethod
+    def _regra(cls, v: str | None) -> str | None:
+        from painel.coleta.chaves import REGRAS
+
+        if v is not None and v not in REGRAS:
+            raise ValueError(f"regra_chave desconhecida: {v} (opções: {', '.join(sorted(REGRAS))})")
+        return v
+
     @field_validator("ruidos")
     @classmethod
     def _ruidos(cls, v: list[str]) -> list[str]:
