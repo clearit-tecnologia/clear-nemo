@@ -70,3 +70,22 @@ def banco(banco_template) -> BancoTeste:
     yield BancoTeste(nome, url_para(nome), url_para(nome, "painel_app"))
     with _admin() as con:
         con.execute(f'DROP DATABASE IF EXISTS "{nome}" WITH (FORCE)')
+
+
+@pytest.fixture
+def servidor():
+    from painel.coleta.http import CACHE_ROBOTS
+    from tests.servidor_falso import ServidorFalso
+
+    CACHE_ROBOTS.limpar()
+    criados: list[ServidorFalso] = []
+
+    def fabrica(host: str = "127.0.0.1") -> ServidorFalso:
+        s = ServidorFalso(host)
+        criados.append(s)
+        return s
+
+    yield fabrica
+    for s in criados:
+        s.parar()
+    CACHE_ROBOTS.limpar()
