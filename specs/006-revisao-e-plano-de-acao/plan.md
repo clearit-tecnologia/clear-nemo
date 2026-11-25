@@ -1,0 +1,395 @@
+# Plano 006 — Revisão e plano de ação
+
+Status: **rascunho** · Spec: 006 (CHECKPOINT 1) · Constituição: v1.1 · Base: planos 001, 002 e 010 · Data: 29/10/2026
+
+> Este plano não muda a base técnica. Reutiliza do plano 001 o banco, as migrações, `nucleo.tornar_imutavel()`, o outbox e a auditoria. Do plano 002, a fila `nucleo.trabalho` (pedido de novo diagnóstico). Do plano 010, a web, `exige(Permissao)`, `receber_upload`, `acesso.usuaria_vigente`, o padrão "correção = nova versão" (§5.4) e `Exportavel`. A feature 005 ainda não tem plano, então a §6.1 declara o **contrato que este plano exige dela**. Se o plano 005 divergir, um dos dois é ajustado antes do código.
+
+## 1. Resumo
+
+- **Revisão como decisão imutável.** Cada diagnóstico recebe no máximo uma linha em `revisao.decisao` (`aprovado`, `ajustado` ou `descartado`, sempre com justificativa). O estado `aguardando_revisao` é derivado da ausência de decisão. Não existe coluna de status mutável.
+- **Ajuste = nova versão do diagnóstico.** A versão é criada pelo serviço da 005, com os mesmos validadores (schema, fundamento ≥ 1 de fonte oficial, trecho literal, sem R$). A versão ajustada (origem `humano`) é a aprovada, e a versão da IA continua intacta.
+- **Ações geradas por código** a partir do `o_que_fazer` da versão aprovada. Duas regras ficam no código:
+  - **RN16:** a ação "Submeter ao jurídico: <contornos>" é obrigatória, não pode ser removida nem cancelada e só é concluída com anexo.
+  - **RN19:** a ação vem marcada e protegida; sair dela exige justificativa (D006-09).
+  A geração é negada no serviço **e** no banco quando não há aprovação (RN15).
+- **Status das ações em histórico imutável.** Toda mudança (status, prazo, responsável, esforço, descrição) é uma nova linha em `revisao.acao_versao`. Esse é o padrão §5.4 do plano 010, e a escolha está justificada no ADR-62.
+- **Conclusão só com evidência**, garantida também por gatilho no banco. As evidências ficam em `nucleo.arquivo` (hash, somente leitura, cobertas pela verificação de integridade da 010).
+- **Ordem sugerida de início (RF07)** calculada **na leitura** por uma função pura e explicável: atrasadas primeiro, depois prazo, com janela de 7 dias em que o maior esforço vem antes. A primeira recebe "Comece por aqui" e todas mostram o motivo. A mesma função atende 006, 008 e 009.
+- **Lembrete D-3:** a 006 define quais ações estão "devidas" (função SQL) e a 009 envia e deduplica.
+- **Novo diagnóstico a pedido** para efeito `a_avaliar`, enfileirado pelo serviço da 005.
+- Telas renderizadas no servidor sobre a base web da 010, sem JS obrigatório.
+
+## 2. Contexto técnico
+
+**Reusa, sem mudança**
+
+| Item | Uso na 006 |
+| --- | --- |
+| PostgreSQL 16, psycopg 3, SQL explícito, migrações numeradas | `NNNN_revisao.sql` (número global atribuído no commit) |
+| `nucleo.tornar_imutavel()` + papéis | Todas as tabelas da 006 são imutáveis; não há exceção mutável |
+| `nucleo.evento` (outbox) | Publica `revisao.*` e `acao.*` (categoria `conteudo`) |
+| `nucleo.auditoria` + `registrar()` (010) | Toda decisão, versão de ação e evidência, na mesma transação, com `item_id` |
+| `nucleo.arquivo` + `receber_upload` (010) | Evidências (hash SHA-256, gravadas uma vez, somente leitura) |
+| `nucleo.trabalho` (002) | Pedido de novo diagnóstico, enfileirado pelo serviço da 005 |
+| Base web (010): FastAPI + Jinja2, `exige()`, CSRF, `historico_versoes`, `Exportavel`, tema e acessibilidade | Telas de revisão e de plano de ação |
+| `acesso.usuaria_vigente` (010) | Lista de responsáveis elegíveis (ADR-67) |
+| `nucleo.tempo` | "Hoje" em America/Manaus para atraso, ordem e lembrete |
+| Padrão de testes (001, 010) | Banco clonado de template, provedor OIDC falso, relógio injetável, axe |
+
+**Acrescenta**
+
+| Item | Escolha |
+| --- | --- |
+| Pacote | `painel/revisao/{decisao,ajuste,geracao,acoes,evidencias,ordem,lembretes,consultas,rotas,exportaveis}.py` |
+| Templates | `web/templates/revisao/{fila,diagnostico,ajustar,gerar_acoes,plano,acao}.html` |
+| Configuração | `config/revisao.yaml` (versionado): janela da ordem, dias do lembrete, prazo padrão do jurídico, tipos e tamanho de evidência |
+| Schema | `revisao` (decisões, ações, versões de ação, evidências, pedidos de diagnóstico) |
+
+**Mudanças na base:** nenhuma.
+
+## 3. Verificação da constituição
+
+| Princípio | Como este plano cumpre |
+| --- | --- |
+| P1 Fonte oficial é a verdade | O ajuste passa pelo validador da 005, que recusa fundamento de fonte `complementar`. A ação herda o fundamento por referência à versão aprovada, sem cópia editável. |
+| P2 A IA interpreta, não calcula | RN16, RN19, a recusa sem aprovação e a ordem sugerida são **código**, com motivo exibido (`regra_versao = ordem-v1`). Ajuste humano com R$ ou sem fundamento é recusado. Remover a ação RN19 exige justificativa e fica registrado como divergência entre regra e decisão humana. |
+| P3 Humano no circuito | Nada vira ação sem decisão `aprovado` ou `ajustado`: serviço + gatilho no banco (CA006-05). Toda decisão exige justificativa e é auditada. A ação do jurídico é obrigatória e só é concluída com a manifestação anexada. O lembrete (alerta de plano) só existe para ação criada a partir de diagnóstico aprovado. |
+| P4 Privacidade | As evidências podem conter CNPJ e dados pessoais: ficam só no painel, acessíveis ao time fiscal, nunca entram em prompt (a 007 não as indexa) nem em alerta (o lembrete leva descrição, prazo e link). O download sai como `attachment`, com `nosniff`. |
+| P5 Falhar alto | Regras violadas devolvem 422 ou 409 com mensagem em pt-BR. As violações que escapam do serviço são barradas por gatilho (`P0002`). Falha no pedido de novo diagnóstico aparece na tela e segue pelos eventos da 005. Não existe `except: pass`. |
+| P6 CPU primeiro | A 006 não chama IA. O novo diagnóstico vai para a fila `ia` da 002/005. A ordem sugerida é O(n log n) em memória. |
+| P7 Rastreabilidade | Decisão, versão de diagnóstico, versão de ação e evidência são imutáveis. Corrigir = nova versão. A auditoria guarda antes e depois (prazo, responsável, status), usuária, data e justificativa. A evidência guarda hash. |
+| P8 Simplicidade | Nenhuma dependência nova, nenhum processo novo. A ordem é calculada na leitura, sem tabela nem rotina de recálculo. |
+| P9 pt-BR | Telas, mensagens, motivos da ordem, eventos e commits em pt-BR. `prazo` é `date`; "hoje" é a data de Manaus; exibição em `dd/mm/aaaa`. |
+| P10 Cada informação a quem age | Responsável só entre as administradoras vigentes que estão na lista `fiscal` da 009 (ADR-67, D006-01). Nenhum lembrete vai a outra área. Os eventos da 006 são `conteudo` e a 009 não os encaminha à equipe ClearAI. |
+
+## 4. Arquitetura
+
+```mermaid
+flowchart LR
+  subgraph WEB["processo web (010)"]
+    R1["Fila de revisão / detalhe"] --> SD["revisao.decisao: aprovar, ajustar, descartar"]
+    SD -- "ajuste" --> S005["Serviço da 005: nova_versao_humana (validadores)"]
+    R2["Gerar ações"] --> SG["revisao.geracao: o_que_fazer + RN16 + RN19"]
+    R3["Plano de ação"] --> ORD["revisao.ordem.ordenar (função pura)"]
+    R4["Ação: status, prazo, responsável, evidência"] --> SA["revisao.acoes / evidencias"]
+    SA --> UP["receber_upload (010)"]
+    R1 -- "a_avaliar: novo diagnóstico" --> SOL["Serviço da 005: solicitar_novo"]
+  end
+  DB[("PostgreSQL: diagnostico (005), revisao, nucleo")]
+  ARQ[["nucleo.arquivo: evidências sha256"]]
+  SD --> DB
+  S005 --> DB
+  SG --> DB
+  SA --> DB
+  UP --> ARQ
+  SOL -- "nucleo.trabalho (fila ia)" --> DB
+  DB -- "revisao.acoes_para_lembrete(hoje)" --> F009["009 despachante: lembrete D-3"]
+  DB -- "visões + ordenar()" --> F008["008 bloco Plano de ação"]
+  DB -- "revisao.decidida" --> F007["007: só diagnóstico aprovado entra no conhecimento"]
+  INT["vigia: integridade (010)"] --> ARQ
+```
+
+**Ciclo de vida da ação** (cada seta é uma nova linha em `acao_versao`):
+
+```mermaid
+stateDiagram-v2
+  [*] --> a_fazer: criacao
+  a_fazer --> em_andamento
+  a_fazer --> concluida: com evidência
+  em_andamento --> concluida: com evidência
+  a_fazer --> cancelada: justificativa (nunca RN16)
+  em_andamento --> cancelada: justificativa (nunca RN16)
+  em_andamento --> a_fazer: justificativa
+  concluida --> [*]
+  cancelada --> [*]
+```
+
+Prazo, responsável, esforço e descrição podem mudar em `a_fazer` e `em_andamento`, sem mudar o status. Atraso é derivado (`prazo < hoje` e status aberto) e não é status (spec §5.2).
+
+**Fluxos principais**
+
+1. **Aprovar/descartar:** `POST /revisao/{diagnostico}/aprovar|descartar` com `exige(REVISAR_DIAGNOSTICO)` e justificativa. Numa transação: `INSERT revisao.decisao` (o UNIQUE por diagnóstico barra a decisão concorrente), auditoria e evento `revisao.decidida`.
+2. **Ajustar:** o formulário envia `numero_base`. O serviço da 005 valida e cria a versão `humano`, depois a 006 grava a decisão `ajustado` apontando para ela. Tudo numa transação, com auditoria `nova_versao` e `criar`. Erro de validação → 422 com as mensagens da 005 em pt-BR.
+3. **Gerar ações:** o `GET` pré-preenche a partir da versão aprovada. O `POST` recebe a lista final. O serviço confere: aprovação, RN16 presente e intacta, RN19 presente ou removida com justificativa, um responsável elegível por linha, prazo preenchido. Depois grava `acao` + `acao_versao` nº 1, auditoria e evento.
+4. **Concluir:** anexar evidência (`receber_upload` → `revisao.evidencia`) e, em seguida, `POST /acoes/{id}/concluir`, que grava a versão `concluida`. O gatilho confere a evidência.
+
+## 5. Modelo de dados
+
+Schema `revisao`. Todas as tabelas são **imutáveis** (`nucleo.tornar_imutavel`). Todo `*_em` é `timestamptz` UTC e `prazo` é `date`.
+
+| Tabela | Conteúdo / chaves |
+| --- | --- |
+| `decisao` | `id` uuid, `diagnostico_id` **UNIQUE** (FK 005), `versao_decidida_id` (FK `diagnostico.diagnostico_versao`), `item_id`, `decisao` (`aprovado`/`ajustado`/`descartado`), `justificativa` (CHECK `length(btrim(…)) >= 10`), `ator`, `ator_id`, `decidido_em`. CHECK: `ajustado` exige versão de origem `humano` (conferido no serviço; teste dedicado) |
+| `acao` | `id` uuid, `diagnostico_id`, `diagnostico_versao_id` (versão aprovada), `item_id`, `origem` (`ia`/`regra_rn16`/`regra_rn19`/`humano`), `indice_o_que_fazer` NULL, `contornos` jsonb NULL (só RN16: textos dos contornos), `exige_anexo` bool (true em RN16), `criada_por`, `criada_em` |
+| `acao_versao` | `id`, `acao_id`, `numero` (UNIQUE com `acao_id`), `versao_anterior_id` NULL, `descricao`, `responsavel_ator_id`, `responsavel_email`, `responsavel_nome` (cópia no momento), `prazo` date, `esforco` (`baixo`/`medio`/`alto`), `status` (`a_fazer`/`em_andamento`/`concluida`/`cancelada`), `motivo` (`criacao`/`status`/`prazo`/`responsavel`/`esforco`/`descricao`), `justificativa` NULL, `autor`, `autor_id`, `criado_em`. CHECK: `justificativa` obrigatória quando `motivo IN ('prazo','responsavel')` ou `status = 'cancelada'` ou volta para `a_fazer` |
+| `evidencia` | `id` uuid, `acao_id`, `tipo` (`arquivo`/`link`), `arquivo_sha256` NULL (FK `nucleo.arquivo`), `nome_original` NULL, `url` NULL (CHECK `^https://`), `descricao` NOT NULL, `autor`, `anexada_em`. CHECK: exatamente um entre `arquivo_sha256` e `url` |
+| `remocao_regra` | `id`, `diagnostico_id`, `origem` (`regra_rn19`), `justificativa`, `ator`, `criado_em`. Registra a decisão humana contra a regra (P2) |
+| `pedido_diagnostico` | `id`, `item_id`, `diagnostico_origem_id`, `justificativa` (o que chegou), `trabalho_chave`, `ator`, `criado_em` |
+
+**Garantias no banco** (defesa em profundidade; o serviço já valida antes):
+
+```sql
+-- 1) Sem aprovação, sem ação (RN15, CA006-05)
+CREATE FUNCTION revisao.exigir_aprovacao() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM revisao.decisao d
+                  WHERE d.diagnostico_id = NEW.diagnostico_id
+                    AND d.decisao IN ('aprovado','ajustado')
+                    AND d.versao_decidida_id = NEW.diagnostico_versao_id) THEN
+    RAISE EXCEPTION 'Ação só pode ser criada a partir de diagnóstico aprovado' USING ERRCODE = 'P0002';
+  END IF; RETURN NEW;
+END $$;
+CREATE TRIGGER acao_exige_aprovacao BEFORE INSERT ON revisao.acao
+  FOR EACH ROW EXECUTE FUNCTION revisao.exigir_aprovacao();
+
+-- 2) Conclusão só com evidência; RN16 só com arquivo; RN16 nunca cancelada (RN24, RN16)
+CREATE FUNCTION revisao.validar_versao_acao() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE a revisao.acao;
+BEGIN
+  SELECT * INTO a FROM revisao.acao WHERE id = NEW.acao_id;
+  IF NEW.status = 'cancelada' AND a.origem = 'regra_rn16' THEN
+    RAISE EXCEPTION 'A ação "Submeter ao jurídico" não pode ser cancelada' USING ERRCODE = 'P0002';
+  END IF;
+  IF NEW.status = 'concluida' AND NOT EXISTS (
+       SELECT 1 FROM revisao.evidencia e WHERE e.acao_id = NEW.acao_id
+          AND (e.arquivo_sha256 IS NOT NULL OR NOT a.exige_anexo)) THEN
+    RAISE EXCEPTION 'Ação só pode ser concluída com evidência anexada' USING ERRCODE = 'P0002';
+  END IF; RETURN NEW;
+END $$;
+CREATE TRIGGER acao_versao_valida BEFORE INSERT ON revisao.acao_versao
+  FOR EACH ROW EXECUTE FUNCTION revisao.validar_versao_acao();
+```
+
+As transições de status e "versão anterior terminal não aceita nova versão" são validadas no serviço, e um teste insere direto para conferir o gatilho nos dois casos críticos acima.
+
+**Visões e funções (contrato de leitura)**
+
+- `revisao.diagnostico_situacao`: `diagnostico_id`, `item_id`, `estado` (`aguardando_revisao`/`aprovado`/`ajustado`/`descartado`), `versao_aprovada_id`, `decidido_em`.
+- `revisao.fila_revisao`: diagnósticos `aguardando_revisao` com os destaques `baixa_confianca`, `contorno_contrato_licitacao`, `a_avaliar` + `pendencias_avaliacao`, `requer_juridico` + contornos, `rn19_prazo_esgotado` e `vigencia_pendente`, mais a relevância do item (004). Ordem: relevância `alta` primeiro, depois data de criação.
+- `revisao.acao_vigente`: última versão por ação + `origem`, `exige_anexo`, `item_id`, `qtd_evidencias`. Atraso **não** é calculado na visão (depende de "hoje"): o Python usa `nucleo.tempo`.
+- `revisao.juridico_pendente`: diagnósticos com ação RN16 não concluída e os contornos marcados "aguardando jurídico" (CA006-14).
+- `revisao.historico_item`: decisões, versões e pedidos por `item_id` (CA006-04).
+- `revisao.acoes_para_lembrete(p_hoje date, p_dias int)`: ações vigentes `a_fazer`/`em_andamento` com `p_hoje BETWEEN prazo - p_dias AND prazo`. Devolve `acao_id`, `prazo`, `responsavel_email`, `responsavel_nome`, `descricao`, `item_id`. Quem consome é a 009.
+
+## 6. Contratos com outras features
+
+### 6.1 Exigido da 005 (sem plano ainda)
+
+| Contrato | Forma esperada |
+| --- | --- |
+| Tabelas | `diagnostico.diagnostico` (I: `id`, `item_id`, `criado_em`) e `diagnostico.diagnostico_versao` (I, padrão 010 §5.4: `numero`, `versao_anterior_id`, `origem` `ia`/`humano`, `autor`, `justificativa`, `conteudo` jsonb no schema `diagnostico.vN`, `baixa_confianca`, `requer_juridico`, `requer_juridico_origem`, `vigencia_pendente`, `rn19_prazo_esgotado`, versões de prompt, schema, modelo e perfil) |
+| Ajuste | `nova_versao_humana(con, diagnostico_id, numero_base, campos, ator, justificativa) -> versao_id`, que levanta `ValidacaoDiagnostico(mensagens_pt_br)`. Aplica o schema, fundamento ≥ 1 de fonte oficial, trecho literal, recusa de R$, `requer_juridico` por código **e** a manutenção de `true` herdado (D006-07) |
+| Novo diagnóstico | `solicitar_novo(con, item_id, motivo, ator) -> chave_trabalho`, idempotente pela chave `diagnostico:<item>:pedido:<n>`, com prioridade da fila `ia` igual à relevância do item |
+| `o_que_fazer` | Itens com `acao`, `prazo_sugerido_data` (NULL se a vigência estiver pendente), `area_sugerida`, `origem` (`ia`/`regra_rn19`) e, se a D006-10 for aceita, `esforco` por item |
+| Eventos | `diagnostico.gerado`, `diagnostico.falhou`, `diagnostico.atrasado` (consumidos pela 009) |
+
+### 6.2 Eventos publicados (categoria `conteudo`, `versao_esquema = 1`, payload só com ids)
+
+| Evento | Payload | Consumidor |
+| --- | --- | --- |
+| `revisao.decidida` | `diagnostico_id`, `versao_id`, `item_id`, `decisao` | 007 (só diagnóstico aprovado ou ajustado entra no conhecimento, P3); 009 (sem alerta) |
+| `revisao.acoes_criadas` | `diagnostico_id`, `item_id`, `acao_ids` | 008; 009 (sem alerta) |
+| `acao.versao_criada` | `acao_id`, `numero`, `motivo`, `status` | 008; 009 (sem alerta) |
+| `revisao.diagnostico_solicitado` | `item_id`, `diagnostico_origem_id`, `pedido_id` | 008 |
+
+### 6.3 Para 008, 009 e 010
+
+- **008:** bloco "Plano de ação" e "Prioridades da semana" chamam `revisao.ordem.ordenar()` sobre `revisao.acao_vigente` (CA008-06), e a fila de revisão vem de `revisao.fila_revisao`.
+- **009:** `acoes_para_lembrete(hoje, dias)` todo dia. Chave de deduplicação `lembrete:<acao_id>:<prazo>`: uma vez por prazo, e uma reprogramação gera novo lembrete. Atrasadas entram no resumo diário e no semanal (suposição da D006-03). O resumo semanal usa `ordenar()` para "Comece por aqui".
+- **010:** `Exportavel` `diagnosticos` (item, efeito, decisão, data, autor) e `acoes` (descrição, responsável, prazo, esforço, status, atrasada, posição, motivo, item). As evidências entram na verificação de integridade sem nada novo.
+
+### 6.4 Interface da ordem sugerida
+
+```python
+@dataclass(frozen=True)
+class AcaoOrdenavel: id: UUID; prazo: date; esforco: Literal["baixo","medio","alto"]; status: str; criada_em: datetime
+@dataclass(frozen=True)
+class Posicao: acao_id: UUID; posicao: int; comece_por_aqui: bool; motivo: str; regra_versao: str = "ordem-v1"
+def ordenar(acoes: Iterable[AcaoOrdenavel], hoje: date, janela_dias: int = 7) -> list[Posicao]: ...
+```
+
+Regra `ordem-v1`:
+1. Só ações `a_fazer` e `em_andamento`.
+2. **Atrasadas** (`prazo < hoje`) primeiro: mais atrasada antes; empate por esforço (alto > médio > baixo), `criada_em`, `id`. Motivo: "atrasada há N dias; esforço X".
+3. As demais em **janelas encadeadas**: a janela começa no menor prazo restante e vai até ele + `janela_dias` (inclusive). Dentro da janela, ordem por esforço decrescente, depois prazo, `criada_em` e `id`. A janela seguinte começa no primeiro prazo fora dela.
+4. Motivo: "vence em N dias; esforço X" (ou "vence hoje"). Quando o esforço passa uma ação à frente de outra com prazo menor: "esforço alto; prazo na mesma janela (vence em N dias)".
+5. A posição 1 recebe `comece_por_aqui`.
+
+A ordem é calculada em cada leitura com `hoje` de Manaus, o que cobre "recalcular a cada mudança e na virada do dia" sem estado guardado.
+
+## 7. Configuração
+
+`config/revisao.yaml` (versionado; o hash do arquivo é registrado nos logs de subida):
+
+```yaml
+versao_formato: 1
+ordem: { janela_dias: 7 }                     # spec §5.6
+lembrete: { dias_antes: 3 }                   # RF36
+juridico: { prazo_padrao_dias: 10 }           # D006-12 (suposição)
+justificativa: { minimo_caracteres: 10 }
+evidencia:                                    # D006-05 (suposição)
+  tipos: [application/pdf, image/png, image/jpeg, message/rfc822, text/csv,
+          application/vnd.openxmlformats-officedocument.spreadsheetml.sheet]
+  max_mb: 20
+  link_conta_como_evidencia: true             # D006-11; nunca para RN16
+```
+
+Não há variável de ambiente nova. As permissões vêm da matriz da 010:
+- `REVISAR_DIAGNOSTICO`: aprovar, ajustar, descartar e pedir novo diagnóstico;
+- `GERIR_ACOES`: gerar, editar, anexar, concluir e cancelar;
+- `VER`: telas de consulta.
+
+**Rotas** (todas com `exige`; formulários com CSRF; funcionam sem JS):
+
+| Rota | Permissão |
+| --- | --- |
+| `GET /revisao`, `GET /revisao/{diagnostico}` | `VER` |
+| `POST /revisao/{diagnostico}/aprovar` · `/ajustar` · `/descartar` | `REVISAR_DIAGNOSTICO` |
+| `POST /itens/{item}/novo-diagnostico` | `REVISAR_DIAGNOSTICO` |
+| `GET /revisao/{diagnostico}/gerar-acoes`, `POST /revisao/{diagnostico}/acoes` | `GERIR_ACOES` |
+| `GET /acoes` (ordem sugerida, filtros por status, responsável e "minhas ações"), `GET /acoes/{id}` | `VER` |
+| `POST /acoes/{id}/status` · `/prazo` · `/responsavel` · `/esforco` · `/evidencias` · `/concluir` · `/cancelar` | `GERIR_ACOES` |
+| `GET /acoes/{id}/evidencias/{ev}` (download `attachment`) | `VER` |
+
+Os destaques (CA006-15) usam texto + ícone com `aria-label`, nunca só cor: "Baixa confiança", "A avaliar: <pendências>", "Contorno com contrato/licitação", "Exige manifestação do jurídico", "Prazo já esgotado pela RN19". "Comece por aqui" também é texto.
+
+## 8. Decisões técnicas (ADRs curtos)
+
+**ADR-60 Revisão como decisão imutável, estado derivado.**
+- Contexto: P3 e P7; a 005 grava o diagnóstico como imutável.
+- Decisão: tabela `revisao.decisao`, UNIQUE por diagnóstico. `aguardando_revisao` é a ausência de linha.
+- Alternativas: coluna `status` mutável no diagnóstico (fere a imutabilidade da 005 e exige exceção); várias decisões por diagnóstico (reabre a revisão sem regra clara, D006-08).
+- Consequência: a concorrência entre as duas administradoras se resolve pelo UNIQUE ("outra pessoa já decidiu; recarregue"). Corrigir um diagnóstico já decidido = pedir novo diagnóstico.
+
+**ADR-61 Ajuste pelo serviço da 005, com os mesmos validadores.**
+- Decisão: a 006 nunca grava `diagnostico_versao` por conta própria; chama `nova_versao_humana`. `requer_juridico` = regra sobre a nova versão **ou** valor herdado da versão anterior (suposição da D006-07).
+- Alternativa: validação própria na 006 (duas regras do P2 divergindo com o tempo).
+- Consequência: a 006 depende do contrato §6.1.
+
+**ADR-62 Status das ações em histórico imutável (`acao_versao`).**
+- Contexto: o plano 010 §5.4 recomenda histórico imutável; P7 pede antes e depois; CA006-12 pede prazo anterior e novo.
+- Decisão: entidade `acao` estável + `acao_versao` imutável. Toda mudança é uma nova versão com `motivo`; vigente = maior `numero`; concorrência otimista por `numero_base`.
+- Alternativas: (a) status mutável + auditoria (exceção declarada, como `sessao`), mais simples de consultar, mas a trilha depende de a aplicação lembrar de auditar e um UPDATE errado apaga o estado anterior; (b) tabela só de status + outra de versões de prazo e responsável (duas linhas do tempo para juntar na leitura).
+- Consequência: uma tabela, uma visão, o mesmo componente `historico_versoes`. O volume é trivial (dezenas de ações por mês).
+
+**ADR-63 Regras de geração no código, com trava dupla.**
+- Decisão:
+  - A RN16 é inserida pelo serviço; o POST sem ela ou com o texto alterado → 422; o cancelamento é barrado por gatilho.
+  - A RN19 vem do `o_que_fazer` (origem `regra_rn19`). Pode ser removida só com justificativa, gravada em `remocao_regra` e na auditoria (suposição da D006-09).
+  - A aprovação é exigida por gatilho.
+- Alternativa: só validação no serviço (um caminho novo, como CLI ou script, poderia contorná-la).
+
+**ADR-64 Conclusão com evidência garantida pelo banco.**
+- Decisão: gatilho em `acao_versao` (§5). A evidência é anexada antes da conclusão, em requisição própria, e a tela de concluir lista as evidências já anexadas.
+- Alternativa: anexo e conclusão na mesma requisição (formulário multiparte grande; repetir o upload se a conclusão falhar).
+
+**ADR-65 Ordem sugerida calculada na leitura, por função pura.**
+- Decisão: `ordenar()` em Python (§6.4), com janelas encadeadas ancoradas no menor prazo. Não é persistida.
+- Alternativas: janelas fixas a partir de hoje (`floor(dias/7)`), em que ações com 2 dias de diferença caem em janelas diferentes na borda (6 e 8 dias), o que confunde; ordem gravada e recalculada por rotina (estado a manter e risco de ficar desatualizada).
+- Consequência: 006, 008 e 009 mostram a mesma ordem; a regra é testável por propriedades.
+
+**ADR-66 Lembrete: a 006 decide o que está "devido", a 009 envia.**
+- Decisão: função `acoes_para_lembrete(hoje, dias)`; a 009 deduplica por `lembrete:<acao>:<prazo>`. Se o despachante estiver parado em D-3, o lembrete sai quando ele voltar, até o próprio prazo.
+- Alternativa: a 006 publica `acao.lembrete_devido` por rotina própria (mais um laço e um agendador para a mesma coisa).
+
+**ADR-67 Responsáveis elegíveis = administradoras vigentes ∩ lista `fiscal` da 009.**
+- Contexto: D006-01 aberta; P10.
+- Decisão: o seletor lista `acesso.usuaria_vigente` com perfil `administradora` cujo e-mail está na lista permitida `fiscal`. Fora disso, 422.
+- Consequência: a pessoa precisa ter entrado uma vez no painel (risco R3). O desenho não bloqueia um responsável externo: se a D006-01 o permitir, entra uma tabela `responsavel_contato` e `responsavel_tipo`, mas o lembrete a ele exige mudar o P10.
+
+**ADR-68 Novo diagnóstico a pedido pela fila da 005.**
+- Decisão: só para diagnóstico decidido com efeito `a_avaliar`. Exige justificativa ("o que chegou"), grava `pedido_diagnostico` e chama `solicitar_novo`. O diagnóstico anterior e as ações dele permanecem.
+- Alternativa: liberar para qualquer diagnóstico (fila `ia` em CPU; a spec só pede `a_avaliar`).
+
+## 9. Dependências
+
+Nenhuma nova. FastAPI, Jinja2, python-multipart (upload), pydantic e psycopg já foram justificados nos planos 001 e 010. A conferência do tipo do arquivo fica no `receber_upload` da 010.
+
+| Dependência | Justificativa (1 linha) | Alternativa descartada |
+| --- | --- | --- |
+| — | Ordem, regras e telas usam só a stdlib e a base existente | Biblioteca de workflow ou máquina de estados (ex.: `transitions`), desnecessária para quatro estados |
+
+## 10. Estratégia de testes
+
+Base dos planos 001 e 010. Enquanto as tabelas reais da 005 não existirem, os diagnósticos vêm de uma **fixture de migração de teste** que segue o contrato §6.1, com um validador falso que reproduz as recusas da 005.
+
+| CA | Tipo | Como testar |
+| --- | --- | --- |
+| 01 | integração | POST aprovar sem justificativa → 422 em pt-BR e 0 linhas em `decisao`. Com justificativa → `aprovado`, auditoria com justificativa e evento `revisao.decidida`. Sessão `leitura` → 403 (`REVISAR_DIAGNOSTICO`). |
+| 02 | integração | Ajuste de `como_afeta` → versão `humano` com `versao_anterior_id` = versão da IA; decisão `ajustado` aponta para ela; UPDATE na versão da IA → `P0001`; o histórico mostra 2 versões e "Vigente". |
+| 03 | integração | Ajuste sem fundamento → 422 com a mensagem da 005; nenhuma versão nem decisão. Variações: trecho não literal; "R$" em `como_afeta`. |
+| 04 | integração | Descartar com justificativa → `descartado`; POST de ações → 409; `historico_item` mostra o descarte. |
+| 05 | integração | Diagnóstico aguardando → POST de ações → 409. INSERT direto em `revisao.acao` → `P0002` (gatilho). |
+| 06 | integração | Versão aprovada com 3 itens em `o_que_fazer` → GET mostra 3 linhas com prazo = `prazo_sugerido_data` e esforço herdado; edição + POST → 3 ações nº 1. |
+| 07 | integração | POST com `responsavel` repetido ou ausente → 422. Responsável fora dos elegíveis (ADR-67) → 422. Unidade: o modelo do formulário recusa uma lista de responsáveis. |
+| 08 | integração (006 + 009) | Ação `em_andamento` com prazo em 20/11/2026; relógio em 17/11 → `acoes_para_lembrete` a devolve; o despachante (009) entrega 1 lembrete; nova execução em 17/11 e 18/11 → nenhum novo; envio registrado em `alertas.entrega`. Fecha na T11 da 009. |
+| 09 | integração | Ação concluída em 15/11; relógio em 17/11 → a função não a devolve; 0 alertas. |
+| 10 | integração | Concluir sem evidência → 422. INSERT direto de versão `concluida` → `P0002`. |
+| 11 | integração | Upload de PDF + descrição, depois concluir → `concluida`; o `sha256` em `nucleo.arquivo` confere com os bytes; UPDATE em `evidencia` → `P0001`; auditoria `upload` e `nova_versao`. |
+| 12 | integração | Reprogramar com justificativa → versão `motivo=prazo`; auditoria com `antes.prazo`, `depois.prazo`, ator e data. Sem justificativa → 422 e CHECK no banco. |
+| 13 | integração | `requer_juridico=true` → a linha RN16 aparece sem o botão remover; POST sem ela ou com o texto alterado → 422; cancelar depois → `P0002`. |
+| 14 | integração | Ação RN16 com evidência só de link → concluir recusado (`exige_anexo`). Com PDF → `concluida`; `juridico_pendente` vazia; a tela do diagnóstico deixa de mostrar "aguardando jurídico". |
+| 15 | integração + a11y | Fila com `baixa_confianca`, `a_avaliar` (com pendências) e contorno de licitação → o HTML contém cada texto e ícone com `aria-label`; axe sem violações A/AA nos dois temas. |
+| 16 | unidade + integração | `ordenar(A=+30, B=+10, C=-2)`, todas de esforço baixo → C, B, A; C com `comece_por_aqui` e motivo "atrasada há 2 dias; esforço baixo". A tela `/acoes` mostra a mesma ordem. |
+| 17 | unidade | `ordenar(D=alto,+12; E=baixo,+10)` → D, E; motivo de D "esforço alto; prazo na mesma janela (vence em 12 dias)". Propriedades: resultado independente da ordem de entrada; determinístico; atrasadas sempre antes. |
+
+Testes de base (sem CA): imutabilidade de todas as tabelas `revisao.*` (também como dono); teste de cobertura de rotas (010); a remoção da RN19 sem justificativa → 422 e, com justificativa, linha em `remocao_regra`; pedido de novo diagnóstico só para `a_avaliar` e idempotente; concorrência: duas decisões simultâneas → uma recebe "outra pessoa já decidiu"; download de evidência com `Content-Disposition: attachment` e `nosniff`.
+
+## 11. Ordem de implementação
+
+Um commit por tarefa, em pt-BR, com teste junto. Nada começa antes da aprovação da spec 006 e deste plano.
+
+| # | Tarefa | CA / entrega | Bloqueio |
+| --- | --- | --- | --- |
+| T00 | `revisao.ordem.ordenar()` + testes de unidade e de propriedades | 16, 17 | — (pode começar já) |
+| T01 | `NNNN_revisao.sql`: tabelas, gatilhos `exigir_aprovacao` e `validar_versao_acao`, visões, `acoes_para_lembrete`; teste de catálogo de imutabilidade | base | migração da 005 (`diagnostico.*`); antes dela, fixture de teste |
+| T02 | `config/revisao.yaml` + carregador validado | base | D006-05, D006-12 (padrões) |
+| T03 | Serviço de decisão: aprovar e descartar, auditoria, evento | 01, 04 | T01; D006-04 (suposição) |
+| T04 | Ajuste via `nova_versao_humana` + decisão `ajustado` | 02, 03 | contrato da 005 §6.1; D006-07 |
+| T05 | Geração de ações: pré-preenchimento, RN16 obrigatória, RN19 protegida, responsáveis elegíveis | 05, 06, 07, 13 | T03; D006-01, D006-09, D006-10 |
+| T06 | Versões da ação: status, prazo, responsável, esforço; transições; justificativas | 12 | T05; D006-08 |
+| T07 | Evidências (`receber_upload`, link) e conclusão; visão `juridico_pendente` | 10, 11, 14 | T06; D006-05, D006-11 |
+| T08 | Pedido de novo diagnóstico (`a_avaliar`) | base §5.5 | `solicitar_novo` da 005 |
+| T09 | Telas de revisão: fila com destaques, detalhe com histórico, aprovar, ajustar e descartar | 01–04, 15 | T03, T04; base web da 010 (fase A) |
+| T10 | Telas de ações: gerar ações, plano com ordem sugerida e "Comece por aqui", detalhe da ação | 06, 07, 12–14, 16 | T05–T07 |
+| T11 | `Exportavel` de diagnósticos e ações | exportação (010) | T10 da 010 |
+| T12 | Integração do lembrete com a 009 (teste ponta a ponta com canais falsos) | 08, 09 | T11 da 009 |
+| T13 | Acessibilidade (axe, teclado, dois temas) das telas novas | 15 | T12 da 010 |
+
+Prioridade: T00 a T03 primeiro (independentes da 005), depois T04 a T07 assim que o contrato da 005 estiver fixado.
+
+## 12. Riscos
+
+| Risco | Impacto | Mitigação |
+| --- | --- | --- |
+| R1 A 005 ainda não tem plano; o contrato §6.1 pode mudar | Retrabalho no ajuste e na geração | Contrato explícito aqui; fixture de teste; revisão cruzada quando o plano 005 for escrito |
+| R2 Esforço único por diagnóstico | O desempate da RF07 não diferencia ações do mesmo diagnóstico | Esforço editável por ação; D006-10 (esforço por item no schema da 005) |
+| R3 Responsável só aparece depois do primeiro login | Katiane não pode receber ação no início | Runbook: as duas entram no painel na homologação; D006-01 |
+| R4 Janela de esforço passa à frente uma ação que vence amanhã | Ação curta fica atrasada | Motivo sempre visível; janela parametrizável; D006-13 |
+| R5 Evidências com dados pessoais ou de clientes | Exposição (LGPD) | Só o time fiscal acessa; nunca vão para IA nem alerta; download `attachment`; retenção pela D006-05 |
+| R6 Link como evidência não tem hash do conteúdo | Prova frágil em auditoria | Link nunca vale para RN16; D006-11; a descrição é obrigatória |
+| R7 Disco cresce com anexos | Falta de espaço | Limite de 20 MB; deduplicação por conteúdo (001); monitorar o volume |
+| R8 "Hoje" calculado em UTC por engano | Atraso e lembrete com um dia de erro | Sempre `nucleo.tempo.hoje_manaus()`; teste perto da meia-noite UTC (20h em Manaus) |
+| R9 Decisão definitiva incomoda na prática | Pedido para "desfazer" | Novo diagnóstico a pedido; D006-08 |
+
+## 13. Suposições e dúvidas
+
+| ID | Situação | Suposição do plano | Se a resposta for outra |
+| --- | --- | --- | --- |
+| D006-01 | aberta | Responsável só entre as administradoras vigentes que estão na lista `fiscal` (ADR-67) | Responsável externo: tabela `responsavel_contato` + `responsavel_tipo`; lembrete externo exige mudar o P10 e a lista da 009 |
+| D006-02 | aberta | Uma aprovação basta | Duas aprovações: tabela `aprovacao` (I) com UNIQUE (diagnóstico, ator) e regra "2 para `requer_juridico`"; `decisao` passa a ser gravada só na segunda |
+| D006-03 | aberta | Atrasadas só nos resumos diário e semanal (009), sem alerta diário individual | Alerta diário: a 009 cria `atraso:<acao>:<data>`; nada muda na 006 |
+| D006-04 | aberta (o CA006-01 já presume) | Justificativa obrigatória também na aprovação | Opcional: o CHECK aceita vazio quando `decisao='aprovado'` |
+| D006-05 | aberta | PDF, PNG, JPEG, EML, CSV e XLSX; 20 MB; guarda igual à da auditoria (≥ 5 anos) | Só configuração (`config/revisao.yaml`); MSG exige leitor próprio |
+| **D006-07** | **nova** (registrada na spec) | Um ajuste não desmarca `requer_juridico` herdado: a ação do jurídico continua obrigatória | Recalcular só sobre a versão ajustada: a remoção do contorno pela administradora tira a obrigação (registrar como divergência) |
+| **D006-08** | **nova** (registrada na spec) | A decisão é definitiva; concluída e cancelada são terminais; corrigir = novo diagnóstico ou nova ação | Permitir revisar de novo: `decisao` sem UNIQUE, com `decisao_anterior_id`; reabrir: transição `concluida → em_andamento` com justificativa |
+| **D006-09** | **nova** (registrada na spec) | A ação RN19 pode ser removida na geração, só com justificativa (`remocao_regra`), e cancelada depois com justificativa | Não removível (igual à RN16): trava no serviço e no gatilho |
+| **D006-10** | **nova** (registrada na spec) | Esforço herdado do diagnóstico e editável por ação | Esforço por item de `o_que_fazer`: mudança no schema da 005 (nova versão do schema) |
+| **D006-11** | **nova** (registrada na spec) | Link conta como evidência para ação comum (registro imutável, sem hash do conteúdo); nunca para a RN16 | Só arquivo: `link_conta_como_evidencia: false` |
+| **D006-12** | **nova** (registrada na spec) | Prazo sugerido da ação do jurídico = hoje + 10 dias corridos, editável | Outro critério (ex.: menor prazo das ações do diagnóstico): só a regra de pré-preenchimento muda |
+| **D006-13** | **nova** (registrada na spec) | A regra da janela vale literalmente, mesmo para ação que vence em 1 a 2 dias | Proteção de "vence em ≤ N dias vem primeiro": nova versão da regra (`ordem-v2`) |
+| — | suposição | Ação `a_fazer` pode ser concluída direto, com evidência | Exigir passagem por `em_andamento`: só a tabela de transições |
+| — | suposição | Lembrete criado dentro da janela de D-3 (ação nova ou reprogramada) sai na próxima execução, uma vez por prazo | Só exatamente em D-3: a função usa `=` em vez de `BETWEEN` |
+| — | dependência | Contrato §6.1 da 005 e lista `fiscal` da 009 | Ajustar este plano antes do código |
+
+> Nota (29/10/2026): nomes de eventos e visões de outras features alinhados aos planos que os publicam (004, 005, 003 e 006). As colunas exatas são confirmadas na primeira tarefa de contrato.
