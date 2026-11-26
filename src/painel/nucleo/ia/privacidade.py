@@ -19,6 +19,7 @@ import re
 from dataclasses import dataclass
 
 from painel.nucleo.ia.tipos import PrivacidadeViolada
+from painel.referencia import cnpj
 
 _ANTES = r"(?<![\w./-])"
 _DEPOIS = r"(?![\w]|[./-]\w)"
@@ -43,21 +44,9 @@ MASCARA_CNPJ = "[CNPJ]"
 MASCARA_CPF = "[CPF]"
 
 
-def _dv_cnpj(base: str) -> str:
-    """Dígitos verificadores do CNPJ (numérico ou alfanumérico: valor = código ASCII − 48)."""
-    digitos = ""
-    for pesos in ((5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2), (6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2)):
-        valores = base + digitos
-        resto = sum((ord(c) - 48) * p for c, p in zip(valores, pesos, strict=True)) % 11
-        digitos += "0" if resto < 2 else str(11 - resto)
-    return digitos
-
-
 def cnpj_valido(valor: str) -> bool:
-    bruto = _SEPARADORES.sub("", valor).upper()
-    if not re.fullmatch(r"[0-9A-Z]{12}\d{2}", bruto) or len(set(bruto)) == 1:
-        return False
-    return _dv_cnpj(bruto[:12]) == bruto[12:]
+    """CNPJ numérico ou alfanumérico com DV válido; o cálculo é o de `painel.referencia.cnpj` (ADR-27)."""
+    return cnpj.valido(valor)
 
 
 def cpf_valido(valor: str) -> bool:
