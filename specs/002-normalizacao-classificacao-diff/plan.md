@@ -592,3 +592,19 @@ Prioridade: T00 a T06 primeiro, porque destravam 004 e 005 (fila e IA). Depois T
 | D002-15 | **Trecho obrigatório** | `corrigir` exige `trecho` em toda data informada; o trecho precisa estar no texto extraído do item (`contem_trecho`) ou, se o item não tem extração (manchete, proposição), no título ou na ementa. Senão, recusa em pt-BR (CA002-20). `observacao` continua opcional |
 
 Dependências novas: `pypdfium2` (renderização para OCR) e o binário `tesseract` na imagem (infraestrutura).
+
+## Notas de implementação (26/11/2026)
+
+| # | Ajuste | Motivo |
+| --- | --- | --- |
+| N1 | Migrações renumeradas: `0003` fila/IA, `0007` fila `alertas`, `0008` classificação (`0004`–`0006` foram os ajustes da 001) | Ordem real de entrega |
+| N2 | `extracao` com dois índices únicos parciais (documento e capítulo) e `pdf_ocr` no CHECK | Revisão do arquiteto (I9, I12) |
+| N3 | `classificacao` guarda `nt_portal`; o diff liga versões por (portal, número) | NT da NF-e e da NFS-e podem ter o mesmo número (I11) |
+| N4 | A marca de linha de base vem do evento/captura, não do item | Revisão I1 |
+| N5 | Versão de documento que tem capítulos (texto compilado do Planalto) não é extraída inteira; os capítulos alterados viram itens | Revisão I8 |
+| N6 | Sem Perfil Fiscal carregado, as tarefas de classificação falham alto (`FalhaDefinitiva`) | Risco R9 (a 003 traz o leitor real) |
+| N7 | Numeração da classificação com `pg_advisory_xact_lock` por item | Revisão R11 |
+| N8 | `fila_revisao` inclui itens `tipo = outro` sem correção humana | D002-01 |
+| N9 | Correção humana confere o trecho no texto extraído (ou título/ementa) e a data no trecho | D002-15 |
+| N10 | Tarefas de IA e de extração em módulos feitos em paralelo por agentes geradores, integrados por merge com os contratos do arquiteto | Organização do trabalho |
+| Pendente | `indisponivel` do LLM ainda consome tentativa (R8) e os eventos `ia.indisponivel`/`ia.normalizada` não são publicados pelo laço `ia`; serviço `llm` no Compose e T18 dependem da VM definitiva | — |

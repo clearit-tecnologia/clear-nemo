@@ -17,6 +17,7 @@ Regras para todas as tarefas:
 ## Fase 1 — Peças compartilhadas (destravam 004, 005 e 007)
 
 ### T00 — Migração da fila e do registro de IA
+- **Status:** ✅ feita
 - **Entregas:** `0003_nucleo_trabalho_ia.sql` com `nucleo.trabalho` (estado mutável, exceção
   declarada), `nucleo.trabalho_tentativa`, `nucleo.ia_artefato` e `nucleo.ia_chamada` (imutáveis) e a
   visão `metrica_trabalho`.
@@ -24,6 +25,7 @@ Regras para todas as tarefas:
 - **Depende de:** plano 001 T02 e T05.
 
 ### T01 — Fila de trabalho `nucleo.fila`
+- **Status:** ✅ feita
 - **Entregas:** `enfileirar` idempotente por chave; tomada com `FOR UPDATE SKIP LOCKED`;
   arrendamento para recuperar trabalho de processo morto; espera crescente entre tentativas; falha
   definitiva → estado pendente + evento; registro de tarefas (`@tarefa`); lock que garante **um
@@ -35,6 +37,7 @@ Regras para todas as tarefas:
 - **Depende de:** T00.
 
 ### T02 — Consumo transacional de eventos `[P]`
+- **Status:** ✅ feita
 - **Entregas:** `nucleo.eventos.consumir(consumidor, tipos, tratar)`: enfileira o trabalho e grava
   `evento_consumo` na mesma transação.
 - **Testes:** integração — falha no tratamento não marca o evento como consumido; evento confirmado
@@ -42,6 +45,7 @@ Regras para todas as tarefas:
 - **Depende de:** plano 001 T04.
 
 ### T03 — Processo `trabalhador`
+- **Status:** ✅ feita (fila `alertas` aceita desde já, migração 0007)
 - **Entregas:** três laços em threads (consumidor, fila `geral`, fila `ia`) com batimentos próprios;
   `painel trabalhador executar` e `painel fila listar`; serviço `trabalhador` no Compose; o `vigia`
   passa a conferir os batimentos do trabalhador e a idade do trabalho mais antigo
@@ -53,6 +57,7 @@ Regras para todas as tarefas:
 - **Depende de:** T01, T02; plano 001 T20.
 
 ### T04 — Utilitários de texto e datas `[P]`
+- **Status:** ✅ feita (agente gerador, revisada)
 - **Entregas:** `painel.nucleo.texto` com normalização para comparação, `contem_trecho` e parser de
   datas em pt-BR (absolutas e relativas de padrões fechados, calculadas a partir da publicação).
 - **Testes:** unidade — "1º de janeiro de 2027" → 01/01/2027; "na data de sua publicação" usa a data
@@ -63,6 +68,7 @@ Regras para todas as tarefas:
 - **Bloqueio:** D002-07 (só as datas relativas; as absolutas não dependem).
 
 ### T05 — Serviço de IA e adaptador fixo
+- **Status:** ✅ feita (agente gerador)
 - **Entregas:** `painel.nucleo.ia`: interface `AdaptadorLLM`; `ServicoIA` (montagem do prompt,
   validação em três camadas, registro em `ia_chamada`); prompts e schemas versionados com hash em
   `ia_artefato`; especialização do schema (ex.: temas do perfil vigente como enum);
@@ -74,6 +80,7 @@ Regras para todas as tarefas:
 - **Depende de:** T00.
 
 ### T06 — Adaptador local e serviço `llm`
+- **Status:** ✅ feita (servidor falso; `llama-server` real e serviço `llm` no Compose pendentes da T18)
 - **Entregas:** cliente httpx para o `llama-server` com `response_format` `json_schema`, streaming
   com cancelamento no timeout e `max_tokens`; consulta a `/health`; eventos `ia.indisponivel` e
   `ia.normalizada`; servidor de LLM falso para os testes; serviço `llm` no Compose com imagem fixada
@@ -84,6 +91,7 @@ Regras para todas as tarefas:
 - **Depende de:** T05.
 
 ### T07 — Adaptador externo (desligado) `[P]`
+- **Status:** ✅ feita (desligado por padrão)
 - **Entregas:** adaptador `externo` desligado por padrão, com guardas de configuração (sem chave,
   sem flag explícita ou fora da lista de provedores permitidos → não liga) e a mesma
   `GuardaPrivacidade`.
@@ -94,12 +102,14 @@ Regras para todas as tarefas:
 ## Fase 2 — Classificação
 
 ### T08 — Schema `classificacao`
+- **Status:** ✅ feita (migração 0008)
 - **Entregas:** `0004_classificacao.sql` com as tabelas e visões do plano §5.2 (classificação
   versionada, datas tipadas, diffs), imutáveis.
 - **Testes:** integração — imutabilidade; correção cria versão N+1 com referência à anterior.
 - **Depende de:** T00.
 
 ### T09 — Extração de HTML, XML e capítulos `[P]`
+- **Status:** ✅ feita
 - **Entregas:** extração de HTML pelo mesmo seletor da fonte, do XML do INLABS (sem resolver
   entidades nem acessar a rede) e do texto de capítulo; texto extraído gravado como arquivo
   endereçado por conteúdo; evento `texto_extraido`.
@@ -108,6 +118,7 @@ Regras para todas as tarefas:
 - **Depende de:** T08.
 
 ### T10 — Extração de PDF `[P]`
+- **Status:** ✅ feita (OCR testado com tesseract falso; o real só na imagem Docker)
 - **Entregas:** pdfplumber em subprocesso com timeout e limites de páginas e memória
   (`limite_excedido`); falhas `texto_nao_extraivel` e `pdf_protegido` com alerta; gerador de PDFs
   fictícios com reportlab (só dev).
@@ -118,6 +129,7 @@ Regras para todas as tarefas:
 - **OCR (D002-03, resolvida):** PDF sem texto passa por OCR (pypdfium2 + Tesseract `por`); CA002-18.
 
 ### T11 — Consumidor `classificacao`
+- **Status:** ✅ feita
 - **Entregas:** mapa de eventos `coleta.*` → trabalhos; prioridades por etapa; itens de linha de base
   com prioridade 90 e eventos marcados `linha_de_base` (sem alerta na 009).
 - **Testes:** integração — cada tipo de evento da 001 gera o trabalho certo; item de linha de base vai
@@ -126,6 +138,7 @@ Regras para todas as tarefas:
 - **Depende de:** T02, T09.
 
 ### T12 — Regras determinísticas
+- **Status:** ✅ feita (`config/classificacao.yaml`); leitor real do Perfil Fiscal depende da 003
 - **Entregas:** tipo por natureza, papel, fonte, `artType` do XML e padrões de título; número e
   versão de NT; tipos `proposicao` e `tabela`; tributos e temas por palavras-chave do Perfil Fiscal,
   com o termo como trecho; datas por padrão; `config/classificacao.yaml` versionado; leitor do
@@ -137,6 +150,7 @@ Regras para todas as tarefas:
 - **Bloqueio:** D002-01 e D002-02 (suposições do plano); leitor real do perfil depende da 003.
 
 ### T13 — Classificação por LLM
+- **Status:** ✅ feita
 - **Entregas:** tarefa `classificar_llm` com prompt e schema v1, só para o que a regra não resolveu,
   numa chamada por item e janela de até 2.500 tokens; validação de domínio (tema do perfil, trecho
   literal, data no trecho); descarte do campo inválido; divergência entre regra e LLM registrada (vale
@@ -149,6 +163,7 @@ Regras para todas as tarefas:
 - **Depende de:** T05, T12.
 
 ### T14 — Correção humana e fila de revisão
+- **Status:** ✅ feita (CLI `painel classificacao revisao|corrigir`)
 - **Entregas:** serviço `corrigir` (e CLI, com ator e justificativa, até a tela da 008/010) que cria a
   versão N+1 com origem `humano` e auditoria; visão `fila_revisao` (vigência não identificada,
   classificação pendente; linha de base agrupada).
@@ -162,6 +177,7 @@ Regras para todas as tarefas:
 ## Fase 3 — Diffs
 
 ### T15 — Parser estrutural de NT
+- **Status:** ✅ feita com NT fictícia (D002-06)
 - **Entregas:** tabelas de leiaute e de regras extraídas por página, com aliases de cabeçalho em
   configuração; cronograma com datas tipadas; marca `estrutura_parcial` quando uma página com cara de
   leiaute não for reconhecida.
@@ -173,6 +189,7 @@ Regras para todas as tarefas:
   novembro/2026).
 
 ### T16 — Diff de NT
+- **Status:** ✅ feita
 - **Entregas:** ligação das versões pelo número da NT (`nt_numero`); comparação por chave; seções
   "Campos alterados", "Regras de validação alteradas" e "Datas alteradas", com página e trecho das
   duas versões; diff textual por página como apoio; evento de diff pronto.
@@ -185,6 +202,7 @@ Regras para todas as tarefas:
 - **Bloqueio:** D002-12 (chave canônica de NT na 001; a ligação por número funciona nos dois casos).
 
 ### T17 — Diff de tabela SVRS `[P]`
+- **Status:** ✅ feita para CSV (D001-12 em aberto)
 - **Entregas:** leitor por formato, chave = código, códigos incluídos, removidos e alterados com valor
   anterior e novo, sem LLM; evento de diff pronto.
 - **Testes:** integração — CA002-16 (código incluído e descrição alterada, sem chamar o LLM).
@@ -195,6 +213,7 @@ Regras para todas as tarefas:
 ## Fase 4 — Validação em CPU
 
 ### T18 — Benchmark e escolha do modelo
+- **Status:** ⛔ não iniciada: precisa da VM definitiva com o GGUF e o `llama-server` (D002-16)
 - **Entregas:** `painel ia avaliar` e suíte `llm_real` (manual, na VM); medição de tokens/s e acertos
   no conjunto de fixtures; escolha final do modelo em `config/ia.yaml`; runbook (copiar o GGUF,
   conferir o hash, subir o serviço `llm`).
@@ -204,6 +223,7 @@ Regras para todas as tarefas:
 - **Bloqueio:** **D002-16** (tamanho da VM).
 
 ### T19 — (Opcional) Fallback de LLM no diff de NT
+- **Status:** ⏸ opcional, não iniciada
 - **Entregas:** chamada de LLM só sobre os trechos alterados das páginas com `estrutura_parcial`.
 - **Depende de:** T16, T18.
 - **Bloqueio:** só entra se a T15 com a NT real mostrar tabelas não reconhecidas.
