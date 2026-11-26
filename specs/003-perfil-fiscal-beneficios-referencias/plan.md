@@ -491,3 +491,26 @@ Calendário proposto:
 | — | suposição | O CNPJ alfanumérico já pode aparecer nos CSVs | Se só vier numérico, nada muda (o validador aceita os dois) |
 | — | suposição | Em produção, as tabelas começam vazias e as fixtures só são carregadas em dev e homologação; resumo vazio = "sem dados de referência carregados" | Carregar fixtures em produção não é recomendado (dados fictícios chegariam à IA) |
 | — | suposição | Docker/Compose na VM (igual aos planos 001 e 010) | Unidade systemd roda `painel referencia semear` depois de migrar |
+
+## Adendo (26/11/2026) — respostas do time às dúvidas D003 e decisões de implementação
+
+| Dúvida | Resposta | Decisão de implementação |
+| --- | --- | --- |
+| D003-01 | **Mesclagem**, com validação do fiscal "com auxílio da IA" | Carga vira **proposta**: o upload valida as linhas e grava a carga com `resultado = 'aguardando_aprovacao'`, junto com a **comparação com a vigente** (incluídos, alterados, ausentes). Só depois da **aprovação de uma administradora** (justificativa obrigatória) ela passa a valer. A tabela vigente é a **mesclagem** das cargas aprovadas (último registro de cada CNPJ). Os CNPJs ausentes no arquivo novo continuam, a menos que a administradora marque **"remover os ausentes"** na aprovação: é assim que as fixtures saem quando chega o arquivo real (CA003-15). **"Auxílio da IA": conflita com o Princípio 4** (a IA nunca recebe listas de clientes ou fornecedores). A IA **não** recebe linhas; a proposta mostra ao fiscal um **resumo agregado da diferença** (contagens por esfera/regime/UF, com a mesma supressão do resumo), calculado por código. Se o fiscal quiser IA de fato, isso exige mudar a constituição — ponto levado ao usuário |
+| D003-02 | Aceitar as válidas, rejeitar as inválidas e informar | Mantido (ADR-26): linhas inválidas vão para `carga_erro` e aparecem no relatório; as válidas entram na proposta |
+| D003-03 | Sim | Detecção de `;`/`,` e UTF-8/Windows-1252 (ADR-26) |
+| D003-04 | Informar posteriormente | Lista de exclusão da spec §5.1 entra na semente marcada **rascunho**; troca é nova versão do perfil |
+| D003-05 | "Pode deixar ambos" | Mantida a semente com **um registro por tributo** (4), com `regiao = [AM, AC, RO, RR]`; o desdobramento por estado, se o fiscal quiser, é cadastro (`origem = cadastro`) sem mudança de código |
+| D003-06 | Incluir também incentivos privados | A semente não inventa benefícios: o Mapa ganha **cadastro de benefício** por administradora (`origem = cadastro`, `em_duvida`, base legal a preencher). A lista de incentivos a cadastrar fica com o fiscal |
+| D003-08 | Sim | Percentual do Simples = soma de `percentual_compras`; sem a coluna, o resumo usa contagem de fornecedores |
+| D003-09 | Sem resposta à explicação | Mantido k = 3 (`PAINEL_REFERENCIA_RESUMO_K_MINIMO`), **dúvida continua aberta** (só configuração) |
+| D003-10 | A equipe redige, o fiscal aprova antes da produção | Palavras-chave dos 13 temas, das exclusões e da trilha ZF redigidas na semente com a marca `aprovado_pelo_fiscal: false`; a semente de **produção** recusa subir com essa marca (`painel referencia semear --ambiente producao`), em dev e homologação sobe |
+| D003-11 | Sem resposta | Proposta do plano: trecho conferido no texto extraído; item sem texto extraível aceito com `evidencia_verificada = sem_extracao` |
+| D003-12 | Aceita com aviso | Soma de `percentual_compras` > 100 vira aviso na proposta |
+| D003-13 | Desativado | Tema nunca é apagado (validação) |
+| D003-14 | Seguir a proposta | Leitura vê perfil, Mapa, histórico de cargas sem linhas e resumo; linhas e pendências só administradora |
+| D003-15 | **Confirmação** (diverge da proposta) | Proposta com queda maior que `REFERENCIA_AVISO_QUEDA_PCT` (50%) em relação à vigente, ou com "remover os ausentes", exige **confirmação explícita** na aprovação (`--confirmar-queda`); sem ela, a aprovação é recusada |
+
+**Permissão antes do SSO (010):** as administradoras são uma lista fechada em `PAINEL_ADMINISTRADORAS` (identificadores, sem e-mail no repositório). A CLI exige `--ator` dessa lista para editar perfil, mudar o Mapa e aprovar cargas; ator fora da lista é recusado e auditado como `acesso_negado` (CA003-02 no nível do serviço; na web, quando a 010 entrar).
+
+**Migração:** `0010_referencia.sql` (numeração global real).

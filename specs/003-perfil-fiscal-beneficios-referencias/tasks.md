@@ -1,6 +1,6 @@
 # Tarefas 003 — Perfil Fiscal, Mapa de Benefícios e tabelas de referência
 
-Status: **rascunho** · Spec: 003 (CHECKPOINT 1) · Plano: `plan.md` (rascunho) · Constituição: v1.1 ·
+Status: **em implementação (26/11/2026)** · Spec: 003 (CHECKPOINT 1) · Plano: `plan.md` (rascunho) · Constituição: v1.1 ·
 Data: 29/10/2026
 
 **Pré-requisito:** nenhuma tarefa começa antes da aprovação da spec 003 e do plano 003. Depende da
@@ -201,3 +201,10 @@ T13 vão para 16 a 20/11 e a 003 é aceita pela CLI nesta semana (plano, ADR-32)
 | T05 | D003-02, D003-03 | Suposições; não bloqueiam |
 | T08 | D003-08, D003-09 | Suposições; não bloqueiam |
 | T13 | D003-14 | Padrão assumido; não bloqueia |
+
+## Ajustes de 26/11/2026 (adendo do plano)
+- **T06** passa a gravar a carga como **proposta** (`aguardando_aprovacao`) com a comparação com a vigente; nova
+  **T06b — Aprovação da carga**: administradora aprova com justificativa, opção "remover os ausentes" e
+  confirmação obrigatória quando a queda passa de 50% (D003-01, D003-15). Vigente = mesclagem das aprovadas.
+- **T09** ganha cadastro de benefício por administradora (D003-06).
+- Telas (T11 a T13) continuam dependentes da 010; a 003 é aceita pela CLI (ADR-32).
