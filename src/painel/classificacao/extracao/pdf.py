@@ -14,6 +14,7 @@ publica eventos: quem persiste e alerta é o chamador.
 
 from __future__ import annotations
 
+import json
 import logging
 import multiprocessing
 import os
@@ -27,7 +28,7 @@ from typing import Any
 
 from painel.classificacao.extracao import _pdf_filho
 from painel.classificacao.extracao.ocr import verificar_ocr_disponivel
-from painel.classificacao.extracao.tipos import ResultadoExtracao, TipoFalhaExtracao
+from painel.classificacao.extracao.tipos import Pagina, ResultadoExtracao, TipoFalhaExtracao
 
 __all__ = ["EXTRATOR_VERSAO", "LimitesPdf", "extrair_pdf", "verificar_ocr_disponivel"]
 
@@ -94,6 +95,9 @@ def _falha(tipo: TipoFalhaExtracao, detalhe: str) -> ResultadoExtracao:
     )
 
 
+_MAX_RESPOSTA_BYTES = 256 * 1024 * 1024
+
+
 def _no_subprocesso(caminho: Path, limites: LimitesPdf, com_tabelas: bool, inicio: float) -> ResultadoExtracao:
     contexto = multiprocessing.get_context("spawn")
     receptor, emissor = contexto.Pipe(duplex=False)
@@ -114,7 +118,12 @@ def _no_subprocesso(caminho: Path, limites: LimitesPdf, com_tabelas: bool, inici
             if restante <= 0 or not receptor.poll(restante):
                 return _falha("limite_excedido", f"extração passou do tempo limite ({time.monotonic() - inicio:.0f} s)")
             try:
-                tipo, valor = receptor.recv()
+                mensagem = json.loads(receptor.recv_bytes(maxlength=_MAX_RESPOSTA_BYTES))
+                tipo, valor = mensagem["tipo"], mensagem["valor"]
+            except OSError:  # resposta acima do limite
+                return _falha("limite_excedido", "resposta do subprocesso de extração grande demais")
+            except (ValueError, KeyError):
+                return _falha("erro_interno", "resposta do subprocesso de extração ilegível")
             except EOFError:
                 processo.join(_ESPERA_SINAL_S)
                 codigo = processo.exitcode
@@ -138,7 +147,10 @@ def _montar(dados: dict[str, Any]) -> ResultadoExtracao:
     return ResultadoExtracao(
         metodo=dados["metodo"],
         extrator_versao=versao,
-        paginas=tuple(dados["paginas"]),
+        paginas=tuple(
+            Pagina(p["n"], p["texto"], tuple(tuple(tuple(linha) for linha in t) for t in p["tabelas"]))
+            for p in dados["paginas"]
+        ),
         tipo_falha=dados["tipo_falha"],
         detalhe=dados["detalhe"],
     )

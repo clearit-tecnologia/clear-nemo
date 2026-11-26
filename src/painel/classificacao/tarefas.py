@@ -48,8 +48,10 @@ def _regras(ctx: fila.ContextoTrabalho) -> Regras:
 def _perfil(ctx: fila.ContextoTrabalho) -> Perfil:
     leitor = ctx.servicos.get("perfil")
     if leitor is None:
-        # Princípio 5 / risco R9: sem o Perfil Fiscal (spec 003) os temas não podem ser validados.
-        raise fila.FalhaDefinitiva("erro_interno", "Perfil Fiscal não carregado (spec 003); classificação suspensa")
+        # Risco R9: sem o Perfil Fiscal (spec 003) os temas não podem ser validados. O trabalho espera o perfil
+        # (adiado sem consumir tentativa) em vez de se perder; o log ERROR deixa a pendência visível.
+        log.error("Perfil Fiscal não carregado (spec 003); classificação adiada")
+        raise fila.Adiar("perfil_ausente", "Perfil Fiscal não carregado (spec 003)", segundos=3600)
     return leitor() if callable(leitor) else leitor
 
 

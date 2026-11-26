@@ -11,6 +11,7 @@ Nenhuma mensagem de erro carrega texto do PDF: só contagens, números de págin
 
 from __future__ import annotations
 
+import json
 import os
 import resource
 from multiprocessing.connection import Connection
@@ -34,6 +35,7 @@ def executar(caminho: str, limites: LimitesPdf, com_tabelas: bool, conexao: Conn
     """Ponto de entrada do subprocesso."""
     # Grupo de processos próprio: o pai encerra também um Tesseract em andamento.
     os.setpgrp()
+    _limpar_ambiente()
     reserva: bytearray | None = None
     try:
         # Bibliotecas carregadas antes do limite: o RLIMIT_AS passa a valer para o trabalho sobre o PDF
@@ -56,9 +58,31 @@ def executar(caminho: str, limites: LimitesPdf, com_tabelas: bool, conexao: Conn
             resultado = _falha("erro_interno", f"falha ao classificar erro da extração ({type(e2).__name__})")
     del reserva
     try:
-        conexao.send(("resultado", resultado))
+        conexao.send_bytes(_serializar("resultado", resultado))
     finally:
         conexao.close()
+
+
+# Auditoria de segurança (26/11): um exploit no parser de PDF não pode levar credenciais do processo pai.
+_AMBIENTE_PERMITIDO = {"PATH", "LANG", "LC_ALL", "LC_CTYPE", "HOME", "TMPDIR", "TESSDATA_PREFIX", "OMP_THREAD_LIMIT"}
+
+
+def _limpar_ambiente() -> None:
+    for nome in list(os.environ):
+        if nome not in _AMBIENTE_PERMITIDO:
+            del os.environ[nome]
+
+
+def _serializar(tipo: str, valor: Any) -> bytes:
+    """Mensagem ao pai em JSON (nunca pickle: o pai não desserializa objetos vindos do filho)."""
+    if isinstance(valor, dict):
+        valor = dict(valor) | {
+            "paginas": [
+                {"n": p.n, "texto": p.texto, "tabelas": [list(map(list, t)) for t in p.tabelas]}
+                for p in valor.get("paginas", ())
+            ]
+        }
+    return json.dumps({"tipo": tipo, "valor": valor}, ensure_ascii=False).encode()
 
 
 def _preimportar() -> None:
@@ -191,7 +215,7 @@ def _com_ocr(
 ) -> dict[str, Any]:
     from painel.classificacao.extracao.ocr import ocr_paginas, versao_tesseract
 
-    conexao.send(("ocr", len(vazias)))
+    conexao.send_bytes(_serializar("ocr", len(vazias)))
     versao = versao_tesseract(limites)
     lidos = dict(ocr_paginas(caminho, vazias, limites))
     # Só as páginas sem texto passam por OCR; as que tinham camada de texto ficam como estavam.

@@ -89,7 +89,7 @@ def test_manchete_classificada_so_por_regra(banco, servidor, tmp_path):
     assert consulta(banco, "SELECT count(*) AS n FROM nucleo.trabalho WHERE fila = 'ia'")[0]["n"] == 0
 
 
-def test_sem_perfil_fiscal_falha_alto(banco, servidor, tmp_path):
+def test_sem_perfil_fiscal_classificacao_espera_sem_perder_o_trabalho(banco, servidor, tmp_path):
     from tests.integracao.coleta_aux import fixture
 
     s = servidor()
@@ -101,5 +101,16 @@ def test_sem_perfil_fiscal_falha_alto(banco, servidor, tmp_path):
     ctx = contexto(banco, amb)
     del ctx.servicos["perfil"]
     processar_tudo(ctx)
-    falhou = consulta(banco, "SELECT ultima_causa FROM nucleo.trabalho WHERE estado = 'falhou'")
-    assert falhou and all(f["ultima_causa"] == "erro_interno" for f in falhou)
+    trab = consulta(banco, "SELECT estado, tentativas, ultima_causa FROM nucleo.trabalho")
+    assert trab and all(
+        (x["estado"], x["tentativas"], x["ultima_causa"]) == ("pendente", 0, "perfil_ausente") for x in trab
+    )
+    # quando o perfil chega, o trabalho segue normalmente
+    from datetime import timedelta
+
+    from tests.integracao.classificacao_aux import PERFIL
+
+    ctx.servicos["perfil"] = PERFIL
+    amb.relogio.avancar(timedelta(hours=2))
+    processar_tudo(ctx)
+    assert consulta(banco, "SELECT count(*) AS n FROM classificacao.classificacao")[0]["n"] == 2

@@ -49,6 +49,15 @@ class FalhaTemporaria(Exception):
         self.detalhe = detalhe
 
 
+class Adiar(FalhaTemporaria):
+    """Ainda não dá para executar (Perfil Fiscal ausente, LLM indisponível): volta para a fila depois de
+    `segundos` **sem consumir tentativa** (revisão R8 e revisão de código de 26/11)."""
+
+    def __init__(self, causa: str, detalhe: str = "", *, segundos: float = 900) -> None:
+        super().__init__(causa, detalhe)
+        self.segundos = segundos
+
+
 class FalhaDefinitiva(FalhaTemporaria):
     """Não adianta tentar de novo (arquivo corrompido, configuração inválida...)."""
 
@@ -199,8 +208,8 @@ def recuperar_arrendamentos(
             ("falhou" if esgotou else "pendente", agora, agora, t.id),
         )
         tarefa_ = (REGISTRO if registro is None else registro).get(t.tipo)
-        if esgotou and ctx is not None and tarefa_ is not None and tarefa_.ao_falhar is not None:
-            tarefa_.ao_falhar(con, ctx, t, "arrendamento_vencido")
+        if esgotou and ctx is not None and tarefa_ is not None:
+            _chamar_ao_falhar(con, ctx, tarefa_, t, "arrendamento_vencido")
         log.warning("arrendamento vencido", extra={"trabalho": t.id, "tipo": t.tipo, "esgotou": esgotou})
     return len(vencidos)
 
@@ -237,7 +246,9 @@ def _registrar_tentativa(
            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
         (
             t.id,
-            t.tentativas,
+            con.execute(
+                "SELECT count(*) + 1 AS n FROM nucleo.trabalho_tentativa WHERE trabalho_id = %s", (t.id,)
+            ).fetchone()["n"],
             inicio,
             max(fim, inicio),
             resultado,
@@ -308,6 +319,22 @@ def executar_um(ctx: ContextoTrabalho, fila: str, *, registro: dict[str, Tarefa]
         with con.transaction():
             if not _ainda_meu(con, t):
                 return t
+            if isinstance(falha, Adiar) or falha.causa == "indisponivel":
+                segundos = falha.segundos if isinstance(falha, Adiar) else 300
+                _registrar_tentativa(
+                    con, t, "indisponivel", f"{falha.causa}: {falha.detalhe}", inicio, fim, duracao_ms=duracao
+                )
+                con.execute(
+                    """UPDATE nucleo.trabalho SET estado = 'pendente', tentativas = greatest(tentativas - 1, 0),
+                         arrendado_ate = NULL, disponivel_em = %s, ultima_causa = %s, atualizado_em = %s
+                       WHERE id = %s""",
+                    (fim + timedelta(seconds=segundos), falha.causa, fim, t.id),
+                )
+                log.warning(
+                    "trabalho adiado sem consumir tentativa",
+                    extra={"trabalho": t.id, "tipo": t.tipo, "causa": falha.causa, "segundos": segundos},
+                )
+                return t
             definitiva = isinstance(falha, FalhaDefinitiva) or t.tentativas >= t.max_tentativas
             resultado = "falha_definitiva" if isinstance(falha, FalhaDefinitiva) else falha.causa
             if resultado not in ("timeout", "saida_invalida", "indisponivel", "erro_interno", "falha_definitiva"):
@@ -320,8 +347,8 @@ def executar_um(ctx: ContextoTrabalho, fila: str, *, registro: dict[str, Tarefa]
                      atualizado_em = %s WHERE id = %s""",
                 ("falhou" if definitiva else "pendente", fim + espera, falha.causa, fim, t.id),
             )
-            if definitiva and tarefa_ is not None and tarefa_.ao_falhar is not None:
-                tarefa_.ao_falhar(con, ctx, t, falha.causa)
+            if definitiva and tarefa_ is not None:
+                _chamar_ao_falhar(con, ctx, tarefa_, t, falha.causa)
         nivel = logging.ERROR if definitiva else logging.WARNING
         log.log(
             nivel,
@@ -329,6 +356,19 @@ def executar_um(ctx: ContextoTrabalho, fila: str, *, registro: dict[str, Tarefa]
             extra={"trabalho": t.id, "tipo": t.tipo, "causa": falha.causa, "tentativa": t.tentativas},
         )
         return t
+
+
+def _chamar_ao_falhar(con, ctx: ContextoTrabalho, tarefa_: Tarefa, t: Trabalho, causa: str) -> None:
+    """`ao_falhar` num savepoint: se ele quebrar, o trabalho fica `falhou` mesmo assim e a fila segue."""
+    if tarefa_.ao_falhar is None:
+        return
+    try:
+        with con.transaction():
+            tarefa_.ao_falhar(con, ctx, t, causa)
+    except Exception:
+        log.exception(
+            "ao_falhar levantou exceção; o trabalho fica como falhou", extra={"trabalho": t.id, "tipo": t.tipo}
+        )
 
 
 def executar_laco(
@@ -352,9 +392,9 @@ def executar_laco(
         ):
             raise OutraInstanciaFila("Já existe um laço da fila 'ia' em execução; esta instância vai encerrar.")
         while not parar.is_set():
-            if batimento:
-                batimento()
             try:
+                if batimento:
+                    batimento()  # dentro do try: banco fora por 1 s não pode matar o laço
                 t = executar_um(ctx, fila)
             except Exception:
                 log.exception("laço da fila falhou", extra={"fila": fila})
