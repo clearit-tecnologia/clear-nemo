@@ -44,3 +44,18 @@ diff_nt:
 # Extração
 extracao:
   minimo_caracteres: 40
+
+# Parser estrutural de nota técnica (plano 002 ADR-20). Aliases de cabeçalho comparados sem acento/caixa.
+nt:
+  leiaute:
+    id: ["#", "id", "n.", "nº", "item"]
+    campo: ["campo", "tag", "elemento", "nome"]
+    grupo: ["pai", "grupo"]
+    descricao: ["descrição", "descricao"]
+    tipo: ["tipo", "ele", "tipo dado"]
+    ocorrencia: ["ocor.", "ocorrência", "ocor"]
+    tamanho: ["tam.", "tamanho", "tam"]
+  regras:
+    codigo: ["regra", "código", "cód.", "cód", "rejeição", "#regra"]
+    texto: ["descrição", "mensagem", "condição", "validação", "efeito"]
+  marcadores_leiaute: ["leiaute", "ocor.", "tam."]
