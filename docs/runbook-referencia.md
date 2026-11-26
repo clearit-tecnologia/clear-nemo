@@ -3,7 +3,8 @@
 Público: equipe ClearAI e administradoras do painel (área fiscal).
 Horários exibidos no fuso de São Paulo; o banco guarda tudo em UTC.
 Até as telas (spec 010) existirem, tudo é feito pela CLI (ADR-32). Nos exemplos, `painel ...` equivale a
-`docker compose run --rm semear ...` na VM, ou a `uv run painel ...` em desenvolvimento.
+`docker compose run --rm admin ...` na VM, ou a `uv run painel ...` em desenvolvimento. O serviço `admin` só
+existe para esses comandos (perfil `admin` do Compose: não sobe com `docker compose up`).
 
 ## 1. Configuração
 
@@ -12,8 +13,9 @@ Em `env/comum.env` (modelo em `.env.exemplo`):
 | Variável | Para quê | Padrão |
 | --- | --- | --- |
 | `PAINEL_ADMINISTRADORAS` | Quem pode editar o Perfil, mudar o Mapa e aprovar cargas (identificadores separados por vírgula). Vale até o SSO da 010 | vazio = ninguém |
-| `PAINEL_REFERENCIA_FONTE` | `tabelas` (CSV carregado aqui). `api_ficticia` só em dev/homologação | `tabelas` |
-| `PAINEL_REFERENCIA_RESUMO_K_MINIMO` | Contagens abaixo disso aparecem como "menos de k" no resumo para a IA (D003-09) | 3 |
+| `PAINEL_AMBIENTE` | `dev`, `homologacao` ou `producao`. Obrigatória: sem ela (ou com outro valor), `semear`, `resumo` e `pendencias` recusam | — |
+| `PAINEL_REFERENCIA_FONTE` | `tabelas` (CSV carregado aqui). `api_ficticia` só em dev/homologação (fora de dev, a URL precisa ser `https://`) | `tabelas` |
+| `PAINEL_REFERENCIA_RESUMO_K_MINIMO` | Contagens abaixo disso aparecem como "menos de k" no resumo para a IA e na comparação da carga (D003-09). Mínimo 3 | 3 |
 | `PAINEL_REFERENCIA_AVISO_QUEDA_PCT` | Queda acima disso exige `--confirmar-queda` na aprovação (D003-15) | 50 |
 
 Quem não está na lista recebe "erro: Somente administradoras podem ...", e a tentativa fica na
@@ -72,9 +74,10 @@ painel mapa decidir <sugestao> aceitar|recusar --ator <id> --justificativa "..."
 O contrato do CSV está na spec 003, §5.4 (UTF-8 ou Windows-1252; vírgula ou ponto e vírgula).
 
 ```bash
-# na VM, o arquivo precisa entrar no contêiner:
-docker compose run --rm -v "$PWD/clientes.csv:/dados/clientes.csv:ro" semear \
-  referencia carregar clientes_publicos /dados/clientes.csv --ator <seu-id>
+# na VM, copie o arquivo para ./entrada (montada somente leitura em /entrada no serviço admin):
+mkdir -p entrada   # antes do primeiro uso; senão o Docker cria a pasta como root
+cp clientes.csv entrada/clientes.csv
+docker compose run --rm admin referencia carregar clientes_publicos /entrada/clientes.csv --ator <seu-id>
 
 painel referencia cargas                        # histórico; a proposta aparece como aguardando_aprovacao
 painel referencia decidir <carga> aprovada --ator <id> --justificativa "..."
@@ -82,8 +85,12 @@ painel referencia decidir <carga> aprovada --ator <id> --justificativa "..."
 
 - A carga é sempre uma **proposta**. O comando mostra as linhas aceitas e rejeitadas (com linha, coluna
   e motivo) e a comparação com a tabela vigente: incluídos, alterados, ausentes e a queda percentual.
-- Se o arquivo tiver erro de estrutura (cabeçalho, codificação), a carga inteira é rejeitada. Se o erro
-  estiver só em algumas linhas, as linhas válidas seguem para aprovação.
+- Se o arquivo tiver erro de estrutura (cabeçalho, codificação), a carga inteira é rejeitada e o original
+  **não** é guardado (ficam só o SHA-256 e o tamanho). Se o erro estiver só em algumas linhas, as linhas
+  válidas seguem para aprovação. Campo com caractere de controle ou invisível (ex.: U+202E) rejeita a linha.
+- A CLI aceita só arquivo regular de até 5 MB e confere a administradora antes de ler o arquivo.
+- Ator e justificativa não podem conter CNPJ ou CPF; a justificativa tem no máximo 1000 caracteres.
+- Depois da carga, apague o arquivo de `entrada/`.
 - A tabela vigente é a **mesclagem** das cargas aprovadas: um CNPJ que não aparece no arquivo continua
   vigente, a menos que a aprovação use `--remover-ausentes`.
 - `--remover-ausentes` e quedas acima do limite exigem `--confirmar-queda`.
@@ -115,7 +122,12 @@ painel referencia resumo        # exatamente o texto agregado que a IA pode rece
 - `pendencias` não mostra CNPJ na saída do terminal. Para corrigir uma pendência, ajuste o CSV de
   origem e faça uma nova carga.
 - O resumo traz só contagens por esfera e por regime, e presença de esfera por UF, com supressão abaixo
-  de k. A presença por UF × esfera está em discussão na D003-09.
+  de k: contagem de 1 a k−1 aparece como "menos de k"; total ou pendência que a inclui aparece como faixa
+  ("entre 19 e 20"), para que nenhuma célula suprimida saia por subtração. Percentual de compras só de regime
+  com pelo menos k fornecedores. A presença de esfera numa UF só aparece com pelo menos k clientes daquela
+  esfera naquela UF (mitigação provisória; a presença por UF × esfera está em discussão na D003-09).
+- A comparação da proposta (incluídos, alterados, ausentes) mostra os totais exatos à administradora; o
+  resumo de cada recorte segue a mesma supressão.
 
 ## 7. Auditoria e eventos
 

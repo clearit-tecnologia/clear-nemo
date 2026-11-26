@@ -4,13 +4,17 @@ Sem configuração (CA003-15): a codificação é UTF-8 estrito (com ou sem BOM)
 o separador é o (`;` ou `,`) que reproduz o cabeçalho do contrato. Cabeçalho divergente, codificação
 ilegível, arquivo grande demais ou nenhuma linha válida rejeitam a carga inteira (`motivo_rejeicao`).
 Linha inválida é rejeitada sozinha e as demais seguem (D003-02). Esfera e regime vazios são aceitos e
-viram pendência (§5.4). Mensagens de erro nunca repetem valores da linha (nem o CNPJ).
+viram pendência (§5.4). Mensagens de erro e o motivo de rejeição nunca repetem valores das células: do
+cabeçalho, só se ecoa texto que é nome de coluna do contrato (auditoria de 26/11/2026). Campo com caractere
+de controle (Unicode Cc, exceto as quebras de linha dentro de aspas) ou de formatação invisível (Cf, como
+U+202E) rejeita a linha.
 """
 
 from __future__ import annotations
 
 import csv
 import io
+import unicodedata
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -27,6 +31,7 @@ UFS = (
     "AC", "AL", "AM", "AP", "BA", "CE", "DF", "ES", "GO", "MA", "MG", "MS", "MT", "PA",
     "PB", "PE", "PI", "PR", "RJ", "RN", "RO", "RR", "RS", "SC", "SE", "SP", "TO",
 )  # fmt: skip
+NOMES_DE_COLUNA = frozenset(nome for colunas in TABELAS.values() for nome in colunas)
 MAX_BYTES_PADRAO = 5 * 1024 * 1024
 MAX_LINHAS_PADRAO = 50_000
 _BOM = b"\xef\xbb\xbf"
@@ -91,11 +96,16 @@ def _celulas(linha: str, separador: str) -> list[str]:
     return [c.strip() for c in next(csv.reader([linha], delimiter=separador), [])]
 
 
+def _nome_conhecido(celula: str) -> bool:
+    return celula.casefold() in NOMES_DE_COLUNA
+
+
 def _exibivel(celula: str) -> str:
-    """Nome de coluna para a mensagem; valor com cara de dado (CNPJ, números) não é repetido."""
-    if ncnpj.valido(celula) or sum(c.isdigit() for c in celula) >= 5:
-        return "um valor que parece dado (o arquivo está sem cabeçalho?)"
-    return f"`{celula[:60]}`"
+    """Texto do cabeçalho para a mensagem: só nome de coluna do contrato (de qualquer tabela, sem diferenciar
+    maiúsculas) é ecoado. Qualquer outro texto pode ser dado (razão social, CNPJ, nome de pessoa) e não volta."""
+    if _nome_conhecido(celula):
+        return f"`{celula}`"
+    return "um nome fora do contrato"
 
 
 def _detectar_separador(cabecalho: str, esperado: tuple[str, ...]) -> tuple[str | None, str | None]:
@@ -106,6 +116,8 @@ def _detectar_separador(cabecalho: str, esperado: tuple[str, ...]) -> tuple[str 
     # nenhum bate: usa o mais plausível (mais colunas) só para explicar a divergência
     provavel = max(_SEPARADORES, key=lambda s: (len(_celulas(cabecalho, s)), s == ";"))
     encontrado = _celulas(cabecalho, provavel)
+    if not any(_nome_conhecido(c) for c in encontrado):
+        return None, "a primeira linha não é o cabeçalho do contrato (o arquivo está sem cabeçalho?)"
     for i, nome in enumerate(esperado):
         if i >= len(encontrado):
             return None, f"coluna {i + 1}: esperado `{nome}`, encontrado nada (o cabeçalho tem {len(encontrado)} colunas)"
@@ -113,6 +125,13 @@ def _detectar_separador(cabecalho: str, esperado: tuple[str, ...]) -> tuple[str 
             return None, f"coluna {i + 1}: esperado `{nome}`, encontrado {_exibivel(encontrado[i])}"
     extra = _exibivel(encontrado[len(esperado)])
     return None, f"coluna {len(esperado) + 1}: não faz parte do contrato (encontrado {extra})"
+
+
+def _tem_caractere_de_controle(valor: str) -> bool:
+    """Cc (exceto \\r e \\n, quebras que o módulo csv já trata dentro de aspas) ou Cf (U+202E, U+200B, BOM...)."""
+    return any(
+        (cat := unicodedata.category(c)) == "Cf" or (cat == "Cc" and c not in "\r\n") for c in valor
+    )
 
 
 def _validar_linha(tabela: str, celulas: dict[str, str], linha: int) -> tuple[dict[str, Any] | None, list[ErroLinha]]:
@@ -129,10 +148,8 @@ def _validar_linha(tabela: str, celulas: dict[str, str], linha: int) -> tuple[di
         valor = ncnpj.normalizar(bruto)
         if ncnpj.valido(valor):
             reg["cnpj"] = valor
-        elif len(valor) != 14:
-            erro("cnpj", "cnpj_invalido", "CNPJ com tamanho diferente de 14 posições (sem completar zeros à esquerda)")
-        else:
-            erro("cnpj", "cnpj_invalido", "CNPJ com dígito verificador inválido ou caractere não permitido")
+        else:  # nem tamanho nem dígito: qualquer detalhe a mais descreve o valor
+            erro("cnpj", "cnpj_invalido", f"CNPJ inválido na linha {linha}")
 
     if not celulas["razao_social"]:
         erro("razao_social", "campo_obrigatorio", "razão social não informada")
@@ -231,6 +248,15 @@ def ler(
                 )  # fmt: skip
                 continue
             valores = dict(zip(esperado, (c.strip() for c in celulas), strict=True))
+            controle = [
+                ErroLinha(linha, coluna, "caractere_controle",
+                          f"{coluna} contém caractere de controle ou de formatação invisível; remova-o")
+                for coluna, valor in valores.items()
+                if _tem_caractere_de_controle(valor)
+            ]  # fmt: skip
+            if controle:
+                erros.extend(controle)
+                continue
             reg, erros_linha = _validar_linha(tabela, valores, linha)
             cnpj_lido = ncnpj.normalizar(valores["cnpj"])
             if ncnpj.valido(cnpj_lido):

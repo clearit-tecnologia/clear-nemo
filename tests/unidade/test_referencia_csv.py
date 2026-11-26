@@ -96,7 +96,8 @@ def test_ca003_09_dv_errado_rejeita_so_a_linha():
 def test_ca003_10_cabecalho_errado_rejeita_tudo():
     leitura = csv_contrato.ler("clientes_publicos", fixture("clientes_publicos.cabecalho_errado.csv"))
     assert leitura.rejeitada and leitura.registros == []
-    assert "coluna 3: esperado `esfera`, encontrado `esfera_admin`" in leitura.motivo_rejeicao
+    assert "coluna 3: esperado `esfera`, encontrado um nome fora do contrato" in leitura.motivo_rejeicao
+    assert "esfera_admin" not in leitura.motivo_rejeicao  # texto desconhecido não é ecoado
     assert leitura.erros[0].codigo == "colunas_divergentes"
 
 
@@ -115,7 +116,7 @@ def test_cabecalho_divergente_explica_a_coluna(cabecalho, trecho):
 
 def test_arquivo_sem_cabecalho_nao_repete_o_cnpj():
     leitura = ler_c(f"{C1},Órgão Fictício de Teste,UNIAO,DF,Vila Fictícia\n")
-    assert leitura.rejeitada and "parece dado" in leitura.motivo_rejeicao
+    assert leitura.rejeitada and "a primeira linha não é o cabeçalho do contrato" in leitura.motivo_rejeicao
     for proibido in (C1, cnpj.formatar(C1), "Órgão Fictício"):
         assert proibido not in leitura.motivo_rejeicao
         assert all(proibido not in e.mensagem for e in leitura.erros)
@@ -194,7 +195,7 @@ def test_campos_obrigatorios_e_numero_de_colunas():
 def test_cnpj_curto_nao_completa_zeros():
     curto = C1[1:] if C1.startswith("0") else "1222333000181"
     leitura = ler_c(f"{CAB_C}\n{curto},Órgão Fictício,UNIAO,DF,V\n{C2},Ok,DF,DF,V\n")
-    assert leitura.erros[0].codigo == "cnpj_invalido" and "14 posições" in leitura.erros[0].mensagem
+    assert leitura.erros[0].codigo == "cnpj_invalido" and leitura.erros[0].mensagem == "CNPJ inválido na linha 2"
 
 
 def test_mensagens_nunca_repetem_valores_da_linha():
@@ -247,3 +248,55 @@ def test_limites_de_linhas_e_de_tamanho():
 def test_tabela_desconhecida():
     with pytest.raises(ValueError, match="Tabela desconhecida"):
         csv_contrato.ler("clientes", b"x")
+
+
+# ---- auditoria de segurança/LGPD de 26/11/2026 ------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "primeira",
+    [
+        "Prefeitura Fictícia de Teste,Município Fictício,UNIAO,DF,Vila",  # sem dígitos: antes era ecoado
+        "cnpj,Fulana Fictícia da Silva,esfera,uf,municipio",
+        "cnpj,razao_social,esfera,uf,municipio,Beltrano Fictício",
+        "José Fictício;Rua Fictícia 1;UNIAO;DF;Vila",
+    ],
+)
+def test_cabecalho_errado_nao_ecoa_texto_que_nao_e_nome_de_coluna(primeira):
+    leitura = ler_c(f"{primeira}\n{C1},Órgão Fictício,UNIAO,DF,V\n")
+    assert leitura.rejeitada
+    textos = [leitura.motivo_rejeicao, *(e.mensagem for e in leitura.erros)]
+    for proibido in ("Prefeitura", "Município Fictício", "Fulana", "Beltrano", "José", "Rua Fictícia"):
+        assert all(proibido not in t for t in textos), proibido
+
+
+def test_cabecalho_com_nome_de_coluna_conhecido_e_ecoado():
+    leitura = ler_c(f"cnpj,razao_social,regime,uf,municipio\n{C1},Órgão Fictício,UNIAO,DF,V\n")
+    assert "coluna 3: esperado `esfera`, encontrado `regime`" in leitura.motivo_rejeicao
+
+
+@pytest.mark.parametrize("bruto", ["12.345.678/0001-0X", "123", gerar_cnpj.dv_errado(C1), "AB.CDE.FGH/IJKL-MN"])
+def test_cnpj_invalido_diz_so_cnpj_invalido_e_a_linha(bruto):
+    leitura = ler_c(f"{CAB_C}\n{C2},Ok,UNIAO,DF,V\n{bruto},Órgão Fictício,UNIAO,DF,V\n")
+    [erro] = leitura.erros
+    assert (erro.linha, erro.coluna, erro.codigo) == (3, "cnpj", "cnpj_invalido")
+    assert erro.mensagem == "CNPJ inválido na linha 3"
+
+
+@pytest.mark.parametrize(
+    "intruso",
+    ["\u202e", "\u200b", "\u2066", "\ufeff", "\x07", "\x1b", "\x7f", "\x85", "\t"],
+)
+def test_campo_com_caractere_de_controle_rejeita_so_a_linha(intruso):
+    leitura = ler_c(f'{CAB_C}\n{C1},"Órgão{intruso}Fictício",UNIAO,DF,V\n{C2},Ok,UNIAO,DF,"Vila{intruso}X"\n'
+                    f"{C3},Ok,UNIAO,DF,V\n")  # fmt: skip
+    assert [(e.linha, e.coluna, e.codigo) for e in leitura.erros] == [
+        (2, "razao_social", "caractere_controle"), (3, "municipio", "caractere_controle"),
+    ]  # fmt: skip
+    assert [r["cnpj"] for r in leitura.registros] == [C3]
+    assert all("Órgão" not in e.mensagem and intruso not in e.mensagem for e in leitura.erros)
+
+
+def test_quebra_de_linha_dentro_de_aspas_continua_aceita():
+    leitura = ler_c(f'{CAB_C}\n{C1},"Órgão Fictício\nde Teste",UNIAO,DF,V\n{C2},"Outro\r\nFictício",UNIAO,DF,V\n')
+    assert leitura.erros == [] and len(leitura.registros) == 2

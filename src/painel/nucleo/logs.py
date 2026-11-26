@@ -3,6 +3,10 @@
 Todo valor registrado com `registrar_segredo` é mascarado em qualquer campo de qualquer linha
 de log. `higienizar` aplica a mesma máscara a textos gravados no banco (detalhe de captura,
 payload de evento).
+
+A mensagem e o texto da exceção (`excecao`) também passam pela `GuardaPrivacidade`: CNPJ e CPF viram
+`[CNPJ]` e `[CPF]` (auditoria de segurança/LGPD de 26/11/2026). Os campos estruturados (`extra`) já são
+escritos pelo código só com números, hashes e enums.
 """
 
 from __future__ import annotations
@@ -43,19 +47,27 @@ def higienizar(valor: Any) -> Any:
     return valor
 
 
+def mascarar_documentos(texto: str) -> str:
+    """CNPJ e CPF (com ou sem máscara, inclusive alfanumérico) trocados por `[CNPJ]` e `[CPF]`."""
+    # importação tardia: `privacidade` depende de `painel.referencia`, que depende da configuração (e esta, daqui)
+    from painel.nucleo.ia.privacidade import GuardaPrivacidade
+
+    return GuardaPrivacidade().mascarar_norma(texto).texto
+
+
 class FormatadorJson(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
         linha: dict[str, Any] = {
             "momento": datetime.fromtimestamp(record.created, UTC).isoformat(timespec="milliseconds"),
             "nivel": record.levelname,
             "logger": record.name,
-            "mensagem": record.getMessage(),
+            "mensagem": mascarar_documentos(higienizar(record.getMessage())),
         }
         for chave, valor in vars(record).items():
             if chave not in _ATRIBUTOS_PADRAO and not chave.startswith("_"):
                 linha[chave] = valor
         if record.exc_info:
-            linha["excecao"] = self.formatException(record.exc_info)
+            linha["excecao"] = mascarar_documentos(higienizar(self.formatException(record.exc_info)))
         return json.dumps(higienizar(linha), ensure_ascii=False, default=str)
 
 

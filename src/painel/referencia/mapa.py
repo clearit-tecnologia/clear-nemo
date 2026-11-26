@@ -27,7 +27,7 @@ from painel.nucleo import auditoria, eventos
 from painel.nucleo import texto as ntexto
 from painel.nucleo.arquivos import Armazenamento
 from painel.nucleo.eventos.esquemas import MapaStatusAlterado, MapaSugestaoDecidida, MapaSugestaoRegistrada
-from painel.referencia.acesso import exigir_administradora
+from painel.referencia.acesso import exigir_administradora, exigir_texto_livre_seguro
 from painel.referencia.perfil import UF, traduzir_erro
 
 Status = Literal["mantido", "alterado", "extinto", "substituido", "em_duvida"]
@@ -456,6 +456,7 @@ def mudar_status(
     `status` precisa ser o sugerido (para outro status, recuse a sugestão e mude o status sem ela).
     Chame fora de transação (a recusa de acesso é auditada na hora).
     """
+    exigir_texto_livre_seguro(ator=ator, justificativa=justificativa)
     exigir_administradora(con, ator, "alterar o Mapa de Benefícios", lista=administradoras)
     _exigir_justificativa(justificativa, "mudar o status do benefício")
     if status not in STATUS:
@@ -507,6 +508,7 @@ def cadastrar_beneficio(
     origem: str = "cli",
 ) -> UUID:
     """Cadastro avulso por administradora (D003-06): `origem = cadastro`, `em_duvida`."""
+    exigir_texto_livre_seguro(ator=ator, justificativa=justificativa)
     exigir_administradora(con, ator, "cadastrar benefício no Mapa", lista=administradoras)
     _exigir_justificativa(justificativa, "cadastrar o benefício")
     dados = validar_dados(
@@ -656,6 +658,7 @@ def decidir_sugestao(
     informar. Sugestão de `substituido` exige `substituido_por` (para criar um substituto novo, use
     `mudar_status(..., sugestao_id=...)` com `substituto_novo`). `base_legal` informada atualiza a do benefício.
     """
+    exigir_texto_livre_seguro(ator=ator, justificativa=justificativa)
     exigir_administradora(con, ator, "decidir sugestão do Mapa de Benefícios", lista=administradoras)
     _exigir_justificativa(justificativa, "decidir a sugestão")
     if decisao not in _DECISOES:

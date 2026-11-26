@@ -315,10 +315,10 @@ def _armazenamento():
 
 
 def _cmd_referencia_semear(args: argparse.Namespace) -> int:
-    from painel.nucleo import banco
+    from painel.nucleo import banco, config
     from painel.referencia import semente
 
-    producao = os.environ.get("PAINEL_AMBIENTE") == "producao"
+    producao = config.carregar_ambiente() == "producao"  # ausente ou inválido: ConfiguracaoInvalida (falha fechada)
     with banco.conectar(_url_banco()) as con:
         feito = semente.semear(con, producao=producao, raiz=Path(args.raiz))
     print("Semente: " + ", ".join(f"{k}: {v}" for k, v in feito.items()))
@@ -429,19 +429,69 @@ def _cmd_mapa_decidir(args: argparse.Namespace) -> int:
     return 0
 
 
+def _conferir_arquivo(caminho: Path, limite: int) -> None:
+    """Só arquivo regular e até `limite` bytes, pelo `stat`, sem abrir (abrir um FIFO bloquearia)."""
+    import stat
+
+    from painel.referencia.cargas import CargaInvalida
+
+    info = os.stat(caminho)  # FileNotFoundError é erro de uso
+    if not stat.S_ISREG(info.st_mode):
+        raise CargaInvalida("O caminho informado não é um arquivo regular.")
+    if info.st_size > limite:
+        raise CargaInvalida(f"O arquivo tem {info.st_size} bytes; o limite é {limite} bytes.")
+
+
+def _ler_arquivo_limitado(caminho: Path, limite: int) -> bytes:
+    """Lê no máximo `limite` + 1 bytes de um arquivo regular; recusa se passar do limite (mesmo que tenha crescido
+    depois do `stat`). O descritor é conferido de novo com `fstat` (o caminho pode ter sido trocado)."""
+    import stat
+
+    from painel.referencia.cargas import CargaInvalida
+
+    _conferir_arquivo(caminho, limite)
+    fd = os.open(caminho, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_CLOEXEC", 0))
+    try:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode):
+            raise CargaInvalida("O caminho informado não é um arquivo regular.")
+        if info.st_size > limite:
+            raise CargaInvalida(f"O arquivo tem {info.st_size} bytes; o limite é {limite} bytes.")
+        partes: list[bytes] = []
+        faltam = limite + 1
+        while faltam > 0:
+            bloco = os.read(fd, min(faltam, 1 << 20))
+            if not bloco:
+                break
+            partes.append(bloco)
+            faltam -= len(bloco)
+    finally:
+        os.close(fd)
+    conteudo = b"".join(partes)
+    if len(conteudo) > limite:
+        raise CargaInvalida(f"O arquivo cresceu durante a leitura; o limite é {limite} bytes.")
+    return conteudo
+
+
 def _cmd_referencia_carregar(args: argparse.Namespace) -> int:
     from datetime import UTC, datetime
 
     from painel.nucleo import banco
-    from painel.referencia import cargas
+    from painel.referencia import cargas, csv_contrato
 
     caminho = Path(args.arquivo)
+    limite = csv_contrato.MAX_BYTES_PADRAO  # o mesmo limite do serviço (acima dele a carga seria rejeitada)
+    _conferir_arquivo(caminho, limite)  # tipo e tamanho antes de conectar e de ler
     with banco.conectar(_url_banco()) as con:
+        # a mesma autorização que `cargas.carregar` faz (função única): recusa auditada antes de ler o arquivo;
+        # para administradora, a segunda chamada dentro do serviço não grava nada
+        cargas.autorizar_carga(con, args.ator)
+        conteudo = _ler_arquivo_limitado(caminho, limite)
         carga_id = cargas.carregar(
             con,
             _armazenamento(),
             tabela=args.tabela,
-            conteudo=caminho.read_bytes(),
+            conteudo=conteudo,
             nome_arquivo=caminho.name,
             ator=args.ator,
             agora=datetime.now(UTC),
@@ -503,12 +553,13 @@ def _cmd_referencia_decidir(args: argparse.Namespace) -> int:
 
 
 def _cmd_referencia_pendencias(args: argparse.Namespace) -> int:
-    from painel.nucleo import banco
+    from painel.nucleo import banco, config
     from painel.referencia import pendencias
     from painel.referencia.fontes import criar_fonte
 
+    fonte = criar_fonte(ambiente=config.carregar_ambiente())
     with banco.conectar(_url_banco()) as con:
-        lista = pendencias.pendencias(con, criar_fonte(ambiente=os.environ.get("PAINEL_AMBIENTE", "dev")))
+        lista = pendencias.pendencias(con, fonte)
     for pd in lista:
         print(f"{pd.tipo}: {pd.descricao}" if hasattr(pd, "descricao") else str(pd))
     print(f"{len(lista)} pendência(s).")
@@ -516,13 +567,14 @@ def _cmd_referencia_pendencias(args: argparse.Namespace) -> int:
 
 
 def _cmd_referencia_resumo(args: argparse.Namespace) -> int:
-    from painel.nucleo import banco
+    from painel.nucleo import banco, config
     from painel.referencia import resumo
     from painel.referencia.fontes import criar_fonte
 
-    k = int(os.environ.get("PAINEL_REFERENCIA_RESUMO_K_MINIMO", "3"))
+    k = resumo.k_minimo_configurado()  # k < 3 ou inválido: ConfiguracaoInvalida
+    fonte = criar_fonte(ambiente=config.carregar_ambiente())
     with banco.conectar(_url_banco()) as con:
-        r = resumo.resumo_agregado(con, criar_fonte(ambiente=os.environ.get("PAINEL_AMBIENTE", "dev")), k_minimo=k)
+        r = resumo.resumo_agregado(con, fonte, k_minimo=k)
     print(r.como_texto())
     return 0
 
@@ -747,6 +799,7 @@ def _erros_de_uso() -> tuple[type[Exception], ...]:
     return (
         ConfiguracaoInvalida,
         acesso.AcessoNegado,
+        acesso.TextoLivreRecusado,
         cargas.CargaInvalida,
         cargas.CargaInexistente,
         mapa.MapaInvalido,

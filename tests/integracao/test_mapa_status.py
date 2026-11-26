@@ -330,3 +330,27 @@ def test_cadastro_recusa_ator_fora_da_lista_sem_justificativa_e_dados_invalidos(
         with pytest.raises(mapa.MapaInvalido, match="Já existe"):
             mapa.cadastrar_beneficio(con, **base | {"codigo": IPI})
     assert _revisao(banco) == 4
+
+
+CPF_FICTICIO = "529.982.247-25"  # CPF de exemplo com dígitos válidos (não é de ninguém conhecido)
+
+
+@pytest.mark.parametrize(
+    ("campo", "valor"),
+    [("justificativa", f"Pedido do servidor {CPF_FICTICIO}"), ("ator", f"bianca {CPF_FICTICIO}"),
+     ("justificativa", "x" * 1001)],
+)  # fmt: skip
+def test_mudar_status_e_cadastro_recusam_documento_e_justificativa_longa(banco, amb, campo, valor):
+    from painel.referencia.acesso import TextoLivreRecusado
+
+    arm, _ = amb
+    revisao = _revisao(banco)
+    with pytest.raises(TextoLivreRecusado) as erro:
+        _mudar(banco, arm, codigo=IPI, status="em_duvida", **{campo: valor})
+    assert CPF_FICTICIO not in str(erro.value) and "52998224725" not in str(erro.value)
+    with conectar(banco) as con, pytest.raises(TextoLivreRecusado):
+        mapa.cadastrar_beneficio(con, codigo="novo_beneficio", nome="Novo", tributo="ICMS", operacao="Compra",
+                                 regiao=["AM"], administradoras=ADMS,
+                                 **({"ator": "katiane", "justificativa": "teste"} | {campo: valor}))  # fmt: skip
+    assert _revisao(banco) == revisao
+    assert consulta(banco, "SELECT * FROM nucleo.auditoria WHERE operacao = 'acesso_negado'") == []

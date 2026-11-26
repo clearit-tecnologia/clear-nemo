@@ -53,7 +53,7 @@ def carregado(con):
 
 def test_ca003_12_cinco_pendencias_que_somem_com_a_carga_corrigida(carregado):
     con = carregado
-    fonte = criar_fonte("tabelas")
+    fonte = criar_fonte("tabelas", ambiente="dev")
     lista = pendencias(con, fonte)
     assert [p.tipo for p in lista] == ["cliente_sem_esfera"] * 2 + ["fornecedor_regime_desconhecido"] * 3
     sem_esfera = {r["cnpj"] for r in csv_contrato.ler("clientes_publicos", fixture("clientes_publicos.pendencias.csv"))
@@ -73,7 +73,7 @@ def test_ca003_12_cinco_pendencias_que_somem_com_a_carga_corrigida(carregado):
 def test_ca003_13_resumo_sem_dado_individual(carregado):
     con = carregado
     carregar_aprovado(con, con.arm, "clientes_publicos.validos.csv", "clientes_publicos")
-    r = resumo.resumo_agregado(con, criar_fonte("tabelas"), k_minimo=3)
+    r = resumo.resumo_agregado(con, criar_fonte("tabelas", ambiente="dev"), k_minimo=3)
     texto = r.como_texto()
     dados = r.model_dump_json()
     assert r.clientes_por_esfera == {"UNIAO": 6, "ESTADO": 6, "DF": "menos_de_3", "MUNICIPIO": 6}
@@ -106,7 +106,7 @@ def test_ca003_13_resumo_sem_dado_individual(carregado):
 
 
 def test_resumo_sem_cargas(con):
-    r = resumo.resumo_agregado(con, criar_fonte("tabelas"))
+    r = resumo.resumo_agregado(con, criar_fonte("tabelas", ambiente="dev"))
     assert r.atualizado_em is None and "Sem dados de referência carregados." in r.como_texto()
 
 
@@ -134,14 +134,14 @@ def _servir(servidor, con, fonte_tabelas):
 
 def test_ca003_14_api_ficticia_da_o_mesmo_resumo_e_pendencias(carregado, servidor, monkeypatch):
     con = carregado
-    tabelas = criar_fonte("tabelas")
+    tabelas = criar_fonte("tabelas", ambiente="dev")
     esperado_resumo = resumo.resumo_agregado(con, tabelas)
     esperado_pend = pendencias(con, tabelas)
     s = _servir(servidor, con, tabelas)
 
     monkeypatch.setenv("PAINEL_REFERENCIA_FONTE", "api_ficticia")
     monkeypatch.setenv("PAINEL_REFERENCIA_API_URL", s.base)
-    api = criar_fonte(ambiente="homologacao")
+    api = criar_fonte(ambiente="dev")  # servidor falso em http: só dev aceita (fora de dev, https)
     assert api.nome == "api_ficticia"
     assert resumo.resumo_agregado(con, api) == esperado_resumo
     assert resumo.resumo_agregado(con, api).como_texto() == esperado_resumo.como_texto()
@@ -160,3 +160,89 @@ def test_api_ficticia_falha_alto(servidor):
         list(fonte.clientes_publicos(None))
     with pytest.raises(FonteIndisponivel, match="lista de objetos"):
         list(fonte.fornecedores(None))
+
+
+# ---- limites da api_ficticia (auditoria de segurança/LGPD de 26/11/2026) -----------------------------
+
+JS = {"Content-Type": "application/json"}
+
+
+def test_api_ficticia_limita_o_tamanho_da_resposta(servidor):
+    from painel.referencia.fontes import api_ficticia
+
+    assert api_ficticia.LIMITE_RESPOSTA_BYTES == 5 * 1024 * 1024
+    s = servidor()
+    s.definir("/clientes_publicos", RespostaFalsa(200, "[" + ",".join(["{}"] * 600) + "]", JS))
+    fonte = api_ficticia.FonteApiFicticia(s.base, limite_bytes=1000)
+    with pytest.raises(FonteIndisponivel, match="limite de 1000 bytes"):
+        list(fonte.clientes_publicos(None))
+
+
+def test_api_ficticia_limita_resposta_sem_content_length(monkeypatch):
+    """Corpo em stream sem Content-Length (chunked): a leitura para no limite, sem carregar tudo."""
+    import httpx
+
+    from painel.referencia.fontes import api_ficticia
+
+    lidos: list[int] = []
+
+    def blocos():
+        for _ in range(1000):
+            lidos.append(1)
+            yield b"[" + b" " * 1023
+
+    def falso(metodo, url, **kw):
+        resposta = httpx.Response(200, content=blocos(), request=httpx.Request(metodo, url))
+        return _Contexto(resposta)
+
+    class _Contexto:
+        def __init__(self, r):
+            self.r = r
+
+        def __enter__(self):
+            return self.r
+
+        def __exit__(self, *a):
+            self.r.close()
+
+    monkeypatch.setattr(api_ficticia.httpx, "stream", falso)
+    fonte = api_ficticia.FonteApiFicticia("http://127.0.0.1:9", limite_bytes=4096)
+    with pytest.raises(FonteIndisponivel, match="limite"):
+        list(fonte.fornecedores(None))
+    assert len(lidos) <= 6
+
+
+@pytest.mark.parametrize(
+    ("rota", "registro", "trecho"),
+    [
+        ("/clientes_publicos", {"cnpj": "x", "razao_social": "Órgão Fictício", "esfera": "FEDERAL", "uf": "DF",
+                                "municipio": "Vila"}, "esfera fora do domínio"),
+        ("/fornecedores", {"cnpj": "x", "razao_social": "Fornecedor Fictício", "regime": "LUCRO_PRESUMIDO"},
+         "regime fora do domínio"),
+    ],
+)  # fmt: skip
+def test_api_ficticia_recusa_esfera_ou_regime_invalidos(servidor, rota, registro, trecho):
+    from painel.referencia.fontes.api_ficticia import FonteApiFicticia
+
+    s = servidor()
+    s.definir(rota, RespostaFalsa(200, json.dumps([registro]), JS))
+    fonte = FonteApiFicticia(s.base)
+    ler = fonte.clientes_publicos if rota == "/clientes_publicos" else fonte.fornecedores
+    with pytest.raises(FonteIndisponivel, match=trecho) as erro:
+        list(ler(None))
+    assert "FEDERAL" not in str(erro.value) and "LUCRO_PRESUMIDO" not in str(erro.value)
+
+
+def test_api_ficticia_falha_do_httpx_sem_encadear_e_sem_url():
+    import socket
+
+    from painel.referencia.fontes.api_ficticia import FonteApiFicticia
+
+    with socket.socket() as s:  # porta livre e fechada: conexão recusada
+        s.bind(("127.0.0.1", 0))
+        porta = s.getsockname()[1]
+    base = f"http://127.0.0.1:{porta}/segredo-na-url"
+    with pytest.raises(FonteIndisponivel) as erro:
+        list(FonteApiFicticia(base, timeout_s=2).clientes_publicos(None))
+    assert erro.value.__cause__ is None and erro.value.__suppress_context__ is True
+    assert "127.0.0.1" not in str(erro.value) and "segredo-na-url" not in str(erro.value)

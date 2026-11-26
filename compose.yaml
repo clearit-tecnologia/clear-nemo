@@ -40,6 +40,17 @@ services:
       migrar: { condition: service_completed_successfully }
     restart: "no"
 
+  # Comandos avulsos das administradoras (`docker compose run --rm admin referencia ...`; ver
+  # docs/runbook-referencia.md). Só existe com o perfil `admin`: `docker compose up` não o sobe. Lê os CSVs de
+  # ./entrada (somente leitura; pasta fora do git) e grava os originais no mesmo volume do trabalhador.
+  admin:
+    build: .
+    profiles: ["admin"]
+    env_file: [env/comum.env, env/app.env]
+    volumes:
+      - originais:/dados/originais
+      - ./entrada:/entrada:ro
+
   coletor:
     build: .
     command: ["coletor", "executar"]

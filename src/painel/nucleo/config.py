@@ -7,12 +7,15 @@ e são registrados no filtro de log assim que a configuração é carregada (Pri
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Literal
+from typing import Literal, get_args
 
 from pydantic import Field, SecretStr, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from painel.nucleo import logs
+
+Ambiente = Literal["dev", "homologacao", "producao"]
+AMBIENTES: tuple[str, ...] = get_args(Ambiente)
 
 
 class ConfiguracaoInvalida(RuntimeError):
@@ -22,11 +25,19 @@ class ConfiguracaoInvalida(RuntimeError):
 class Config(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="PAINEL_", extra="ignore", frozen=True)
 
-    ambiente: Literal["dev", "homologacao", "producao"]
+    ambiente: Ambiente
     banco_url: SecretStr
     arquivos_dir: Path
     contato_ua: str = Field(min_length=3)
     catalogo: Path = Path("config/fontes.yaml")
+
+
+class _SoAmbiente(BaseSettings):
+    """Só `PAINEL_AMBIENTE`, para comandos que não precisam do resto da `Config` (resumo, pendências, semente)."""
+
+    model_config = SettingsConfigDict(env_prefix="PAINEL_", extra="ignore", frozen=True)
+
+    ambiente: Ambiente
 
 
 class SegredosInlabs(BaseSettings):
@@ -55,6 +66,17 @@ def carregar() -> Config:
         ) from None
     registrar_url_banco(cfg.banco_url.get_secret_value())
     return cfg
+
+
+def carregar_ambiente() -> Ambiente:
+    """`PAINEL_AMBIENTE` validado pelo mesmo Literal da `Config`. Ausente ou inválido → `ConfiguracaoInvalida`
+    (falha fechada: nunca se presume `dev`)."""
+    try:
+        return _SoAmbiente().ambiente  # type: ignore[call-arg]
+    except ValidationError as erro:
+        raise ConfiguracaoInvalida(
+            "Configuração inválida; o processo não sobe. Verifique: " + _nomes_ausentes(erro, "PAINEL_")
+        ) from None
 
 
 def registrar_url_banco(url: str) -> None:

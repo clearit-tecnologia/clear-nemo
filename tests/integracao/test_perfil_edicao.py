@@ -162,3 +162,20 @@ def test_versao_inexistente(banco):
     semear(banco)
     with conectar(banco) as con, pytest.raises(perfil.PerfilAusente, match="versão 5"):
         perfil.LeitorPerfil().versao(con, 5)
+
+
+def test_edicao_recusa_documento_no_ator_ou_na_justificativa(banco):
+    from painel.referencia.acesso import TextoLivreRecusado
+    from tests.apoio import gerar_cnpj
+
+    semear(banco)
+    doc_cnpj = gerar_cnpj.gerar(1, semente=4)[0]
+    with pytest.raises(TextoLivreRecusado) as erro:
+        _editar(banco, _com_seguros_ampliado(), justificativa=f"Pedido do cliente {doc_cnpj}")
+    assert doc_cnpj not in str(erro.value)
+    with pytest.raises(TextoLivreRecusado):
+        _editar(banco, _com_seguros_ampliado(), ator="529.982.247-25")
+    with pytest.raises(TextoLivreRecusado, match="limite é 1000"):
+        _editar(banco, _com_seguros_ampliado(), justificativa="z" * 1001)
+    assert _versoes(banco) == 1
+    assert consulta(banco, "SELECT * FROM nucleo.auditoria WHERE operacao = 'acesso_negado'") == []

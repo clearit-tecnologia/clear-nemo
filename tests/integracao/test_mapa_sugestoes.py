@@ -259,3 +259,16 @@ def test_substituto_na_decisao_so_vale_para_sugestao_de_substituido(banco, amb):
     with pytest.raises(mapa.MapaInvalido, match="Substituto só se indica"):
         _decidir(banco, arm, sid, "aceitar", substituido_por="zfm_compra_revenda_ao_pis")
     assert _status(banco) == "em_duvida" and len(_pendentes(banco)) == 1
+
+
+def test_decidir_sugestao_recusa_documento_na_justificativa(banco, amb):
+    from painel.referencia.acesso import TextoLivreRecusado
+
+    arm, item = amb
+    sid = _sugerir(banco, item)
+    with pytest.raises(TextoLivreRecusado) as erro:
+        _decidir(banco, arm, sid, "recusar", justificativa="Conferido com o CPF 529.982.247-25")
+    assert "529.982.247-25" not in str(erro.value)
+    with pytest.raises(TextoLivreRecusado, match="limite é 1000"):
+        _decidir(banco, arm, sid, "recusar", justificativa="y" * 1001)
+    assert len(_pendentes(banco)) == 1

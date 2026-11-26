@@ -1,6 +1,7 @@
 """Carga das tabelas de referência como **proposta** com aprovação (plano 003, adendo de 26/11/2026).
 
-`carregar` valida o CSV e grava, numa transação: o original em `nucleo.arquivo`, a carga
+`carregar` valida o CSV e grava, numa transação: o original em `nucleo.arquivo` (só se a carga não foi
+rejeitada inteira; da rejeitada ficam só o SHA-256 e o tamanho, auditoria de 26/11/2026), a carga
 (`aguardando_aprovacao` ou `rejeitada`), as linhas aceitas, os erros por linha, a comparação com a
 vigente (só contagens e resumo agregado da diferença, nunca linhas), a auditoria `upload` e o evento
 `referencia.carga_recebida`. Nada passa a valer no upload.
@@ -33,7 +34,7 @@ from painel.nucleo.arquivos import sha256 as calcular_sha256
 from painel.nucleo.config import ConfiguracaoInvalida
 from painel.nucleo.eventos.esquemas import ReferenciaCargaDecidida, ReferenciaCargaRecebida
 from painel.referencia import csv_contrato, resumo
-from painel.referencia.acesso import exigir_administradora
+from painel.referencia.acesso import exigir_administradora, exigir_texto_livre_seguro
 from painel.referencia.fontes import ClientePublico, Fornecedor
 
 log = logging.getLogger(__name__)
@@ -65,6 +66,18 @@ def limite_queda_configurado() -> float:
     if not 0 <= valor <= 100:
         raise ConfiguracaoInvalida("PAINEL_REFERENCIA_AVISO_QUEDA_PCT precisa ser um número entre 0 e 100")
     return valor
+
+
+ACAO_CARREGAR = "carregar tabelas de referência"
+
+
+def autorizar_carga(con: psycopg.Connection, ator: str, *, administradoras: frozenset[str] | None = None) -> None:
+    """Confere o ator de uma carga (sem CNPJ/CPF e na lista de administradoras), fora de transação.
+
+    `carregar` chama esta função; a CLI também, antes de ler o arquivo. Para administradora a segunda chamada
+    não grava nada; a recusa é auditada uma vez só (a primeira chamada levanta)."""
+    exigir_texto_livre_seguro(ator=ator)
+    exigir_administradora(con, ator, ACAO_CARREGAR, lista=administradoras)
 
 
 def _travar(con: psycopg.Connection, tabela: str) -> None:
@@ -112,7 +125,12 @@ def _resumo_recorte(tabela: str, registros: list[dict[str, Any]], k: int) -> dic
 
 
 def comparar(con: psycopg.Connection, tabela: str, registros: list[dict[str, Any]], *, k_minimo: int = 3) -> dict:
-    """Comparação da proposta com a vigente: contagens e resumo agregado de cada recorte (nunca linhas)."""
+    """Comparação da proposta com a vigente: contagens e resumo agregado de cada recorte (nunca linhas).
+
+    Os totais gerais (vigentes, proposta, incluídos, alterados, inalterados, ausentes, queda) são exatos: servem
+    para a administradora decidir e não vão para a IA. O resumo de cada recorte segue a supressão do resumo
+    agregado (`resumo._montar`): célula de 1 a k−1 vira `menos_de_<k>`, total que a contém vira faixa, presença
+    por UF × esfera só com contagem ≥ k e percentual só de regime com ≥ k fornecedores."""
     vigente = _vigente(con, tabela)
     proposta = {r["cnpj"]: r for r in registros}
     incluidos = [r for c, r in proposta.items() if c not in vigente]
@@ -162,23 +180,28 @@ def carregar(
     ator: str,
     agora: datetime,
     administradoras: frozenset[str] | None = None,
-    k_minimo: int = 3,
+    k_minimo: int | None = None,
     origem: str = "cli",
 ) -> int:
-    """Valida o CSV e grava a carga como proposta (ou rejeitada). Devolve o id da carga."""
+    """Valida o CSV e grava a carga como proposta (ou rejeitada). Devolve o id da carga.
+
+    `k_minimo` ausente = `PAINEL_REFERENCIA_RESUMO_K_MINIMO` (a mesma supressão do resumo para a IA)."""
     if tabela not in csv_contrato.TABELAS:
         raise CargaInvalida(f"Tabela desconhecida: {tabela!r}. Use uma de: {', '.join(csv_contrato.TABELAS)}")
     if agora.tzinfo is None:
         raise CargaInvalida("`agora` precisa ter fuso horário (armazenamento em UTC)")
     # também garante que a chamada está fora de transação: a carga confirma a própria (dentro de outra viraria
     # savepoint sem commit)
-    exigir_administradora(con, ator, "carregar tabelas de referência", lista=administradoras)
+    autorizar_carga(con, ator, administradoras=administradoras)
+    k = resumo.k_minimo_configurado() if k_minimo is None else k_minimo
 
     leitura = csv_contrato.ler(tabela, conteudo)
     resultado = "rejeitada" if leitura.rejeitada else "aguardando_aprovacao"
     pendencias = 0 if leitura.rejeitada else csv_contrato.pendencias_de(tabela, leitura.registros)
     hash_conteudo = calcular_sha256(conteudo)
-    guardar_original = len(conteudo) <= csv_contrato.MAX_BYTES_PADRAO  # acima do limite: só o hash fica registrado
+    # carga rejeitada inteira (cabeçalho errado, arquivo sem cabeçalho, grande demais...) não guarda o original:
+    # pode ser qualquer arquivo com dados pessoais enviado por engano. Ficam só o SHA-256 e o tamanho.
+    guardar_original = not leitura.rejeitada
 
     with con.transaction():
         _travar(con, tabela)
@@ -187,18 +210,19 @@ def carregar(
             if guardar_original
             else None
         )
-        comparacao = {} if leitura.rejeitada else comparar(con, tabela, leitura.registros, k_minimo=k_minimo)
+        comparacao = {} if leitura.rejeitada else comparar(con, tabela, leitura.registros, k_minimo=k)
         numero = con.execute(
             "SELECT coalesce(max(numero), 0) + 1 AS n FROM referencia.carga WHERE tabela = %s", (tabela,)
         ).fetchone()
         numero = numero["n"] if isinstance(numero, dict) else numero[0]
         linha = con.execute(
-            """INSERT INTO referencia.carga (tabela, numero, origem, arquivo_sha256, nome_arquivo, codificacao,
-                 separador, resultado, motivo_rejeicao, linhas_lidas, aceitas, rejeitadas, pendencias, avisos,
-                 comparacao, autor, criado_em)
-               VALUES (%s, %s, 'csv', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id""",
+            """INSERT INTO referencia.carga (tabela, numero, origem, arquivo_sha256, conteudo_sha256,
+                 conteudo_tamanho, nome_arquivo, codificacao, separador, resultado, motivo_rejeicao, linhas_lidas,
+                 aceitas, rejeitadas, pendencias, avisos, comparacao, autor, criado_em)
+               VALUES (%s, %s, 'csv', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id""",
             (
-                tabela, numero, arquivo, nome_arquivo, leitura.codificacao, leitura.separador, resultado,
+                tabela, numero, arquivo, hash_conteudo, len(conteudo), nome_arquivo, leitura.codificacao,
+                leitura.separador, resultado,
                 leitura.motivo_rejeicao, leitura.linhas_lidas, len(leitura.registros), leitura.linhas_rejeitadas,
                 pendencias, Jsonb(leitura.avisos), Jsonb(comparacao), ator.strip(), agora,
             ),
@@ -279,6 +303,7 @@ def decidir(
         raise CargaInvalida("A decisão precisa ser `aprovada` ou `recusada`.")
     if agora.tzinfo is None:
         raise CargaInvalida("`agora` precisa ter fuso horário (armazenamento em UTC)")
+    exigir_texto_livre_seguro(ator=ator, justificativa=justificativa)
     exigir_administradora(con, ator, "decidir cargas de referência", lista=administradoras)
     if not (justificativa and justificativa.strip()):
         raise CargaInvalida("A decisão sobre a carga exige justificativa.")
@@ -404,7 +429,8 @@ def listar(con: psycopg.Connection, tabela: str | None = None, limite: int = 50)
     """Histórico de cargas (sem linhas): autor, data, hash, contagens e decisão."""
     with con.cursor(row_factory=dict_row) as cur:
         return cur.execute(
-            """SELECT c.id, c.tabela, c.numero, c.origem, c.arquivo_sha256, c.nome_arquivo, c.codificacao,
+            """SELECT c.id, c.tabela, c.numero, c.origem, c.arquivo_sha256, c.conteudo_sha256, c.conteudo_tamanho,
+                      c.nome_arquivo, c.codificacao,
                       c.separador, c.resultado, c.motivo_rejeicao, c.linhas_lidas, c.aceitas, c.rejeitadas,
                       c.pendencias, c.avisos, c.comparacao, c.autor, c.criado_em,
                       a.decisao, a.remover_ausentes, a.confirmou_queda, a.autor AS decidida_por,

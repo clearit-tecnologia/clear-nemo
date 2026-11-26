@@ -14,7 +14,7 @@ from painel.nucleo import banco as nbanco
 from painel.nucleo import logs
 from painel.nucleo.arquivos import Armazenamento, sha256
 from painel.referencia import cargas, cnpj, csv_contrato
-from painel.referencia.acesso import AcessoNegado
+from painel.referencia.acesso import AcessoNegado, TextoLivreRecusado
 from tests.apoio import gerar_cnpj
 from tests.integracao.coleta_aux import consulta
 
@@ -115,7 +115,7 @@ def test_ca003_10_cabecalho_errado_rejeita_e_vigente_inalterada(ctx, banco):
     carga_id = subir(ctx, "clientes_publicos.cabecalho_errado.csv")
     c = carga(banco, carga_id)
     assert c["resultado"] == "rejeitada" and c["aceitas"] == 0 and c["comparacao"] == {}
-    assert "coluna 3: esperado `esfera`, encontrado `esfera_admin`" in c["motivo_rejeicao"]
+    assert "coluna 3: esperado `esfera`, encontrado um nome fora do contrato" in c["motivo_rejeicao"]
     assert (
         consulta(banco, "SELECT count(*) AS n FROM referencia.cliente_publico WHERE carga_id = %s", carga_id)[0]["n"]
         == 0
@@ -147,7 +147,8 @@ def test_ca003_15_arquivo_real_com_remover_ausentes_substitui_as_fixtures(ctx, b
         20, 12, 12, 0, 20,
     )  # fmt: skip
     assert comp["queda_pct"] == 40.0
-    assert comp["resumo"]["ausentes"]["total_clientes"] == 20
+    # os totais gerais são exatos (só a administradora vê); o recorte segue a supressão do resumo: 18 exatos + DF (2)
+    assert comp["resumo"]["ausentes"]["total_clientes"] == "entre_19_e_20"
 
     with pytest.raises(cargas.CargaInvalida, match="Remover os ausentes tira 20 registro"):
         decidir(ctx, real_id, remover_ausentes=True)
@@ -185,7 +186,7 @@ def test_carga_que_altera_registros_vale_pela_mais_recente(ctx, banco):
     pend_id = subir(ctx, "clientes_publicos.pendencias.csv")
     comp = carga(banco, pend_id)["comparacao"]
     assert (comp["incluidos"], comp["alterados"], comp["inalterados"], comp["ausentes"]) == (0, 2, 18, 0)
-    assert comp["resumo"]["alterados"]["pendencias"]["cliente_sem_esfera"] == 2
+    assert comp["resumo"]["alterados"]["pendencias"]["cliente_sem_esfera"] == "menos_de_3"  # mesma supressão
     assert carga(banco, pend_id)["pendencias"] == 2
     decidir(ctx, pend_id)
     sem_esfera = consulta(banco, "SELECT count(*) AS n FROM referencia.cliente_publico_vigente WHERE esfera IS NULL")
@@ -410,3 +411,185 @@ def test_logs_auditoria_eventos_e_relatorio_sem_dado_das_fixturas(ctx, banco, ca
     for alvo in ("\n".join(linhas_log), "\n".join(banco_json)):
         vazados = [s for s in sensiveis if s in alvo]
         assert vazados == []
+
+
+def _contagens_uf_esfera(registros) -> dict[tuple[str, str], int]:
+    from collections import Counter
+
+    return dict(Counter((r["uf"], r["esfera"]) for r in registros if r["esfera"] is not None))
+
+
+def test_comparacao_recorte_com_a_mesma_supressao_do_resumo(ctx, banco):
+    decidir(ctx, subir(ctx, "clientes_publicos.validos.csv"))
+    real_id = subir(ctx, "clientes_publicos.cp1252_ponto_virgula.csv")
+    comp = carga(banco, real_id)["comparacao"]
+    # totais gerais exatos (decisão da administradora; não vão para a IA)
+    assert (comp["proposta"], comp["vigentes"], comp["incluidos"], comp["ausentes"], comp["queda_pct"]) == (
+        12, 20, 12, 20, 40.0,
+    )  # fmt: skip
+    recortes = {
+        "incluidos": csv_contrato.ler("clientes_publicos", fixture("clientes_publicos.cp1252_ponto_virgula.csv")),
+        "ausentes": csv_contrato.ler("clientes_publicos", fixture("clientes_publicos.validos.csv")),
+    }
+    for nome, leitura in recortes.items():
+        r = comp["resumo"][nome]
+        esperado: dict[str, list[str]] = {}
+        for (uf, esfera), n in _contagens_uf_esfera(leitura.registros).items():
+            if n >= 3:
+                esperado.setdefault(uf, []).append(esfera)
+        assert {uf: sorted(e) for uf, e in r["esferas_por_uf"].items()} == {uf: sorted(e) for uf, e in esperado.items()}
+        for valor in r["clientes_por_esfera"].values():
+            assert valor == 0 or valor == "menos_de_3" or (isinstance(valor, int) and valor >= 3)
+    assert comp["resumo"]["incluidos"]["esferas_por_uf"] == {"DF": ["DF"]}  # só DF × DF tem 3
+    assert comp["resumo"]["alterados"]["total_clientes"] == 0
+    assert comp["resumo"]["ausentes"]["clientes_por_esfera"]["DF"] == "menos_de_3"
+
+
+def test_comparacao_usa_o_k_configurado(ctx, banco, monkeypatch):
+    monkeypatch.setenv("PAINEL_REFERENCIA_RESUMO_K_MINIMO", "7")
+    carga_id = subir(ctx, "clientes_publicos.validos.csv")
+    r = carga(banco, carga_id)["comparacao"]["resumo"]["incluidos"]
+    assert r["k_minimo"] == 7 and r["clientes_por_esfera"]["UNIAO"] == "menos_de_7"
+
+
+# ---- auditoria de segurança/LGPD de 26/11/2026 ------------------------------------------------------
+
+
+def _arquivos_guardados(ctx) -> list[Path]:
+    _, arm = ctx
+    return [p for p in arm.raiz.rglob("*") if p.is_file()] if arm.raiz.exists() else []
+
+
+def test_carga_rejeitada_nao_guarda_o_original_so_hash_e_tamanho(ctx, banco):
+    conteudo = fixture("clientes_publicos.cabecalho_errado.csv")
+    carga_id = subir(ctx, "clientes_publicos.cabecalho_errado.csv")
+    c = carga(banco, carga_id)
+    assert c["resultado"] == "rejeitada" and c["arquivo_sha256"] is None
+    assert (c["conteudo_sha256"], c["conteudo_tamanho"]) == (sha256(conteudo), len(conteudo))
+    assert consulta(banco, "SELECT * FROM nucleo.arquivo") == [] and _arquivos_guardados(ctx) == []
+    aud = consulta(banco, "SELECT depois FROM nucleo.auditoria WHERE operacao = 'upload'")
+    assert aud[0]["depois"]["sha256"] == sha256(conteudo)
+
+    aceita = subir(ctx, "clientes_publicos.validos.csv")  # carga aceita continua guardando o original
+    c = carga(banco, aceita)
+    assert c["arquivo_sha256"] == c["conteudo_sha256"] == sha256(fixture("clientes_publicos.validos.csv"))
+    assert len(_arquivos_guardados(ctx)) == 1
+
+
+def test_banco_exige_original_de_carga_aceita_e_proibe_o_de_rejeitada(ctx, banco):
+    con, arm = ctx
+    hash_ = arm.salvar(con, b"cnpj\n")
+    con.commit()
+    sql = (
+        "INSERT INTO referencia.carga (tabela, numero, origem, arquivo_sha256, conteudo_sha256, conteudo_tamanho, "
+        "resultado, motivo_rejeicao, autor) VALUES ('fornecedores', %s, 'csv', %s, %s, 5, %s, %s, 'teste')"
+    )
+    with psycopg.connect(banco.url_app) as direto:
+        with pytest.raises(psycopg.errors.CheckViolation):
+            direto.execute(sql, (1, None, hash_, "aguardando_aprovacao", None))
+    with psycopg.connect(banco.url_app) as direto:
+        with pytest.raises(psycopg.errors.CheckViolation):
+            direto.execute(sql, (1, hash_, hash_, "rejeitada", "cabeçalho"))
+    with psycopg.connect(banco.url_app) as direto:
+        with pytest.raises(psycopg.errors.CheckViolation):
+            direto.execute(sql.replace("%s, 5", "NULL, 5"), (1, None, "rejeitada", "cabeçalho"))
+    with psycopg.connect(banco.url_app) as direto:
+        direto.execute(sql, (1, None, hash_, "rejeitada", "cabeçalho"))
+
+
+def _inserir_linha_direto(banco, carga_id: int, tabela: str = "cliente_publico") -> None:
+    """INSERT direto como painel_app numa tabela de linhas, sem passar por `cargas.carregar` (0012)."""
+    novo = gerar_cnpj.gerar(1, semente=909)[0]
+    with psycopg.connect(banco.url_app) as con:
+        if tabela == "cliente_publico":
+            con.execute(
+                "INSERT INTO referencia.cliente_publico (carga_id, linha, cnpj, razao_social, esfera, uf, municipio) "
+                "VALUES (%s, 99, %s, 'Órgão Fictício Inserido', 'UNIAO', 'DF', 'Vila Fictícia')",
+                (carga_id, novo),
+            )
+        else:
+            con.execute(
+                "INSERT INTO referencia.fornecedor (carga_id, linha, cnpj, razao_social, regime) "
+                "VALUES (%s, 99, %s, 'Fornecedor Fictício Inserido', 'MEI')",
+                (carga_id, novo),
+            )
+
+
+def test_banco_recusa_linha_em_carga_decidida_ou_rejeitada(ctx, banco):
+    aprovada = subir(ctx, "clientes_publicos.validos.csv")
+    decidir(ctx, aprovada)
+    with pytest.raises(psycopg.errors.RaiseException, match=f"carga {aprovada} já foi decidida"):
+        _inserir_linha_direto(banco, aprovada)
+    recusada = subir(ctx, "clientes_publicos.pendencias.csv")
+    decidir(ctx, recusada, "recusada", justificativa="arquivo errado")
+    with pytest.raises(psycopg.errors.RaiseException, match="já foi decidida"):
+        _inserir_linha_direto(banco, recusada)
+    rejeitada = subir(ctx, "clientes_publicos.cabecalho_errado.csv")
+    with pytest.raises(psycopg.errors.RaiseException, match="não está aguardando aprovação"):
+        _inserir_linha_direto(banco, rejeitada)
+    forn = subir(ctx, "fornecedores.csv", "fornecedores")
+    decidir(ctx, forn)
+    with pytest.raises(psycopg.errors.RaiseException, match="já foi decidida"):
+        _inserir_linha_direto(banco, forn, "fornecedor")
+    assert len(vigentes(banco)) == 20
+    pendente = subir(ctx, "clientes_publicos.cp1252_ponto_virgula.csv")
+    _inserir_linha_direto(banco, pendente)  # carga ainda sem decisão: o gatilho deixa (é o caminho do upload)
+
+
+def test_views_de_referencia_sao_so_leitura_para_o_app(ctx, banco):
+    with psycopg.connect(banco.url_app) as con:
+        views = [r[0] for r in con.execute(
+            "SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+            "WHERE n.nspname = 'referencia' AND c.relkind IN ('v', 'm') ORDER BY 1"
+        )]  # fmt: skip
+        assert "cliente_publico_vigente" in views and "carga_pendente" in views
+        gravaveis = [
+            (v, p) for v in views for p in ("INSERT", "UPDATE", "DELETE")
+            if con.execute("SELECT has_table_privilege(current_user, %s, %s)", (f"referencia.{v}", p)).fetchone()[0]
+        ]  # fmt: skip
+        assert gravaveis == []
+        assert all(
+            con.execute("SELECT has_table_privilege(current_user, %s, 'SELECT')", (f"referencia.{v}",)).fetchone()[0]
+            for v in views
+        )
+    with psycopg.connect(banco.url_app) as con, pytest.raises(psycopg.errors.InsufficientPrivilege):
+        # carga_pendente é atualizável (uma tabela só): sem o REVOKE, o INSERT iria para referencia.carga
+        con.execute(
+            "INSERT INTO referencia.carga_pendente (tabela, numero, origem, resultado, autor) "
+            "VALUES ('fornecedores', 1, 'csv', 'aguardando_aprovacao', 'teste')"
+        )
+
+
+@pytest.mark.parametrize(
+    ("campo", "valor"),
+    [
+        ("justificativa", "conferido com o órgão {cnpj_formatado}"),
+        ("justificativa", "conferido com o fornecedor {cnpj}"),
+        ("justificativa", "pedido do servidor de CPF 529.982.247-25"),
+        ("ator", "bianca 52998224725"),
+    ],
+)
+def test_decidir_recusa_documento_na_justificativa_ou_no_ator(ctx, banco, campo, valor):
+    carga_id = subir(ctx, "clientes_publicos.validos.csv")
+    doc = gerar_cnpj.gerar(1, semente=31)[0]
+    valor = valor.format(cnpj=doc, cnpj_formatado=cnpj.formatar(doc))
+    with pytest.raises(TextoLivreRecusado) as erro:
+        decidir(ctx, carga_id, **{campo: valor})
+    for proibido in (doc, cnpj.formatar(doc), "529.982.247-25", "52998224725"):
+        assert proibido not in str(erro.value)
+    assert consulta(banco, "SELECT * FROM referencia.carga_aprovacao") == []
+    assert consulta(banco, "SELECT * FROM nucleo.auditoria WHERE operacao <> 'upload'") == []
+
+
+def test_carregar_recusa_documento_no_ator_antes_de_auditar(ctx, banco):
+    with pytest.raises(TextoLivreRecusado):
+        subir(ctx, "clientes_publicos.validos.csv", ator="529.982.247-25")
+    assert consulta(banco, "SELECT * FROM nucleo.auditoria") == []  # nem `acesso_negado` com o CPF
+    assert consulta(banco, "SELECT * FROM referencia.carga") == []
+
+
+def test_justificativa_limitada_a_1000_caracteres(ctx, banco):
+    carga_id = subir(ctx, "clientes_publicos.validos.csv")
+    with pytest.raises(TextoLivreRecusado, match="limite é 1000"):
+        decidir(ctx, carga_id, justificativa="x" * 1001)
+    decidir(ctx, carga_id, justificativa="x" * 1000)

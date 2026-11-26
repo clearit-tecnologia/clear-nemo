@@ -29,7 +29,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints
 from painel.coleta.termos import sem_acento
 from painel.nucleo import auditoria, eventos
 from painel.nucleo.eventos.esquemas import PerfilNovaVersao
-from painel.referencia.acesso import exigir_administradora
+from painel.referencia.acesso import exigir_administradora, exigir_texto_livre_seguro
 
 if TYPE_CHECKING:  # importar painel.classificacao registra as tarefas da 002; por isso o import é sob demanda
     from painel.classificacao import regras
@@ -334,6 +334,7 @@ def nova_versao(
     `numero_base` é a versão sobre a qual a pessoa editou: se outra versão foi salva depois, a edição é
     recusada (concorrência otimista). Chame fora de transação (a recusa de acesso é auditada na hora).
     """
+    exigir_texto_livre_seguro(ator=ator, justificativa=justificativa)
     exigir_administradora(con, ator, "editar o Perfil Fiscal", lista=administradoras)
     if not justificativa or not justificativa.strip():
         raise PerfilInvalido(["justificativa: informe a justificativa da alteração (obrigatória)"])
