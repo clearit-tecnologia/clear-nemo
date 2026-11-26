@@ -1,0 +1,38 @@
+# Mapa de Benefícios da Zona Franca — versão 0 (spec 003 §5.2, plano 003 §7; CA003-05).
+#
+# - Um registro por tributo (D003-05), região Amazônia Ocidental, todos `em_duvida` e base legal
+#   "a preencher pelo fiscal". Os códigos são estáveis: a spec 005 os usa em `beneficios_afetados`.
+# - A semente não inventa outros benefícios (D003-06): incentivos adicionais entram pelo cadastro de
+#   benefício, por administradora, com justificativa.
+# - Depois de aplicado, este arquivo NÃO muda: o Mapa evolui por mudança de status ou cadastro.
+
+versao_formato: 1
+beneficios:
+  - codigo: zfm_compra_revenda_ao_icms
+    nome: ICMS — compra de equipamentos para revenda na Amazônia Ocidental
+    tributo: ICMS
+    operacao: Compra de equipamentos para revenda
+    regiao: [AM, AC, RO, RR]
+    base_legal: a preencher pelo fiscal
+    status: em_duvida
+  - codigo: zfm_compra_revenda_ao_ipi
+    nome: IPI — compra de equipamentos para revenda na Amazônia Ocidental
+    tributo: IPI
+    operacao: Compra de equipamentos para revenda
+    regiao: [AM, AC, RO, RR]
+    base_legal: a preencher pelo fiscal
+    status: em_duvida
+  - codigo: zfm_compra_revenda_ao_pis
+    nome: PIS — compra de equipamentos para revenda na Amazônia Ocidental
+    tributo: PIS
+    operacao: Compra de equipamentos para revenda
+    regiao: [AM, AC, RO, RR]
+    base_legal: a preencher pelo fiscal
+    status: em_duvida
+  - codigo: zfm_compra_revenda_ao_cofins
+    nome: Cofins — compra de equipamentos para revenda na Amazônia Ocidental
+    tributo: Cofins
+    operacao: Compra de equipamentos para revenda
+    regiao: [AM, AC, RO, RR]
+    base_legal: a preencher pelo fiscal
+    status: em_duvida

@@ -1,0 +1,267 @@
+# Perfil Fiscal da ClearIT — versão 0 (spec 003 §5.1, plano 003 §5.1 e §7).
+#
+# - O texto de `empresa.texto` é o aprovado pelo fiscal (spec 003 §5.1).
+# - As PALAVRAS-CHAVE dos temas e das exclusões e os TERMOS da trilha Zona Franca foram redigidos pela equipe
+#   e AINDA NÃO foram aprovados pelo fiscal (D003-10). Por isso `aprovado_pelo_fiscal: false`: em dev e
+#   homologação a semente sobe; em produção (`painel referencia semear --ambiente producao`) ela recusa.
+# - A lista de exclusão é rascunho até a confirmação do fiscal (D003-04).
+# - Depois de aplicado, este arquivo NÃO muda: alteração é nova versão do perfil, com justificativa.
+# - Palavras-chave casam por palavra inteira, sem diferenciar acento nem caixa. A mesma palavra-chave não pode
+#   estar num tema e numa exclusão.
+
+versao_formato: 1
+aprovado_pelo_fiscal: false
+
+empresa:
+  regime: lucro_real
+  optante_simples: false
+  simples:
+    emissao: nao_interessa
+    recebimento: interessa
+  matriz_uf: AM
+  texto: |
+    A ClearIT apura pelo Lucro Real e não é optante do Simples Nacional (confirmado em 29/10/2026).
+    Regras de emissão pelo Simples Nacional não interessam. Interessam as regras que afetam o recebimento de
+    notas de fornecedores do Simples: há muitos fornecedores de pequeno porte (impacto na entrada, não na
+    saída; ata de 27/10/2026).
+    Operações: revenda de hardware e software (NF-e); serviços gerenciados SOC, COPS e Infra Moderna (NFS-e);
+    locação de equipamentos com fatura de locação (inclui cliente público); notas de débito.
+    Clientes do setor público: interessam as regras de compras governamentais por ente (União, estado, Distrito
+    Federal e município).
+    Matriz no Amazonas (Zona Franca de Manaus/Suframa), com benefícios de ICMS, IPI, PIS e Cofins na compra de
+    equipamentos cuja revenda será no AM, AC, RO e RR (Amazônia Ocidental).
+    Interesse direto: split payment; cClassTrib.
+
+operacoes:
+  - codigo: revenda_hardware_software
+    documento: nfe
+    descricao: Revenda de hardware e software
+  - codigo: servicos_ti
+    documento: nfse
+    descricao: Serviços gerenciados de TI (SOC, COPS e Infra Moderna)
+  - codigo: locacao
+    documento: fatura
+    descricao: Locação de equipamentos com fatura de locação, inclusive para cliente público
+  - codigo: notas_de_debito
+    documento: nota_de_debito
+    descricao: Emissão de notas de débito
+
+temas:
+  - codigo: locacao
+    nome: Locação de bens
+    ativo: true
+    palavras_chave:
+      - locação de bens móveis
+      - locação de equipamentos
+      - fatura de locação
+      - cessão de uso
+      - arrendamento mercantil
+  - codigo: notas_de_debito
+    nome: Notas de débito
+    ativo: true
+    palavras_chave:
+      - nota de débito
+      - notas de débito
+      - NDe
+      - nota de crédito
+      - documento de ajuste
+  - codigo: split_payment
+    nome: Split payment
+    ativo: true
+    palavras_chave:
+      - split payment
+      - pagamento dividido
+      - pagamento cindido
+      - recolhimento na liquidação financeira
+      - segregação do pagamento
+  - codigo: cclasstrib
+    nome: cClassTrib
+    ativo: true
+    palavras_chave:
+      - cClassTrib
+      - código de classificação tributária
+      - classificação tributária do IBS e da CBS
+      - CST do IBS e da CBS
+      - CST-IBS/CBS
+  - codigo: fornecedores_simples
+    nome: Fornecedores do Simples Nacional (entradas)
+    ativo: true
+    palavras_chave:
+      - adquirente de optante pelo Simples Nacional
+      - aquisição de optante pelo Simples Nacional
+      - fornecedor optante pelo Simples Nacional
+      - crédito na aquisição de optante
+      - Simples Nacional híbrido
+      - opção pelo regime regular do IBS e da CBS
+  - codigo: compras_publicas
+    nome: Compras públicas
+    ativo: true
+    palavras_chave:
+      - compras governamentais
+      - aquisições da administração pública
+      - fornecimento a órgão público
+      - redução a zero nas compras governamentais
+      - contratos administrativos
+      - reequilíbrio econômico-financeiro
+      - licitação
+  - codigo: zona_franca
+    nome: Zona Franca de Manaus e Amazônia Ocidental
+    ativo: true
+    palavras_chave:
+      - Zona Franca de Manaus
+      - ZFM
+      - Suframa
+      - Amazônia Ocidental
+      - Áreas de Livre Comércio
+      - crédito presumido de IBS
+      - crédito presumido de CBS
+  - codigo: revenda_hardware_software
+    nome: Revenda de hardware e software
+    ativo: true
+    palavras_chave:
+      - revenda de mercadorias
+      - equipamentos de informática
+      - bens de informática
+      - licenciamento de software
+      - cessão de direito de uso de software
+      - Lei de Informática
+  - codigo: servicos_ti
+    nome: Serviços de tecnologia da informação
+    ativo: true
+    palavras_chave:
+      - serviços de tecnologia da informação
+      - serviços de informática
+      - serviços gerenciados
+      - suporte técnico em informática
+      - processamento de dados
+      - computação em nuvem
+  - codigo: nfe
+    nome: NF-e
+    ativo: true
+    palavras_chave:
+      - NF-e
+      - nota fiscal eletrônica
+      - modelo 55
+      - leiaute da NF-e
+      - Portal Nacional da NF-e
+  - codigo: nfse
+    nome: NFS-e
+    ativo: true
+    palavras_chave:
+      - NFS-e
+      - nota fiscal de serviço eletrônica
+      - NFS-e Nacional
+      - Emissor Nacional
+      - Ambiente de Dados Nacional
+      - leiaute da NFS-e
+  - codigo: transicao
+    nome: Transição do sistema tributário
+    ativo: true
+    palavras_chave:
+      - período de transição
+      - regras de transição
+      - alíquota de teste
+      - extinção do PIS e da Cofins
+      - redução gradual do ICMS
+      - redução gradual do ISS
+      - ano-calendário de 2026
+  - codigo: creditos
+    nome: Créditos de IBS e CBS
+    ativo: true
+    palavras_chave:
+      - apropriação de créditos
+      - crédito de IBS
+      - crédito de CBS
+      - não cumulatividade
+      - ressarcimento de saldo credor
+      - compensação de créditos
+
+exclusoes:
+  - codigo: combustiveis
+    nome: Combustíveis
+    palavras_chave:
+      - combustíveis
+      - combustível
+      - lubrificantes
+      - gás natural
+      - biocombustíveis
+      - incidência monofásica sobre combustíveis
+  - codigo: agronegocio
+    nome: Agronegócio e produtor rural
+    palavras_chave:
+      - produtor rural
+      - produtor rural integrado
+      - insumos agropecuários
+      - produtos hortícolas
+      - cesta básica nacional
+  - codigo: saude
+    nome: Saúde
+    palavras_chave:
+      - serviços de saúde
+      - dispositivos médicos
+      - medicamentos
+      - planos de assistência à saúde
+      - serviços hospitalares
+  - codigo: imoveis_construcao
+    nome: Imóveis e construção civil
+    palavras_chave:
+      - bens imóveis
+      - operações com imóveis
+      - construção civil
+      - incorporação imobiliária
+      - parcelamento do solo
+      - redutor de ajuste
+  - codigo: cooperativas
+    nome: Cooperativas
+    palavras_chave:
+      - sociedades cooperativas
+      - ato cooperativo
+      - cooperativa
+  - codigo: seguros
+    nome: Seguros
+    palavras_chave:
+      - seguros
+      - resseguros
+      - previdência complementar
+      - capitalização
+  - codigo: servicos_financeiros
+    nome: Serviços financeiros
+    palavras_chave:
+      - serviços financeiros
+      - instituições financeiras
+      - operações de crédito
+      - arranjos de pagamento
+      - fundos de investimento
+  - codigo: emissao_simples_mei
+    nome: Emissão por MEI ou Simples Nacional
+    palavras_chave:
+      - microempreendedor individual
+      - MEI
+      - Documento de Arrecadação do Simples Nacional
+      - PGDAS-D
+      - recolhimento unificado do Simples Nacional
+      - emissão pelo optante do Simples Nacional
+  - codigo: bens_minerais
+    nome: Bens minerais
+    palavras_chave:
+      - bens minerais
+      - extração mineral
+      - minério
+      - CFEM
+  - codigo: bebidas_tabaco
+    nome: Bebidas e tabaco (Imposto Seletivo)
+    palavras_chave:
+      - bebidas alcoólicas
+      - bebidas açucaradas
+      - produtos fumígenos
+      - tabaco
+      - cigarros
+
+trilha_zona_franca:
+  termos:
+    - Suframa
+    - Zona Franca de Manaus
+    - ZFM
+    - Amazônia Ocidental
+    - Áreas de Livre Comércio
+    - ALC
