@@ -196,6 +196,7 @@ class ParametrosTabela(ParametrosComuns):
     codificacao_csv: str = "utf-8-sig"
     colunas_obrigatorias: list[str] = []
     minimo_linhas: int = Field(1, ge=0)
+    coluna_chave: str | None = None  # diff da tabela (spec 002 §5.5); padrão: cClassTrib, senão a 1ª coluna
 
 
 class ParametrosLegislativo(ParametrosComuns):
