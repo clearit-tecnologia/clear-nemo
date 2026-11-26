@@ -76,7 +76,7 @@ Dias úteis da semana: 30/10, 03, 04, 05 e 06/11 (02/11 é feriado de Finados).
 
 ### T06 — Serviço de carga
 - **Entregas:** original em `nucleo.arquivo`; carga, linhas aceitas e erros numa transação;
-  auditoria `upload` só com tabela, hash e contagens; evento `referencia.carga_concluida`; aviso de
+  auditoria `upload` só com tabela, hash e contagens; evento `referencia.carga_recebida` / `referencia.carga_decidida`; aviso de
   queda grande de registros; CLI `painel referencia carregar|cargas`.
 - **Testes:** integração — CA003-08 (20 linhas, hash, autor e data; auditoria sem CNPJ), CA003-09
   (linha rejeitada com número, coluna e motivo), CA003-10 (carga inteira rejeitada, vigente

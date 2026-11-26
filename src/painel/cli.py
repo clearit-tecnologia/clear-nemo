@@ -406,6 +406,103 @@ def _cmd_mapa_decidir(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_referencia_carregar(args: argparse.Namespace) -> int:
+    from datetime import UTC, datetime
+
+    from painel.nucleo import banco
+    from painel.referencia import cargas
+
+    caminho = Path(args.arquivo)
+    with banco.conectar(_url_banco()) as con:
+        carga_id = cargas.carregar(
+            con,
+            _armazenamento(),
+            tabela=args.tabela,
+            conteudo=caminho.read_bytes(),
+            nome_arquivo=caminho.name,
+            ator=args.ator,
+            agora=datetime.now(UTC),
+        )
+        c = next(x for x in cargas.listar(con, args.tabela) if x["id"] == carga_id)
+        erros = cargas.erros(con, carga_id)
+    print(
+        f"Carga #{carga_id} ({args.tabela}): {c['resultado']} — {c['aceitas']} aceita(s), {c['rejeitadas']} "
+        f"rejeitada(s), {c['pendencias']} pendência(s)."
+    )
+    if c.get("motivo_rejeicao"):
+        print(f"Motivo: {c['motivo_rejeicao']}")
+    for e in erros[:50]:
+        print(f"  linha {e['linha']}: {e['coluna'] or '-'} — {e['mensagem']}")
+    comp = c.get("comparacao") or {}
+    if comp:
+        print("Comparação com a vigente: " + ", ".join(f"{k}: {v}" for k, v in comp.items() if not isinstance(v, dict)))
+    if c["resultado"] == "aguardando_aprovacao":
+        print("Aguardando aprovação de uma administradora: `painel referencia decidir <id> aprovada|recusada ...`")
+    return 0
+
+
+def _cmd_referencia_cargas(args: argparse.Namespace) -> int:
+    from painel.nucleo import banco, tempo
+    from painel.referencia import cargas
+
+    with banco.conectar(_url_banco()) as con:
+        linhas = cargas.listar(con, args.tabela)
+    for c in linhas:
+        print(
+            f"#{c['id']} {c['tabela']:<18} nº{c['numero']} {tempo.formatar(c['criado_em'])} {c['resultado']:<22} "
+            f"{c.get('decisao') or '':<9} aceitas {c['aceitas']}, rejeitadas {c['rejeitadas']} — {c['autor']}"
+        )
+    if not linhas:
+        print("Nenhuma carga.")
+    return 0
+
+
+def _cmd_referencia_decidir(args: argparse.Namespace) -> int:
+    from datetime import UTC, datetime
+
+    from painel.nucleo import banco
+    from painel.referencia import cargas
+
+    with banco.conectar(_url_banco()) as con:
+        cargas.decidir(
+            con,
+            carga_id=args.carga,
+            decisao=args.decisao,
+            ator=args.ator,
+            justificativa=args.justificativa,
+            remover_ausentes=args.remover_ausentes,
+            confirmar_queda=args.confirmar_queda,
+            agora=datetime.now(UTC),
+        )
+    print(f"Carga #{args.carga} {args.decisao}.")
+    return 0
+
+
+def _cmd_referencia_pendencias(args: argparse.Namespace) -> int:
+    from painel.nucleo import banco
+    from painel.referencia import pendencias
+    from painel.referencia.fontes import criar_fonte
+
+    with banco.conectar(_url_banco()) as con:
+        lista = pendencias.pendencias(con, criar_fonte(ambiente=os.environ.get("PAINEL_AMBIENTE", "dev")))
+    for pd in lista:
+        print(f"{pd.tipo}: {pd.descricao}" if hasattr(pd, "descricao") else str(pd))
+    print(f"{len(lista)} pendência(s).")
+    return 0
+
+
+def _cmd_referencia_resumo(args: argparse.Namespace) -> int:
+    from painel.nucleo import banco
+    from painel.referencia import resumo
+    from painel.referencia.fontes import criar_fonte
+
+    k = int(os.environ.get("PAINEL_REFERENCIA_RESUMO_K_MINIMO", "3"))
+    with banco.conectar(_url_banco()) as con:
+        r = resumo.resumo_agregado(con, criar_fonte(ambiente=os.environ.get("PAINEL_AMBIENTE", "dev")), k_minimo=k)
+    print(r.como_texto())
+    return 0
+
+
 def _cmd_saude_batimento(args: argparse.Namespace) -> int:
     """Healthcheck do Compose: 0 se o processo bateu há menos de 10 min."""
     from datetime import UTC, datetime
@@ -520,6 +617,36 @@ def construir_parser() -> argparse.ArgumentParser:
     sem = ref.add_parser("semear", help="grava o Perfil Fiscal e o Mapa versão 0 (idempotente)")
     sem.add_argument("--raiz", default="config")
     sem.set_defaults(func=_cmd_referencia_semear)
+    car = ref.add_parser("carregar", help="envia um CSV como proposta de carga (só administradora)")
+    car.add_argument("tabela", choices=["clientes_publicos", "fornecedores"])
+    car.add_argument("arquivo")
+    car.add_argument("--ator", required=True)
+    car.set_defaults(func=_cmd_referencia_carregar)
+    lc = ref.add_parser("cargas", help="histórico de cargas")
+    lc.add_argument("--tabela", choices=["clientes_publicos", "fornecedores"])
+    lc.set_defaults(func=_cmd_referencia_cargas)
+    dec = ref.add_parser("decidir", help="aprova ou recusa uma proposta de carga (só administradora)")
+    dec.add_argument("carga", type=int)
+    dec.add_argument("decisao", choices=["aprovada", "recusada"])
+    dec.add_argument("--ator", required=True)
+    dec.add_argument("--justificativa", required=True)
+    dec.add_argument(
+        "--remover-ausentes",
+        dest="remover_ausentes",
+        action="store_true",
+        help="CNPJs que não estão no arquivo saem da tabela vigente (ex.: trocar fixtures pelo real)",
+    )
+    dec.add_argument(
+        "--confirmar-queda",
+        dest="confirmar_queda",
+        action="store_true",
+        help="obrigatório com --remover-ausentes ou queda acima de 50%% (D003-15)",
+    )
+    dec.set_defaults(func=_cmd_referencia_decidir)
+    ref.add_parser("pendencias", help="cliente sem esfera, fornecedor sem regime (RF13)").set_defaults(
+        func=_cmd_referencia_pendencias
+    )
+    ref.add_parser("resumo", help="resumo agregado (o que a IA recebe)").set_defaults(func=_cmd_referencia_resumo)
 
     pf = sub.add_parser("perfil", help="Perfil Fiscal (spec 003)").add_subparsers(dest="acao", required=True)
     pf.add_parser("mostrar", help="resumo da versão vigente").set_defaults(func=_cmd_perfil_mostrar)

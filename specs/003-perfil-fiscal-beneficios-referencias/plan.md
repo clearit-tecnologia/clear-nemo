@@ -23,7 +23,7 @@ Status: **rascunho** · Spec: 003 (CHECKPOINT 1) · Constituição: v1.1 · Base
 | Plano 001 | Python 3.12, uv, imagem única, Compose, PostgreSQL 16, psycopg 3 + SQL explícito, migrações numeradas | Migração `NNNN_referencia.sql` (número global atribuído no commit, como na 010) |
 | Plano 001 | `nucleo.tornar_imutavel()` + papéis + teste de catálogo | Todas as tabelas da 003 marcadas "I" |
 | Plano 001 | `nucleo.arquivo` + `painel.nucleo.arquivos` | Original de cada CSV (SHA-256), coberto pela verificação de integridade da 010 |
-| Plano 001 | `nucleo.evento` (outbox) | `perfil.nova_versao`, `mapa.*`, `referencia.carga_concluida` |
+| Plano 001 | `nucleo.evento` (outbox) | `perfil.nova_versao`, `mapa.*`, `referencia.carga_recebida` / `referencia.carga_decidida` |
 | Plano 001 | `nucleo.auditoria`, `nucleo.tempo`, `nucleo.logs`, `nucleo.config`, PyYAML (`safe_load`), pydantic | Auditoria, datas em São Paulo, logs sem CNPJ, semente YAML, validação |
 | Plano 001 | `coleta.item` (`papel`) | Evidência do Mapa: FK para item, com `papel = 'oficial'` exigido pelo serviço |
 | Plano 002 | `painel.nucleo.texto.contem_trecho` | Conferência do trecho da evidência (D003-11) |
@@ -111,7 +111,7 @@ flowchart LR
 2. Detecção de codificação: UTF-8 estrito (com ou sem BOM); se falhar, Windows-1252. O valor usado fica registrado na carga.
 3. Detecção de separador: a primeira linha é comparada com o contrato usando `;` e depois `,`. Se não bater, a carga é `rejeitada`, com a coluna esperada e a encontrada (CA003-10).
 4. Validação por linha (CNPJ, enumerados, UF, percentual, duplicidade).
-5. Numa transação: `carga`, linhas aceitas, erros, auditoria `upload` e evento `referencia.carga_concluida`, com aceitas, rejeitadas e pendências derivadas.
+5. Numa transação: `carga`, linhas aceitas, erros, auditoria `upload` e evento `referencia.carga_recebida` / `referencia.carga_decidida`, com aceitas, rejeitadas e pendências derivadas.
 
 ## 5. Modelo de dados
 
@@ -269,7 +269,7 @@ Eventos (`versao_esquema = 1`, categoria `conteudo`, sem CNPJ nem razão social)
 | `perfil.nova_versao` | `numero`, `numero_anterior`, `sha256`, `secoes_alteradas` | 008 (cache), 002 (só se a D002-11 mudar) |
 | `mapa.status_alterado` | `beneficio_codigo`, `status_anterior`, `status_novo`, `substituido_por_codigo`, `revisao`, `sugestao_id` | 008, 009 (a critério da spec 009) |
 | `mapa.sugestao_registrada` / `mapa.sugestao_decidida` | `sugestao_id`, `beneficio_codigo`, `status_sugerido`, `decisao` | 008 |
-| `referencia.carga_concluida` | `tabela`, `carga_id`, `resultado`, `aceitas`, `rejeitadas`, `pendencias` | 008, 009 (aviso ao fiscal, se a spec 009 pedir) |
+| `referencia.carga_recebida` / `referencia.carga_decidida` | `tabela`, `carga_id`, `resultado`, `aceitas`, `rejeitadas`, `pendencias` | 008, 009 (aviso ao fiscal, se a spec 009 pedir) |
 
 Rotas (todas com `exige`, formulários com CSRF e `numero_base`):
 
