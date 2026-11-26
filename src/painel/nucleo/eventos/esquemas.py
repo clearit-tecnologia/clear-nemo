@@ -286,6 +286,68 @@ class IaNormalizada(Evento):
     indisponivel_desde: datetime
 
 
+# ---- referência (feature 003, plano 003 §6) — nunca CNPJ nem razão social --------------------
+
+
+class PerfilNovaVersao(Evento):
+    tipo = "perfil.nova_versao"
+    categoria = "conteudo"
+    numero: int
+    numero_anterior: int | None
+    sha256: str
+    secoes_alteradas: list[str]
+
+
+class MapaStatusAlterado(Evento):
+    tipo = "mapa.status_alterado"
+    categoria = "conteudo"
+    beneficio_codigo: str
+    status_anterior: str | None
+    status_novo: str
+    substituido_por_codigo: str | None
+    revisao: int
+    sugestao_id: str | None
+
+
+class MapaSugestaoRegistrada(Evento):
+    tipo = "mapa.sugestao_registrada"
+    categoria = "conteudo"
+    sugestao_id: str
+    beneficio_codigo: str
+    status_sugerido: str
+
+
+class MapaSugestaoDecidida(Evento):
+    tipo = "mapa.sugestao_decidida"
+    categoria = "conteudo"
+    sugestao_id: str
+    beneficio_codigo: str
+    status_sugerido: str
+    decisao: Literal["aceita", "recusada"]
+
+
+class ReferenciaCargaRecebida(Evento):
+    """Upload validado: a carga é uma proposta aguardando aprovação (D003-01) ou foi rejeitada."""
+
+    tipo = "referencia.carga_recebida"
+    categoria = "conteudo"
+    tabela: Literal["clientes_publicos", "fornecedores"]
+    carga_id: int
+    resultado: Literal["aguardando_aprovacao", "rejeitada"]
+    aceitas: int
+    rejeitadas: int
+    pendencias: int
+
+
+class ReferenciaCargaDecidida(Evento):
+    tipo = "referencia.carga_decidida"
+    categoria = "conteudo"
+    tabela: Literal["clientes_publicos", "fornecedores"]
+    carga_id: int
+    decisao: Literal["aprovada", "recusada"]
+    remover_ausentes: bool
+
+
 # ---- segurança ------------------------------------------------------------------------------
 
 
@@ -346,5 +408,11 @@ REGISTRO: dict[str, type[Evento]] = {
         DiffTabelaGerado,
         IaIndisponivel,
         IaNormalizada,
+        PerfilNovaVersao,
+        MapaStatusAlterado,
+        MapaSugestaoRegistrada,
+        MapaSugestaoDecidida,
+        ReferenciaCargaRecebida,
+        ReferenciaCargaDecidida,
     )
 }
