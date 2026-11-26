@@ -617,3 +617,33 @@ Dependências novas: `pypdfium2` (renderização para OCR) e o binário `tessera
 | Segurança | Linhas `###` no texto da norma são neutralizadas antes de montar as mensagens (injeção de prompt); a prova do trecho do LLM vale só na janela enviada (mascarada); variações de CNPJ/CPF (espaços, prefixo colado, caixa) mascaradas com dígito verificador; subprocesso do PDF com ambiente mínimo e resposta em JSON com limite (sem pickle); `painel_app` só altera colunas de estado da fila (0009); auditoria da correção com tributos, temas, usuário do SO e host |
 | Código | `Adiar`: Perfil Fiscal ausente e LLM indisponível não consomem tentativa (resolve R8); `ao_falhar` isolado em savepoint; batimento dentro do `try`; `extrair` com prazo do pior caso de OCR, nova tentativa em `erro_interno`, unicidade só para extração bem-sucedida (0009) e `ao_falhar` que grava a falha e alerta; chave do texto compilado inclui a versão; schema do LLM só abre o que `faltando` indica; correção preserva a origem de tipo, tributos e temas não alterados |
 | Pendente | Eventos `ia.indisponivel`/`ia.normalizada` no laço `ia`; caminho absoluto do tesseract fixado na subida; `llama-server` em rede interna quando entrar no Compose; retenção zero do provedor externo é declaração de configuração (documentar no contrato) |
+
+## Decisões de 26/11/2026 — OCR, Docling e origem do modelo (aprovadas pelo usuário)
+
+**ADR-24 OCR continua no Tesseract; Docling só como extrator alternativo de NT, decidido por benchmark.**
+- Contexto: o Docling (conversor de documentos com análise de layout e reconstrução de tabelas) reconstrói
+  tabelas melhor que o pdfplumber, o que ataca o risco R2 do diff de NT. Por outro lado, exige PyTorch e modelos
+  de algumas centenas de MB, consome alguns GB de RAM e segundos de CPU por página, disputando a VM com o LLM
+  (P6), e baixa modelos do Hugging Face na primeira execução.
+- Decisão:
+  1. OCR padrão segue com Tesseract `por` (D002-03), leve e suficiente para normas digitalizadas;
+  2. Docling entra só na T19, como extrator alternativo de NT para as páginas marcadas `estrutura_parcial`,
+     atrás do mesmo contrato `ResultadoExtracao`;
+  3. a adoção depende de benchmark com NTs reais (a NT de novembro ou 2 a 3 NTs antigas do Portal NF-e indicadas
+     pelo fiscal), medindo campos e regras reconhecidos, tempo por página e RAM;
+  4. se adotado, os modelos do Docling são copiados offline e conferidos por SHA-256 (sem download em execução).
+- Consequência: nenhuma dependência nova agora; T19 passa a ter critério de entrada claro.
+
+**ADR-25 Modelo: GGUF instruct genérico do Hugging Face servido pelo llama.cpp; especialização só por benchmark.**
+- Contexto: modelos "fiscais/jurídicos" em pt-BR publicados no Hugging Face costumam ser pequenos, sem avaliação
+  pública confiável, com licenças variadas e anteriores à LC 214/2025. A tarefa da 002 é classificar e copiar
+  trechos literais em JSON; o conhecimento de domínio vem das regras, do Perfil Fiscal e do texto oficial.
+- Decisão:
+  1. pesos baixados do Hugging Face em GGUF (padrão: família Qwen3 ~8B instruct, Apache 2.0, Q4_K_M), copiados
+     offline para o volume `modelos` e conferidos por SHA-256 na subida;
+  2. servidor `llama-server` (ADR-15), não Ollama. Trocar para Ollama continua possível só pelo adaptador `local`
+     (API compatível com OpenAI), se a equipe de infraestrutura preferir operar Ollama;
+  3. qualquer modelo especializado é avaliado no mesmo benchmark da T18, com os mesmos critérios;
+  4. caminho de especialização futuro: as correções humanas (trecho + justificativa) formam um conjunto rotulado
+     real da ClearIT; com algumas centenas de casos, avaliar ajuste fino leve (LoRA) do modelo genérico.
+- Consequência: nenhuma mudança de código; T18 ganha o conjunto de avaliação a partir das correções humanas.

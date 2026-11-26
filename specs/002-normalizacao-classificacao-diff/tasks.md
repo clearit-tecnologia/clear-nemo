@@ -213,7 +213,7 @@ Regras para todas as tarefas:
 ## Fase 4 — Validação em CPU
 
 ### T18 — Benchmark e escolha do modelo
-- **Status:** ⛔ não iniciada: precisa da VM definitiva com o GGUF e o `llama-server` (D002-16)
+- **Status:** ⛔ não iniciada: precisa da VM definitiva com o GGUF e o `llama-server` (D002-16). Modelo: GGUF genérico do Hugging Face no llama.cpp; especializado só se ganhar no benchmark (ADR-25). Conjunto de avaliação inclui as correções humanas
 - **Entregas:** `painel ia avaliar` e suíte `llm_real` (manual, na VM); medição de tokens/s e acertos
   no conjunto de fixtures; escolha final do modelo em `config/ia.yaml`; runbook (copiar o GGUF,
   conferir o hash, subir o serviço `llm`).
@@ -223,7 +223,7 @@ Regras para todas as tarefas:
 - **Bloqueio:** **D002-16** (tamanho da VM).
 
 ### T19 — (Opcional) Fallback de LLM no diff de NT
-- **Status:** ⏸ opcional, não iniciada
+- **Status:** ⏸ não iniciada. Candidato: Docling como extrator alternativo das páginas `estrutura_parcial`, adotado só se ganhar no benchmark com NTs reais (ADR-24)
 - **Entregas:** chamada de LLM só sobre os trechos alterados das páginas com `estrutura_parcial`.
 - **Depende de:** T16, T18.
 - **Bloqueio:** só entra se a T15 com a NT real mostrar tabelas não reconhecidas.
