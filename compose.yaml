@@ -31,6 +31,14 @@ services:
       db: { condition: service_healthy }
     restart: "no"
 
+  semear:
+    build: .
+    command: ["referencia", "semear"]  # Perfil Fiscal e Mapa v0 (idempotente; produção exige aprovação do fiscal)
+    env_file: [env/comum.env, env/app.env]
+    depends_on:
+      migrar: { condition: service_completed_successfully }
+    restart: "no"
+
   coletor:
     build: .
     command: ["coletor", "executar"]
@@ -66,7 +74,7 @@ services:
     volumes:
       - originais:/dados/originais
     depends_on:
-      migrar: { condition: service_completed_successfully }
+      semear: { condition: service_completed_successfully }
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "painel", "saude", "batimento", "trabalhador:geral"]

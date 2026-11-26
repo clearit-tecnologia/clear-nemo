@@ -198,11 +198,26 @@ def _contexto_trabalho():
         GuardaPrivacidade(),
     )
     servico_ia.registrar_artefatos()
-    # Perfil Fiscal (spec 003) ainda não existe: sem "perfil", as tarefas de classificação falham alto (R9).
+    from painel.referencia.perfil import LeitorPerfil, PerfilAusente
+
+    def perfil_vigente():
+        # lido a cada tarefa: uma nova versão do perfil vale no trabalho seguinte (CA003-03), sem reiniciar
+        try:
+            with banco.conectar(url) as con:
+                return LeitorPerfil().vigente(con).para_regras()
+        except PerfilAusente:
+            raise fila.Adiar("perfil_ausente", "rode `painel referencia semear`", segundos=3600) from None
+
     return fila.ContextoTrabalho(
         url_banco=url,
         relogio=relogio,
-        servicos={"armazenamento": armazenamento, "config": cfg, "ia": servico_ia, "limites_pdf": limites},
+        servicos={
+            "armazenamento": armazenamento,
+            "config": cfg,
+            "ia": servico_ia,
+            "limites_pdf": limites,
+            "perfil": perfil_vigente,
+        },
     )
 
 
@@ -271,6 +286,123 @@ def _cmd_classificacao_corrigir(args: argparse.Namespace) -> int:
             temas=args.temas.split(",") if args.temas is not None else None,
         )
     print(f"Classificação nº {numero} criada (origem humano); a anterior foi preservada.")
+    return 0
+
+
+def _armazenamento():
+    from painel.nucleo import config
+    from painel.nucleo.arquivos import Armazenamento
+
+    return Armazenamento(config.carregar().arquivos_dir)
+
+
+def _cmd_referencia_semear(args: argparse.Namespace) -> int:
+    from painel.nucleo import banco
+    from painel.referencia import semente
+
+    producao = os.environ.get("PAINEL_AMBIENTE") == "producao"
+    with banco.conectar(_url_banco()) as con:
+        feito = semente.semear(con, producao=producao, raiz=Path(args.raiz))
+    print("Semente: " + ", ".join(f"{k}: {v}" for k, v in feito.items()))
+    return 0
+
+
+def _cmd_perfil_mostrar(args: argparse.Namespace) -> int:
+    from painel.nucleo import banco
+    from painel.referencia.perfil import LeitorPerfil
+
+    with banco.conectar(_url_banco()) as con:
+        p = LeitorPerfil().vigente(con)
+    aprovado = "aprovado pelo fiscal" if p.aprovado_pelo_fiscal else "RASCUNHO: palavras-chave sem aprovação do fiscal"
+    print(f"Perfil Fiscal versão {p.numero} ({p.versao}) — {aprovado}")
+    print(f"Temas ativos: {', '.join(sorted(p.temas))}")
+    print(f"Exclusões: {', '.join(sorted(p.exclusoes))}")
+    print(f"Trilha Zona Franca: {', '.join(p.termos_zona_franca)}")
+    return 0
+
+
+def _cmd_perfil_exportar(args: argparse.Namespace) -> int:
+    import yaml
+
+    from painel.nucleo import banco
+    from painel.referencia import perfil
+
+    with banco.conectar(_url_banco()) as con:
+        doc = perfil.documento(con, args.numero)
+    print(yaml.safe_dump(doc.model_dump(mode="json"), allow_unicode=True, sort_keys=False))
+    return 0
+
+
+def _cmd_perfil_editar(args: argparse.Namespace) -> int:
+    import yaml
+
+    from painel.nucleo import banco
+    from painel.referencia import perfil
+
+    documento = yaml.safe_load(Path(args.arquivo).read_text(encoding="utf-8"))
+    with banco.conectar(_url_banco()) as con:
+        numero = perfil.nova_versao(
+            con, documento, numero_base=args.numero_base, ator=args.ator, justificativa=args.justificativa
+        )
+    print(f"Perfil Fiscal versão {numero} gravada.")
+    return 0
+
+
+def _cmd_mapa_listar(args: argparse.Namespace) -> int:
+    from painel.nucleo import banco
+    from painel.referencia import mapa
+
+    with banco.conectar(_url_banco()) as con:
+        m = mapa.mapa_vigente(con)
+        pendentes = con.execute("SELECT * FROM referencia.sugestao_pendente ORDER BY criado_em").fetchall()
+    print(f"Mapa de Benefícios — revisão {m.revisao}")
+    for b in m.beneficios:
+        subst = f" -> {b.substituido_por}" if b.substituido_por else ""
+        print(f"  {b.codigo:<34} {b.status:<12}{subst}  {b.tributo} · {', '.join(b.regiao)} · {b.base_legal}")
+    for s in pendentes:
+        print(f"  sugestão pendente {s['id']}: {s['beneficio_codigo']} -> {s['status_sugerido']}")
+    return 0
+
+
+def _cmd_mapa_status(args: argparse.Namespace) -> int:
+    from uuid import UUID
+
+    from painel.nucleo import banco
+    from painel.referencia import mapa
+
+    with banco.conectar(_url_banco()) as con:
+        revisao = mapa.mudar_status(
+            con,
+            _armazenamento(),
+            codigo=args.codigo,
+            status=args.status,
+            ator=args.ator,
+            justificativa=args.justificativa,
+            evidencia_item_id=UUID(args.item) if args.item else None,
+            evidencia_trecho=args.trecho,
+            substituido_por=args.substituido_por,
+            base_legal=args.base_legal,
+        )
+    print(f"Mapa atualizado: revisão {revisao}.")
+    return 0
+
+
+def _cmd_mapa_decidir(args: argparse.Namespace) -> int:
+    from uuid import UUID
+
+    from painel.nucleo import banco
+    from painel.referencia import mapa
+
+    with banco.conectar(_url_banco()) as con:
+        mapa.decidir_sugestao(
+            con,
+            _armazenamento(),
+            sugestao_id=UUID(args.sugestao),
+            decisao=args.decisao,
+            ator=args.ator,
+            justificativa=args.justificativa,
+        )
+    print("Sugestão decidida.")
     return 0
 
 
@@ -381,6 +513,46 @@ def construir_parser() -> argparse.ArgumentParser:
     cor.add_argument("--trecho", help="trecho literal da norma que contém a data (obrigatório com --data)")
     cor.add_argument("--observacao")
     cor.set_defaults(func=_cmd_classificacao_corrigir)
+
+    ref = sub.add_parser("referencia", help="tabelas de referência e semente (spec 003)").add_subparsers(
+        dest="acao", required=True
+    )
+    sem = ref.add_parser("semear", help="grava o Perfil Fiscal e o Mapa versão 0 (idempotente)")
+    sem.add_argument("--raiz", default="config")
+    sem.set_defaults(func=_cmd_referencia_semear)
+
+    pf = sub.add_parser("perfil", help="Perfil Fiscal (spec 003)").add_subparsers(dest="acao", required=True)
+    pf.add_parser("mostrar", help="resumo da versão vigente").set_defaults(func=_cmd_perfil_mostrar)
+    exp = pf.add_parser("exportar", help="documento em YAML (vigente ou --numero)")
+    exp.add_argument("--numero", type=int)
+    exp.set_defaults(func=_cmd_perfil_exportar)
+    ed = pf.add_parser("editar", help="grava nova versão a partir de um YAML editado (só administradora)")
+    ed.add_argument("arquivo")
+    ed.add_argument(
+        "--numero-base", dest="numero_base", type=int, required=True, help="versão que você editou (concorrência)"
+    )
+    ed.add_argument("--ator", required=True)
+    ed.add_argument("--justificativa", required=True)
+    ed.set_defaults(func=_cmd_perfil_editar)
+
+    mp = sub.add_parser("mapa", help="Mapa de Benefícios (spec 003)").add_subparsers(dest="acao", required=True)
+    mp.add_parser("listar", help="benefícios, status e sugestões pendentes").set_defaults(func=_cmd_mapa_listar)
+    st = mp.add_parser("status", help="muda o status de um benefício (só administradora)")
+    st.add_argument("codigo")
+    st.add_argument("status", choices=["mantido", "alterado", "extinto", "substituido", "em_duvida"])
+    st.add_argument("--ator", required=True)
+    st.add_argument("--justificativa", required=True)
+    st.add_argument("--item", help="id do item oficial da evidência")
+    st.add_argument("--trecho", help="trecho literal da evidência")
+    st.add_argument("--substituido-por", dest="substituido_por")
+    st.add_argument("--base-legal", dest="base_legal")
+    st.set_defaults(func=_cmd_mapa_status)
+    dc = mp.add_parser("decidir", help="aceita ou recusa sugestão da IA (só administradora)")
+    dc.add_argument("sugestao")
+    dc.add_argument("decisao", choices=["aceitar", "recusar"])
+    dc.add_argument("--ator", required=True)
+    dc.add_argument("--justificativa", required=True)
+    dc.set_defaults(func=_cmd_mapa_decidir)
 
     saude = sub.add_parser("saude", help="saúde").add_subparsers(dest="acao", required=True)
     bat = saude.add_parser("batimento", help="confere o batimento de um processo (healthcheck)")
