@@ -176,7 +176,14 @@ def enfileirar(
     return linha["id"] if linha else None
 
 
-def recuperar_arrendamentos(con: psycopg.Connection, fila: str, agora: datetime) -> int:
+def recuperar_arrendamentos(
+    con: psycopg.Connection,
+    fila: str,
+    agora: datetime,
+    *,
+    ctx: ContextoTrabalho | None = None,
+    registro: dict[str, Tarefa] | None = None,
+) -> int:
     vencidos = con.execute(
         """SELECT * FROM nucleo.trabalho WHERE fila = %s AND estado = 'em_execucao' AND arrendado_ate < %s
            FOR UPDATE SKIP LOCKED""",
@@ -191,6 +198,9 @@ def recuperar_arrendamentos(con: psycopg.Connection, fila: str, agora: datetime)
                  ultima_causa = 'arrendamento_vencido', atualizado_em = %s WHERE id = %s""",
             ("falhou" if esgotou else "pendente", agora, agora, t.id),
         )
+        tarefa_ = (REGISTRO if registro is None else registro).get(t.tipo)
+        if esgotou and ctx is not None and tarefa_ is not None and tarefa_.ao_falhar is not None:
+            tarefa_.ao_falhar(con, ctx, t, "arrendamento_vencido")
         log.warning("arrendamento vencido", extra={"trabalho": t.id, "tipo": t.tipo, "esgotou": esgotou})
     return len(vencidos)
 
@@ -249,7 +259,7 @@ def executar_um(ctx: ContextoTrabalho, fila: str, *, registro: dict[str, Tarefa]
     registro = REGISTRO if registro is None else registro
     with ctx.conectar() as con:
         with con.transaction():
-            recuperar_arrendamentos(con, fila, ctx.relogio.agora())
+            recuperar_arrendamentos(con, fila, ctx.relogio.agora(), ctx=ctx, registro=registro)
             t = tomar(con, fila, ctx.relogio.agora())
         if t is None:
             return None

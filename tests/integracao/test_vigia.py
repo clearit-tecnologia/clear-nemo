@@ -22,7 +22,12 @@ def test_fonte_sem_sucesso_ha_25h_com_coletor_parado(banco):
     assert ev["coleta.sem_sucesso_24h"]["payload"]["fonte_codigo"] == "cgibs-resolucoes"
     assert ev["coleta.sem_sucesso_24h"]["payload"]["ultimo_sucesso_em"].startswith("2026-11-24T11:59")
     assert ev["coleta.sem_sucesso_24h"]["categoria"] == "operacional"
-    assert ev["coleta.processo_parado"]["payload"] == {"processo": "coletor", "ultimo_batimento_em": None}
+    with nbanco.conectar(banco.url_app) as con:
+        parados = {
+            e["payload"]["processo"]: e["payload"]
+            for e in con.execute("SELECT payload FROM nucleo.evento WHERE tipo = 'coleta.processo_parado'")
+        }
+    assert parados["coletor"] == {"processo": "coletor", "ultimo_batimento_em": None}
 
 
 def test_dentro_do_limite_nao_alerta_e_novo_episodio_alerta(banco):

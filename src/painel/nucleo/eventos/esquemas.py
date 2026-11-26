@@ -157,8 +157,18 @@ class FonteEmSilencio(Evento):
 class ProcessoParado(Evento):
     tipo = "coleta.processo_parado"
     categoria = "operacional"
-    processo: Literal["coletor", "vigia"]
+    processo: Literal["coletor", "vigia", "trabalhador:consumidor", "trabalhador:geral", "trabalhador:ia"]
     ultimo_batimento_em: datetime | None
+
+
+class FilaAtrasada(Evento):
+    tipo = "fila.atrasada"
+    categoria = "operacional"
+    fila: Literal["ia", "geral"]
+    pendentes: int
+    idade_mais_antigo_min: float
+    limiar_min: float
+    trabalho_mais_antigo_id: int
 
 
 # ---- segurança ------------------------------------------------------------------------------
@@ -207,6 +217,7 @@ REGISTRO: dict[str, type[Evento]] = {
         SemSucesso24h,
         ProcessoParado,
         FonteEmSilencio,
+        FilaAtrasada,
         CredencialAusente,
         CredencialRecusada,
         AcessoBloqueado,

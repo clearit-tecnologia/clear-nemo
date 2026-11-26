@@ -23,6 +23,44 @@ from painel.nucleo.tempo import Relogio
 
 log = logging.getLogger(__name__)
 LACO_S = 300
+LIMIAR_FILA_MIN = 45  # preserva o SLA de 1 h dos diagnósticos (005)
+PROCESSOS_TRABALHADOR = ("trabalhador:consumidor", "trabalhador:geral", "trabalhador:ia")
+
+
+def verificar_filas(con: psycopg.Connection, agora: datetime, limiar_min: float = LIMIAR_FILA_MIN) -> list[str]:
+    """`fila.atrasada` uma vez por episódio (episódio = trabalho pendente mais antigo). Linha de base não conta."""
+    publicadas = []
+    for r in con.execute(
+        """SELECT fila, count(*) AS pendentes, min(criado_em) AS mais_antigo,
+                  (array_agg(id ORDER BY criado_em, id))[1] AS id_mais_antigo
+           FROM nucleo.trabalho WHERE estado IN ('pendente', 'em_execucao') AND NOT linha_de_base
+           GROUP BY fila"""
+    ).fetchall():
+        idade = (agora - r["mais_antigo"]).total_seconds() / 60
+        if idade <= limiar_min:
+            continue
+        ja = con.execute(
+            """SELECT 1 FROM nucleo.evento WHERE tipo = 'fila.atrasada' AND payload->>'fila' = %s
+                 AND (payload->>'trabalho_mais_antigo_id')::bigint = %s LIMIT 1""",
+            (r["fila"], r["id_mais_antigo"]),
+        ).fetchone()
+        if ja:
+            continue
+        eventos.publicar(
+            con,
+            esquemas.FilaAtrasada(
+                fila=r["fila"],
+                pendentes=r["pendentes"],
+                idade_mais_antigo_min=round(idade, 1),
+                limiar_min=limiar_min,
+                trabalho_mais_antigo_id=r["id_mais_antigo"],
+            ),
+            origem="vigia",
+            chave_agrupamento=f"fila:{r['fila']}",
+        )
+        log.error("fila atrasada", extra={"fila": r["fila"], "idade_min": round(idade, 1)})
+        publicadas.append(r["fila"])
+    return publicadas
 
 
 TOLERANCIA_SILENCIO = 1.25  # D001-16: esperada + 25%
@@ -131,6 +169,9 @@ def passada(url_banco: str, relogio: Relogio) -> list[str]:
         batimento.registrar(con, "vigia", agora)
         vigilancia.conferir_batimento(con, "coletor", agora, origem="vigia")
         verificar_silencio(con, agora)
+        for processo in PROCESSOS_TRABALHADOR:
+            vigilancia.conferir_batimento(con, processo, agora, origem="vigia")
+        verificar_filas(con, agora)
         return verificar_fontes(con, agora)
 
 

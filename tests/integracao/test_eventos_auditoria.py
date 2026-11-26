@@ -109,4 +109,5 @@ def test_todos_os_tipos_tem_categoria_valida():
     for tipo, modelo in esquemas.REGISTRO.items():
         assert tipo == modelo.tipo
         assert modelo.categoria in ("conteudo", "operacional", "seguranca")
-        assert tipo.split(".")[0] == ("seguranca" if modelo.categoria == "seguranca" else "coleta")
+        if modelo.categoria == "seguranca":
+            assert tipo.startswith("seguranca.")

@@ -59,6 +59,20 @@ services:
       interval: 60s
       retries: 3
 
+  trabalhador:
+    build: .
+    command: ["trabalhador", "executar"]
+    env_file: [env/comum.env, env/app.env]  # nenhum segredo do INLABS nem do administrador
+    volumes:
+      - originais:/dados/originais
+    depends_on:
+      migrar: { condition: service_completed_successfully }
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "painel", "saude", "batimento", "trabalhador:geral"]
+      interval: 60s
+      retries: 3
+
 volumes:
   banco:
   originais:

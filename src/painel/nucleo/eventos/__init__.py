@@ -102,6 +102,11 @@ def consumir(
     log = logging.getLogger(__name__)
     ok = falhas = 0
     with conectar(url_banco) as con:
+        # uma instância por consumidor (duas gerariam UniqueViolation em evento_consumo)
+        if not con.execute("SELECT pg_try_advisory_lock(727020, hashtext(%s)) AS ok", (consumidor,)).fetchone()["ok"]:
+            con.rollback()
+            log.warning("consumidor já em execução em outro processo", extra={"consumidor": consumidor})
+            return 0, 0
         lista = pendentes(con, consumidor, tipos, limite)
         con.commit()
         for evento in lista:

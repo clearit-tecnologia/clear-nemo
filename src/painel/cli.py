@@ -164,6 +164,48 @@ def _cmd_vigia_executar(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_trabalhador_executar(args: argparse.Namespace) -> int:
+    from painel import trabalhador
+
+    trabalhador.carregar_features()
+    trabalhador.executar(_contexto_trabalho())
+    return 0
+
+
+def _contexto_trabalho():
+    from painel.nucleo import config, fila
+    from painel.nucleo.arquivos import Armazenamento
+    from painel.nucleo.tempo import RelogioSistema
+
+    cfg = config.carregar()
+    return fila.ContextoTrabalho(
+        url_banco=cfg.banco_url.get_secret_value(),
+        relogio=RelogioSistema(),
+        servicos={"armazenamento": Armazenamento(cfg.arquivos_dir), "config": cfg},
+    )
+
+
+def _cmd_fila_listar(args: argparse.Namespace) -> int:
+    from painel.nucleo import banco, tempo
+
+    with banco.conectar(_url_banco()) as con:
+        linhas = con.execute(
+            """SELECT id, fila, tipo, estado, prioridade, tentativas, max_tentativas, disponivel_em, ultima_causa
+               FROM nucleo.trabalho WHERE (%(e)s::text IS NULL OR estado = %(e)s)
+               ORDER BY fila, prioridade, disponivel_em, id LIMIT %(l)s""",
+            {"e": args.estado, "l": args.limite},
+        ).fetchall()
+    for r in linhas:
+        causa = f" [{r['ultima_causa']}]" if r["ultima_causa"] else ""
+        print(
+            f"#{r['id']} {r['fila']:<6} p{r['prioridade']:<3} {r['estado']:<11} {r['tipo']} "
+            f"{r['tentativas']}/{r['max_tentativas']} disponível {tempo.formatar(r['disponivel_em'])}{causa}"
+        )
+    if not linhas:
+        print("Fila vazia.")
+    return 0
+
+
 def _cmd_saude_batimento(args: argparse.Namespace) -> int:
     """Healthcheck do Compose: 0 se o processo bateu há menos de 10 min."""
     from datetime import UTC, datetime
@@ -241,9 +283,22 @@ def construir_parser() -> argparse.ArgumentParser:
     vig = sub.add_parser("vigia", help="processo vigia").add_subparsers(dest="acao", required=True)
     vig.add_parser("executar", help="regra das 24 h e batimentos").set_defaults(func=_cmd_vigia_executar)
 
+    trab = sub.add_parser("trabalhador", help="processo trabalhador").add_subparsers(dest="acao", required=True)
+    trab.add_parser("executar", help="consumidor de eventos e filas geral e ia").set_defaults(
+        func=_cmd_trabalhador_executar
+    )
+
+    fl = sub.add_parser("fila", help="fila de trabalho").add_subparsers(dest="acao", required=True)
+    fl_listar = fl.add_parser("listar", help="lista trabalhos")
+    fl_listar.add_argument("--estado", choices=["pendente", "em_execucao", "concluido", "falhou"])
+    fl_listar.add_argument("--limite", type=int, default=50)
+    fl_listar.set_defaults(func=_cmd_fila_listar)
+
     saude = sub.add_parser("saude", help="saúde").add_subparsers(dest="acao", required=True)
     bat = saude.add_parser("batimento", help="confere o batimento de um processo (healthcheck)")
-    bat.add_argument("processo", choices=["coletor", "vigia"])
+    bat.add_argument(
+        "processo", choices=["coletor", "vigia", "trabalhador:consumidor", "trabalhador:geral", "trabalhador:ia"]
+    )
     bat.set_defaults(func=_cmd_saude_batimento)
 
     ev = sub.add_parser("eventos", help="eventos (outbox)").add_subparsers(dest="acao", required=True)
