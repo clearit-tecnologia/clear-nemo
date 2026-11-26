@@ -608,3 +608,12 @@ Dependências novas: `pypdfium2` (renderização para OCR) e o binário `tessera
 | N9 | Correção humana confere o trecho no texto extraído (ou título/ementa) e a data no trecho | D002-15 |
 | N10 | Tarefas de IA e de extração em módulos feitos em paralelo por agentes geradores, integrados por merge com os contratos do arquiteto | Organização do trabalho |
 | Pendente | `indisponivel` do LLM ainda consome tentativa (R8) e os eventos `ia.indisponivel`/`ia.normalizada` não são publicados pelo laço `ia`; serviço `llm` no Compose e T18 dependem da VM definitiva | — |
+
+### Correções pelas revisões de 26/11/2026 (code-review e security-auditor)
+
+| Origem | Correção |
+| --- | --- |
+| Segurança (alta) | Classificação automática nunca grava por cima de correção humana (P3); `corrigir` pega a trava do item antes de ler |
+| Segurança | Linhas `###` no texto da norma são neutralizadas antes de montar as mensagens (injeção de prompt); a prova do trecho do LLM vale só na janela enviada (mascarada); variações de CNPJ/CPF (espaços, prefixo colado, caixa) mascaradas com dígito verificador; subprocesso do PDF com ambiente mínimo e resposta em JSON com limite (sem pickle); `painel_app` só altera colunas de estado da fila (0009); auditoria da correção com tributos, temas, usuário do SO e host |
+| Código | `Adiar`: Perfil Fiscal ausente e LLM indisponível não consomem tentativa (resolve R8); `ao_falhar` isolado em savepoint; batimento dentro do `try`; `extrair` com prazo do pior caso de OCR, nova tentativa em `erro_interno`, unicidade só para extração bem-sucedida (0009) e `ao_falhar` que grava a falha e alerta; chave do texto compilado inclui a versão; schema do LLM só abre o que `faltando` indica; correção preserva a origem de tipo, tributos e temas não alterados |
+| Pendente | Eventos `ia.indisponivel`/`ia.normalizada` no laço `ia`; caminho absoluto do tesseract fixado na subida; `llama-server` em rede interna quando entrar no Compose; retenção zero do provedor externo é declaração de configuração (documentar no contrato) |
