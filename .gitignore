@@ -8,3 +8,4 @@ __pycache__/
 dados/
 dist/
 env/
+.worktrees/
