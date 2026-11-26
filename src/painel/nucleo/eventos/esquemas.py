@@ -7,7 +7,7 @@ dado de cliente/fornecedor (Princípio 10).
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict
@@ -171,6 +171,121 @@ class FilaAtrasada(Evento):
     trabalho_mais_antigo_id: int
 
 
+# ---- classificação (feature 002, plano 002 §6.2) ------------------------------------------
+
+
+class TextoExtraido(Evento):
+    tipo = "classificacao.texto_extraido"
+    categoria = "conteudo"
+    item_id: str
+    extracao_id: int
+    documento_versao_id: int | None
+    capitulo_versao_id: int | None = None  # plano 007
+    papel: Literal["oficial", "complementar"]
+    paginas: int
+    metodo: str
+
+
+class ExtracaoFalhou(Evento):
+    tipo = "classificacao.extracao_falhou"
+    categoria = "conteudo"
+    item_id: str
+    documento_versao_id: int | None
+    tipo_falha: str
+    titulo: str
+
+
+class DataClassificada(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    tipo: Literal["vigencia", "homologacao", "producao", "prazo"]
+    data: date
+
+
+class ClassificacaoConcluida(Evento):
+    tipo = "classificacao.concluida"
+    categoria = "conteudo"
+    item_id: str
+    classificacao_id: str
+    numero: int
+    origem: Literal["automatica", "humano"]
+    tipo_item: str
+    tributos: list[str]
+    temas: list[str]
+    vigencia_estado: Literal["identificada", "nao_identificada", "nao_aplicavel"]
+    datas: list[DataClassificada]
+    nt_numero: str | None
+    nt_versao: str | None
+    linha_de_base: bool
+
+
+class ClassificacaoPendente(Evento):
+    tipo = "classificacao.pendente"
+    categoria = "conteudo"
+    item_id: str
+    motivo: str
+    tentativas: int
+    titulo: str
+
+
+class VigenciaNaoIdentificada(Evento):
+    tipo = "classificacao.vigencia_nao_identificada"
+    categoria = "conteudo"
+    item_id: str
+    classificacao_id: str
+    linha_de_base: bool
+
+
+class DiffNtGerado(Evento):
+    tipo = "classificacao.diff_nt_gerado"
+    categoria = "conteudo"
+    item_id: str
+    item_anterior_id: str
+    diff_id: int
+    nt_numero: str
+    versao_anterior: str | None
+    versao_nova: str | None
+    qtd_campos: int
+    qtd_regras: int
+    qtd_datas: int
+    sem_alteracao_estrutural: bool
+    producao_nova: date | None
+    linha_de_base: bool
+
+
+class DiffNtFalhou(Evento):
+    tipo = "classificacao.diff_nt_falhou"
+    categoria = "conteudo"
+    item_id: str
+    motivo: str
+
+
+class DiffTabelaGerado(Evento):
+    tipo = "classificacao.diff_tabela_gerado"
+    categoria = "conteudo"
+    item_id: str
+    diff_id: int
+    qtd_incluidos: int
+    qtd_removidos: int
+    qtd_alterados: int
+
+
+class IaIndisponivel(Evento):
+    tipo = "ia.indisponivel"
+    categoria = "operacional"
+    adaptador: str
+    url_servico: str
+    desde: datetime
+    tentativas: int
+
+
+class IaNormalizada(Evento):
+    tipo = "ia.normalizada"
+    categoria = "operacional"
+    adaptador: str
+    voltou_em: datetime
+    indisponivel_desde: datetime
+
+
 # ---- segurança ------------------------------------------------------------------------------
 
 
@@ -221,5 +336,15 @@ REGISTRO: dict[str, type[Evento]] = {
         CredencialAusente,
         CredencialRecusada,
         AcessoBloqueado,
+        TextoExtraido,
+        ExtracaoFalhou,
+        ClassificacaoConcluida,
+        ClassificacaoPendente,
+        VigenciaNaoIdentificada,
+        DiffNtGerado,
+        DiffNtFalhou,
+        DiffTabelaGerado,
+        IaIndisponivel,
+        IaNormalizada,
     )
 }
