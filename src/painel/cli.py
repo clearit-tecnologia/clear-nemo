@@ -173,15 +173,36 @@ def _cmd_trabalhador_executar(args: argparse.Namespace) -> int:
 
 
 def _contexto_trabalho():
-    from painel.nucleo import config, fila
+    from painel.classificacao.extracao.ocr import verificar_ocr_disponivel
+    from painel.classificacao.extracao.pdf import LimitesPdf
+    from painel.nucleo import banco, config, fila
     from painel.nucleo.arquivos import Armazenamento
+    from painel.nucleo.ia.configuracao import carregar_config_llm, carregar_tarefas
+    from painel.nucleo.ia.fabrica import criar_adaptador
+    from painel.nucleo.ia.privacidade import GuardaPrivacidade
+    from painel.nucleo.ia.servico import ServicoIA
     from painel.nucleo.tempo import RelogioSistema
 
     cfg = config.carregar()
+    url = cfg.banco_url.get_secret_value()
+    relogio = RelogioSistema()
+    armazenamento = Armazenamento(cfg.arquivos_dir)
+    limites = LimitesPdf()
+    verificar_ocr_disponivel(limites)  # D002-03: OCR ligado sem tesseract/por = não sobe (falhar alto)
+    servico_ia = ServicoIA(
+        criar_adaptador(carregar_config_llm(), cfg.ambiente),
+        lambda: banco.conectar(url),
+        armazenamento,
+        relogio,
+        carregar_tarefas(),
+        GuardaPrivacidade(),
+    )
+    servico_ia.registrar_artefatos()
+    # Perfil Fiscal (spec 003) ainda não existe: sem "perfil", as tarefas de classificação falham alto (R9).
     return fila.ContextoTrabalho(
-        url_banco=cfg.banco_url.get_secret_value(),
-        relogio=RelogioSistema(),
-        servicos={"armazenamento": Armazenamento(cfg.arquivos_dir), "config": cfg},
+        url_banco=url,
+        relogio=relogio,
+        servicos={"armazenamento": armazenamento, "config": cfg, "ia": servico_ia, "limites_pdf": limites},
     )
 
 
