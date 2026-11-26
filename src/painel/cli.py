@@ -198,16 +198,6 @@ def _contexto_trabalho():
         GuardaPrivacidade(),
     )
     servico_ia.registrar_artefatos()
-    from painel.referencia.perfil import LeitorPerfil, PerfilAusente
-
-    def perfil_vigente():
-        # lido a cada tarefa: uma nova versão do perfil vale no trabalho seguinte (CA003-03), sem reiniciar
-        try:
-            with banco.conectar(url) as con:
-                return LeitorPerfil().vigente(con).para_regras()
-        except PerfilAusente:
-            raise fila.Adiar("perfil_ausente", "rode `painel referencia semear`", segundos=3600) from None
-
     return fila.ContextoTrabalho(
         url_banco=url,
         relogio=relogio,
@@ -216,9 +206,37 @@ def _contexto_trabalho():
             "config": cfg,
             "ia": servico_ia,
             "limites_pdf": limites,
-            "perfil": perfil_vigente,
+            "perfil": _leitor_perfil(url),
         },
     )
+
+
+def _leitor_perfil(url: str):
+    """Serviço `perfil` do trabalhador, lido a cada tarefa: uma nova versão do perfil vale no trabalho seguinte
+    (CA003-03), sem reiniciar.
+
+    - Sem perfil gravado: adia sem consumir tentativa (a semente resolve).
+    - Perfil gravado corrompido (validação ou SHA-256): esperar não resolve, então o trabalho falha de vez
+      (`FalhaDefinitiva`, sem novas tentativas) e o log ERROR deixa o problema visível. Corrigir exige gravar
+      uma nova versão do perfil; os trabalhos que falharam ficam em `painel fila listar --estado falhou`.
+    """
+    from painel.nucleo import banco, fila
+    from painel.referencia.perfil import LeitorPerfil, PerfilAusente, PerfilCorrompido
+
+    def perfil_vigente():
+        try:
+            with banco.conectar(url) as con:
+                return LeitorPerfil().vigente(con).para_regras()
+        except PerfilAusente:
+            raise fila.Adiar("perfil_ausente", "rode `painel referencia semear`", segundos=3600) from None
+        except PerfilCorrompido as erro:
+            log.error(
+                "Perfil Fiscal gravado está corrompido; o trabalho falha sem nova tentativa",
+                extra={"erro": type(erro).__name__, "detalhe": str(erro)},
+            )
+            raise fila.FalhaDefinitiva("perfil_corrompido", str(erro)) from None
+
+    return perfil_vigente
 
 
 def _cmd_fila_listar(args: argparse.Namespace) -> int:
@@ -382,6 +400,7 @@ def _cmd_mapa_status(args: argparse.Namespace) -> int:
             evidencia_trecho=args.trecho,
             substituido_por=args.substituido_por,
             base_legal=args.base_legal,
+            sugestao_id=UUID(args.sugestao) if args.sugestao else None,
         )
     print(f"Mapa atualizado: revisão {revisao}.")
     return 0
@@ -401,6 +420,10 @@ def _cmd_mapa_decidir(args: argparse.Namespace) -> int:
             decisao=args.decisao,
             ator=args.ator,
             justificativa=args.justificativa,
+            evidencia_item_id=UUID(args.item) if args.item else None,
+            evidencia_trecho=args.trecho,
+            substituido_por=args.substituido_por,
+            base_legal=args.base_legal,
         )
     print("Sugestão decidida.")
     return 0
@@ -674,12 +697,17 @@ def construir_parser() -> argparse.ArgumentParser:
     st.add_argument("--trecho", help="trecho literal da evidência")
     st.add_argument("--substituido-por", dest="substituido_por")
     st.add_argument("--base-legal", dest="base_legal")
+    st.add_argument("--sugestao", help="id da sugestão da IA que esta mudança aceita (status igual ao sugerido)")
     st.set_defaults(func=_cmd_mapa_status)
     dc = mp.add_parser("decidir", help="aceita ou recusa sugestão da IA (só administradora)")
     dc.add_argument("sugestao")
     dc.add_argument("decisao", choices=["aceitar", "recusar"])
     dc.add_argument("--ator", required=True)
     dc.add_argument("--justificativa", required=True)
+    dc.add_argument("--item", help="id do item oficial da evidência (substitui o da sugestão)")
+    dc.add_argument("--trecho", help="trecho literal da evidência (substitui o da sugestão)")
+    dc.add_argument("--substituido-por", dest="substituido_por", help="substituto (sugestão de 'substituido')")
+    dc.add_argument("--base-legal", dest="base_legal")
     dc.set_defaults(func=_cmd_mapa_decidir)
 
     saude = sub.add_parser("saude", help="saúde").add_subparsers(dest="acao", required=True)
@@ -727,6 +755,7 @@ def _erros_de_uso() -> tuple[type[Exception], ...]:
         perfil.PerfilInvalido,
         perfil.ConflitoDeVersao,
         perfil.PerfilAusente,
+        perfil.PerfilCorrompido,
         semente.SementeInvalida,
         semente.SementeRecusada,
         FileNotFoundError,

@@ -7,6 +7,7 @@ import logging
 from datetime import UTC, datetime
 from pathlib import Path
 
+import psycopg
 import pytest
 
 from painel.nucleo import banco as nbanco
@@ -244,6 +245,67 @@ def test_proposta_antiga_nao_passa_por_cima_de_carga_mais_nova(ctx, banco):
     with pytest.raises(cargas.CargaInvalida, match="desatualizada"):
         decidir(ctx, velha)
     decidir(ctx, velha, "recusada", justificativa="substituída pela carga nova")
+
+
+def test_remover_ausentes_recusado_quando_a_carga_tem_linhas_rejeitadas(ctx, banco):
+    decidir(ctx, subir(ctx, "clientes_publicos.validos.csv"))
+    antes = vigentes(banco)
+    com_erro = subir(ctx, "clientes_publicos.dv_errado.csv")  # 4 aceitas, 1 rejeitada
+    with pytest.raises(cargas.CargaInvalida, match=r"tem 1 linha\(s\) rejeitada\(s\); corrija o arquivo") as erro:
+        decidir(ctx, com_erro, remover_ausentes=True, confirmar_queda=True)
+    assert [s for s in _sensiveis() if s in str(erro.value)] == []
+    assert vigentes(banco) == antes
+    assert consulta(banco, "SELECT * FROM referencia.carga_aprovacao WHERE carga_id = %s", com_erro) == []
+    decidir(ctx, com_erro, confirmar_queda=True)  # sem remover os ausentes, a mesclagem continua possível
+    assert len(vigentes(banco)) == 20
+
+
+def test_evento_carga_decidida_traz_contagens_da_carga_e_da_vigente(ctx, banco):
+    decidir(ctx, subir(ctx, "clientes_publicos.validos.csv"))
+    com_erro = subir(ctx, "clientes_publicos.dv_errado.csv")  # as 4 aceitas já estão entre as 20 vigentes
+    decidir(ctx, com_erro, confirmar_queda=True)
+    recusada = subir(ctx, "clientes_publicos.pendencias.csv")
+    decidir(ctx, recusada, "recusada", justificativa="arquivo errado")
+    ev = consulta(banco, "SELECT payload FROM nucleo.evento WHERE tipo = 'referencia.carga_decidida' ORDER BY id")
+    assert [e["payload"] for e in ev[1:]] == [
+        {"tabela": "clientes_publicos", "carga_id": com_erro, "decisao": "aprovada", "remover_ausentes": False,
+         "aceitas": 4, "rejeitadas": 1, "pendencias": 0, "vigentes_antes": 20, "vigentes_depois": 20},
+        {"tabela": "clientes_publicos", "carga_id": recusada, "decisao": "recusada", "remover_ausentes": False,
+         "aceitas": 20, "rejeitadas": 0, "pendencias": 2, "vigentes_antes": 20, "vigentes_depois": 20},
+    ]  # fmt: skip
+    assert (ev[0]["payload"]["vigentes_antes"], ev[0]["payload"]["vigentes_depois"]) == (0, 20)
+
+
+def _inserir_aprovacao(banco, carga_id: int, decisao: str = "aprovada") -> None:
+    """INSERT direto como painel_app, sem passar por `cargas.decidir` (defesa em profundidade, 0011)."""
+    with psycopg.connect(banco.url_app) as con:
+        con.execute(
+            "INSERT INTO referencia.carga_aprovacao (carga_id, decisao, autor, justificativa) "
+            "VALUES (%s, %s, 'teste', 'insert direto')",
+            (carga_id, decisao),
+        )
+
+
+def test_banco_recusa_aprovar_carga_rejeitada(ctx, banco):
+    rejeitada = subir(ctx, "clientes_publicos.cabecalho_errado.csv")
+    with pytest.raises(psycopg.errors.RaiseException, match="rejeitada na validação"):
+        _inserir_aprovacao(banco, rejeitada)
+    assert consulta(banco, "SELECT * FROM referencia.carga_aprovacao") == []
+    _inserir_aprovacao(banco, rejeitada, "recusada")  # recusar continua permitido
+
+
+def test_banco_recusa_aprovar_carga_mais_antiga_que_a_aprovada(ctx, banco):
+    velha = subir(ctx, "clientes_publicos.pendencias.csv")
+    nova = subir(ctx, "clientes_publicos.validos.csv")
+    _inserir_aprovacao(banco, nova)
+    with pytest.raises(psycopg.errors.RaiseException, match="mais recente de clientes_publicos aprovada"):
+        _inserir_aprovacao(banco, velha)
+    _inserir_aprovacao(banco, velha, "recusada")
+    forn = subir(ctx, "fornecedores.csv", "fornecedores")  # outra tabela não é afetada
+    _inserir_aprovacao(banco, forn)
+    assert {r["carga_id"]: r["decisao"] for r in consulta(banco, "SELECT * FROM referencia.carga_aprovacao")} == {
+        nova: "aprovada", velha: "recusada", forn: "aprovada",
+    }  # fmt: skip
 
 
 def test_exige_chamada_fora_de_transacao(ctx):

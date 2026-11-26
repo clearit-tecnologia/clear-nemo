@@ -182,3 +182,80 @@ def test_decidir_exige_administradora_e_justificativa(banco, amb):
     with pytest.raises(mapa.SugestaoInexistente):
         _decidir(banco, arm, uuid.uuid4(), "recusar")
     assert len(_pendentes(banco)) == 1
+
+
+def test_mudar_status_com_sugestao_exige_o_status_sugerido(banco, amb):
+    arm, item = amb
+    sid = _sugerir(banco, item)  # sugere "extinto"
+    with conectar(banco) as con, pytest.raises(mapa.MapaInvalido, match="propõe 'extinto', não 'alterado'"):
+        mapa.mudar_status(
+            con,
+            arm,
+            codigo=IPI,
+            status="alterado",
+            ator="bianca",
+            justificativa="x",
+            evidencia_item_id=item,
+            evidencia_trecho=TRECHO,
+            sugestao_id=sid,
+            administradoras=ADMS,
+        )
+    assert _status(banco) == "em_duvida" and len(_pendentes(banco)) == 1
+    assert consulta(banco, "SELECT * FROM referencia.decisao_sugestao") == []
+
+
+def test_sugestao_sem_item_e_recusada(banco, amb):
+    with pytest.raises(mapa.MapaInvalido, match="item da norma"):
+        _sugerir(banco, None)
+    assert _pendentes(banco) == []
+
+
+def test_aceitar_com_evidencia_e_base_legal_informadas_substitui_as_da_sugestao(banco, amb):
+    arm, item = amb
+    with conectar(banco) as con:
+        noticia = criar_item(con, arm, papel="complementar", texto=None)
+    sid = _sugerir(banco, noticia, trecho="Trecho que a IA tirou da notícia")
+    with pytest.raises(mapa.EvidenciaInvalida, match="fonte complementar"):
+        _decidir(banco, arm, sid, "aceitar")
+    _decidir(banco, arm, sid, "aceitar", evidencia_item_id=item, evidencia_trecho=TRECHO, base_legal="Lei fictícia 1")
+    v = consulta(banco, "SELECT * FROM referencia.beneficio_vigente WHERE codigo = %s", IPI)[0]
+    assert (v["status"], v["evidencia_item_id"], v["evidencia_trecho"], v["base_legal"], v["sugestao_id"]) == (
+        "extinto", item, TRECHO, "Lei fictícia 1", sid,
+    )  # fmt: skip
+
+
+def test_aceitar_sugestao_em_duvida_nao_exige_evidencia(banco, amb):
+    arm, item = amb
+    with conectar(banco) as con:
+        mapa.mudar_status(
+            con, arm, codigo=IPI, status="extinto", ator="bianca", justificativa="Conforme ato oficial",
+            evidencia_item_id=item, evidencia_trecho=TRECHO, administradoras=ADMS,
+        )  # fmt: skip
+        noticia = criar_item(con, arm, papel="complementar", texto=None)
+    sid = _sugerir(banco, noticia, status="em_duvida", trecho="A notícia diz que o benefício pode voltar")
+    _decidir(banco, arm, sid, "aceitar")
+    v = consulta(banco, "SELECT * FROM referencia.beneficio_vigente WHERE codigo = %s", IPI)[0]
+    assert (v["status"], v["evidencia_item_id"], v["evidencia_trecho"], v["sugestao_id"]) == (
+        "em_duvida", None, None, sid,
+    )  # fmt: skip
+    assert _pendentes(banco) == []
+
+
+def test_aceitar_sugestao_de_substituido_indicando_o_substituto_na_decisao(banco, amb):
+    arm, item = amb
+    sid = _sugerir(banco, item, status="substituido")
+    _decidir(banco, arm, sid, "aceitar", substituido_por="zfm_compra_revenda_ao_pis")
+    v = consulta(banco, "SELECT * FROM referencia.beneficio_vigente WHERE codigo = %s", IPI)[0]
+    assert (v["status"], v["substituido_por_codigo"], v["sugestao_id"]) == (
+        "substituido", "zfm_compra_revenda_ao_pis", sid,
+    )  # fmt: skip
+    d = consulta(banco, "SELECT decisao FROM referencia.decisao_sugestao WHERE sugestao_id = %s", sid)
+    assert d == [{"decisao": "aceita"}]
+
+
+def test_substituto_na_decisao_so_vale_para_sugestao_de_substituido(banco, amb):
+    arm, item = amb
+    sid = _sugerir(banco, item)  # "extinto"
+    with pytest.raises(mapa.MapaInvalido, match="Substituto só se indica"):
+        _decidir(banco, arm, sid, "aceitar", substituido_por="zfm_compra_revenda_ao_pis")
+    assert _status(banco) == "em_duvida" and len(_pendentes(banco)) == 1

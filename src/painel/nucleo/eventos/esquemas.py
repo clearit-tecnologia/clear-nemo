@@ -340,12 +340,19 @@ class ReferenciaCargaRecebida(Evento):
 
 
 class ReferenciaCargaDecidida(Evento):
+    """Proposta aprovada ou recusada: contagens da carga e da vigente antes e depois (nunca linhas)."""
+
     tipo = "referencia.carga_decidida"
     categoria = "conteudo"
     tabela: Literal["clientes_publicos", "fornecedores"]
     carga_id: int
     decisao: Literal["aprovada", "recusada"]
     remover_ausentes: bool
+    aceitas: int
+    rejeitadas: int
+    pendencias: int
+    vigentes_antes: int
+    vigentes_depois: int
 
 
 # ---- segurança ------------------------------------------------------------------------------

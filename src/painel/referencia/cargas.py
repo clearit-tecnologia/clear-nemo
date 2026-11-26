@@ -9,7 +9,8 @@ vigente (só contagens e resumo agregado da diferença, nunca linhas), a auditor
 **mesclagem** das cargas aprovadas: cada CNPJ vale pela carga aprovada mais recente que o contém. Os
 ausentes do arquivo novo continuam, a menos que a aprovação marque `remover_ausentes` (é assim que as
 fixtures saem quando chega o arquivo real, CA003-15). Queda acima do limite (padrão 50%) ou
-`remover_ausentes` exigem `confirmar_queda=True` (D003-15).
+`remover_ausentes` exigem `confirmar_queda=True` (D003-15). `remover_ausentes` é recusado se a carga tem
+linhas rejeitadas: os CNPJs delas sairiam da vigente sem que ninguém pedisse.
 
 Auditoria, eventos e logs levam só tabela, números, hash e contagens: nunca CNPJ, razão social ou município.
 """
@@ -64,12 +65,6 @@ def limite_queda_configurado() -> float:
     if not 0 <= valor <= 100:
         raise ConfiguracaoInvalida("PAINEL_REFERENCIA_AVISO_QUEDA_PCT precisa ser um número entre 0 e 100")
     return valor
-
-
-def _exigir_fora_de_transacao(con: psycopg.Connection) -> None:
-    """A carga e a decisão confirmam a própria transação; dentro de outra virariam savepoint sem commit."""
-    if con.info.transaction_status != psycopg.pq.TransactionStatus.IDLE:
-        raise RuntimeError("carregar/decidir devem ser chamados fora de transação (confirme ou desfaça antes)")
 
 
 def _travar(con: psycopg.Connection, tabela: str) -> None:
@@ -175,7 +170,8 @@ def carregar(
         raise CargaInvalida(f"Tabela desconhecida: {tabela!r}. Use uma de: {', '.join(csv_contrato.TABELAS)}")
     if agora.tzinfo is None:
         raise CargaInvalida("`agora` precisa ter fuso horário (armazenamento em UTC)")
-    _exigir_fora_de_transacao(con)
+    # também garante que a chamada está fora de transação: a carga confirma a própria (dentro de outra viraria
+    # savepoint sem commit)
     exigir_administradora(con, ator, "carregar tabelas de referência", lista=administradoras)
 
     leitura = csv_contrato.ler(tabela, conteudo)
@@ -283,7 +279,6 @@ def decidir(
         raise CargaInvalida("A decisão precisa ser `aprovada` ou `recusada`.")
     if agora.tzinfo is None:
         raise CargaInvalida("`agora` precisa ter fuso horário (armazenamento em UTC)")
-    _exigir_fora_de_transacao(con)
     exigir_administradora(con, ator, "decidir cargas de referência", lista=administradoras)
     if not (justificativa and justificativa.strip()):
         raise CargaInvalida("A decisão sobre a carga exige justificativa.")
@@ -294,7 +289,9 @@ def decidir(
     with con.transaction():
         with con.cursor(row_factory=dict_row) as cur:
             carga = cur.execute(
-                "SELECT id, tabela, numero, resultado, aceitas FROM referencia.carga WHERE id = %s", (carga_id,)
+                "SELECT id, tabela, numero, resultado, aceitas, rejeitadas, pendencias FROM referencia.carga "
+                "WHERE id = %s",
+                (carga_id,),
             ).fetchone()
         if carga is None:
             raise CargaInexistente(f"Carga {carga_id} não existe.")
@@ -305,6 +302,12 @@ def decidir(
         ja = con.execute("SELECT 1 FROM referencia.carga_aprovacao WHERE carga_id = %s", (carga_id,)).fetchone()
         if ja is not None:
             raise CargaInvalida(f"A carga {carga_id} já foi decidida.")
+        if remover_ausentes and carga["rejeitadas"] > 0:
+            # os CNPJs das linhas rejeitadas não entraram na carga e seriam apagados da vigente como "ausentes"
+            raise CargaInvalida(
+                f"A carga tem {carga['rejeitadas']} linha(s) rejeitada(s); corrija o arquivo e envie de novo antes "
+                "de remover ausentes."
+            )
 
         vigentes_antes = _contar_vigentes(con, tabela)
         queda = 0.0
@@ -359,7 +362,15 @@ def decidir(
         eventos.publicar(
             con,
             ReferenciaCargaDecidida(
-                tabela=tabela, carga_id=carga_id, decisao=decisao, remover_ausentes=remover_ausentes
+                tabela=tabela,
+                carga_id=carga_id,
+                decisao=decisao,
+                remover_ausentes=remover_ausentes,
+                aceitas=carga["aceitas"],
+                rejeitadas=carga["rejeitadas"],
+                pendencias=carga["pendencias"],
+                vigentes_antes=vigentes_antes,
+                vigentes_depois=vigentes_depois,
             ),
             origem=ORIGEM_EVENTO,
             chave_agrupamento=f"carga:{tabela}",

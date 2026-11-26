@@ -269,7 +269,8 @@ Eventos (`versao_esquema = 1`, categoria `conteudo`, sem CNPJ nem razão social)
 | `perfil.nova_versao` | `numero`, `numero_anterior`, `sha256`, `secoes_alteradas` | 008 (cache), 002 (só se a D002-11 mudar) |
 | `mapa.status_alterado` | `beneficio_codigo`, `status_anterior`, `status_novo`, `substituido_por_codigo`, `revisao`, `sugestao_id` | 008, 009 (a critério da spec 009) |
 | `mapa.sugestao_registrada` / `mapa.sugestao_decidida` | `sugestao_id`, `beneficio_codigo`, `status_sugerido`, `decisao` | 008 |
-| `referencia.carga_recebida` / `referencia.carga_decidida` | `tabela`, `carga_id`, `resultado`, `aceitas`, `rejeitadas`, `pendencias` | 008, 009 (aviso ao fiscal, se a spec 009 pedir) |
+| `referencia.carga_recebida` | `tabela`, `carga_id`, `resultado`, `aceitas`, `rejeitadas`, `pendencias` | 008, 009 (aviso ao fiscal, se a spec 009 pedir) |
+| `referencia.carga_decidida` | `tabela`, `carga_id`, `decisao`, `remover_ausentes`, `aceitas`, `rejeitadas`, `pendencias`, `vigentes_antes`, `vigentes_depois` | 008, 009 (aviso ao fiscal, se a spec 009 pedir) |
 
 Rotas (todas com `exige`, formulários com CSRF e `numero_base`):
 

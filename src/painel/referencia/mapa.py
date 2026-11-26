@@ -452,7 +452,8 @@ def mudar_status(
 ) -> int:
     """Muda o status (ou a base legal) de um benefício e devolve a **revisão do Mapa** depois da mudança.
 
-    Com `sugestao_id`, a mudança é a aceitação dessa sugestão pendente (a decisão `aceita` é gravada junto).
+    Com `sugestao_id`, a mudança é a aceitação dessa sugestão pendente (a decisão `aceita` é gravada junto); o
+    `status` precisa ser o sugerido (para outro status, recuse a sugestão e mude o status sem ela).
     Chame fora de transação (a recusa de acesso é auditada na hora).
     """
     exigir_administradora(con, ator, "alterar o Mapa de Benefícios", lista=administradoras)
@@ -465,6 +466,11 @@ def mudar_status(
         if sugestao is not None and sugestao["beneficio_codigo"] != codigo:
             raise MapaInvalido(
                 f"A sugestão {sugestao_id} é sobre '{sugestao['beneficio_codigo']}', não sobre '{codigo}'."
+            )
+        if sugestao is not None and sugestao["status_sugerido"] != status:
+            raise MapaInvalido(
+                f"A sugestão {sugestao_id} propõe '{sugestao['status_sugerido']}', não '{status}'. Para aplicar outro "
+                "status, recuse a sugestão e mude o status sem ela."
             )
         nova = _aplicar_status(
             con,
@@ -534,14 +540,17 @@ def registrar_sugestao(
     status_sugerido: Status,
     trecho: str,
     diagnostico_id: UUID | None,
-    item_id: UUID | None,
+    item_id: UUID,
 ) -> UUID:
     """Interface da 005: registra a sugestão da IA, **sem** mudar o status (Princípio 3).
 
-    Roda na transação de quem chamou (o diagnóstico); se não houver, abre uma.
+    `item_id` (o item da norma que a IA leu) é obrigatório: sem ele a sugestão não teria evidência para ser
+    aceita. Roda na transação de quem chamou (o diagnóstico); se não houver, abre uma.
     """
     if status_sugerido not in STATUS:
         raise MapaInvalido(f"Status sugerido desconhecido: '{status_sugerido}'")
+    if item_id is None:
+        raise MapaInvalido("A sugestão precisa do item da norma (item_id) que a fundamenta")
     if not trecho or not trecho.strip():
         raise MapaInvalido("A sugestão precisa do trecho da norma que a fundamenta")
     with con.transaction():
@@ -558,7 +567,7 @@ def registrar_sugestao(
                 status_sugerido,
                 trecho.strip(),
                 str(diagnostico_id) if diagnostico_id else None,
-                str(item_id) if item_id else None,
+                str(item_id),
             ),
         ).fetchone()["id"]
         eventos.publicar(
@@ -633,14 +642,19 @@ def decidir_sugestao(
     decisao: Literal["aceitar", "recusar"],
     ator: str,
     justificativa: str,
+    evidencia_item_id: UUID | None = None,
     evidencia_trecho: str | None = None,
+    substituido_por: str | None = None,
+    base_legal: str | None = None,
     administradoras: frozenset[str] | None = None,
     origem: str = "cli",
 ) -> None:
-    """Aceitar = mudar para o status sugerido com a evidência da sugestão (item + trecho, que a administradora
-    pode ajustar em `evidencia_trecho`), pelas mesmas regras de `mudar_status`. Recusar só registra a decisão.
+    """Aceitar = mudar para o status sugerido pelas mesmas regras de `mudar_status`. Recusar só registra a decisão.
 
-    Sugestão de `substituido` exige o substituto: aceite por `mudar_status(..., sugestao_id=...)`.
+    A evidência é a da sugestão (item + trecho); `evidencia_item_id` e `evidencia_trecho`, quando informados,
+    substituem os da sugestão. Sugestão de `em_duvida` não exige evidência: só entra a que a administradora
+    informar. Sugestão de `substituido` exige `substituido_por` (para criar um substituto novo, use
+    `mudar_status(..., sugestao_id=...)` com `substituto_novo`). `base_legal` informada atualiza a do benefício.
     """
     exigir_administradora(con, ator, "decidir sugestão do Mapa de Benefícios", lista=administradoras)
     _exigir_justificativa(justificativa, "decidir a sugestão")
@@ -653,23 +667,31 @@ def decidir_sugestao(
         if final == "recusada":
             _gravar_decisao(con, sugestao, "recusada", None, ator=ator, justificativa=justificativa, origem=origem)
             return
-        if sugestao["status_sugerido"] == "substituido":
+        status = sugestao["status_sugerido"]
+        if status == "substituido" and not (substituido_por and substituido_por.strip()):
             raise MapaInvalido(
-                "A sugestão é de 'substituido': aceite pela mudança de status indicando o substituto "
-                "(mudar_status com sugestao_id)."
+                "A sugestão é de 'substituido': aceite indicando o substituto (substituido_por), ou pela mudança "
+                "de status com sugestao_id para cadastrar um substituto novo."
             )
+        informou_trecho = bool(evidencia_trecho and evidencia_trecho.strip())
+        if status == "em_duvida":
+            # voltar a em_duvida não exige evidência (Princípio 1): só entra a que a administradora informar
+            ev_item, ev_trecho = evidencia_item_id, evidencia_trecho if informou_trecho else None
+        else:
+            ev_item = evidencia_item_id if evidencia_item_id is not None else sugestao["item_id"]
+            ev_trecho = evidencia_trecho if informou_trecho else sugestao["trecho"]
         nova = _aplicar_status(
             con,
             armazenamento,
             codigo=sugestao["beneficio_codigo"],
-            status=sugestao["status_sugerido"],
+            status=status,
             ator=ator,
             justificativa=justificativa,
-            evidencia_item_id=sugestao["item_id"],
-            evidencia_trecho=evidencia_trecho if evidencia_trecho else sugestao["trecho"],
-            substituido_por=None,
+            evidencia_item_id=ev_item,
+            evidencia_trecho=ev_trecho,
+            substituido_por=substituido_por,  # fora de `substituido`, _aplicar_status recusa
             substituto_novo=None,
-            base_legal=None,
+            base_legal=base_legal,
             sugestao_id=sugestao_id,
             origem=origem,
         )

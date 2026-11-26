@@ -6,7 +6,8 @@
   auditoria com antes/depois e evento `perfil.nova_versao`, tudo na mesma transação. Tema existente nunca
   some: só pode passar a `ativo: false` (D003-13).
 - `LeitorPerfil`: porta de leitura usada pela 002, 004, 005 e 008. Sem versão gravada -> `PerfilAusente`
-  (falha alta, Princípio 5).
+  (falha alta, Princípio 5). Versão gravada que não passa na validação ou no SHA-256 -> `PerfilCorrompido`
+  (não se resolve esperando: exige correção por uma nova versão).
 
 `referencia.perfil_versao` é imutável (Princípio 7): editar é sempre gravar a versão N+1 inteira.
 """
@@ -59,7 +60,11 @@ class ConflitoDeVersao(RuntimeError):
 
 
 class PerfilAusente(RuntimeError):
-    pass
+    """Não há versão do Perfil Fiscal gravada (ou a versão pedida não existe)."""
+
+
+class PerfilCorrompido(RuntimeError):
+    """A versão gravada não passa na validação do formato ou não confere com o SHA-256 gravado."""
 
 
 # ---- modelo do documento -----------------------------------------------------------------------
@@ -258,12 +263,13 @@ def _vigente_de(linha: dict[str, Any]) -> PerfilVigente:
     try:
         doc = DocumentoPerfil.model_validate(linha["conteudo"])
     except ValidationError as erro:
-        raise PerfilAusente(
-            f"A versão {linha['numero']} do Perfil Fiscal gravada não passa na validação do formato: {erro}"
+        raise PerfilCorrompido(
+            f"A versão {linha['numero']} do Perfil Fiscal gravada não passa na validação do formato: "
+            + "; ".join(m for e in erro.errors() for m in traduzir_erro(e))
         ) from None
     calculado = sha256(doc)
     if calculado != linha["conteudo_sha256"]:
-        raise PerfilAusente(f"A versão {linha['numero']} do Perfil Fiscal não confere com o SHA-256 gravado")
+        raise PerfilCorrompido(f"A versão {linha['numero']} do Perfil Fiscal não confere com o SHA-256 gravado")
     return PerfilVigente(
         numero=linha["numero"],
         sha256=calculado,

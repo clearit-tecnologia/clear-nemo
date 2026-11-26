@@ -52,7 +52,7 @@ painel perfil editar perfil.yaml --numero-base <N> --ator <seu-id> --justificati
 ```bash
 painel mapa listar                              # status atual e sugestões da IA pendentes
 painel mapa status <codigo> alterado --ator <id> --justificativa "..." --item <id-do-item> --trecho "<trecho literal>"
-painel mapa decidir <sugestao> aceitar|recusar --ator <id> --justificativa "..."
+painel mapa decidir <sugestao> aceitar|recusar --ator <id> --justificativa "..." [--item <id>] [--trecho "..."] [--substituido-por <codigo>] [--base-legal "..."]
 ```
 
 - A sugestão da IA **nunca** muda o status sozinha: o status só muda depois que uma administradora
@@ -60,6 +60,12 @@ painel mapa decidir <sugestao> aceitar|recusar --ator <id> --justificativa "..."
 - `substituido` exige `--substituido-por`. A evidência (`--item` de um item **oficial** + `--trecho`
   literal) é obrigatória para mudar o status, exceto para voltar a `em_duvida`. O trecho é conferido no
   texto extraído do item; item sem extração é aceito com a marca `sem_extracao` (D003-11).
+- Ao aceitar uma sugestão, `painel mapa decidir` usa o item e o trecho da sugestão; `--item` e `--trecho`
+  substituem os dela (ex.: a IA leu uma notícia e a evidência oficial é outro item). Sugestão de
+  `substituido` exige `--substituido-por`; `--base-legal` atualiza a base legal junto. Aceitar sugestão de
+  `em_duvida` não exige evidência.
+- `painel mapa status ... --sugestao <id>` aceita a sugestão pela mudança de status; o status precisa ser
+  o sugerido (para outro status, recuse a sugestão e mude o status sem `--sugestao`).
 
 ## 5. Cargas de clientes públicos e fornecedores
 
@@ -90,6 +96,9 @@ Em dev e homologação, as tabelas podem ter sido carregadas com `tests/fixtures
 
 1. `painel referencia carregar clientes_publicos <arquivo-real> --ator <id>`;
 2. confira a comparação: os CNPJs fictícios aparecem como "ausentes";
+   - a carga precisa ter **0 linhas rejeitadas**. Com `--remover-ausentes`, os CNPJs das linhas rejeitadas
+     sairiam da vigente junto com os fictícios, por isso a aprovação é recusada ("a carga tem N linha(s)
+     rejeitada(s)..."). Corrija o arquivo pelo relatório de erros, envie de novo e recuse a carga anterior;
 3. `painel referencia decidir <carga> aprovada --remover-ausentes --confirmar-queda --ator <id> --justificativa "troca das fixtures pelo arquivo real"`;
 4. repita para `fornecedores`;
 5. `painel referencia resumo` para conferir os totais.
