@@ -592,3 +592,240 @@ def tarefa_diff_tabela(ctx: fila.ContextoTrabalho, t: fila.Trabalho):
         )
 
     return gravar
+
+
+# ---- classificar por LLM (002-T13) -------------------------------------------------------------
+
+JANELA_PALAVRAS = (
+    "vigor",
+    "vigência",
+    "vigencia",
+    "produção",
+    "producao",
+    "homologação",
+    "homologacao",
+    "a partir de",
+    "prazo",
+    "efeitos",
+)
+
+
+def janela_de_texto(item: ItemParaClassificar, max_caracteres: int) -> str:
+    """Título, ementa, início do texto e janelas em torno das palavras de data (plano §7.3)."""
+    texto = item.texto
+    partes = [texto[: max_caracteres // 2]]
+    baixo = texto.lower()
+    for palavra in JANELA_PALAVRAS:
+        inicio = 0
+        while (i := baixo.find(palavra, inicio)) != -1 and sum(map(len, partes)) < max_caracteres:
+            partes.append(texto[max(0, i - 400) : i + 400])
+            inicio = i + len(palavra)
+    janela, vistos = [], set()
+    for p in partes:
+        p = p.strip()
+        if p and p not in vistos:
+            vistos.add(p)
+            janela.append(p)
+    return "\n[...]\n".join(janela)[:max_caracteres]
+
+
+def _especializar(r, perfil: Perfil):
+    def aplicar(schema: dict) -> dict:
+        props = schema["properties"]
+        if r.tipo is not None:
+            props["tipo"] = {"type": "null"}
+            props["tipo_trecho"] = {"type": "null"}
+        if r.tributos:
+            props["tributos"]["maxItems"] = 0
+        if r.temas or not perfil.temas:
+            props["temas"]["maxItems"] = 0
+        else:
+            schema["$defs"]["TemaIA"]["properties"]["codigo"] = {"enum": sorted(perfil.codigos)}
+        if r.vigencia_estado != "nao_identificada":
+            props["datas"]["maxItems"] = 0
+        return schema
+
+    return aplicar
+
+
+@fila.tarefa("classificacao.classificar_llm", "ia")
+def tarefa_classificar_llm(ctx: fila.ContextoTrabalho, t: fila.Trabalho):
+    from datetime import date as _date
+
+    from painel.classificacao.ia_modelos import SaidaClassificacao
+    from painel.classificacao.regras import Atributo, DataRegra
+    from painel.nucleo import texto as ntexto
+
+    servico = ctx.servicos.get("ia")
+    if servico is None:
+        raise fila.FalhaDefinitiva("erro_interno", "serviço de IA não configurado no trabalhador")
+    regras, perfil = _regras(ctx), _perfil(ctx)
+    with ctx.conectar() as con:
+        item, extracao_id = carregar_item(
+            con, ctx.servicos["armazenamento"], t.payload["item_id"], t.payload.get("extracao_id")
+        )
+    r = regras.aplicar(item, perfil)
+    cfg = servico.tarefas.tarefa("classificacao")
+    janela = janela_de_texto(item, cfg.max_tokens_entrada * 4)
+    resolvido = {
+        "tipo": r.tipo.valor if r.tipo else None,
+        "tributos": [a.valor for a in r.tributos],
+        "temas": [a.valor for a in r.temas],
+        "vigencia": r.vigencia_estado,
+    }
+    saida = servico.executar(
+        "classificacao",
+        texto_norma={"titulo": item.titulo, "texto": janela},
+        contexto={
+            "temas": "; ".join(f"{tm.codigo}: {', '.join(tm.palavras_chave)}" for tm in perfil.temas),
+            "resolvido": json.dumps(resolvido, ensure_ascii=False),
+        },
+        Modelo=SaidaClassificacao,
+        especializar=_especializar(r, perfil),
+        tentativa=t.tentativas,
+    )
+    d = saida.dados
+    texto_prova = item.titulo + "\n" + item.texto  # o trecho precisa existir no texto extraído (ADR-17, camada 3)
+    descartes: list[tuple[str, str | None, str]] = []
+    divergencias: list[tuple[str, str, str | None, str | None]] = []
+
+    def provado(trecho: str | None) -> bool:
+        return bool(trecho) and ntexto.contem_trecho(texto_prova, trecho)
+
+    tipo = r.tipo
+    if d.tipo is not None:
+        if r.tipo is not None:
+            if d.tipo != r.tipo.valor:  # vale a regra (P2)
+                divergencias.append(("tipo", r.tipo.valor, d.tipo, d.tipo_trecho))
+            else:
+                descartes.append(("tipo", d.tipo, "campo_resolvido_por_regra"))
+        elif provado(d.tipo_trecho):
+            tipo = Atributo(
+                "tipo", d.tipo, "llm", trecho=d.tipo_trecho, pagina=ntexto.pagina_do_trecho(item.paginas, d.tipo_trecho)
+            )
+        else:
+            descartes.append(("tipo", d.tipo, "trecho_nao_encontrado"))
+    tributos = list(r.tributos)
+    for tb in d.tributos:
+        if r.tributos:
+            descartes.append(("tributo", tb.codigo, "campo_resolvido_por_regra"))
+        elif provado(tb.trecho):
+            tributos.append(
+                Atributo(
+                    "tributo",
+                    tb.codigo,
+                    "llm",
+                    trecho=tb.trecho,
+                    pagina=ntexto.pagina_do_trecho(item.paginas, tb.trecho),
+                )
+            )
+        else:
+            descartes.append(("tributo", tb.codigo, "trecho_nao_encontrado"))
+    temas = list(r.temas)
+    for tm in d.temas:
+        if tm.codigo not in perfil.codigos:
+            log.warning("tema fora do perfil descartado", extra={"item": item.item_id, "tema": tm.codigo})
+            descartes.append(("tema", tm.codigo, "tema_inexistente"))
+        elif r.temas:
+            descartes.append(("tema", tm.codigo, "campo_resolvido_por_regra"))
+        elif provado(tm.trecho):
+            temas.append(
+                Atributo(
+                    "tema", tm.codigo, "llm", trecho=tm.trecho, pagina=ntexto.pagina_do_trecho(item.paginas, tm.trecho)
+                )
+            )
+        else:
+            descartes.append(("tema", tm.codigo, "trecho_nao_encontrado"))
+    datas = list(r.datas)
+    for dt in d.datas:
+        if r.vigencia_estado != "nao_identificada":
+            descartes.append(("data", dt.data, "campo_resolvido_por_regra"))
+            continue
+        if not provado(dt.trecho):
+            descartes.append(("data", dt.data, "trecho_nao_encontrado"))
+            continue
+        if dt.expressao_relativa:  # ADR-22: relativa calculada por código; a data do LLM é ignorada
+            calculadas = ntexto.datas_relativas(dt.trecho, publicado_em=item.publicado_em)
+            if calculadas:
+                datas.append(
+                    DataRegra(
+                        dt.tipo,
+                        calculadas[0].data,
+                        dt.trecho,
+                        "llm_relativa_por_codigo",
+                        ntexto.pagina_do_trecho(item.paginas, dt.trecho),
+                        dt.expressao_relativa,
+                    )
+                )
+            else:
+                descartes.append(("data", dt.expressao_relativa, "data_nao_literal"))
+            continue
+        try:
+            valor = _date.fromisoformat(dt.data) if dt.data else None
+        except ValueError:
+            valor = None
+        if valor is None or not ntexto.data_no_trecho(valor, dt.trecho):
+            descartes.append(("data", dt.data, "data_nao_literal"))  # CA002-07
+            continue
+        datas.append(DataRegra(dt.tipo, valor, dt.trecho, "llm", ntexto.pagina_do_trecho(item.paginas, dt.trecho)))
+    if r.vigencia_estado == "nao_aplicavel":
+        vigencia = "nao_aplicavel"
+    else:
+        vigencia = "identificada" if any(x.tipo_data == "vigencia" for x in datas) else "nao_identificada"
+
+    def gravar(con: psycopg.Connection) -> None:
+        cid, _ = persistencia.gravar(
+            con,
+            persistencia.NovaClassificacao(
+                item_id=item.item_id,
+                tipo=tipo,
+                tipo_detalhe=r.tipo_detalhe,
+                tributos=tributos,
+                temas=temas,
+                datas=datas,
+                vigencia_estado=vigencia,
+                regras_versao=r.regras_versao,
+                extracao_id=extracao_id,
+                perfil_versao=perfil.versao,
+                nt_portal=r.nt_portal,
+                nt_numero=r.nt_numero,
+                nt_versao=r.nt_versao,
+                prompt_versao=saida.prompt_versao,
+                schema_versao=saida.schema_versao,
+                modelo=saida.modelo,
+                adaptador=saida.adaptador,
+                ia_chamada_id=saida.ia_chamada_id,
+                linha_de_base=t.linha_de_base,
+            ),
+        )
+        for campo, valor, motivo in descartes:
+            con.execute(
+                """INSERT INTO classificacao.descarte_ia (ia_chamada_id, item_id, campo, valor, motivo)
+                           VALUES (%s, %s, %s, %s, %s)""",
+                (saida.ia_chamada_id, item.item_id, campo, None if valor is None else str(valor), motivo),
+            )
+        for campo, v_regra, v_llm, trecho in divergencias:
+            con.execute(
+                """INSERT INTO classificacao.divergencia (classificacao_id, campo, valor_regra, valor_llm,
+                             trecho_llm) VALUES (%s, %s, %s, %s, %s)""",
+                (cid, campo, v_regra, v_llm, trecho),
+            )
+        enfileirar_diff_nt(con, ctx, item, r, extracao_id, t.linha_de_base)
+
+    return gravar
+
+
+@fila.ao_falhar("classificacao.classificar_llm")
+def classificar_llm_falhou(con, ctx, t: fila.Trabalho, causa: str) -> None:
+    titulo = con.execute("SELECT titulo FROM coleta.item WHERE id = %s", (t.payload["item_id"],)).fetchone()
+    eventos.publicar(
+        con,
+        esquemas.ClassificacaoPendente(
+            item_id=t.payload["item_id"],
+            motivo=causa,
+            tentativas=t.tentativas,
+            titulo=titulo["titulo"] if titulo else "",
+        ),
+        origem=persistencia.ORIGEM_EVENTO,
+        chave_agrupamento=f"pendente:{t.payload['item_id']}",
+    )

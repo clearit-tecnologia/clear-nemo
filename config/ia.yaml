@@ -1,0 +1,16 @@
+# Tarefas de IA (plano 002 §7.3). Prompts e schemas versionados em src/painel/recursos_ia (ADR-18).
+versao_formato: 1
+nova_tentativa_temperatura: 0.3
+tarefas:
+  classificacao:
+    prompt: {nome: classificacao, versao: 1}
+    schema: {nome: classificacao, versao: 1}
+    max_tokens_entrada: 2500   # janela: título, ementa, início e janelas em torno de vigor/vigência/produção/homologação
+    max_tokens_saida: 400
+    timeout_s: 240
+    max_tentativas: 3
+    prioridade: 40
+    complementares_llm: false  # D002-13: manchetes e proposições nunca vão ao LLM (regra destacada na spec)
+fila:
+  atraso_limiar_min: 45
+  llm_linha_de_base: true      # D002-10 / ADR-23: linha de base também vai ao LLM, com prioridade 90

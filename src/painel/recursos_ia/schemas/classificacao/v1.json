@@ -1,0 +1,172 @@
+{
+  "$defs": {
+    "DataIA": {
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "anyOf": [
+            {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Data"
+        },
+        "expressao_relativa": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expressao Relativa"
+        },
+        "tipo": {
+          "enum": [
+            "vigencia",
+            "homologacao",
+            "producao",
+            "prazo"
+          ],
+          "title": "Tipo",
+          "type": "string"
+        },
+        "trecho": {
+          "maxLength": 400,
+          "title": "Trecho",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tipo",
+        "trecho"
+      ],
+      "title": "DataIA",
+      "type": "object"
+    },
+    "TemaIA": {
+      "additionalProperties": false,
+      "properties": {
+        "codigo": {
+          "maxLength": 60,
+          "title": "Codigo",
+          "type": "string"
+        },
+        "trecho": {
+          "maxLength": 300,
+          "title": "Trecho",
+          "type": "string"
+        }
+      },
+      "required": [
+        "codigo",
+        "trecho"
+      ],
+      "title": "TemaIA",
+      "type": "object"
+    },
+    "TributoIA": {
+      "additionalProperties": false,
+      "properties": {
+        "codigo": {
+          "enum": [
+            "CBS",
+            "IBS",
+            "IS",
+            "transicao"
+          ],
+          "title": "Codigo",
+          "type": "string"
+        },
+        "trecho": {
+          "maxLength": 300,
+          "title": "Trecho",
+          "type": "string"
+        }
+      },
+      "required": [
+        "codigo",
+        "trecho"
+      ],
+      "title": "TributoIA",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "datas": {
+      "items": {
+        "$ref": "#/$defs/DataIA"
+      },
+      "title": "Datas",
+      "type": "array"
+    },
+    "temas": {
+      "items": {
+        "$ref": "#/$defs/TemaIA"
+      },
+      "title": "Temas",
+      "type": "array"
+    },
+    "tipo": {
+      "anyOf": [
+        {
+          "enum": [
+            "lei",
+            "decreto",
+            "resolucao",
+            "ato_conjunto",
+            "ato_tecnico",
+            "nota_tecnica",
+            "release",
+            "noticia",
+            "tabela",
+            "proposicao",
+            "outro"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Tipo"
+    },
+    "tipo_trecho": {
+      "anyOf": [
+        {
+          "maxLength": 300,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tipo Trecho"
+    },
+    "tributos": {
+      "items": {
+        "$ref": "#/$defs/TributoIA"
+      },
+      "title": "Tributos",
+      "type": "array"
+    }
+  },
+  "required": [
+    "tipo",
+    "tributos",
+    "temas",
+    "datas"
+  ],
+  "title": "SaidaClassificacao",
+  "type": "object"
+}
