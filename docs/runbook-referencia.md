@@ -1,0 +1,120 @@
+# Runbook — Perfil Fiscal, Mapa de Benefícios e referências (feature 003)
+
+Público: equipe ClearAI e administradoras do painel (área fiscal).
+Horários exibidos no fuso de São Paulo; o banco guarda tudo em UTC.
+Até as telas (spec 010) existirem, tudo é feito pela CLI (ADR-32). Nos exemplos, `painel ...` equivale a
+`docker compose run --rm semear ...` na VM, ou a `uv run painel ...` em desenvolvimento.
+
+## 1. Configuração
+
+Em `env/comum.env` (modelo em `.env.exemplo`):
+
+| Variável | Para quê | Padrão |
+| --- | --- | --- |
+| `PAINEL_ADMINISTRADORAS` | Quem pode editar o Perfil, mudar o Mapa e aprovar cargas (identificadores separados por vírgula). Vale até o SSO da 010 | vazio = ninguém |
+| `PAINEL_REFERENCIA_FONTE` | `tabelas` (CSV carregado aqui). `api_ficticia` só em dev/homologação | `tabelas` |
+| `PAINEL_REFERENCIA_RESUMO_K_MINIMO` | Contagens abaixo disso aparecem como "menos de k" no resumo para a IA (D003-09) | 3 |
+| `PAINEL_REFERENCIA_AVISO_QUEDA_PCT` | Queda acima disso exige `--confirmar-queda` na aprovação (D003-15) | 50 |
+
+Quem não está na lista recebe "erro: Somente administradoras podem ...", e a tentativa fica na
+auditoria (`acesso_negado`).
+
+## 2. Semear (Perfil e Mapa versão 0)
+
+O serviço `semear` roda sozinho depois do `migrar`, e o `trabalhador` só sobe depois dele. Ele é
+idempotente: se o Perfil e o Mapa já existem, não faz nada.
+
+- Fontes: `config/perfil_fiscal.v0.yaml` e `config/mapa_beneficios.v0.yaml`.
+- **Produção recusa** o perfil com `aprovado_pelo_fiscal: false` (D003-10). Antes de subir em produção,
+  o fiscal revisa as palavras-chave e as exclusões; depois disso, mude para `true` por PR.
+- Sem perfil, a classificação (002) não falha: os trabalhos ficam adiados (`perfil_ausente`) e
+  voltam sozinhos a cada hora.
+
+```bash
+painel perfil mostrar
+painel mapa listar
+```
+
+## 3. Editar o Perfil Fiscal
+
+```bash
+painel perfil exportar > perfil.yaml           # anote o número da versão mostrada
+# edite perfil.yaml
+painel perfil editar perfil.yaml --numero-base <N> --ator <seu-id> --justificativa "<motivo>"
+```
+
+- Cada edição gera uma nova versão. Nada é sobrescrito, e as versões antigas continuam disponíveis em
+  `painel perfil exportar --numero <n>`.
+- Se outra pessoa gravou antes, o comando recusa com conflito de versão: exporte de novo e refaça.
+
+## 4. Mapa de Benefícios
+
+```bash
+painel mapa listar                              # status atual e sugestões da IA pendentes
+painel mapa status <codigo> alterado --ator <id> --justificativa "..." --item <id-do-item> --trecho "<trecho literal>"
+painel mapa decidir <sugestao> aceitar|recusar --ator <id> --justificativa "..."
+```
+
+- A sugestão da IA **nunca** muda o status sozinha: o status só muda depois que uma administradora
+  aceita a sugestão.
+- `substituido` exige `--substituido-por`. A evidência (`--item` de um item **oficial** + `--trecho`
+  literal) é obrigatória para mudar o status, exceto para voltar a `em_duvida`. O trecho é conferido no
+  texto extraído do item; item sem extração é aceito com a marca `sem_extracao` (D003-11).
+
+## 5. Cargas de clientes públicos e fornecedores
+
+O contrato do CSV está na spec 003, §5.4 (UTF-8 ou Windows-1252; vírgula ou ponto e vírgula).
+
+```bash
+# na VM, o arquivo precisa entrar no contêiner:
+docker compose run --rm -v "$PWD/clientes.csv:/dados/clientes.csv:ro" semear \
+  referencia carregar clientes_publicos /dados/clientes.csv --ator <seu-id>
+
+painel referencia cargas                        # histórico; a proposta aparece como aguardando_aprovacao
+painel referencia decidir <carga> aprovada --ator <id> --justificativa "..."
+```
+
+- A carga é sempre uma **proposta**. O comando mostra as linhas aceitas e rejeitadas (com linha, coluna
+  e motivo) e a comparação com a tabela vigente: incluídos, alterados, ausentes e a queda percentual.
+- Se o arquivo tiver erro de estrutura (cabeçalho, codificação), a carga inteira é rejeitada. Se o erro
+  estiver só em algumas linhas, as linhas válidas seguem para aprovação.
+- A tabela vigente é a **mesclagem** das cargas aprovadas: um CNPJ que não aparece no arquivo continua
+  vigente, a menos que a aprovação use `--remover-ausentes`.
+- `--remover-ausentes` e quedas acima do limite exigem `--confirmar-queda`.
+- Nenhum CNPJ ou razão social vai para log, evento ou IA.
+
+### Trocar as fixtures pelos arquivos reais
+
+Em dev e homologação, as tabelas podem ter sido carregadas com `tests/fixtures/referencia/*.csv`
+(fictícios). Para substituir:
+
+1. `painel referencia carregar clientes_publicos <arquivo-real> --ator <id>`;
+2. confira a comparação: os CNPJs fictícios aparecem como "ausentes";
+3. `painel referencia decidir <carga> aprovada --remover-ausentes --confirmar-queda --ator <id> --justificativa "troca das fixtures pelo arquivo real"`;
+4. repita para `fornecedores`;
+5. `painel referencia resumo` para conferir os totais.
+
+Em produção, nunca carregue fixtures.
+
+## 6. Pendências e resumo
+
+```bash
+painel referencia pendencias    # cliente sem esfera, fornecedor sem regime (RF13): tipo e descrição
+painel referencia resumo        # exatamente o texto agregado que a IA pode receber
+```
+
+- `pendencias` não mostra CNPJ na saída do terminal. Para corrigir uma pendência, ajuste o CSV de
+  origem e faça uma nova carga.
+- O resumo traz só contagens por esfera e por regime, e presença de esfera por UF, com supressão abaixo
+  de k. A presença por UF × esfera está em discussão na D003-09.
+
+## 7. Auditoria e eventos
+
+```bash
+painel eventos listar --tipo referencia.carga_decidida
+painel eventos listar --tipo mapa.status_alterado
+painel eventos listar --tipo perfil.nova_versao
+```
+
+Perfil, Mapa, cargas e aprovações são imutáveis no banco. Corrigir algo significa criar uma nova
+versão, carga ou decisão, sempre com autor e justificativa.

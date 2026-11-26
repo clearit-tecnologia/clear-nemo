@@ -1,6 +1,7 @@
 # Implantação na VM (dev, homologação e produção mudam só pelos arquivos de ambiente; RNF18).
 # Cada serviço recebe só as variáveis de que precisa (auditoria de segurança de 25/11/2026):
-#   env/comum.env       PAINEL_AMBIENTE, PAINEL_ARQUIVOS_DIR, PAINEL_CONTATO_UA, proxy (D001-11)
+#   env/comum.env       PAINEL_AMBIENTE, PAINEL_ARQUIVOS_DIR, PAINEL_CONTATO_UA, proxy (D001-11),
+#                       PAINEL_ADMINISTRADORAS e PAINEL_REFERENCIA_* (spec 003)
 #   env/app.env         PAINEL_BANCO_URL com o usuário painel_app
 #   env/inlabs.env      INLABS_EMAIL, INLABS_SENHA (só o coletor)
 #   env/migracao.env    PAINEL_BANCO_URL com o administrador (só o migrar)

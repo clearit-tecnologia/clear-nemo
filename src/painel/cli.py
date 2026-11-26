@@ -448,9 +448,10 @@ def _cmd_referencia_cargas(args: argparse.Namespace) -> int:
     with banco.conectar(_url_banco()) as con:
         linhas = cargas.listar(con, args.tabela)
     for c in linhas:
+        estado = c.get("decisao") or c["resultado"]
         print(
-            f"#{c['id']} {c['tabela']:<18} nº{c['numero']} {tempo.formatar(c['criado_em'])} {c['resultado']:<22} "
-            f"{c.get('decisao') or '':<9} aceitas {c['aceitas']}, rejeitadas {c['rejeitadas']} — {c['autor']}"
+            f"#{c['id']} {c['tabela']:<18} nº{c['numero']} {tempo.formatar(c['criado_em'])} {estado:<22} "
+            f"aceitas {c['aceitas']}, rejeitadas {c['rejeitadas']} — {c['autor']}"
         )
     if not linhas:
         print("Nenhuma carga.")
@@ -702,9 +703,34 @@ def main(argv: list[str] | None = None) -> int:
     args = construir_parser().parse_args(argv)
     try:
         return args.func(args)
+    except _erros_de_uso() as e:  # erro esperado (permissão, arquivo, conflito): mensagem curta, sem traceback
+        log.warning("comando recusado", extra={"comando": args.comando, "erro": type(e).__name__})
+        print(f"erro: {e}", file=sys.stderr)
+        return 2
     except Exception:
         log.exception("comando falhou", extra={"comando": args.comando})
         return 1
+
+
+def _erros_de_uso() -> tuple[type[Exception], ...]:
+    from painel.nucleo.config import ConfiguracaoInvalida
+    from painel.referencia import acesso, cargas, mapa, perfil, semente
+
+    return (
+        ConfiguracaoInvalida,
+        acesso.AcessoNegado,
+        cargas.CargaInvalida,
+        cargas.CargaInexistente,
+        mapa.MapaInvalido,
+        mapa.BeneficioInexistente,
+        mapa.SugestaoInexistente,
+        perfil.PerfilInvalido,
+        perfil.ConflitoDeVersao,
+        perfil.PerfilAusente,
+        semente.SementeInvalida,
+        semente.SementeRecusada,
+        FileNotFoundError,
+    )
 
 
 if __name__ == "__main__":

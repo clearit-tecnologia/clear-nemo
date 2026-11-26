@@ -1,6 +1,6 @@
 # Tarefas 003 — Perfil Fiscal, Mapa de Benefícios e tabelas de referência
 
-Status: **em implementação (26/11/2026)** · Spec: 003 (CHECKPOINT 1) · Plano: `plan.md` (rascunho) · Constituição: v1.1 ·
+Status: **implementada pela CLI (26/11/2026); telas aguardam a 010** · Spec: 003 (CHECKPOINT 1) · Plano: `plan.md` (rascunho) · Constituição: v1.1 ·
 Data: 29/10/2026
 
 **Pré-requisito:** nenhuma tarefa começa antes da aprovação da spec 003 e do plano 003. Depende da
@@ -20,6 +20,7 @@ Dias úteis da semana: 30/10, 03, 04, 05 e 06/11 (02/11 é feriado de Finados).
 ## Fase 1 — Perfil Fiscal e base (30/10 e 03/11)
 
 ### T00 — Migração `referencia`
+- **Status:** ✅ feita (migração 0010; carga como proposta + `carga_aprovacao`, adendo de 26/11)
 - **Entregas:** `NNNN_referencia.sql` com as tabelas e visões do plano §5 (perfil, Mapa, sugestões,
   cargas, linhas, erros), todas imutáveis; CHECKs de justificativa e de status do Mapa.
 - **Testes:** integração — teste de catálogo cobre todas as tabelas `referencia.*`; UPDATE, DELETE e
@@ -27,6 +28,7 @@ Dias úteis da semana: 30/10, 03, 04, 05 e 06/11 (02/11 é feriado de Finados).
 - **Depende de:** plano 001 T02 e T05; plano 010 T00 (colunas da auditoria).
 
 ### T01 — Modelo do perfil e versão 0 `[P]`
+- **Status:** ✅ feita (semente v0 em rascunho: `aprovado_pelo_fiscal: false` até D003-04/D003-10)
 - **Entregas:** modelo pydantic do Perfil Fiscal (`extra="forbid"`, regras do plano §5.1);
   `config/perfil_fiscal.v0.yaml`; comando `painel referencia semear` (perfil), idempotente e que
   recusa semente alterada depois de aplicada; serviço `migrar` do Compose roda a semente.
@@ -38,6 +40,7 @@ Dias úteis da semana: 30/10, 03, 04, 05 e 06/11 (02/11 é feriado de Finados).
   espera.
 
 ### T02 — Edição do perfil e leitor real
+- **Status:** ✅ feita (`painel perfil mostrar|exportar|editar`; edição só por administradora)
 - **Entregas:** serviço `perfil.nova_versao` (justificativa obrigatória, controle otimista por
   `numero_base`, auditoria antes/depois, evento `perfil.nova_versao`); `LeitorPerfil` real; CLI
   `painel perfil mostrar|editar|exportar`; teste de contrato rodando contra o leitor real e o falso da
@@ -50,6 +53,7 @@ Dias úteis da semana: 30/10, 03, 04, 05 e 06/11 (02/11 é feriado de Finados).
 - **Depende de:** T01; plano 010 T05 (`registrar`). Sem ela, usa a auditoria do 001 com `--ator`.
 
 ### T03 — CNPJ numérico e alfanumérico `[P]`
+- **Status:** ✅ feita
 - **Entregas:** `painel.referencia.cnpj` (normalização, validação e dígitos verificadores dos dois
   formatos); extensão da `GuardaPrivacidade` do plano 002 para reconhecer o formato alfanumérico;
   gerador determinístico de CNPJs fictícios válidos para as fixtures.
@@ -59,11 +63,13 @@ Dias úteis da semana: 30/10, 03, 04, 05 e 06/11 (02/11 é feriado de Finados).
 - **Depende de:** plano 002 T05.
 
 ### T04 — Fixtures fictícias `[P]`
+- **Status:** ✅ feita
 - **Entregas:** os CSVs do plano §7 (válidos, com pendências, em Windows-1252 com `;`, cabeçalho
   errado, DV errado, regime fora do domínio), gerados pelo gerador da T03.
 - **Depende de:** T03.
 
 ### T05 — Leitor do contrato CSV
+- **Status:** ✅ feita
 - **Entregas:** detecção de codificação (UTF-8 estrito com ou sem BOM, senão Windows-1252) e de
   separador (`;` ou `,` pelo cabeçalho do contrato); cabeçalho exato; validação por linha (CNPJ,
   enumerados com vazio aceito, UF, percentual com vírgula ou ponto, duplicidade, número de colunas);
@@ -75,6 +81,7 @@ Dias úteis da semana: 30/10, 03, 04, 05 e 06/11 (02/11 é feriado de Finados).
 - **Bloqueio:** D003-02 e D003-03 (suposições do plano; não bloqueiam).
 
 ### T06 — Serviço de carga
+- **Status:** ✅ feita, com a T06b do adendo (`painel referencia carregar|cargas|decidir`)
 - **Entregas:** original em `nucleo.arquivo`; carga, linhas aceitas e erros numa transação;
   auditoria `upload` só com tabela, hash e contagens; evento `referencia.carga_recebida` / `referencia.carga_decidida`; aviso de
   queda grande de registros; CLI `painel referencia carregar|cargas`.
@@ -89,6 +96,7 @@ Dias úteis da semana: 30/10, 03, 04, 05 e 06/11 (02/11 é feriado de Finados).
 ## Fase 2 — Referências, resumo e Mapa (04 e 05/11)
 
 ### T07 — Porta `FonteReferencia` e pendências
+- **Status:** ✅ feita (`FonteReferencia` com tabelas e API fictícia; `painel referencia pendencias`)
 - **Entregas:** porta `FonteReferencia` com as implementações `tabelas` e `api_ficticia` (servidor
   HTTP falso); configuração `PAINEL_REFERENCIA_FONTE` (`api_ficticia` não sobe em produção);
   pendências calculadas em código sobre a porta; CLI `painel referencia pendencias`.
@@ -99,6 +107,7 @@ Dias úteis da semana: 30/10, 03, 04, 05 e 06/11 (02/11 é feriado de Finados).
 - **Depende de:** T06.
 
 ### T08 — Resumo agregado `[P]`
+- **Status:** ✅ feita (k = 3 por configuração; D003-09 ainda aberta)
 - **Entregas:** `ResumoReferencia` tipado (só enums, inteiros e percentuais), `como_texto()`
   determinístico, supressão de contagens pequenas, CLI `painel referencia resumo`.
 - **Testes:** integração — CA003-13 (nenhum CNPJ, com ou sem máscara, nenhuma razão social e nenhum
@@ -109,6 +118,7 @@ Dias úteis da semana: 30/10, 03, 04, 05 e 06/11 (02/11 é feriado de Finados).
 - **Bloqueio:** D003-08 e D003-09 (suposições; não bloqueiam).
 
 ### T09 — Mapa de Benefícios `[P]`
+- **Status:** ✅ feita (semente com os 4 benefícios ZF; cadastro por administradora; `painel mapa listar|status`)
 - **Entregas:** semente `config/mapa_beneficios.v0.yaml`; serviço de mudança de status (evidência de
   item oficial com trecho conferido no texto extraído, justificativa, substituto existente ou novo na
   mesma transação, sem ciclo, volta a `em_duvida` só com justificativa); visão `mapa_revisao`;
@@ -123,6 +133,7 @@ Dias úteis da semana: 30/10, 03, 04, 05 e 06/11 (02/11 é feriado de Finados).
   `sem_extracao`).
 
 ### T10 — Sugestões da IA
+- **Status:** ✅ feita (`painel mapa decidir`)
 - **Entregas:** `registrar_sugestao` (interface usada pela spec 005), `decidir` (aceitar abre a
   mudança de status já preenchida, ainda com evidência e justificativa; recusar exige
   justificativa), visão de sugestões pendentes, CLI `painel mapa sugestoes|decidir`.
@@ -137,6 +148,7 @@ Dias úteis da semana: 30/10, 03, 04, 05 e 06/11 (02/11 é feriado de Finados).
 T13 vão para 16 a 20/11 e a 003 é aceita pela CLI nesta semana (plano, ADR-32).
 
 ### T11 — Telas do Perfil
+- **Status:** ⏸ bloqueada pela fase A da 010; entregue pela CLI (ADR-32)
 - **Entregas:** visão do perfil, edição por seção (empresa, operações, temas, exclusões, trilha
   Zona Franca), histórico com diff antes/depois; tudo com `exige`, CSRF e `numero_base`.
 - **Testes:** integração — CA003-02 na web (sessão `leitura` → 403, nenhuma versão nova, auditoria),
@@ -145,6 +157,7 @@ T13 vão para 16 a 20/11 e a 003 é aceita pela CLI nesta semana (plano, ADR-32)
 - **Depende de:** T02; plano 010 T01 a T06.
 
 ### T12 — Telas do Mapa `[P]`
+- **Status:** ⏸ bloqueada pela fase A da 010; entregue pela CLI (ADR-32)
 - **Entregas:** lista, histórico por benefício, mudança de status com busca de item oficial como
   evidência, cadastro de substituto, fila de sugestões.
 - **Testes:** integração — CA003-05, 06, 07 e 17 pela tela.
@@ -152,6 +165,7 @@ T13 vão para 16 a 20/11 e a 003 é aceita pela CLI nesta semana (plano, ADR-32)
 - **Depende de:** T10; plano 010 T01 a T06.
 
 ### T13 — Telas das referências `[P]`
+- **Status:** ⏸ bloqueada pela fase A da 010; entregue pela CLI (ADR-32)
 - **Entregas:** upload, histórico e relatório das cargas, vigentes, pendências, resumo agregado e
   data da carga vigente; registro dos `Exportavel` (cargas com `VER`; clientes, fornecedores e
   pendências com `VER_REFERENCIA_INDIVIDUAL`).
@@ -161,6 +175,7 @@ T13 vão para 16 a 20/11 e a 003 é aceita pela CLI nesta semana (plano, ADR-32)
 - **Bloqueio:** D003-14 (padrão assumido; não bloqueia).
 
 ### T14 — Fechamento com a spec 002
+- **Status:** ✅ feita (a 002 usa o `LeitorPerfil` real; runbook em `docs/runbook-referencia.md`)
 - **Entregas:** a 002 passa a usar o `LeitorPerfil` real; runbook curto (semear, trocar fixtures
   pelos arquivos reais, ler pendências).
 - **Testes:** teste de contrato do `LeitorPerfil` passa na suíte da 002 com a implementação real.
