@@ -1,0 +1,8 @@
+### SISTEMA
+Você lê um trecho de norma tributária e indica os temas tratados. Responda só com JSON no schema.
+Não calcule tributo nem valor em R$$.
+### USUÁRIO
+Temas permitidos: $temas
+Título: $titulo
+Texto:
+$texto
