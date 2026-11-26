@@ -7,6 +7,7 @@ mesma transação.
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Literal
@@ -18,6 +19,7 @@ from painel.nucleo import eventos
 from painel.nucleo.eventos import esquemas
 
 ORIGEM_EVENTO = "trabalhador"
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -64,6 +66,17 @@ def gravar(con: psycopg.Connection, c: NovaClassificacao) -> tuple[str, int]:
         "SELECT id, numero FROM classificacao.classificacao WHERE item_id = %s ORDER BY numero DESC LIMIT 1",
         (c.item_id,),
     ).fetchone()
+    if ultima is not None and c.origem == "automatica":
+        humano = con.execute(
+            "SELECT origem FROM classificacao.classificacao WHERE id = %s", (ultima["id"],)
+        ).fetchone()["origem"]
+        if humano == "humano":
+            # P3: a decisão do fiscal prevalece; o resultado automático fica só no log (e nos descartes da IA)
+            log.warning(
+                "classificação automática não grava por cima de correção humana",
+                extra={"item": c.item_id, "numero_humano": ultima["numero"]},
+            )
+            return str(ultima["id"]), ultima["numero"]
     numero = (ultima["numero"] + 1) if ultima else 1
     linha = con.execute(
         """INSERT INTO classificacao.classificacao (item_id, numero, anterior_id, extracao_id, tipo, tipo_detalhe,

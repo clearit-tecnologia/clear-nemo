@@ -30,6 +30,15 @@ _CNPJ = re.compile(
 _CPF = re.compile(_ANTES + r"(?P<v>\d{3}(?P<s1>\.?)\d{3}(?P<s2>\.?)\d{3}(?P<s3>-?)\d{2})" + _DEPOIS)
 _SEPARADORES = re.compile(r"[./-]")
 
+# Varredura tolerante (auditoria de 26/11): separadores com espaço, prefixo colado ("nº11.222..."),
+# letra minúscula no CNPJ alfanumérico. Só mascara se os dígitos verificadores conferirem.
+_SEP = r"[ \t./-]{0,3}"
+_CNPJ_LIVRE = re.compile(
+    r"(?<![0-9A-Za-z])(?=(?P<v>[0-9A-Za-z](?:" + _SEP + r"[0-9A-Za-z]){11}(?:" + _SEP + r"\d){2})(?![0-9]))"
+)
+_CPF_LIVRE = re.compile(r"(?<![0-9A-Za-z])(?=(?P<v>\d(?:" + _SEP + r"\d){10})(?![0-9]))")
+_NAO_ALNUM = re.compile(r"[^0-9A-Za-z]")
+
 MASCARA_CNPJ = "[CNPJ]"
 MASCARA_CPF = "[CPF]"
 
@@ -77,6 +86,19 @@ def _e_cpf(m: re.Match[str]) -> bool:
     return cpf_valido(m["v"])
 
 
+def _mascarar_livre(texto: str, padrao: re.Pattern[str], valido, mascara: str) -> tuple[str, int]:
+    trechos: list[tuple[int, int]] = []
+    fim_ultimo = -1
+    for m in padrao.finditer(texto):
+        inicio, fim = m.start("v"), m.end("v")
+        if inicio >= fim_ultimo and valido(m["v"]):
+            trechos.append((inicio, fim))
+            fim_ultimo = fim
+    for inicio, fim in reversed(trechos):
+        texto = texto[:inicio] + mascara + texto[fim:]
+    return texto, len(trechos)
+
+
 @dataclass(frozen=True)
 class TextoMascarado:
     texto: str
@@ -102,14 +124,26 @@ class GuardaPrivacidade:
 
         texto = _CNPJ.sub(trocar_cnpj, texto)
         texto = _CPF.sub(trocar_cpf, texto)
+
+        # varredura com sobreposição (lookahead): uma tentativa falha não pode "engolir" o início do documento
+        texto, n = _mascarar_livre(
+            texto, _CNPJ_LIVRE, lambda v: cnpj_valido(_NAO_ALNUM.sub("", v).upper()), MASCARA_CNPJ
+        )
+        contagem["cnpj"] += n
+        texto, n = _mascarar_livre(texto, _CPF_LIVRE, lambda v: cpf_valido(_NAO_ALNUM.sub("", v)), MASCARA_CPF)
+        contagem["cpf"] += n
         return TextoMascarado(texto, contagem["cnpj"], contagem["cpf"])
 
     def encontrar(self, texto: str) -> list[str]:
         """Tipos de documento encontrados ('cnpj', 'cpf'), sem devolver o valor."""
         achados = []
-        if any(_e_cnpj(m) for m in _CNPJ.finditer(texto)):
+        if any(_e_cnpj(m) for m in _CNPJ.finditer(texto)) or any(
+            cnpj_valido(_NAO_ALNUM.sub("", m["v"]).upper()) for m in _CNPJ_LIVRE.finditer(texto)
+        ):
             achados.append("cnpj")
-        if any(_e_cpf(m) for m in _CPF.finditer(texto)):
+        if any(_e_cpf(m) for m in _CPF.finditer(texto)) or any(
+            cpf_valido(_NAO_ALNUM.sub("", m["v"])) for m in _CPF_LIVRE.finditer(texto)
+        ):
             achados.append("cpf")
         return achados
 

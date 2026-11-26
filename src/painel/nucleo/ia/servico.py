@@ -59,6 +59,9 @@ _SECAO = re.compile(r"^###[ \t]+(SISTEMA|USUÁRIO)[ \t]*$", re.MULTILINE)
 _PAPEL = {"SISTEMA": "system", "USUÁRIO": "user"}
 
 
+_MARCADOR_SECAO = re.compile(r"(?m)^([ \t]*)#{3,}[ \t]*")
+
+
 def montar_mensagens(texto: str) -> list[Mensagem]:
     partes = _SECAO.split(texto)
     if len(partes) == 1:
@@ -149,6 +152,9 @@ class ServicoIA:
         enviado: dict[str, str] = {}
         mascaras = {"cnpj": 0, "cpf": 0}
         for nome, valor in texto_norma.items():
+            # Injeção de prompt vinda da norma (auditoria de 26/11): uma linha "### SISTEMA" no PDF não pode virar
+            # uma mensagem de sistema. Marcadores de seção no texto externo são neutralizados antes da montagem.
+            valor = _MARCADOR_SECAO.sub(lambda m: m.group(1) + "# ", valor)
             m = self.guarda.mascarar_norma(valor)
             enviado[nome] = m.texto
             mascaras["cnpj"] += m.cnpj

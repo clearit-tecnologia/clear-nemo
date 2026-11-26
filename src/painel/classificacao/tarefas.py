@@ -69,6 +69,12 @@ TIPOS_CONSUMIDOS = [
 ]
 
 
+def timeout_extrair(ctx) -> int:
+    """Prazo do trabalho `extrair` cobre o pior caso do PDF com OCR (revisões de 26/11)."""
+    lim = ctx.servicos.get("limites_pdf", LIMITES_PDF_PADRAO)
+    return int(lim.timeout_s + lim.ocr_max_paginas * lim.ocr_timeout_pagina_s + 120)
+
+
 def _enfileirar(
     con,
     ctx,
@@ -91,6 +97,7 @@ def _enfileirar(
         agora=ctx.relogio.agora(),
         linha_de_base=linha_de_base,
         evento_origem_id=evento_id,
+        timeout_s=timeout_extrair(ctx) if tipo == "classificacao.extrair" else 300,
     )
 
 
@@ -106,7 +113,7 @@ def tratar_evento(con: psycopg.Connection, evento: dict[str, Any], ctx: fila.Con
                 con,
                 ctx,
                 tipo="classificacao.classificar_regras",
-                chave=f"regras:{p['item_id']}:doc",
+                chave=f"regras:{p['item_id']}:doc:{p['documento_versao_id']}",
                 payload={"item_id": p["item_id"]},
                 linha_de_base=p.get("linha_de_base", False),
                 evento_id=eid,
@@ -220,7 +227,7 @@ def tarefa_extrair(ctx: fila.ContextoTrabalho, t: fila.Trabalho):
             com_tabelas = "nt-" in (item["chave_canonica"] or "") or "nota técnica" in item["titulo"].lower()
             res = _extrair_documento(ctx, con, dv, com_tabelas)
             dv_id, origem = dv["id"], "documento"
-    if res.tipo_falha in ("limite_excedido",) and t.tentativas < t.max_tentativas:
+    if res.tipo_falha in ("limite_excedido", "erro_interno") and t.tentativas < t.max_tentativas:
         raise fila.FalhaTemporaria("erro_interno", res.detalhe or "limite excedido na extração")
 
     def gravar(con: psycopg.Connection) -> None:
@@ -634,16 +641,16 @@ def janela_de_texto(item: ItemParaClassificar, max_caracteres: int) -> str:
 def _especializar(r, perfil: Perfil):
     def aplicar(schema: dict) -> dict:
         props = schema["properties"]
-        if r.tipo is not None:
+        if "tipo" not in r.faltando:  # só fica aberto o que as regras declararam faltando
             props["tipo"] = {"type": "null"}
             props["tipo_trecho"] = {"type": "null"}
-        if r.tributos:
+        if "tributos" not in r.faltando:
             props["tributos"]["maxItems"] = 0
-        if r.temas or not perfil.temas:
+        if "temas" not in r.faltando or not perfil.temas:
             props["temas"]["maxItems"] = 0
         else:
             schema["$defs"]["TemaIA"]["properties"]["codigo"] = {"enum": sorted(perfil.codigos)}
-        if r.vigencia_estado != "nao_identificada":
+        if "datas" not in r.faltando:
             props["datas"]["maxItems"] = 0
         return schema
 
@@ -687,7 +694,7 @@ def tarefa_classificar_llm(ctx: fila.ContextoTrabalho, t: fila.Trabalho):
         tentativa=t.tentativas,
     )
     d = saida.dados
-    texto_prova = item.titulo + "\n" + item.texto  # o trecho precisa existir no texto extraído (ADR-17, camada 3)
+    texto_prova = saida.texto_enviado.get("titulo", "") + "\n" + saida.texto_enviado.get("texto", "")  # janela enviada
     descartes: list[tuple[str, str | None, str]] = []
     divergencias: list[tuple[str, str, str | None, str | None]] = []
 
@@ -701,7 +708,7 @@ def tarefa_classificar_llm(ctx: fila.ContextoTrabalho, t: fila.Trabalho):
                 divergencias.append(("tipo", r.tipo.valor, d.tipo, d.tipo_trecho))
             else:
                 descartes.append(("tipo", d.tipo, "campo_resolvido_por_regra"))
-        elif provado(d.tipo_trecho):
+        elif "tipo" in r.faltando and provado(d.tipo_trecho):
             tipo = Atributo(
                 "tipo", d.tipo, "llm", trecho=d.tipo_trecho, pagina=ntexto.pagina_do_trecho(item.paginas, d.tipo_trecho)
             )
@@ -709,7 +716,7 @@ def tarefa_classificar_llm(ctx: fila.ContextoTrabalho, t: fila.Trabalho):
             descartes.append(("tipo", d.tipo, "trecho_nao_encontrado"))
     tributos = list(r.tributos)
     for tb in d.tributos:
-        if r.tributos:
+        if "tributos" not in r.faltando:
             descartes.append(("tributo", tb.codigo, "campo_resolvido_por_regra"))
         elif provado(tb.trecho):
             tributos.append(
@@ -728,7 +735,7 @@ def tarefa_classificar_llm(ctx: fila.ContextoTrabalho, t: fila.Trabalho):
         if tm.codigo not in perfil.codigos:
             log.warning("tema fora do perfil descartado", extra={"item": item.item_id, "tema": tm.codigo})
             descartes.append(("tema", tm.codigo, "tema_inexistente"))
-        elif r.temas:
+        elif "temas" not in r.faltando:
             descartes.append(("tema", tm.codigo, "campo_resolvido_por_regra"))
         elif provado(tm.trecho):
             temas.append(
@@ -740,7 +747,7 @@ def tarefa_classificar_llm(ctx: fila.ContextoTrabalho, t: fila.Trabalho):
             descartes.append(("tema", tm.codigo, "trecho_nao_encontrado"))
     datas = list(r.datas)
     for dt in d.datas:
-        if r.vigencia_estado != "nao_identificada":
+        if "datas" not in r.faltando:
             descartes.append(("data", dt.data, "campo_resolvido_por_regra"))
             continue
         if not provado(dt.trecho):
@@ -830,4 +837,36 @@ def classificar_llm_falhou(con, ctx, t: fila.Trabalho, causa: str) -> None:
         ),
         origem=persistencia.ORIGEM_EVENTO,
         chave_agrupamento=f"pendente:{t.payload['item_id']}",
+    )
+
+
+@fila.ao_falhar("classificacao.extrair")
+def extrair_falhou(con, ctx, t: fila.Trabalho, causa: str) -> None:
+    """Extração que esgotou as tentativas (ex.: OCR além do prazo) vira falha visível, nunca 'aguardando'."""
+    p = t.payload
+    item = con.execute("SELECT titulo FROM coleta.item WHERE id = %s", (p["item_id"],)).fetchone()
+    tipo = "limite_excedido" if causa in ("timeout", "arrendamento_vencido") else "erro_interno"
+    con.execute(
+        """INSERT INTO classificacao.extracao (item_id, documento_versao_id, capitulo_versao_id, origem_texto, metodo,
+             extrator_versao, resultado, tipo_falha, detalhe) VALUES (%s, %s, %s, %s, 'texto', %s, 'falha', %s, %s)""",
+        (
+            p["item_id"],
+            p.get("documento_versao_id"),
+            p.get("capitulo_versao_id"),
+            "capitulo" if p.get("capitulo_versao_id") else "documento",
+            extr_doc.VERSAO,
+            tipo,
+            f"extração não concluída após {t.tentativas} tentativa(s) ({causa})",
+        ),
+    )
+    eventos.publicar(
+        con,
+        esquemas.ExtracaoFalhou(
+            item_id=p["item_id"],
+            documento_versao_id=p.get("documento_versao_id"),
+            tipo_falha=tipo,
+            titulo=item["titulo"] if item else "",
+        ),
+        origem=persistencia.ORIGEM_EVENTO,
+        chave_agrupamento=f"extracao:{p['item_id']}",
     )

@@ -68,6 +68,19 @@ def texto_do_item(con: psycopg.Connection, armazenamento: Armazenamento, item_id
     return "\n".join(partes)
 
 
+def _atributos_atuais(con, classificacao_id: str, campo: str) -> list[Atributo]:
+    """Atributos da versão vigente com a origem preservada (regra, llm ou humano), trecho e página."""
+    saida = []
+    for r in con.execute(
+        "SELECT valor, origem, regra, trecho, pagina FROM classificacao.atributo WHERE classificacao_id = %s "
+        "AND campo = %s ORDER BY id",
+        (classificacao_id, campo),
+    ):
+        regra = r["regra"] if r["origem"] == "regra" else r["origem"]  # 'llm'/'humano' mantêm a origem
+        saida.append(Atributo(campo, r["valor"], regra or "regra", trecho=r["trecho"], pagina=r["pagina"]))
+    return saida
+
+
 def corrigir(
     con: psycopg.Connection,
     armazenamento: Armazenamento,
@@ -80,14 +93,25 @@ def corrigir(
     tipo_detalhe: str | None = None,
     tributos: list[str] | None = None,
     temas: list[str] | None = None,
+    perfil_codigos: frozenset[str] | None = None,
 ) -> tuple[str, int]:
+    import getpass
+    import socket
+
     if not justificativa or not justificativa.strip():
         raise CorrecaoInvalida("A correção exige justificativa")
     if not ator or not ator.strip():
         raise CorrecaoInvalida("A correção exige o autor")
     if tipo is not None and tipo not in TIPOS:
         raise CorrecaoInvalida(f"Tipo desconhecido: {tipo}")
+    invalidos = sorted(set(tributos or []) - {"CBS", "IBS", "IS", "transicao"})
+    if invalidos:
+        raise CorrecaoInvalida(f"Tributo desconhecido: {', '.join(invalidos)}")
+    if temas is not None and perfil_codigos is not None and set(temas) - perfil_codigos:
+        raise CorrecaoInvalida(f"Tema fora do Perfil Fiscal: {', '.join(sorted(set(temas) - perfil_codigos))}")
     with con.transaction():
+        # mesma trava da gravação: ninguém grava uma versão entre a leitura e a correção (revisões de 26/11)
+        con.execute("SELECT pg_advisory_xact_lock(727030, hashtext(%s))", (item_id,))
         atual = con.execute("SELECT * FROM classificacao.vigente WHERE item_id = %s", (item_id,)).fetchone()
         texto = texto_do_item(con, armazenamento, item_id)
         novas_datas: list[DataRegra] = []
@@ -106,48 +130,40 @@ def corrigir(
                 "WHERE classificacao_id = %s",
                 (atual["id"],),
             ).fetchall()
-        tipos_corrigidos = {d.tipo_data for d in novas_datas}
+        corrigidas = {d.tipo_data for d in novas_datas}
         mantidas = [
             DataRegra(
                 r["tipo_data"],
                 r["data"],
                 r["trecho"],
-                regra=f"{r['origem']}_mantida",
+                regra=r["origem"] if r["origem"] != "regra" else "regra_mantida",
                 pagina=r["pagina"],
                 expressao_relativa=r["expressao_relativa"],
             )
             for r in anteriores
-            if r["tipo_data"] not in tipos_corrigidos
+            if r["tipo_data"] not in corrigidas
         ]
         todas = mantidas + novas_datas
-        tipo_final = tipo if tipo is not None else (atual["tipo"] if atual else None)
+
+        def atuais(campo: str) -> list[Atributo]:
+            return _atributos_atuais(con, atual["id"], campo) if atual is not None else []
+
+        attr_tipo = [Atributo("tipo", tipo, "humano")] if tipo is not None else atuais("tipo")
+        attr_tributos = (
+            [Atributo("tributo", x, "humano") for x in tributos] if tributos is not None else atuais("tributo")
+        )
+        attr_temas = [Atributo("tema", x, "humano") for x in temas] if temas is not None else atuais("tema")
         if atual is not None and atual["vigencia_estado"] == "nao_aplicavel" and not novas_datas:
             vig = "nao_aplicavel"
         else:
             vig = "identificada" if any(d.tipo_data == "vigencia" for d in todas) else "nao_identificada"
         nova = persistencia.NovaClassificacao(
             item_id=item_id,
-            tipo=Atributo("tipo", tipo_final, "humano") if tipo_final else None,
+            tipo=attr_tipo[0] if attr_tipo else None,
             tipo_detalhe=tipo_detalhe if tipo is not None else (atual["tipo_detalhe"] if atual else None),
-            tributos=[
-                Atributo("tributo", t, "humano")
-                for t in (tributos if tributos is not None else (atual["tributos"] if atual else []))
-            ],
-            temas=[
-                Atributo("tema", t, "humano")
-                for t in (temas if temas is not None else (atual["temas"] if atual else []))
-            ],
-            datas=[
-                DataRegra(
-                    d.tipo_data,
-                    d.data,
-                    d.trecho,
-                    regra="humano" if d.regra == "humano" else (d.regra.split("_mantida")[0] + "_mantida"),
-                    pagina=d.pagina,
-                    expressao_relativa=d.expressao_relativa,
-                )
-                for d in todas
-            ],
+            tributos=attr_tributos,
+            temas=attr_temas,
+            datas=todas,
             vigencia_estado=vig,
             regras_versao=atual["regras_versao"] if atual else "humano",
             origem="humano",
@@ -180,9 +196,14 @@ def corrigir(
             else None,
             depois={
                 "numero": numero,
-                "tipo": tipo_final,
+                "tipo": nova.tipo.valor if nova.tipo else None,
+                "tributos": sorted(a.valor for a in attr_tributos),
+                "temas": sorted(a.valor for a in attr_temas),
                 "vigencia_estado": vig,
                 "datas": [{"tipo": d.tipo_data, "data": d.data.isoformat(), "trecho": d.trecho} for d in novas_datas],
+                # até o SSO da 010, o autor é declarado: registra também quem rodou o comando e onde
+                "operador_so": getpass.getuser(),
+                "host": socket.gethostname(),
             },
             justificativa=justificativa,
             origem="cli",
