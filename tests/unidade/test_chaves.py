@@ -54,3 +54,7 @@ def test_regra_desconhecida():
     with pytest.raises(ValueError):
         chaves.aplicar_regra("inexistente", "x")
     assert chaves.aplicar_regra(None, "Resolução CGIBS nº 5/2026") is None
+
+
+def test_nota_tecnica_com_travessao_antes_da_versao():
+    assert chaves.chave_nota_tecnica("Nota Técnica 2025.002 — v1.30", "nfe") == "nt-nfe:2025.002:v1.30"

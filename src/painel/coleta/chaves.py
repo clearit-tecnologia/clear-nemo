@@ -47,7 +47,7 @@ _ABREV_LC = re.compile(r"(?<![\w])LC\s*(?:n[º°o]\.?\s*)?(?P<numero>\d{1,3})\s*
 
 _NT = re.compile(
     r"(?<![\w])(?i:nota\s+t[ée]cnica|NT)\s*(?i:n[º°o]\.?\s*)?(?P<ano>20\d{2})\s*[.\-/]\s*(?P<seq>\d{3})"
-    r"(?:\s*[-–,]?\s*(?i:vers[ãa]o|v\.?)\s*(?P<versao>\d+(?:\.\d+)*))?"
+    r"(?:\s*[-–—,]?\s*(?i:vers[ãa]o|v\.?)\s*(?P<versao>\d+(?:\.\d+)*))?"
 )
 
 
@@ -97,6 +97,14 @@ def chave_nota_tecnica(texto: str, portal: str, *, com_versao: bool = True) -> s
     if com_versao and m.group("versao"):
         return f"{base}:v{m.group('versao')}"
     return base
+
+
+def partes_nota_tecnica(texto: str) -> tuple[str, str | None] | None:
+    """(número "aaaa.nnn", versão ou None) de uma NT citada no texto; reusa a mesma regex da chave."""
+    m = _NT.search(texto)
+    if not m:
+        return None
+    return f"{m.group('ano')}.{m.group('seq')}", m.group("versao")
 
 
 def chave_por_hash(sha256: str) -> str:

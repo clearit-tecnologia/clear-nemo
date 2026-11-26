@@ -1,0 +1,46 @@
+# Regras determinísticas da classificação (spec 002 §5.2–5.3, plano 002 ADR-19).
+# A versão deste arquivo + SHA-256 = `regras_versao` gravada em cada classificação.
+# Mudança de regra = editar aqui (revisão por PR); classificações antigas não mudam sozinhas (D002-11).
+versao: 1
+
+# Tipo pelo título / identificação do ato (a primeira que casar vale). Tipo `outro` guarda o detalhe (D002-01).
+tipos:
+  - {regra: titulo_nota_tecnica, padrao: '(?i)\b(nota\s+t[ée]cnica|NT)\s*(n[º°o]\.?\s*)?20\d{2}\s*[.\-/]\s*\d{3}', tipo: nota_tecnica}
+  - {regra: titulo_ato_tecnico, padrao: '(?i)\bato\s+t[ée]cnico\s+conjunto\b', tipo: ato_tecnico}
+  - {regra: titulo_ato_conjunto, padrao: '(?i)\bato\s+conjunto\b', tipo: ato_conjunto}
+  - {regra: titulo_lei, padrao: '(?i)(?<!projeto de )\blei(\s+complementar)?\s+n[º°o]?', tipo: lei}
+  - {regra: titulo_decreto, padrao: '(?i)\bdecreto\s+(n[º°o]|\d)', tipo: decreto}
+  - {regra: titulo_resolucao, padrao: '(?i)\bresolu[çc][ãa]o\b', tipo: resolucao}
+  - {regra: titulo_portaria, padrao: '(?i)\bportaria\b', tipo: outro, detalhe: portaria}
+  - {regra: titulo_instrucao_normativa, padrao: '(?i)\binstru[çc][ãa]o\s+normativa\b', tipo: outro, detalhe: instrucao_normativa}
+  - {regra: titulo_parecer, padrao: '(?i)\bparecer\b', tipo: outro, detalhe: parecer}
+  - {regra: titulo_solucao_consulta, padrao: '(?i)\bsolu[çc][ãa]o\s+de\s+consulta\b', tipo: outro, detalhe: solucao_de_consulta}
+  - {regra: titulo_ato_declaratorio, padrao: '(?i)\bato\s+declarat[óo]rio\b', tipo: outro, detalhe: ato_declaratorio}
+  - {regra: titulo_comunicado, padrao: '(?i)\bcomunicado\b', tipo: outro, detalhe: comunicado}
+  - {regra: titulo_perguntas_respostas, padrao: '(?i)\bperguntas\s+e\s+respostas\b', tipo: outro, detalhe: perguntas_e_respostas}
+  - {regra: titulo_leiaute, padrao: '(?i)\b(leiaute|layout|esquema\s+xsd|schema)\b', tipo: outro, detalhe: leiaute}
+
+# Fontes oficiais cujas páginas são notícias do próprio órgão: tipo `release`.
+fontes_release: [receita-rtc-noticias, suframa-noticias, sefaz-am-noticias]
+
+# Tributos por palavra inteira (sem acento/caixa). `transicao` é marcador combinável (D002-02).
+tributos:
+  CBS: ["CBS", "Contribuição Social sobre Bens e Serviços"]
+  IBS: ["IBS", "Imposto sobre Bens e Serviços"]
+  IS: ["Imposto Seletivo"]
+  transicao: ["período de transição", "regime de transição", "transição", "transição tributária"]
+
+# Tipo de data pela expressão em torno da data (mesma frase). Ordem = prioridade.
+datas:
+  homologacao: ["homologação", "ambiente de testes", "ambiente de teste"]
+  producao: ["produção", "ambiente de produção", "obrigatoriedade"]
+  prazo: ["prazo", "até o dia", "adequação"]
+  vigencia: ["entra em vigor", "entrará em vigor", "vigência", "vigor", "produz efeitos", "produzirá efeitos", "aplica-se a partir"]
+
+# Notas técnicas: diff só para estas fontes no MVP (D002-04: escopo do documento v1.0).
+diff_nt:
+  fontes: [nfe-notas-tecnicas, nfse-documentacao-tecnica, receita-rtc-documentos-fiscais]
+
+# Extração
+extracao:
+  minimo_caracteres: 40
