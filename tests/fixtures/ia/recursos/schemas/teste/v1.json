@@ -1,0 +1,9 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["temas", "resumo"],
+  "properties": {
+    "temas": {"type": "array", "items": {"type": "string"}},
+    "resumo": {"type": "string", "maxLength": 200}
+  }
+}
