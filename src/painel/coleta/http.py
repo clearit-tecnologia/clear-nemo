@@ -33,6 +33,7 @@ log = logging.getLogger(__name__)
 
 ESPERAS_S = (2.0, 4.0, 8.0)
 CACHE_ROBOTS_S = 24 * 3600
+CACHE_ROBOTS_RESERVA_S = 3600
 MAX_REDIRECIONAMENTOS = 5
 DOMINIOS_PROIBIDOS = frozenset({"in.gov.br", "www.in.gov.br"})  # bloqueia robôs; o DOU vem pelo INLABS
 RETRY_AFTER_MAX_S = 60  # 429 com Retry-After maior: não espera; vira falha `limite_taxa` (D001-17)
@@ -49,25 +50,34 @@ RETURNING greatest(0, extract(epoch FROM r.proxima_liberacao - make_interval(sec
 """
 
 
-_LOGIN = re.compile(r"(?i)/(login|logon|signin|sign-in|entrar|acesso|autenticacao|auth|sso|cas)(/|\b|\.|\?|$)")
+# Segmento exato de caminho (revisão: "/acesso-a-informacao", "/cas/" e "/noticias/entrar-em-vigor" não são login)
+_LOGIN = re.compile(r"(?i)/(login|logon|signin|sign-in|entrar|autenticacao|auth|sso)(/|\.php|\.aspx?|$)")
+# Marcadores fortes de página de desafio (revisão: "captcha"/"g-recaptcha" aparecem em formulários do gov.br)
 _DESAFIO = re.compile(
-    rb"(?i)(g-recaptcha|hcaptcha|cf-challenge|challenge-platform|cf-turnstile|captcha|"
+    rb"(?i)(cf-challenge|challenge-platform|cf-turnstile|h-captcha|hcaptcha\.com/1/api|"
     rb"acesso negado|access denied|request blocked|just a moment|verifique se voc\xc3\xaa \xc3\xa9 humano|"
-    rb"are you a robot|n\xc3\xa3o sou um rob\xc3\xb4)"
+    rb"are you a robot|n\xc3\xa3o sou um rob\xc3\xb4|attention required)"
 )
+DESAFIO_MAX_TEXTO = 5000  # página de desafio é curta; página real com o seletor quebrado, não
+
+
+def _texto_visivel(conteudo: bytes, max_bytes: int) -> str:
+    texto = conteudo[:max_bytes].decode("utf-8", errors="replace")
+    texto = re.sub(r"<script.*?</script>|<style.*?</style>", " ", texto, flags=re.S | re.I)
+    texto = re.sub(r"<[^>]+>", " ", texto)
+    return " ".join(texto.split())
 
 
 def trecho_de(conteudo: bytes, limite: int = 300) -> str:
     """Pedaço curto e legível de uma resposta (para o evento de bloqueio)."""
-    texto = conteudo[:4000].decode("utf-8", errors="replace")
-    texto = re.sub(r"<script.*?</script>|<style.*?</style>", " ", texto, flags=re.S | re.I)
-    texto = re.sub(r"<[^>]+>", " ", texto)
-    return " ".join(texto.split())[:limite]
+    return _texto_visivel(conteudo, 4000)[:limite]
 
 
 def parece_desafio(conteudo: bytes) -> bool:
     """Página de desafio, captcha ou "acesso negado" servida com HTTP 200 (bloqueio disfarçado)."""
-    return bool(_DESAFIO.search(conteudo[:200_000]))
+    if not _DESAFIO.search(conteudo[:200_000]):
+        return False
+    return len(_texto_visivel(conteudo, 200_000)) <= DESAFIO_MAX_TEXTO
 
 
 def falha_desafio(url: str, conteudo: bytes) -> FalhaColeta:
@@ -108,19 +118,19 @@ class _CacheRobots:
     """Cache de robots.txt por host, compartilhado entre clientes do mesmo processo."""
 
     def __init__(self) -> None:
-        self._dados: dict[str, tuple[float, Protego | None]] = {}
+        self._dados: dict[str, tuple[float, Protego | None]] = {}  # chave → (expira_em, regras)
         self._trava = threading.Lock()
 
     def obter(self, chave: str) -> Protego | bool | None:
         with self._trava:
             item = self._dados.get(chave)
-        if item is None or time.monotonic() - item[0] > CACHE_ROBOTS_S:
+        if item is None or time.monotonic() > item[0]:
             return False
         return item[1]
 
-    def guardar(self, chave: str, regras: Protego | None) -> None:
+    def guardar(self, chave: str, regras: Protego | None, ttl_s: float = CACHE_ROBOTS_S) -> None:
         with self._trava:
-            self._dados[chave] = (time.monotonic(), regras)
+            self._dados[chave] = (time.monotonic() + ttl_s, regras)
 
     def limpar(self) -> None:
         with self._trava:
@@ -309,6 +319,7 @@ class ClienteEducado:
                 espera = self._esperas[tentativa - 1]
                 if ultima_falha is not None and ultima_falha.tipo == "limite_taxa" and resp is not None:
                     pedido = _retry_after(resp.cabecalhos.get("retry-after"))
+                    ultima_falha.retry_after_s = pedido
                     if pedido is not None and pedido > RETRY_AFTER_MAX_S:
                         ultima_falha.tentativas = tentativa
                         raise ultima_falha
@@ -401,8 +412,9 @@ class ClienteEducado:
         chave = f"{partes.scheme}://{partes.netloc}"
         regras = self._robots.obter(chave)
         if regras is False:
-            regras = self._obter_robots(chave)
-            self._robots.guardar(chave, regras)
+            regras, de_reserva = self._obter_robots(chave)
+            # cópia de reserva fica pouco no cache: o site é reconsultado e o prazo de 24 h é medido de perto
+            self._robots.guardar(chave, regras, ttl_s=CACHE_ROBOTS_RESERVA_S if de_reserva else CACHE_ROBOTS_S)
         if regras is not None and not regras.can_fetch(url, TOKEN_UA):
             raise FalhaColeta(
                 "robots",
@@ -412,21 +424,27 @@ class ClienteEducado:
                 url=url,
             )
 
-    def _obter_robots(self, origem: str) -> Protego | None:
-        """Baixa o robots.txt; se o site falhar (5xx/rede), usa a última cópia válida (D001-17)."""
+    def _obter_robots(self, origem: str) -> tuple[Protego | None, bool]:
+        """Baixa o robots.txt; se o site falhar (5xx/rede), usa a última cópia **válida** (D001-17).
+        Devolve (regras, veio_da_cópia_de_reserva)."""
         host = _host(origem)
         try:
             conteudo = self._baixar_robots(origem)
         except FalhaColeta as falha:
-            con = self._banco()
-            copia = con.execute(
-                """INSERT INTO coleta.robots_copia AS r (origem, conteudo, obtido_em, falha_desde)
-                   VALUES (%s, NULL, now(), now())
+            if not self._url_banco:
+                raise
+            copia = (
+                self._banco()
+                .execute(
+                    """INSERT INTO coleta.robots_copia AS r (origem, conteudo, obtido_em, falha_desde, copia_valida)
+                   VALUES (%s, NULL, now(), now(), false)
                    ON CONFLICT (origem) DO UPDATE SET falha_desde = coalesce(r.falha_desde, now())
-                   RETURNING (xmax <> 0) AS existia, conteudo, falha_desde,
+                   RETURNING copia_valida AS existia, conteudo, falha_desde,
                              now() - falha_desde > %s::interval AS vencida""",
-                (origem, ROBOTS_BLOQUEIO_APOS),
-            ).fetchone()
+                    (origem, ROBOTS_BLOQUEIO_APOS),
+                )
+                .fetchone()
+            )
             if copia["vencida"]:
                 raise FalhaColeta(
                     "robots_indisponivel",
@@ -439,7 +457,7 @@ class ClienteEducado:
                 ) from None
             if copia["existia"]:
                 log.warning("robots.txt inacessível; usando a última cópia válida", extra={"origem": origem})
-                return Protego.parse(copia["conteudo"]) if copia["conteudo"] is not None else None
+                return (Protego.parse(copia["conteudo"]) if copia["conteudo"] is not None else None), True
             raise FalhaColeta(
                 "robots_indisponivel",
                 f"robots.txt de {host} inacessível ({falha.tipo}) e sem cópia",
@@ -449,13 +467,13 @@ class ClienteEducado:
             ) from None
         if self._url_banco:
             self._banco().execute(
-                """INSERT INTO coleta.robots_copia AS r (origem, conteudo, obtido_em, falha_desde)
-                   VALUES (%s, %s, now(), NULL)
+                """INSERT INTO coleta.robots_copia AS r (origem, conteudo, obtido_em, falha_desde, copia_valida)
+                   VALUES (%s, %s, now(), NULL, true)
                    ON CONFLICT (origem) DO UPDATE SET conteudo = excluded.conteudo, obtido_em = now(),
-                     falha_desde = NULL""",
+                     falha_desde = NULL, copia_valida = true""",
                 (origem, conteudo),
             )
-        return Protego.parse(conteudo) if conteudo is not None else None
+        return (Protego.parse(conteudo) if conteudo is not None else None), False
 
     def _baixar_robots(self, base: str) -> str | None:
         """Texto do robots.txt; None = ausente (4xx, tudo liberado). Falha em 5xx, 429 e rede."""

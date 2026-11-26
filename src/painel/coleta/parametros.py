@@ -113,6 +113,9 @@ class ParametrosInlabs(ParametrosComuns):
     # Seções regulares: edição ausente em dia útil depois do prazo é falha. Extras: podem não existir.
     secoes: list[_SECAO] = ["DO1", "DO2", "DO3"]
     secoes_extras: list[_SECAO] = ["DO1E", "DO2E", "DO3E"]
+    # Só a ausência destas (no dia útil, depois do prazo) é falha `zip_ausente`; as demais seções regulares
+    # ausentes são tentadas de novo na execução seguinte, sem descartar as já baixadas (revisão de 25/11).
+    secoes_obrigatorias: list[_SECAO] = ["DO1"]
     # Etapa 1 (metadados): seções que passam direto; as demais só com termo forte.
     secoes_prioritarias: list[_SECAO] = ["DO1", "DO1E"]
     orgaos_prioritarios: list[str] = [

@@ -44,8 +44,7 @@ def versoes_atom(conteudo: bytes, origem: str) -> list[tuple[str, str, datetime 
         tag = tag.strip()
         if tag:
             saida.append((tag, link, _data(xmlseguro.texto(e, "updated"))))
-    saida.sort(key=lambda x: x[2] or datetime.min.replace(tzinfo=UTC), reverse=True)
-    return saida
+    return saida  # ordem do feed (mais nova primeiro); `updated` muda quando editam uma release antiga
 
 
 class ColetorCalculadora:
@@ -73,11 +72,13 @@ class ColetorCalculadora:
         )
         if res.hash_normalizado == ctx.anterior.hash_normalizado:
             return res
+        anterior_da_vez = anterior
         for tag, link, data in reversed(versoes):  # da mais antiga para a mais nova
             url = link or f"{fonte.url}#{tag}"
             if url in ctx.anterior.urls_conhecidas:
+                anterior_da_vez = tag
                 continue
-            de = f"{anterior} → " if anterior and anterior != tag else ""
+            de = f"{anterior_da_vez} → " if anterior_da_vez and anterior_da_vez != tag else ""
             res.candidatos.append(
                 Candidato(
                     url=url,
@@ -85,9 +86,10 @@ class ColetorCalculadora:
                     natureza="versao_calculadora",
                     chave_canonica=f"calculadora-rtc:{tag}",
                     publicado_em=data,
-                    metadados={"versao": tag, "versao_anterior": anterior},
+                    metadados={"versao": tag, "versao_anterior": anterior_da_vez},
                 )
             )
+            anterior_da_vez = tag  # várias tags novas: cada uma aponta a sua anterior
         return res
 
     @staticmethod

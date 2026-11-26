@@ -2,7 +2,8 @@
 
 Quando a lista de termos muda, as matérias de um período passado que passarem a casar entram como
 **linha de base** (sem alerta em massa, D001-14). Usa os ZIPs guardados em `coleta.inlabs_edicao`;
-nenhuma requisição ao INLABS.
+nenhuma requisição ao INLABS. A captura gravada tem `disparo = 'refiltragem'` e não conta como
+coleta: fica fora da saúde, do agendador, da normalização e da contagem de 429.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ from typing import Any
 
 from painel.coleta import executor, persistencia
 from painel.coleta.coletores.inlabs import ColetorInlabs, FiltroDou, candidatos_da_edicao
-from painel.coleta.contrato import Anexo, EdicaoInlabs, FonteVigente, ResultadoColeta
+from painel.coleta.contrato import EdicaoInlabs, FonteVigente, ResultadoColeta
 from painel.coleta.parametros import ParametrosInlabs
 from painel.nucleo import auditoria
 from painel.nucleo.banco import conectar
@@ -50,18 +51,21 @@ def _refiltrar(con, amb, codigo, desde, ate, ator, justificativa) -> dict[str, A
     p = ParametrosInlabs.model_validate(fonte.parametros)
     filtro = FiltroDou(p)
     anterior = persistencia.estado_anterior(con, fonte)
+    if anterior.hash_normalizado is None:
+        raise ValueError(f"A fonte {codigo} ainda não tem coleta bem-sucedida; refiltre depois da primeira coleta")
     edicoes = con.execute(
-        """SELECT DISTINCT ON (data, secao, zip_sha256) data, secao, zip_sha256 FROM coleta.inlabs_edicao
-           WHERE data BETWEEN %s AND %s ORDER BY data, secao, zip_sha256, id""",
-        (desde, ate),
+        """SELECT DISTINCT ON (e.data, e.secao, e.zip_sha256) e.data, e.secao, e.zip_sha256
+           FROM coleta.inlabs_edicao e JOIN coleta.captura c ON c.id = e.captura_id
+           WHERE c.fonte_codigo = %s AND e.data BETWEEN %s AND %s
+           ORDER BY e.data, e.secao, e.zip_sha256, e.id""",
+        (codigo, desde, ate),
     ).fetchall()
     con.commit()
     t0 = time.monotonic()
     coletor = ColetorInlabs()
     candidatos, novas = [], []
-    for e in edicoes:
-        conteudo = amb.armazenamento.abrir(e["zip_sha256"])
-        arquivos = coletor._ler_zip(conteudo, p, e["secao"])
+    for e in edicoes:  # um ZIP por vez na memória; só as matérias que casam ficam
+        arquivos = coletor._ler_zip(amb.armazenamento.abrir(e["zip_sha256"]), p, e["secao"])
         cands, etapa1, etapa2 = candidatos_da_edicao(e["data"], e["secao"], arquivos, filtro)
         candidatos.extend(c for c in cands if c.url not in anterior.urls_conhecidas)
         novas.append(
@@ -72,27 +76,23 @@ def _refiltrar(con, amb, codigo, desde, ate, ator, justificativa) -> dict[str, A
                 etapa1=etapa1,
                 etapa2=etapa2,
                 filtro_versao=filtro.versao,
-                zip=Anexo(
-                    url="",
-                    conteudo=conteudo,
-                    tipo_mime="application/zip",
-                    nome_original=f"{e['data']}-{e['secao']}.zip",
-                ),
+                zip=None,
+                zip_sha256=e["zip_sha256"],
             )
         )
+        del arquivos
     res = ResultadoColeta(
-        hash_normalizado=anterior.hash_normalizado or "0" * 64,
+        hash_normalizado=anterior.hash_normalizado,
         versao_normalizacao=anterior.versao_normalizacao or "1/",
         url=fonte.url,
         candidatos=candidatos,
         edicoes_inlabs=novas,
-        metadados=dict(anterior.metadados)
-        | {"refiltragem": {"desde": desde.isoformat(), "ate": ate.isoformat(), "filtro_versao": filtro.versao}},
+        metadados={"refiltragem": {"desde": desde.isoformat(), "ate": ate.isoformat(), "filtro_versao": filtro.versao}},
     )
     agora = amb.relogio.agora()
     exe = persistencia.Execucao(
         fonte=fonte,
-        disparo="manual",
+        disparo="refiltragem",
         iniciada_em=agora,
         capturada_em=agora,
         duracao_ms=int((time.monotonic() - t0) * 1000),

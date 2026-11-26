@@ -9,9 +9,15 @@ from __future__ import annotations
 import re
 import unicodedata
 
+_NUMERO = re.compile(r"(?<![\w])(n|no|num|numero)\s*o?\s*\.?\s*(?=\d)")
+
 
 def sem_acento(texto: str) -> str:
-    return "".join(c for c in unicodedata.normalize("NFD", texto) if unicodedata.category(c) != "Mn").lower()
+    """Sem acento, minúsculas e sem o indicador de número ("nº", "n°", "nº.", "no", "número") antes de dígito,
+    para "Lei Complementar n° 214", "LC nº 214/2025" e "Lei Complementar 214" casarem igual (D001-15)."""
+    t = texto.replace("º", "o").replace("°", "o")
+    t = "".join(c for c in unicodedata.normalize("NFD", t) if unicodedata.category(c) != "Mn").lower()
+    return " ".join(_NUMERO.sub("", t).split())
 
 
 class Termos:

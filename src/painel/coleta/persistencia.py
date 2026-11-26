@@ -59,14 +59,16 @@ class _Contagem:
 def estado_anterior(con: psycopg.Connection, fonte: FonteVigente) -> EstadoAnterior:
     ult = con.execute(
         """SELECT hash_normalizado, versao_normalizacao, metadados, capturada_em FROM coleta.captura
-           WHERE fonte_codigo = %s AND resultado IN ('sucesso', 'sem_mudanca') ORDER BY id DESC LIMIT 1""",
+           WHERE fonte_codigo = %s AND resultado IN ('sucesso', 'sem_mudanca') AND disparo <> 'refiltragem'
+           ORDER BY id DESC LIMIT 1""",
         (fonte.codigo,),
     ).fetchone()
     historico = [
         int(r["n"])
         for r in con.execute(
             """SELECT coalesce((metadados->>'total_candidatos')::int, 0) AS n FROM coleta.captura
-               WHERE fonte_codigo = %s AND resultado IN ('sucesso', 'sem_mudanca') ORDER BY id DESC LIMIT 3""",
+               WHERE fonte_codigo = %s AND resultado IN ('sucesso', 'sem_mudanca') AND disparo <> 'refiltragem'
+               ORDER BY id DESC LIMIT 3""",
             (fonte.codigo,),
         )
     ]
@@ -126,7 +128,7 @@ def estado_anterior(con: psycopg.Connection, fonte: FonteVigente) -> EstadoAnter
         versao_normalizacao=ult["versao_normalizacao"] if ult else None,
         urls_conhecidas=urls,
         anexos_conhecidos=anexos,
-        itens_historico=historico,
+        itens_historico=[] if refazer_agora else historico,  # refazer também reinicia a quebra silenciosa
         metadados=dict(ult["metadados"]) if ult else {},
         capitulos=capitulos,
         proposicoes=proposicoes,
@@ -139,7 +141,8 @@ def _proximo_id_captura(con: psycopg.Connection) -> int:
 
 def _ultimo_sucesso(con: psycopg.Connection, codigo: str) -> datetime | None:
     r = con.execute(
-        "SELECT max(capturada_em) AS m FROM coleta.captura WHERE fonte_codigo = %s AND resultado <> 'falha'",
+        "SELECT max(capturada_em) AS m FROM coleta.captura WHERE fonte_codigo = %s AND resultado <> 'falha' "
+        "AND disparo <> 'refiltragem'",
         (codigo,),
     ).fetchone()
     return r["m"]
@@ -167,8 +170,8 @@ def gravar_sucesso(
     with con.transaction():
         captura_id = _proximo_id_captura(con)
         primeira = anterior.hash_normalizado is None or forcar_linha_de_base or anterior.refazer_linha_de_base
-        for ed in res.edicoes_inlabs:
-            zip_sha = armazenamento.salvar(
+        for ed in res.edicoes_inlabs:  # D001-15: todo ZIP arquivado, com as contagens por etapa
+            zip_sha = ed.zip_sha256 or armazenamento.salvar(
                 con, ed.zip.conteudo, tipo_mime="application/zip", nome_original=ed.zip.nome_original
             )
             con.execute(
@@ -280,6 +283,8 @@ def gravar_sucesso(
 
 
 def _talvez_normalizada(con, exe: Execucao, captura_id: int, cont: _Contagem) -> None:
+    if exe.disparo == "refiltragem":
+        return  # refiltragem não acessa a fonte: não diz nada sobre a saúde da coleta
     r = con.execute(
         """SELECT min(capturada_em) AS desde, count(*) AS n FROM coleta.captura
            WHERE fonte_codigo = %(f)s AND resultado = 'falha'
@@ -669,7 +674,7 @@ def _capitulos(
             (versao_id, c.ordem, c.rotulo, c.titulo, c.hash_normalizado, sha_texto, c.trilha),
         ).fetchone()["id"]
         novos[c.rotulo] = {"id": cid, "capitulo": c}
-    if not anterior.capitulos:
+    if not anterior.capitulos or primeira:  # 1ª coleta ou linha de base refeita: só registra a base
         return  # primeira versão conhecida: linha de base, nada a comparar
     antigos = {a["rotulo"]: a for a in anterior.capitulos}
     for rotulo in list(novos) + [r for r in antigos if r not in novos]:
@@ -717,8 +722,13 @@ def _limite_taxa_seguidas(con, codigo: str) -> int:
     """Quantas capturas seguidas (a partir da última) terminaram em `limite_taxa`."""
     n = 0
     for r in con.execute(
-        "SELECT tipo_falha FROM coleta.captura WHERE fonte_codigo = %s ORDER BY id DESC LIMIT %s",
-        (codigo, LIMITE_TAXA_SEGUIDAS),
+        """SELECT tipo_falha FROM coleta.captura c
+           WHERE c.fonte_codigo = %(f)s AND c.disparo <> 'refiltragem'
+             AND c.id > coalesce((SELECT max(s.captura_id) FROM coleta.suspensao s
+                                  JOIN coleta.retomada r ON r.suspensao_id = s.id
+                                  WHERE s.fonte_codigo = %(f)s), 0)
+           ORDER BY c.id DESC LIMIT %(n)s""",
+        {"f": codigo, "n": LIMITE_TAXA_SEGUIDAS},
     ):
         if r["tipo_falha"] != "limite_taxa":
             break
@@ -741,8 +751,8 @@ def gravar_falha(con: psycopg.Connection, exe: Execucao, falha: FalhaColeta, url
             detalhe = f"{detalhe} (HTTP 429 em {LIMITE_TAXA_SEGUIDAS} execuções seguidas)"
         captura_id = con.execute(
             """INSERT INTO coleta.captura (fonte_versao_id, fonte_codigo, url, disparo, iniciada_em, capturada_em,
-                 resultado, tipo_falha, detalhe, tentativas, duracao_ms, bloqueio, status_http)
-               VALUES (%s, %s, %s, %s, %s, %s, 'falha', %s, %s, %s, %s, %s, %s) RETURNING id""",
+                 resultado, tipo_falha, detalhe, tentativas, duracao_ms, bloqueio, status_http, metadados)
+               VALUES (%s, %s, %s, %s, %s, %s, 'falha', %s, %s, %s, %s, %s, %s, %s) RETURNING id""",
             (
                 fonte.id,
                 fonte.codigo,
@@ -756,6 +766,7 @@ def gravar_falha(con: psycopg.Connection, exe: Execucao, falha: FalhaColeta, url
                 exe.duracao_ms,
                 bloqueio,
                 falha.status,
+                Jsonb({"retry_after_s": falha.retry_after_s} if falha.retry_after_s is not None else {}),
             ),
         ).fetchone()["id"]
         eventos.publicar(

@@ -11,6 +11,7 @@ import json
 import logging
 import threading
 from datetime import datetime, timedelta
+from datetime import time as dt_time
 
 import psycopg
 
@@ -36,7 +37,12 @@ def verificar_silencio(con: psycopg.Connection, agora: datetime) -> list[str]:
 
     publicadas = []
     for s in con.execute(
-        """SELECT s.*, f.parametros FROM coleta.saude_em(%s) s
+        """SELECT s.*, f.parametros, f.tipo_coletor AS tipo,
+                  (SELECT max(e.criado_em) FROM coleta.inlabs_edicao e JOIN coleta.captura c ON c.id = e.captura_id
+                    WHERE c.fonte_codigo = s.codigo AND e.origem = 'coleta') AS ultima_edicao_em,
+                  (SELECT max(r.criada_em) FROM coleta.retomada r JOIN coleta.suspensao x ON x.id = r.suspensao_id
+                    WHERE x.fonte_codigo = s.codigo) AS retomada_em
+           FROM coleta.saude_em(%s) s
            JOIN coleta.fonte_vigente f ON f.fonte_codigo = s.codigo
            WHERE s.ativa AND s.suspensa_desde IS NULL
              AND f.parametros->>'publicacao_esperada' IS NOT NULL""",
@@ -47,9 +53,15 @@ def verificar_silencio(con: psycopg.Connection, agora: datetime) -> list[str]:
         )
         if p.silencio_suspenso_ate is not None and tempo.hoje_local_de(agora) <= p.silencio_suspenso_ate:
             continue
-        base = s["ultimo_item_novo_em"] or s["ativada_em"]
-        if base is None:
+        # DOU: o que importa é a edição sair, não haver matéria que passe no filtro (revisão de 25/11)
+        ultimo = s["ultima_edicao_em"] if s["tipo"] == "inlabs" else s["ultimo_item_novo_em"]
+        marcos = [ultimo or s["ativada_em"], s["retomada_em"]]
+        if p.silencio_suspenso_ate is not None:  # a contagem recomeça no fim da suspensão manual
+            marcos.append(tempo.local_para_utc(p.silencio_suspenso_ate + timedelta(days=1), dt_time(0)))
+        marcos = [m for m in marcos if m is not None]
+        if not marcos:
             continue
+        base = max(marcos)
         limite = max(duracao(p.publicacao_esperada) * TOLERANCIA_SILENCIO, SILENCIO_MINIMO)
         decorrido = calendario.tempo_util(base, agora, set(p.feriados)) if p.dias_uteis else agora - base
         if decorrido <= limite:
@@ -57,7 +69,7 @@ def verificar_silencio(con: psycopg.Connection, agora: datetime) -> list[str]:
         evento = esquemas.FonteEmSilencio(
             fonte_codigo=s["codigo"],
             fonte_nome=s["nome"],
-            ultimo_item_novo_em=s["ultimo_item_novo_em"],
+            ultimo_item_novo_em=base,
             publicacao_esperada=p.publicacao_esperada,
             limite_horas=round(limite.total_seconds() / 3600, 1),
             decorrido_horas=round(decorrido.total_seconds() / 3600, 1),

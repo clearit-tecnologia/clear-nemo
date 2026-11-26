@@ -39,6 +39,7 @@ class Agenda:
     diaria_apos: time | None
     ultima_tentativa: datetime | None
     ultima_falhou: bool
+    retry_after: timedelta | None = None  # D001-17: 429 reduz a frequência (nunca acelera)
 
 
 def vence_em(a: Agenda, agora: datetime) -> datetime | None:
@@ -48,6 +49,8 @@ def vence_em(a: Agenda, agora: datetime) -> datetime | None:
             return datetime.min.replace(tzinfo=agora.tzinfo)
     if a.intervalo is not None:
         espera = min(a.intervalo, TENTATIVA_MINIMA)
+        if a.retry_after is not None:
+            return a.ultima_tentativa + max(espera, a.retry_after)
         if a.ultima_falhou:
             espera = min(espera, REINTENTO_APOS_FALHA)
         return a.ultima_tentativa + espera
@@ -58,22 +61,31 @@ def vence_em(a: Agenda, agora: datetime) -> datetime | None:
     if agora >= abertura and (a.ultima_tentativa is None or a.ultima_tentativa < abertura):
         candidatos.append(abertura)
     if a.ultima_tentativa is not None:
+        if a.retry_after is not None:
+            return a.ultima_tentativa + max(TENTATIVA_MINIMA, a.retry_after)
         candidatos.append(a.ultima_tentativa + (REINTENTO_APOS_FALHA if a.ultima_falhou else TENTATIVA_MINIMA))
     return min(candidatos) if candidatos else None
 
 
 def vencidas(con: psycopg.Connection, agora: datetime) -> list[str]:
     linhas = con.execute(
-        """SELECT f.fonte_codigo, f.intervalo, f.diaria_apos, u.capturada_em, u.resultado
+        """SELECT f.fonte_codigo, f.intervalo, f.diaria_apos, u.capturada_em, u.resultado, u.tipo_falha, u.metadados
            FROM coleta.fonte_vigente f
-           LEFT JOIN LATERAL (SELECT capturada_em, resultado FROM coleta.captura c
-                              WHERE c.fonte_codigo = f.fonte_codigo ORDER BY id DESC LIMIT 1) u ON true
+           LEFT JOIN LATERAL (SELECT capturada_em, resultado, tipo_falha, metadados FROM coleta.captura c
+                              WHERE c.fonte_codigo = f.fonte_codigo AND c.disparo <> 'refiltragem'
+                              ORDER BY id DESC LIMIT 1) u ON true
            WHERE f.ativa
              AND NOT EXISTS (SELECT 1 FROM coleta.suspensao_aberta s WHERE s.fonte_codigo = f.fonte_codigo)"""
     ).fetchall()
     fila = []
     for r in linhas:
-        a = Agenda(r["fonte_codigo"], r["intervalo"], r["diaria_apos"], r["capturada_em"], r["resultado"] == "falha")
+        retry = None
+        if r["tipo_falha"] == "limite_taxa":
+            # 429: espera ao menos o intervalo normal, ou o Retry-After pedido, se maior
+            retry = timedelta(seconds=float((r["metadados"] or {}).get("retry_after_s") or 0))
+        a = Agenda(
+            r["fonte_codigo"], r["intervalo"], r["diaria_apos"], r["capturada_em"], r["resultado"] == "falha", retry
+        )
         venc = vence_em(a, agora)
         if venc is not None and venc <= agora:
             fila.append((venc, a.codigo))

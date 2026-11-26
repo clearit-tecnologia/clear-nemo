@@ -219,16 +219,16 @@ def sincronizar(con: psycopg.Connection, caminho: Path, *, ator: str, justificat
     if not ator or not ator.strip():
         raise CatalogoInvalido(["autor obrigatório (--ator)"])
     cat, efetivos = carregar(caminho)
-    resumo: dict[str, list[str]] = {"criadas": [], "alteradas": [], "desativadas": [], "sem_mudanca": []}
+    resumo: dict[str, list[str]] = {
+        "criadas": [],
+        "alteradas": [],
+        "desativadas": [],
+        "sem_mudanca": [],
+        "preservadas_interface": [],
+    }
     with con.transaction():
         existentes = {r["fonte_codigo"]: r for r in con.execute("SELECT * FROM coleta.fonte_vigente")}
-        ultima_da_interface = {
-            r["fonte_codigo"]: r
-            for r in con.execute(
-                """SELECT DISTINCT ON (fonte_codigo) * FROM coleta.fonte_versao WHERE origem = 'interface'
-                   ORDER BY fonte_codigo, numero DESC"""
-            )
-        }
+        donos = _donos_dos_campos_de_negocio(con)
         for f in cat.fontes:
             novo = {
                 "nome": f.nome,
@@ -243,11 +243,15 @@ def sincronizar(con: psycopg.Connection, caminho: Path, *, ator: str, justificat
                 "validada_em": f.validada_em.isoformat() if f.validada_em else None,
             }
             novo["intervalo"] = _normalizar_intervalo(con, novo["intervalo"])
-            interface = ultima_da_interface.get(f.codigo)
-            if interface is not None:
-                # D001-05: frequência e ativação editadas pelas administradoras na interface prevalecem
-                for campo in CAMPOS_DA_INTERFACE:
-                    novo[campo] = _estado(interface)[campo]
+            dono = donos.get(f.codigo)
+            if dono is not None and dono["origem"] == "interface":
+                # D001-05: a última mudança de frequência/ativação veio da tela das administradoras. Ela vale,
+                # a menos que a equipe tenha mudado esses campos no YAML depois (YAML ≠ o que o YAML aplicou por
+                # último), caso em que o YAML passa a valer de novo.
+                yaml_negocio = {c: novo[c] for c in CAMPOS_DA_INTERFACE}
+                if dono["ultimo_yaml"] is None or yaml_negocio == dono["ultimo_yaml"]:
+                    novo.update(dono["valores"])
+                    resumo["preservadas_interface"].append(f.codigo)
             criado = registrar_versao(con, f.codigo, novo, ator=ator, justificativa=justificativa, origem="config")
             if criado is None:
                 resumo["sem_mudanca"].append(f.codigo)
@@ -267,6 +271,23 @@ def sincronizar(con: psycopg.Connection, caminho: Path, *, ator: str, justificat
                 )
                 resumo["desativadas"].append(codigo)
     return resumo
+
+
+def _donos_dos_campos_de_negocio(con: psycopg.Connection) -> dict[str, dict[str, Any]]:
+    """Por fonte: origem da última versão que MUDOU frequência/ativação, os valores atuais desses campos e
+    os valores que o YAML aplicou por último (para saber se a equipe mexeu no YAML depois)."""
+    donos: dict[str, dict[str, Any]] = {}
+    anterior: dict[str, dict[str, Any]] = {}
+    for r in con.execute("SELECT * FROM coleta.fonte_versao ORDER BY fonte_codigo, numero"):
+        valores = {c: _estado(r)[c] for c in CAMPOS_DA_INTERFACE}
+        d = donos.setdefault(r["fonte_codigo"], {"origem": None, "valores": valores, "ultimo_yaml": None})
+        if anterior.get(r["fonte_codigo"]) != valores:
+            d["origem"] = r["origem"]
+        if r["origem"] == "config":
+            d["ultimo_yaml"] = valores
+        d["valores"] = valores
+        anterior[r["fonte_codigo"]] = valores
+    return donos
 
 
 def _intervalo_pg(td: timedelta | None) -> str | None:

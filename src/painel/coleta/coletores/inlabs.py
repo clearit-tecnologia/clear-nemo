@@ -17,6 +17,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import logging
 import zipfile
 import zlib
 from dataclasses import dataclass
@@ -37,8 +38,10 @@ from painel.coleta.parametros import ParametrosInlabs
 from painel.coleta.termos import Termos
 from painel.nucleo import calendario, tempo
 
+log = logging.getLogger(__name__)
 MAX_DATAS_LEMBRADAS = 10
 INTERVALO_EXTRAS = timedelta(hours=3)  # edições extras: conferidas no máximo a cada 3 h (404 = não existe)
+CORTE_EXTRAS_DIA_ANTERIOR = time(12, 0)  # até meio-dia, as extras do dia anterior ainda são conferidas
 
 
 @dataclass(frozen=True)
@@ -127,19 +130,24 @@ class ColetorInlabs:
         p = ParametrosInlabs.model_validate(fonte.parametros)
         agora = ctx.relogio.agora()
         dia = tempo.hoje_local_de(agora)
-        processadas: dict[str, list[str]] = {
-            s: list(v) for s, v in (ctx.anterior.metadados.get("edicoes_processadas") or {}).items()
-        }
-        regulares = [s for s in p.secoes if dia.isoformat() not in processadas.get(s, [])]
-        extras_em = ctx.anterior.metadados.get("extras_verificadas_em")
-        extras_vencidas = extras_em is None or agora - datetime.fromisoformat(extras_em) >= INTERVALO_EXTRAS
-        extras = [s for s in p.secoes_extras if s not in p.secoes and dia.isoformat() not in processadas.get(s, [])]
-        if not extras_vencidas:
-            extras = []
-        pendentes = regulares + extras
+        meta = ctx.anterior.metadados
+        processadas: dict[str, list[str]] = {s: list(v) for s, v in (meta.get("edicoes_processadas") or {}).items()}
+        # extras: guardamos o hash do ZIP já processado (o ZIP de extras pode crescer ao longo do dia)
+        extras_hash: dict[str, str] = dict(meta.get("extras_processadas") or {})
+        pendentes: list[tuple[date, str, bool]] = [
+            (dia, s, False) for s in p.secoes if dia.isoformat() not in processadas.get(s, [])
+        ]
+        extras_em = meta.get("extras_verificadas_em")
+        if extras_em is None or agora - datetime.fromisoformat(extras_em) >= INTERVALO_EXTRAS:
+            dias_extras = [dia]
+            if tempo.para_local(agora).time() < CORTE_EXTRAS_DIA_ANTERIOR:
+                dias_extras.append(dia - timedelta(days=1))  # extra publicada tarde no dia anterior
+            pendentes += [(d, s, True) for d in dias_extras for s in p.secoes_extras if s not in p.secoes]
         if not pendentes:
-            return self._resultado(fonte, dia, processadas, [], ctx.anterior.hash_normalizado, extras_em=extras_em)
-        if extras:
+            return self._resultado(
+                fonte, dia, processadas, [], ctx.anterior.hash_normalizado, extras_em=extras_em, extras_hash=extras_hash
+            )
+        if any(extra for _, _, extra in pendentes):
             extras_em = agora.isoformat()
 
         self._login(fonte, ctx, p)
@@ -147,43 +155,78 @@ class ColetorInlabs:
         candidatos: list[Candidato] = []
         edicoes: list[EdicaoInlabs] = []
         assinatura: list[str] = []
-        for secao in pendentes:
-            extra = secao not in p.secoes
-            conteudo = self._baixar_zip(ctx, p, dia, secao, agora, extra=extra)
+        ausentes: list[str] = []
+        for data_ed, secao, extra in pendentes:
+            obrigatoria = secao in p.secoes_obrigatorias and data_ed == dia
+            conteudo = self._baixar_zip(ctx, p, data_ed, secao, agora, extra=extra, obrigatoria=obrigatoria)
             if conteudo is None:
+                if not extra and self._ausente_apos_prazo(p, data_ed, agora):
+                    ausentes.append(secao)
                 continue  # ainda não publicada (antes do prazo, dia não útil ou extra inexistente)
+            sha = hashlib.sha256(conteudo).hexdigest()
+            chave_extra = f"{data_ed.isoformat()}/{secao}"
+            if extra and extras_hash.get(chave_extra) == sha:
+                continue  # extra sem novidade desde a última verificação
             arquivos = self._ler_zip(conteudo, p, secao)
-            cands, etapa1, etapa2 = candidatos_da_edicao(dia, secao, arquivos, filtro)
+            cands, etapa1, etapa2 = candidatos_da_edicao(data_ed, secao, arquivos, filtro)
             candidatos.extend(cands)
             edicoes.append(
                 EdicaoInlabs(
-                    data=dia,
+                    data=data_ed,
                     secao=secao,
                     total_materias=len(arquivos),
                     etapa1=etapa1,
                     etapa2=etapa2,
                     filtro_versao=filtro.versao,
                     zip=Anexo(
-                        url=f"inlabs://{dia.isoformat()}/{secao}.zip",
+                        url=f"inlabs://{data_ed.isoformat()}/{secao}.zip",
                         conteudo=conteudo,
                         tipo_mime="application/zip",
-                        nome_original=f"{dia.isoformat()}-{secao}.zip",
+                        nome_original=f"{data_ed.isoformat()}-{secao}.zip",
                     ),
                 )
             )
-            assinatura.append(hashlib.sha256(conteudo).hexdigest())
-            processadas.setdefault(secao, []).append(dia.isoformat())
-            processadas[secao] = processadas[secao][-MAX_DATAS_LEMBRADAS:]
+            assinatura.append(sha)
+            if extra:
+                extras_hash[chave_extra] = sha
+            else:
+                processadas.setdefault(secao, []).append(data_ed.isoformat())
+                processadas[secao] = processadas[secao][-MAX_DATAS_LEMBRADAS:]
+        if ausentes:
+            # seção regular não obrigatória ausente depois do prazo: registra e tenta de novo na próxima execução
+            log.warning(
+                "seção do DOU ainda não publicada depois do prazo", extra={"secoes": ausentes, "data": dia.isoformat()}
+            )
+        extras_hash = {k: v for k, v in extras_hash.items() if k >= (dia - timedelta(days=2)).isoformat()}
         res = self._resultado(
-            fonte, dia, processadas, candidatos, ctx.anterior.hash_normalizado, assinatura, extras_em=extras_em
+            fonte,
+            dia,
+            processadas,
+            candidatos,
+            ctx.anterior.hash_normalizado,
+            assinatura,
+            extras_em=extras_em,
+            extras_hash=extras_hash,
         )
         res.edicoes_inlabs = edicoes
         return res
 
+    def _ausente_apos_prazo(self, p: ParametrosInlabs, dia: date, agora: datetime) -> bool:
+        prazo = tempo.local_para_utc(dia, time.fromisoformat(p.prazo_publicacao))
+        return calendario.dia_util(dia, set(p.feriados)) and agora >= prazo
+
     # ---- partes -----------------------------------------------------------------------------
 
     def _resultado(
-        self, fonte, dia: date, processadas, candidatos, hash_anterior, assinatura=None, extras_em: str | None = None
+        self,
+        fonte,
+        dia: date,
+        processadas,
+        candidatos,
+        hash_anterior,
+        assinatura=None,
+        extras_em: str | None = None,
+        extras_hash: dict[str, str] | None = None,
     ):
         if hash_anterior is not None and not candidatos and not assinatura:
             h = hash_anterior  # nenhuma edição nova baixada: sem mudança
@@ -196,7 +239,11 @@ class ColetorInlabs:
             url=fonte.url,
             candidatos=candidatos,
             total_candidatos=len(candidatos),
-            metadados={"edicoes_processadas": processadas, "extras_verificadas_em": extras_em},
+            metadados={
+                "edicoes_processadas": processadas,
+                "extras_verificadas_em": extras_em,
+                "extras_processadas": extras_hash or {},
+            },
         )
 
     def _login(self, fonte: FonteVigente, ctx: ContextoColeta, p: ParametrosInlabs) -> None:
@@ -226,7 +273,15 @@ class ColetorInlabs:
             )
 
     def _baixar_zip(
-        self, ctx: ContextoColeta, p: ParametrosInlabs, dia: date, secao: str, agora: datetime, *, extra: bool = False
+        self,
+        ctx: ContextoColeta,
+        p: ParametrosInlabs,
+        dia: date,
+        secao: str,
+        agora: datetime,
+        *,
+        extra: bool = False,
+        obrigatoria: bool = True,
     ) -> bytes | None:
         nome = f"{dia.isoformat()}-{secao}.zip"
         resp = ctx.http.get(
@@ -237,11 +292,11 @@ class ColetorInlabs:
         dia_util = calendario.dia_util(dia, set(p.feriados))
         prazo = tempo.local_para_utc(dia, time.fromisoformat(p.prazo_publicacao))
         if resp.status == 404 or not resp.conteudo:
-            if dia_util and agora >= prazo and not extra:
+            if dia_util and agora >= prazo and not extra and obrigatoria:
                 raise FalhaColeta("zip_ausente", f"edição {nome} indisponível depois das {p.prazo_publicacao}")
             return None
         if not resp.conteudo.startswith(b"PK"):
-            if resp.tipo_mime == "text/html" and (extra or not (dia_util and agora >= prazo)):
+            if resp.tipo_mime == "text/html" and (extra or not obrigatoria or not (dia_util and agora >= prazo)):
                 return None  # página no lugar do ZIP antes do prazo: edição ainda não saiu
             raise FalhaColeta("zip_invalido", f"edição {nome} não é um ZIP")
         return resp.conteudo

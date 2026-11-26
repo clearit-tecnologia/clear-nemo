@@ -141,3 +141,29 @@ def test_sincronizacao_respeita_frequencia_e_ativacao_da_interface(banco, tmp_pa
         vig = con.execute("SELECT * FROM coleta.fonte_vigente WHERE fonte_codigo = 'cgibs-resolucoes'").fetchone()
     assert vig["parametros"]["seletor_conteudo"] == "#conteudo"
     assert (vig["intervalo"], vig["ativa"]) == (timedelta(hours=2), False)
+
+
+def test_mudanca_posterior_no_yaml_volta_a_valer(banco, tmp_path):
+    with nbanco.conectar(banco.url_app) as con:
+        catalogo.sincronizar(con, _escrever(tmp_path, BASE), ator="kaike", justificativa="carga")
+        vig = con.execute("SELECT * FROM coleta.fonte_vigente WHERE fonte_codigo = 'cgibs-resolucoes'").fetchone()
+        catalogo.registrar_versao(
+            con,
+            "cgibs-resolucoes",
+            catalogo._estado(vig) | {"intervalo": "2:00:00"},
+            ator="bianca",
+            justificativa="mais frequente",
+            origem="interface",
+        )
+        # YAML igual ao que já tinha aplicado: a tela prevalece
+        r = catalogo.sincronizar(con, _escrever(tmp_path, BASE), ator="kaike", justificativa="nada")
+        assert r["preservadas_interface"] == ["cgibs-resolucoes"]
+        # a equipe muda a frequência no YAML depois: o YAML volta a valer
+        catalogo.sincronizar(
+            con,
+            _escrever(tmp_path, BASE.replace("intervalo: 6h", "intervalo: 3h")),
+            ator="kaike",
+            justificativa="pedido do fiscal por e-mail",
+        )
+        vig = con.execute("SELECT * FROM coleta.fonte_vigente WHERE fonte_codigo = 'cgibs-resolucoes'").fetchone()
+    assert vig["intervalo"] == timedelta(hours=3)

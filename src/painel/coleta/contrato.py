@@ -66,6 +66,7 @@ class FalhaColeta(Exception):
         self.status = status
         self.trecho = trecho
         self.url = url
+        self.retry_after_s: float | None = None  # HTTP 429: espera pedida pelo site
 
 
 @dataclass(frozen=True)
@@ -164,11 +165,12 @@ class EdicaoInlabs:
 
     data: date
     secao: str
-    zip: Anexo
+    zip: Anexo | None  # None na refiltragem: o ZIP já está arquivado (zip_sha256)
     total_materias: int
     etapa1: int
     etapa2: int
     filtro_versao: str
+    zip_sha256: str | None = None
 
 
 @dataclass
