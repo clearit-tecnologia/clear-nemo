@@ -206,6 +206,53 @@ def _cmd_fila_listar(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_classificacao_revisao(args: argparse.Namespace) -> int:
+    from painel.nucleo import banco
+
+    with banco.conectar(_url_banco()) as con:
+        linhas = con.execute(
+            "SELECT * FROM classificacao.fila_revisao ORDER BY linha_de_base, motivo, titulo LIMIT %s", (args.limite,)
+        ).fetchall()
+    for r in linhas:
+        base = " [linha de base]" if r["linha_de_base"] else ""
+        print(f"{r['item_id']}  {r['motivo']:<26}{base}  {r['titulo'][:100]}")
+    if not linhas:
+        print("Fila de revisão vazia.")
+    return 0
+
+
+def _cmd_classificacao_corrigir(args: argparse.Namespace) -> int:
+    from datetime import date
+
+    from painel.classificacao import correcao
+    from painel.nucleo import banco, config
+    from painel.nucleo.arquivos import Armazenamento
+
+    cfg = config.carregar()
+    datas = []
+    if args.data:
+        if not args.trecho:
+            raise SystemExit("--trecho é obrigatório ao informar --data (D002-15)")
+        datas.append(
+            correcao.DataInformada(args.tipo_data, date.fromisoformat(args.data), args.trecho, args.observacao)
+        )
+    with banco.conectar(cfg.banco_url.get_secret_value()) as con:
+        _, numero = correcao.corrigir(
+            con,
+            Armazenamento(cfg.arquivos_dir),
+            args.item,
+            ator=args.ator,
+            justificativa=args.justificativa,
+            datas=datas,
+            tipo=args.tipo,
+            tipo_detalhe=args.tipo_detalhe,
+            tributos=args.tributos.split(",") if args.tributos is not None else None,
+            temas=args.temas.split(",") if args.temas is not None else None,
+        )
+    print(f"Classificação nº {numero} criada (origem humano); a anterior foi preservada.")
+    return 0
+
+
 def _cmd_saude_batimento(args: argparse.Namespace) -> int:
     """Healthcheck do Compose: 0 se o processo bateu há menos de 10 min."""
     from datetime import UTC, datetime
@@ -293,6 +340,26 @@ def construir_parser() -> argparse.ArgumentParser:
     fl_listar.add_argument("--estado", choices=["pendente", "em_execucao", "concluido", "falhou"])
     fl_listar.add_argument("--limite", type=int, default=50)
     fl_listar.set_defaults(func=_cmd_fila_listar)
+
+    cl = sub.add_parser("classificacao", help="classificação (spec 002)").add_subparsers(dest="acao", required=True)
+    rev = cl.add_parser("revisao", help="fila de revisão da administradora")
+    rev.add_argument("--limite", type=int, default=100)
+    rev.set_defaults(func=_cmd_classificacao_revisao)
+    cor = cl.add_parser("corrigir", help="correção humana: cria versão nova com auditoria")
+    cor.add_argument("item")
+    cor.add_argument("--ator", required=True)
+    cor.add_argument("--justificativa", required=True)
+    cor.add_argument("--tipo")
+    cor.add_argument("--tipo-detalhe", dest="tipo_detalhe")
+    cor.add_argument("--tributos", help="lista separada por vírgula (vazio = nenhum)")
+    cor.add_argument("--temas", help="lista separada por vírgula (vazio = nenhum)")
+    cor.add_argument(
+        "--tipo-data", dest="tipo_data", default="vigencia", choices=["vigencia", "homologacao", "producao", "prazo"]
+    )
+    cor.add_argument("--data", help="aaaa-mm-dd")
+    cor.add_argument("--trecho", help="trecho literal da norma que contém a data (obrigatório com --data)")
+    cor.add_argument("--observacao")
+    cor.set_defaults(func=_cmd_classificacao_corrigir)
 
     saude = sub.add_parser("saude", help="saúde").add_subparsers(dest="acao", required=True)
     bat = saude.add_parser("batimento", help="confere o batimento de um processo (healthcheck)")
