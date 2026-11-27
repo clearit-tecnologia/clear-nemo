@@ -33,7 +33,7 @@ class ClientePublico:
     razao_social: str
     esfera: str | None
     uf: str
-    municipio: str
+    municipio: str | None  # opcional desde 27/11/2026
 
 
 @dataclass(frozen=True)

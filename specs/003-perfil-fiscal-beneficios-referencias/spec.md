@@ -94,7 +94,7 @@ Referência: `referencia/requisitos-v1.0.md` (documento de requisitos v1.0). Esc
 
 ### 5.3 Tabelas de referência (CSV)
 - Contratos fixos:
-  - `clientes_publicos.csv`: `cnpj, razao_social, esfera (UNIAO|ESTADO|DF|MUNICIPIO), uf, municipio`
+  - `clientes_publicos.csv`: `cnpj, razao_social, esfera (UNIAO|ESTADO|DF|MUNICIPIO), uf, municipio` (`municipio` opcional desde 27/11/2026: a listagem do ERP não traz a cidade; vazio não gera pendência)
   - `fornecedores.csv`: `cnpj, razao_social, regime (SIMPLES|SIMPLES_HIBRIDO|REGULAR|MEI|DESCONHECIDO), percentual_compras (opcional)`
 - Validação no upload: cabeçalho exato, CNPJ com dígitos verificadores válidos (numérico ou
   alfanumérico), valores permitidos nos enumerados (esfera e regime **vazios são aceitos** e

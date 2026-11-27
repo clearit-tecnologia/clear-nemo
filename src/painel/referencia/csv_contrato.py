@@ -166,9 +166,7 @@ def _validar_linha(tabela: str, celulas: dict[str, str], linha: int) -> tuple[di
         elif uf not in UFS:
             erro("uf", "uf_invalida", "UF inválida; use a sigla de uma das 27 unidades da federação")
         reg["uf"] = uf
-        if not celulas["municipio"]:
-            erro("municipio", "campo_obrigatorio", "município não informado")
-        reg["municipio"] = celulas["municipio"]
+        reg["municipio"] = celulas["municipio"] or None  # opcional (decisão de 27/11/2026: o ERP não exporta)
     else:
         regime = celulas["regime"].upper()
         if regime and regime not in REGIMES:

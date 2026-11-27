@@ -593,3 +593,14 @@ def test_justificativa_limitada_a_1000_caracteres(ctx, banco):
     with pytest.raises(TextoLivreRecusado, match="limite é 1000"):
         decidir(ctx, carga_id, justificativa="x" * 1001)
     decidir(ctx, carga_id, justificativa="x" * 1000)
+
+
+def test_municipio_vazio_e_gravado_como_nulo_e_nao_vira_pendencia(ctx, banco):
+    original = fixture("clientes_publicos.validos.csv").decode("utf-8").splitlines()
+    sem_municipio = [original[0]] + [",".join([*linha.split(",")[:4], ""]) for linha in original[1:]]
+    carga_id = subir(ctx, "sem_municipio.csv", conteudo=("\n".join(sem_municipio) + "\n").encode())
+    assert carga(banco, carga_id)["resultado"] == "aguardando_aprovacao"
+    assert carga(banco, carga_id)["pendencias"] == 0
+    decidir(ctx, carga_id)
+    linhas = consulta(banco, "SELECT municipio FROM referencia.cliente_publico_vigente")
+    assert linhas and all(r["municipio"] is None for r in linhas)

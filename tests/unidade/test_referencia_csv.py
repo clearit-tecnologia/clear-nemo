@@ -186,10 +186,15 @@ def test_campos_obrigatorios_e_numero_de_colunas():
     assert codigos == [
         (2, "cnpj", "campo_obrigatorio"),
         (3, "razao_social", "campo_obrigatorio"),
-        (3, "municipio", "campo_obrigatorio"),
         (4, None, "colunas_divergentes"),
     ]
     assert leitura.linhas_rejeitadas == 3 and len(leitura.registros) == 1
+
+
+def test_municipio_vazio_e_aceito_sem_pendencia():
+    leitura = ler_c(f"{CAB_C}\n{C1},Órgão Fictício,UNIAO,DF,\n")
+    assert not leitura.erros
+    assert leitura.registros[0]["municipio"] is None
 
 
 def test_cnpj_curto_nao_completa_zeros():

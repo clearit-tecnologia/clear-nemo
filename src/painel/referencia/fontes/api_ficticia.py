@@ -78,7 +78,7 @@ class FonteApiFicticia:
                         "fonte api_ficticia: cliente com esfera fora do domínio; permitidas: " + ", ".join(ESFERAS)
                     )
                 yield ClientePublico(str(d["cnpj"]), str(d["razao_social"]), esfera, str(d["uf"]),
-                                     str(d["municipio"]))  # fmt: skip
+                                     (str(d["municipio"]) if d.get("municipio") else None))  # fmt: skip
             except KeyError as erro:
                 raise FonteIndisponivel(f"fonte api_ficticia: cliente sem o campo {erro}") from erro
 

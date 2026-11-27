@@ -226,20 +226,73 @@ Então vê as sinalizações, mas não tem as opções de confirmar ou reclassif
 
 ## 8. Dúvidas em aberto
 
-- **D004-01** `[PRECISA ESCLARECER]` Meta mínima de precisão e cobertura para o MVP (sugestão: cobertura ≥ 95% para `alta`, precisão ≥ 70% para "relevante")? — *Documento v1.0 (O2): 100% dos itens com relevância e justificativa; não há meta de precisão.*
-- **D004-02** `[PRECISA ESCLARECER]` Itens `baixa` aparecem no feed principal ou também ficam na aba recolhida?
-- **D004-03** `[PRECISA ESCLARECER]` "Crédito presumido" e "revenda presencial" sozinhos (sem menção a ZFM/ALC) devem disparar a trilha Zona Franca? São termos que também aparecem em outros contextos e podem gerar muitos falsos positivos.
-- **D004-04** `[PRECISA ESCLARECER]` A regra de 30 dias conta da data da avaliação ou da data de publicação?
-- **D004-05** `[PRECISA ESCLARECER]` Item complementar (notícia) sobre a Zona Franca entra como `alta` também? Sugestão: sim, como sinal para buscar o ato oficial, sem diagnóstico.
+- **D004-01** `[PROPOSTA — AGUARDA CONFIRMAÇÃO]` Meta mínima de precisão e cobertura para o MVP (sugestão: cobertura ≥ 95% para `alta`, precisão ≥ 70% para "relevante")? — *Documento v1.0 (O2): 100% dos itens com relevância e justificativa; não há meta de precisão.*
+
+  **Resposta proposta:** adotar a sugestão como meta do MVP: cobertura ≥ 95% para `alta` e precisão ≥ 70% para "relevante", mantendo a meta O2 (100% dos itens com relevância e justificativa). No MVP, cobertura tem prioridade sobre precisão: perder um item `alta` custa mais que revisar um falso positivo. As métricas são medidas no conjunto de teste real (D004-06) e revistas após 30 dias de operação.
+
+- **D004-02** `[PROPOSTA — AGUARDA CONFIRMAÇÃO]` Itens `baixa` aparecem no feed principal ou também ficam na aba recolhida?
+
+  **Resposta proposta:** ficam na aba recolhida. O feed principal mostra só `alta` e `media`; itens `baixa` continuam acessíveis por filtro e pela busca.
+
+- **D004-03** `[PROPOSTA — AGUARDA CONFIRMAÇÃO]` "Crédito presumido" e "revenda presencial" sozinhos (sem menção a ZFM/ALC) devem disparar a trilha Zona Franca? São termos que também aparecem em outros contextos e podem gerar muitos falsos positivos.
+
+  **Resposta proposta:** não. Sozinhos, esses termos não disparam a trilha. Eles a disparam quando:
+  - aparecem junto de um termo territorial ("Zona Franca de Manaus", "Áreas de Livre Comércio", "Amazônia Ocidental", "Suframa"); ou
+  - o item vem de fonte territorial (Suframa ou Sefaz-AM).
+
+  Fora desses casos, contam só como reforço na pontuação de relevância.
+
+- **D004-04** `[PROPOSTA — AGUARDA CONFIRMAÇÃO]` A regra de 30 dias conta da data da avaliação ou da data de publicação?
+
+  **Resposta proposta:** da data da avaliação. A regra mede quanto falta, a partir de hoje, até a data de vigência, e é recalculada diariamente (ver D004-13). A data de publicação não entra no cálculo.
+
+- **D004-05** `[PROPOSTA — AGUARDA CONFIRMAÇÃO]` Item complementar (notícia) sobre a Zona Franca entra como `alta` também? Sugestão: sim, como sinal para buscar o ato oficial, sem diagnóstico.
+
+  **Resposta proposta:** sim, seguir a sugestão. Entra como `alta`, com a marca "sinal: buscar ato oficial", sem diagnóstico. Vale só quando o item atende aos critérios da trilha Zona Franca (D004-03). Quando o ato oficial correspondente for coletado, os dois itens ficam ligados.
+
 - **D004-06** `[PRECISA ESCLARECER]` Quando o fiscal fornecerá o conjunto de teste real (normas marcadas) para substituir o fictício?
+
+  **Proposta de encaminhamento:** pedir ao fiscal uma data anterior ao início da homologação e um conjunto mínimo que cubra todos os níveis (`alta`, `media`, `baixa`, `nao_se_aplica`) e itens da trilha Zona Franca. Até a entrega, as metas do D004-01 são medidas no conjunto fictício, apenas como referência.
+
 - **D004-07** ✅ **Resolvida** (documento v1.0): RN22 = vigência em até 30 dias sobe para alta. RN10, RN11 e RN12 tratam de outros assuntos (critérios de relevância, efeito e "a avaliar"). Trilha Zona Franca e Descartados não têm ID (FLT-01, FLT-02).
+
 - **D004-08** ✅ **Resolvida** (decisão em 29/10/2026): item `nao_se_aplica` não é elevado automaticamente pelo prazo; quando RN22 ou RN10 (até 90 dias) se aplicaria, a tela mostra uma sinalização com a relevância indicada e o fiscal confirma o descarte ou reclassifica (§5.3, §5.4, CA004-16 e CA004-18 a 21).
-- **D004-09** `[PRECISA ESCLARECER]` Para notas técnicas, a data das regras de prazo é a de produção? A spec assume que sim, pelo exemplo da RN10.
-- **D004-10** `[PRECISA ESCLARECER]` Uma data que já passou eleva o item? Proposta do plano 004: não; as regras de prazo só valem para datas futuras.
-- **D004-11** `[PRECISA ESCLARECER]` Quando a data passa, o item elevado por prazo volta à relevância anterior? Proposta: não; só uma pessoa rebaixa.
-- **D004-12** `[PRECISA ESCLARECER]` A regra de 365 dias (RN10) vale para qualquer item, como diz o documento? Com a CBS em 01/01/2027, quase todo item `baixa` viraria `media` e geraria diagnóstico, pesando na fila de IA e no prazo de 1 h da spec 005. Alternativa: exigir alteração estrutural também nessa faixa.
-- **D004-13** `[PRECISA ESCLARECER]` Em 02/12/2026, tudo o que vigora em 01/01/2027 entra na janela de 30 dias e sobe para `alta` de uma vez. Esses alertas saem um a um ou agrupados num aviso só? Proposta: a spec 004 publica um a um, marcados como "reavaliação diária", e a spec 009 decide o agrupamento.
-- **D004-14** `[PRECISA ESCLARECER]` Quais datas contam nas regras de prazo? Proposta: vigência (produção, no caso de NT), a futura mais próxima; homologação e prazos de adequação não contam.
-- **D004-15** `[PRECISA ESCLARECER]` Itens complementares que passam da camada 1 vão à camada 2 (IA) só com título e ementa? Proposta: sim, com prioridade menor que a dos oficiais.
-- **D004-16** `[PRECISA ESCLARECER]` Uma nova versão do Perfil Fiscal reavalia os itens antigos? Proposta: não automaticamente; reprocessamento sob demanda (como a D002-11).
-- **D004-17** `[PRECISA ESCLARECER]` O que é o "tema principal" na regra de exclusão (§5.1)? Proposta: a palavra-chave da exclusão aparece no título ou na ementa.
+
+- **D004-09** `[PROPOSTA — AGUARDA CONFIRMAÇÃO]` Para notas técnicas, a data das regras de prazo é a de produção? A spec assume que sim, pelo exemplo da RN10.
+
+  **Resposta proposta:** sim, a data de produção, conforme a spec assume. A data de homologação não conta (ver D004-14).
+
+- **D004-10** `[PROPOSTA — AGUARDA CONFIRMAÇÃO]` Uma data que já passou eleva o item? Proposta do plano 004: não; as regras de prazo só valem para datas futuras.
+
+  **Resposta proposta:** sim, seguir a proposta: só datas futuras elevam o item.
+
+- **D004-11** `[PROPOSTA — AGUARDA CONFIRMAÇÃO]` Quando a data passa, o item elevado por prazo volta à relevância anterior? Proposta: não; só uma pessoa rebaixa.
+
+  **Resposta proposta:** sim, seguir a proposta: o rebaixamento é sempre manual. Para facilitar a revisão, o item recebe a marca "prazo vencido".
+
+- **D004-12** `[PROPOSTA — AGUARDA VALIDAÇÃO DO FISCAL]` A regra de 365 dias (RN10) vale para qualquer item, como diz o documento? Com a CBS em 01/01/2027, quase todo item `baixa` viraria `media` e geraria diagnóstico, pesando na fila de IA e no prazo de 1 h da spec 005. Alternativa: exigir alteração estrutural também nessa faixa.
+
+  **Resposta proposta:** adotar a alternativa. Na faixa de 31 a 365 dias, o item só sobe para `media` se também houver alteração estrutural. Sem ela, mantém a relevância, mas a data fica visível no item.
+  **Atenção:** isso altera a RN10 do documento v1.0, por isso precisa da validação do fiscal antes de entrar na spec.
+
+- **D004-13** `[PROPOSTA — AGUARDA CONFIRMAÇÃO]` Em 02/12/2026, tudo o que vigora em 01/01/2027 entra na janela de 30 dias e sobe para `alta` de uma vez. Esses alertas saem um a um ou agrupados num aviso só? Proposta: a spec 004 publica um a um, marcados como "reavaliação diária", e a spec 009 decide o agrupamento.
+
+  **Resposta proposta:** sim, seguir a proposta. Recomendação para a spec 009: agrupar num aviso único os itens elevados no mesmo dia pela mesma data de vigência, com a lista completa no corpo, para evitar dezenas de alertas em 02/12/2026.
+
+- **D004-14** `[PROPOSTA — AGUARDA CONFIRMAÇÃO]` Quais datas contam nas regras de prazo? Proposta: vigência (produção, no caso de NT), a futura mais próxima; homologação e prazos de adequação não contam.
+
+  **Resposta proposta:** sim, seguir a proposta.
+
+- **D004-15** `[PROPOSTA — AGUARDA CONFIRMAÇÃO]` Itens complementares que passam da camada 1 vão à camada 2 (IA) só com título e ementa? Proposta: sim, com prioridade menor que a dos oficiais.
+
+  **Resposta proposta:** sim, seguir a proposta.
+
+- **D004-16** `[PROPOSTA — AGUARDA CONFIRMAÇÃO]` Uma nova versão do Perfil Fiscal reavalia os itens antigos? Proposta: não automaticamente; reprocessamento sob demanda (como a D002-11).
+
+  **Resposta proposta:** sim, seguir a proposta, mantendo a mesma regra da D002-11.
+
+- **D004-17** `[PROPOSTA — AGUARDA CONFIRMAÇÃO]` O que é o "tema principal" na regra de exclusão (§5.1)? Proposta: a palavra-chave da exclusão aparece no título ou na ementa.
+
+  **Resposta proposta:** sim, seguir a proposta, com duas salvaguardas:
+  - O casamento segue as mesmas regras da D001-15 (sem diferenciar maiúsculas e acentos, palavra inteira para siglas).
+  - A exclusão não se aplica se o título ou a ementa também contiver termo da trilha Zona Franca. Nesse caso, o item segue para avaliação normal.

@@ -189,7 +189,7 @@ Se só a base legal for editada, sem mudar o status, a evidência anterior é co
 | Tabela / visão | Conteúdo |
 | --- | --- |
 | `carga` (I) | `id` bigserial, `tabela` (`clientes_publicos`/`fornecedores`), `numero` (UNIQUE com a tabela), `origem` (`csv`/`erp`), `arquivo_sha256` NULL (FK `nucleo.arquivo`), `nome_arquivo`, `codificacao`, `separador`, `resultado` (`aceita`/`aceita_com_rejeicoes`/`rejeitada`), `motivo_rejeicao` NULL, `linhas_lidas`, `aceitas`, `rejeitadas`, `pendencias`, `autor`, `criado_em` |
-| `cliente_publico` (I) | `carga_id`, `linha`, `cnpj` char(14) (normalizado, maiúsculas), `razao_social`, `esfera` NULL, `uf`, `municipio`. PK (`carga_id`, `cnpj`) |
+| `cliente_publico` (I) | `carga_id`, `linha`, `cnpj` char(14) (normalizado, maiúsculas), `razao_social`, `esfera` NULL, `uf`, `municipio` NULL (opcional, migração 0013). PK (`carga_id`, `cnpj`) |
 | `fornecedor` (I) | `carga_id`, `linha`, `cnpj`, `razao_social`, `regime` NULL, `percentual_compras` numeric(5,2) NULL. PK (`carga_id`, `cnpj`) |
 | `carga_erro` (I) | `carga_id`, `linha`, `coluna` NULL, `codigo` (`cnpj_invalido`/`valor_fora_do_dominio`/`uf_invalida`/`percentual_invalido`/`cnpj_duplicado`/`campo_obrigatorio`/`colunas_divergentes`), `mensagem` (pt-BR, **sem repetir o CNPJ**) |
 

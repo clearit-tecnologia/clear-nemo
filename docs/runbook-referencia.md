@@ -96,6 +96,28 @@ painel referencia decidir <carga> aprovada --ator <id> --justificativa "..."
 - `--remover-ausentes` e quedas acima do limite exigem `--confirmar-queda`.
 - Nenhum CNPJ ou razão social vai para log, evento ou IA.
 
+### Gerar o CSV de clientes públicos a partir do ERP
+
+A "LISTAGEM DE CLIENTES" do ERP (xlsx, colunas `CGCCFO`, `NOMEFANTASIA`, `NOME`, `UF`, `ESTADO`, `PAÍS`,
+`OPT SIMPLES ?`, `ORGAOPUBLICO`) é convertida na VM, sem passar por nenhum outro lugar:
+
+```bash
+uv run python scripts/converter_clientes.py ~/LISTAGEM.xlsx --saida entrada/clientes.csv
+```
+
+- Entram só clientes do Brasil com `ORGAOPUBLICO` preenchido. FEDERAL vira UNIAO, ESTADUAL vira ESTADO
+  (ou DF, se a UF for DF), DISTRITAL vira DF e MUNICIPAL vira MUNICIPIO. N/D ou vazio significa que não
+  é órgão público.
+- Valor de `ORGAOPUBLICO` não reconhecido entra com esfera vazia, que vira pendência, e aparece no
+  relatório.
+- CNPJ inválido, CNPJ repetido e UF inválida ficam de fora. O relatório mostra só o número da linha da
+  planilha, para corrigir no ERP.
+- O município sai vazio: a listagem não traz a cidade, e o campo é opcional desde 27/11/2026.
+- `OPT SIMPLES ?` não é usado aqui. O regime que importa é o dos **fornecedores**, que vem em outra
+  planilha.
+- Depois carregue normalmente (acima) e apague `entrada/clientes.csv`. Não guarde a planilha na pasta do
+  repositório.
+
 ### Trocar as fixtures pelos arquivos reais
 
 Em dev e homologação, as tabelas podem ter sido carregadas com `tests/fixtures/referencia/*.csv`
