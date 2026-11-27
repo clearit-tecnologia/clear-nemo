@@ -118,6 +118,26 @@ uv run python scripts/converter_clientes.py ~/LISTAGEM.xlsx --saida entrada/clie
 - Depois carregue normalmente (acima) e apague `entrada/clientes.csv`. Não guarde a planilha na pasta do
   repositório.
 
+### Gerar o CSV de fornecedores a partir do ERP
+
+A "LISTAGEM DE FORNECEDORES" do ERP (xlsx, colunas `CGCCFO`, `NOMEFANTASIA`, `NOME`, `UF`, `ESTADO`,
+`PAÍS`, `OPT SIMPLES ?`):
+
+```bash
+uv run python scripts/converter_fornecedores.py ~/LISTAGEM_FORNECEDORES.xlsx --saida entrada/fornecedores.csv
+```
+
+- Só entram fornecedores do Brasil.
+- A coluna `OPT SIMPLES ?` do ERP não é confiável: vários MEI estão marcados como NÃO. Decisão de
+  27/11/2026:
+  - razão social no formato de MEI (base do CNPJ na frente ou CPF no nome) vira **MEI**;
+  - SIM vira **SIMPLES**;
+  - NÃO vira **DESCONHECIDO**, que aparece como pendência para a área fiscal confirmar o regime;
+  - REGULAR e SIMPLES_HIBRIDO só entram por correção da área fiscal.
+- O relatório conta os "MEI marcados como NÃO optante": corrija esses casos no ERP.
+- A base do CNPJ e o CPF são retirados da razão social antes de gravar (minimização, LGPD).
+- `percentual_compras` sai vazio, porque o ERP não exporta esse dado. O resumo mostra "não informada".
+
 ### Trocar as fixtures pelos arquivos reais
 
 Em dev e homologação, as tabelas podem ter sido carregadas com `tests/fixtures/referencia/*.csv`
