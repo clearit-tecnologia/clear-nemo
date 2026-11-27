@@ -265,7 +265,7 @@ Regras para todas as tarefas:
   entra a dependência `openpyxl` (plano §9).
 
 ### T18 — Coletor `calculadora_versao`
-- **Status:** desbloqueada pela D001-04 (releases do GitHub); ver plano §15
+- **Status:** ✅ feita como T29 (commit 913a910): extrator `atom_releases` das releases do GitHub (D001-04)
 - **Objetivo:** `coletores/calculadora_versao.py`.
 - **Entregas:** leitura só da versão da base, por extrator configurável; nenhuma chamada de cálculo.
 - **Testes:** integração — CA001-16 (X → Y gera o item; o servidor recebeu só a URL de versão),
