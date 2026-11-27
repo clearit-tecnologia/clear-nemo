@@ -138,6 +138,35 @@ uv run python scripts/converter_fornecedores.py ~/LISTAGEM_FORNECEDORES.xlsx --s
 - A base do CNPJ e o CPF são retirados da razão social antes de gravar (minimização, LGPD).
 - `percentual_compras` sai vazio, porque o ERP não exporta esse dado. O resumo mostra "não informada".
 
+### Corrigir regimes em lote (área fiscal)
+
+A correção fica num arquivo da área fiscal e é reaplicada a cada nova exportação do ERP, até o ERP ser
+corrigido.
+
+1. Gere a planilha de revisão. Ela traz os DESCONHECIDO e os MEI marcados como NÃO; para S.A., sugere
+   REGULAR, porque S.A. não pode optar pelo Simples (LC 123/2006, art. 3º, §4º, X):
+   ```bash
+   uv run python scripts/converter_fornecedores.py ~/LISTAGEM_FORNECEDORES.xlsx \
+     --a-revisar entrada/fornecedores_a_revisar.csv
+   ```
+2. A área fiscal abre o arquivo no Excel, preenche a coluna `regime_correto` (SIMPLES, SIMPLES_HIBRIDO,
+   REGULAR, MEI ou DESCONHECIDO) e salva como CSV. Linha sem preenchimento fica como está.
+3. Converta de novo aplicando as correções (elas têm prioridade sobre o ERP):
+   ```bash
+   uv run python scripts/converter_fornecedores.py ~/LISTAGEM_FORNECEDORES.xlsx \
+     --correcoes ~/regimes_corrigidos.csv --saida entrada/fornecedores.csv
+   ```
+4. Carregue `entrada/fornecedores.csv` e aprove (acima). Como o arquivo é completo, não use
+   `--remover-ausentes`.
+
+Detalhes:
+- O arquivo de correções pode vir do Excel com `;` ou `,`, em UTF-8 ou Windows-1252, e com o CNPJ sem
+  os zeros à esquerda: o conversor completa os zeros e confere o DV.
+- Regime fora da lista, CNPJ inválido ou duas correções diferentes para o mesmo CNPJ abortam a
+  conversão. A mensagem cita a linha, sem repetir o valor.
+- Guarde `regimes_corrigidos.csv` fora do repositório, numa pasta com acesso restrito à área fiscal: é o
+  registro da decisão até o ERP ser corrigido.
+
 ### Trocar as fixtures pelos arquivos reais
 
 Em dev e homologação, as tabelas podem ter sido carregadas com `tests/fixtures/referencia/*.csv`

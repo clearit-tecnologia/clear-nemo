@@ -123,3 +123,65 @@ def gravar_csv(saida: Path, colunas: Sequence[str], registros: Sequence[Mapping[
         escritor = csv.DictWriter(arq, fieldnames=list(colunas))
         escritor.writeheader()
         escritor.writerows(registros)
+
+
+# --- Correções da área fiscal (planilha de revisão → arquivo de correções) ---------------------------------
+
+_SOCIEDADE_ANONIMA = re.compile(r"\bS\s*[./]\s*A\b\.?|\bSA\s*$")
+
+
+class CorrecoesInvalidas(ValueError):
+    """Arquivo de correções com coluna ausente, CNPJ inválido ou valor fora do domínio (sem repetir o valor)."""
+
+
+def parece_sociedade_anonima(razao_social: str) -> bool:
+    """S.A. não pode optar pelo Simples (LC 123/2006, art. 3º, §4º, X): sugestão de REGULAR na revisão."""
+    return bool(_SOCIEDADE_ANONIMA.search(razao_social.upper()))
+
+
+def gravar_revisao(saida: Path, colunas: Sequence[str], registros: Sequence[Mapping[str, str]]) -> None:
+    """Planilha para a área fiscal abrir no Excel: UTF-8 com BOM, `;`, CNPJ com máscara (não perde zeros), 0600."""
+    saida.parent.mkdir(parents=True, exist_ok=True)
+    descritor = os.open(saida, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(descritor, "w", encoding="utf-8-sig", newline="") as arq:
+        escritor = csv.DictWriter(arq, fieldnames=list(colunas), delimiter=";")
+        escritor.writeheader()
+        escritor.writerows(registros)
+
+
+def ler_correcoes(arquivo: Path, coluna_valor: str, dominio: Sequence[str]) -> dict[str, str]:
+    """{CNPJ normalizado: valor} das linhas com `coluna_valor` preenchida.
+
+    Aceita o arquivo salvo pelo Excel (`;` ou `,`, UTF-8 com ou sem BOM ou Windows-1252). CNPJ só com
+    dígitos e menos de 14 posições (Excel tira os zeros à esquerda) é completado e validado pelo DV.
+    """
+    bruto = arquivo.read_bytes()
+    try:
+        conteudo = bruto.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        conteudo = bruto.decode("cp1252")
+    primeira = conteudo.splitlines()[0] if conteudo else ""
+    separador = ";" if primeira.count(";") >= primeira.count(",") else ","
+    leitor = csv.DictReader(conteudo.splitlines(), delimiter=separador)
+    cabecalho = {chave(c): c for c in (leitor.fieldnames or [])}
+    alvo = chave(coluna_valor)
+    if "CNPJ" not in cabecalho or alvo not in cabecalho:
+        raise CorrecoesInvalidas(f"o arquivo de correções precisa das colunas cnpj e {coluna_valor}")
+    correcoes: dict[str, str] = {}
+    for numero, linha in enumerate(leitor, start=2):
+        valor = chave(linha.get(cabecalho[alvo])).replace(" ", "_")
+        if not valor:
+            continue
+        documento = cnpj.normalizar(texto(linha.get(cabecalho["CNPJ"])))
+        if documento.isdigit() and len(documento) < 14:
+            documento = documento.zfill(14)
+        if not cnpj.valido(documento):
+            raise CorrecoesInvalidas(f"CNPJ inválido na linha {numero} do arquivo de correções")
+        if valor not in dominio:
+            raise CorrecoesInvalidas(
+                f"{coluna_valor} fora do domínio na linha {numero}; valores permitidos: {', '.join(dominio)}"
+            )
+        if correcoes.get(documento, valor) != valor:
+            raise CorrecoesInvalidas(f"CNPJ com duas correções diferentes (linha {numero})")
+        correcoes[documento] = valor
+    return correcoes
