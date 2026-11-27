@@ -118,6 +118,22 @@ uv run python scripts/converter_clientes.py ~/LISTAGEM.xlsx --saida entrada/clie
 - Depois carregue normalmente (acima) e apague `entrada/clientes.csv`. Não guarde a planilha na pasta do
   repositório.
 
+#### Corrigir esferas em lote
+
+Quando o ERP está errado (órgão marcado N/D, esfera trocada, empresa privada marcada como pública), a área
+fiscal mantém um CSV com as colunas `cnpj` e `esfera_correta`. Os valores aceitos são UNIAO, ESTADO, DF,
+MUNICIPIO ou NAO_PUBLICO, e o arquivo pode ser salvo pelo Excel. Ele é reaplicado a cada exportação:
+
+```bash
+uv run python scripts/converter_clientes.py ~/LISTAGEM.xlsx --correcoes ~/esferas_corrigidas.csv
+```
+
+- A correção tem prioridade sobre o ERP. Ela vale também para quem o ERP marcou N/D, que passa a entrar
+  com a esfera informada.
+- NAO_PUBLICO tira o cliente da carga.
+- Valor fora da lista ou CNPJ inválido abortam a conversão (a mensagem cita só a linha).
+- Guarde `esferas_corrigidas.csv` fora do repositório, com acesso só da área fiscal.
+
 ### Gerar o CSV de fornecedores a partir do ERP
 
 A "LISTAGEM DE FORNECEDORES" do ERP (xlsx, colunas `CGCCFO`, `NOMEFANTASIA`, `NOME`, `UF`, `ESTADO`,
