@@ -102,6 +102,11 @@ class Relatorio:
         print(f"Arquivo: {saida} (só contagens acima; confira antes de carregar)")
 
 
+def cnpj_da_planilha(valor: object) -> str:
+    """CNPJ normalizado como vem na planilha (sem validar), para casar com o arquivo de correções."""
+    return cnpj.normalizar(texto(valor))
+
+
 def documento_valido(valor: object, numero: int, vistos: set[str], rel: Relatorio) -> str | None:
     """CNPJ normalizado, ou None (inválido ou repetido, registrado no relatório pela linha)."""
     documento = cnpj.normalizar(texto(valor))
