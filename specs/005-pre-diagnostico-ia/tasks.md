@@ -1,7 +1,8 @@
 # Tarefas 005 — Pré-diagnóstico da IA
 
 Status: **rascunho** · Spec: 005 (CHECKPOINT 1) · Plano: `plan.md` (rascunho) · Constituição: v1.1 ·
-Data: 29/10/2026 · Semana prevista na spec: 09/11 a 13/11
+Data: 29/10/2026 · Semana prevista na spec: 09/11 a 13/11 ·
+demo 01/12: implementado em modo demonstração (ver adendo do plano)
 
 **Pré-requisito:** nenhuma tarefa começa antes da aprovação da spec 005 e do plano 005. As
 dependências de outros planos estão na coluna "Depende de / bloqueio" de cada tarefa.

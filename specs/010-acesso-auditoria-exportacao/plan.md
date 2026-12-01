@@ -418,3 +418,48 @@ Um commit por tarefa, em pt-BR, com teste junto. Nada começa antes da aprovaç�
 | — | resolvida (29/10/2026) | Spec ajustada: §5.4 inclui versões do Perfil Fiscal e do Mapa, cargas de CSV e evidências; §5.3 tem filtro por item (RF39) e esclarece "login recusado" e "alteração de perfil"; §5.5 inclui as tabelas de referência (só administradora) e TAB e CR na injeção de fórmula | — |
 | — | resolvida (29/10/2026) | `validacao-requisitos.md` §2 recebeu nota: a tabela registra o estado original das specs, já corrigido | — |
 | — | suposição | Docker/Compose na VM (igual ao plano 001) | Unidade systemd para `painel web executar` |
+
+## Adendo (01/12/2026) — demo e respostas de 30/11
+
+> **Exceção de processo.** O código da demo foi escrito antes da aprovação formal da spec e deste plano, como
+> exceção autorizada pelo usuário em 30/11/2026, para a demo de 01/12/2026 (código até o commit `e3710b5`).
+> As seções acima não foram reescritas: este adendo registra o que mudou com as respostas de 30/11, as
+> contradições encontradas e o que ficou fora da demo. O plano deve ser revisado antes das tarefas definitivas.
+>
+> **Presumidos.** O que depende do fiscal, do ADM do M365 ou da TI segue com valor presumido: `PRESUMIDO(<id>)` no
+> código e na configuração e, na tela, o selo "Presumido · aguardando validação fiscal". Esses itens estão no
+> checklist do time com o status "Aguardando validação fiscal".
+>
+> **Ambiente da demo.** Banco separado `painel_demo`, só dados fictícios (`painel demo semear`, etapas 003 a 009),
+> `PAINEL_AMBIENTE=demo`, login de teste e IA pelo adaptador `fixo`. Roteiro: `docs/demo-roteiro.md`.
+
+### Fase A para a demo
+
+| Tema | Decisão da demo | Efeito no plano |
+|---|---|---|
+| Login | **Login genérico só em dev/demo**: provedor `teste` (contas em `PAINEL_LOGIN_TESTE_CONTAS`, hash scrypt da biblioteca padrão), aceito só com `PAINEL_AMBIENTE` `dev` ou `demo`; em produção o processo não sobe | Exceção à spec §5.1 ("sem login local em produção"), só fora de produção |
+| OIDC | **Para depois**: Microsoft Entra ID atrás da mesma interface de provedor | T03 e T07 depois da demo |
+| Ambiente | Novo valor `demo` em `Ambiente` | — |
+| Sessão | **Sessão no banco** (PostgreSQL, ADR-04), cookie opaco `painel_sessao`, HttpOnly, SameSite=Lax; prefixo `__Host-` + Secure só com https; 30 min sem uso, 8 h no máximo (D010-03) | Migração `0014_acesso.sql` |
+| Auditoria de acesso | Login, logout e recusa com justificativa fixa do sistema (P3 não é afrouxado) | — |
+| Banco na web | Conexão com autocommit (os serviços da 003 exigem conexão parada); rotas `def`; sem pool | — |
+| Padrão de módulos | `painel/web/rotas/<area>.py` + `templates/<area>/`, chamando serviços de `painel/<feature>/` | Diverge do plano 008 (`painel/dashboard/rotas`); registrado no adendo da 008 |
+| Banco da demo | `painel_demo`, separado, só dados fictícios | — |
+
+### Na demo
+
+- Base web FastAPI + Jinja2, papéis `administradora` e `leitura` (matriz única em `painel/acesso/perfis.py`), CSRF,
+  CSP, auditoria de acesso, layout e componentes das telas das specs 003 a 009.
+- Faixa "Ambiente de demonstração" em todas as páginas.
+
+### Fora da demo
+
+- **Tela de auditoria** (`/auditoria` aparece no menu da administradora como "em construção") e **exportação**
+  (CSV e auditoria).
+- OIDC, eventos `seguranca.*`, integridade no vigia (T11), Playwright e axe (T12), TLS e proxy (D010-11), runbook,
+  CSV em formato técnico, papel `painel_web` no banco, serviço web no Compose.
+
+### Presumidos desta feature
+
+Nenhum valor presumido próprio da fase A. As contas de teste não são de pessoas: as senhas ficam fora do
+repositório (`env/web.env` com hash e arquivo privado do usuário).

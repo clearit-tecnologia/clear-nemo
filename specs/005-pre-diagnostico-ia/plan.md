@@ -413,3 +413,55 @@ Estimativa (hipóteses do plano 002 §12; medir na T12):
 | **D005-15** | **nova** (registrada na spec) | Lista de termos do jurídico em configuração versionada (equipe ClearAI, via PR) | Edição pelas administradoras: mover para o Perfil Fiscal (003), com versão e auditoria |
 | — | fora do escopo | RF33 (diagnóstico novo cita aprovados): exige campo novo no schema; entrada reservada (ADR-56) | Spec 005 + schema v2 depois da 007 |
 | — | suposição | Antes da 006, consulta e pedido pela CLI com `--ator` | — |
+
+## Adendo (01/12/2026) — demo e respostas de 30/11
+
+> **Exceção de processo.** O código da demo foi escrito antes da aprovação formal da spec e deste plano, como
+> exceção autorizada pelo usuário em 30/11/2026, para a demo de 01/12/2026 (código até o commit `e3710b5`).
+> As seções acima não foram reescritas: este adendo registra o que mudou com as respostas de 30/11, as
+> contradições encontradas e o que ficou fora da demo. O plano deve ser revisado antes das tarefas definitivas.
+>
+> **Presumidos.** O que depende do fiscal, do ADM do M365 ou da TI segue com valor presumido: `PRESUMIDO(<id>)` no
+> código e na configuração e, na tela, o selo "Presumido · aguardando validação fiscal". Esses itens estão no
+> checklist do time com o status "Aguardando validação fiscal".
+>
+> **Ambiente da demo.** Banco separado `painel_demo`, só dados fictícios (`painel demo semear`, etapas 003 a 009),
+> `PAINEL_AMBIENTE=demo`, login de teste e IA pelo adaptador `fixo`. Roteiro: `docs/demo-roteiro.md`.
+
+### Respostas de 30/11
+
+| Dúvida | Resposta | Efeito no plano |
+|---|---|---|
+| D005-01 | Prioridade fixa 10/11/12/20 (alta da Zona Franca → NT com produção → demais altas → média) | Depois da demo |
+| D005-02 | Adaptador externo desligado | `PRESUMIDO(dir-d005-02)` em `config/ia.yaml` |
+| D005-03 | Matriz de prioridade | `config/diagnostico.yaml` com `PRESUMIDO(fis-d005-03)` |
+| D005-05 | R$ ou "reais" → descarte; percentual só em `como_afeta`, entre aspas e presente em algum `fundamento.trecho` | Regra `percentual_fora_do_fundamento` no detector |
+| D005-06 | Destino do jurídico configurável | `juridico_destino` com `PRESUMIDO(dir-d005-06)` |
+| D005-11 | Prazos do briefing por código (`classificacao.datas_vigentes`) | Coluna `briefing_prazo_pendente` |
+| D005-12 | `area_sugerida` inclui `comercial` e `ti` | Enum do schema |
+| D005-13 | Cancelamento | Depois da demo |
+| D005-14 | Falha → `diagnostico.falhou` + situação `falhou`; motivo em `diagnostico.descarte` | `ia_chamada` é imutável: ajustar a spec |
+| D005-15 | Termos do jurídico em YAML com histórico | `PRESUMIDO(fis-d005-15)` |
+| D006-09 | RN19 é `o_que_fazer[0]` com `origem=regra_rn19` | Quem une duplicadas é a 006 |
+| D006-10 | Esforço por ação já no schema v1 | Esforço do diagnóstico = maior entre as ações (por código) |
+
+### Contradições a registrar
+
+- Spec §5.3, §5.4 e §5.7 e plano §7.2, §7.3 e §7.6 desatualizados em relação às respostas acima.
+- Nomes divergentes entre o plano 006 §6.1 e a 005 (`requer_juridico_origem`, nomes dos serviços): valem os da 005.
+- D006-09 × ADR da 006 (RN19 não removível).
+- Ordem de início: D005-03 × plano 006 × D006-13.
+- Na demo, a data de referência é calculada de `classificacao.datas_vigentes`.
+- Coluna `adaptador` em texto livre (`fixo` na demo).
+
+### Na demo
+
+- Geração pela função real `gerar()` com o `AdaptadorFixo` (ADR-D005-demo): validação P2, regras por código, RN19,
+  briefing da NT, jurídico por termo e descarte de saída com R$ (nova tentativa registrada).
+- Migração `0016_diagnostico.sql`. Telas de detalhe com os selos "Demo" e "Gerado com respostas prontas de
+  demonstração (sem LLM)".
+- O consumidor não está registrado no trabalhador: os diagnósticos vêm da semente (etapa 005).
+
+### Presumidos desta feature
+
+`dir-d005-02`, `dir-d005-06`, `fis-d005-03` e `fis-d005-15`.

@@ -468,3 +468,56 @@ Custo de CPU, com as hipóteses do plano 002 §12 (a medir na T18):
 | **D004-17** | **nova** (registrada na spec) | "Tema principal" da exclusão = palavra-chave no título ou na ementa | Outra definição (ex.: frequência no texto): só a regra 2 muda |
 | — | suposição | Item com extração ou classificação pendente (002) não é avaliado; a 002 já alerta o fiscal | Avaliar pela trilha ZFM só pela fonte: regra 1 sem texto |
 | — | suposição | Antes da tela (T11), reclassificação e confirmação pela CLI com `--ator` | — |
+
+## Adendo (01/12/2026) — demo e respostas de 30/11
+
+> **Exceção de processo.** O código da demo foi escrito antes da aprovação formal da spec e deste plano, como
+> exceção autorizada pelo usuário em 30/11/2026, para a demo de 01/12/2026 (código até o commit `e3710b5`).
+> As seções acima não foram reescritas: este adendo registra o que mudou com as respostas de 30/11, as
+> contradições encontradas e o que ficou fora da demo. O plano deve ser revisado antes das tarefas definitivas.
+>
+> **Presumidos.** O que depende do fiscal, do ADM do M365 ou da TI segue com valor presumido: `PRESUMIDO(<id>)` no
+> código e na configuração e, na tela, o selo "Presumido · aguardando validação fiscal". Esses itens estão no
+> checklist do time com o status "Aguardando validação fiscal".
+>
+> **Ambiente da demo.** Banco separado `painel_demo`, só dados fictícios (`painel demo semear`, etapas 003 a 009),
+> `PAINEL_AMBIENTE=demo`, login de teste e IA pelo adaptador `fixo`. Roteiro: `docs/demo-roteiro.md`.
+
+### Respostas de 30/11
+
+| Dúvida | Resposta | Efeito no plano |
+|---|---|---|
+| D004-01 | Cobertura ≥ 85 %, precisão ≥ 60 % | `avaliacao_conjunto: {0.85, 0.60}` (o plano tinha 0,95/0,70). Corrigir o texto da spec ("adotar a sugestão" com números diferentes) |
+| D004-02 | `baixa` recolhida | `/feed` com bloco recolhido; `/relevancia/descartados` só com `nao_se_aplica`. Ajustar a spec §5.4 |
+| D004-03 | Termos condicionais só valem com termo territorial ou fonte da Zona Franca | `termos_zf_condicionais` em `config/relevancia.yaml`; sozinhos, viram reforço. Ajustar a spec §5.1 |
+| D004-05 | Notícia da Zona Franca = `alta` + "sinal: buscar ato oficial" | Marca na visão; a ligação com o ato reusa o vínculo da coleta |
+| D004-06 | Conjunto real do fiscal | `PRESUMIDO(fis-d004-06)`; fora da demo |
+| D004-11 | Rebaixamento manual; marca "prazo vencido" | Marca calculada na visão |
+| D004-12 | De 31 a 365 dias, só sobe com alteração estrutural | `exigir_estrutural_365: true # PRESUMIDO(fis-d004-12)`; atua de 91 a 365 dias. **Reescrever o CA004-15** e a T07 |
+| D004-13 | Sugestão da IA é recomendação | Nova tarefa `relevancia.sugestao` + tabela `sugestao_ia`; teste "o feed não muda" |
+| D004-15 | Notícia vai à camada 2 com título e ementa | Não existe ementa: notícia só com título (+ resumo do RSS); ato oficial com os 1.000 primeiros caracteres |
+| D004-17 | Tema principal no título ou na ementa | Salvaguarda: termo da Zona Franca anula a exclusão; código `emissao_simples_mei` |
+
+### Contradições com o código
+
+- M1, M2 e M5 já existem: a T01 e a T03 saem. M3 (periódicas) não existe: versão mínima.
+- Serviço `perfil_vigente` (PerfilVigente completo) no trabalhador.
+- Payload de `relevancia.avaliada` = união dos planos 004 e 009 (`motivo_principal`, `motivos`, `natureza`,
+  `titulo`, `gatilho`). `relevancia.pendente` com `desde` (pedido da 008).
+- Aba "Mercado (complementar)" no feed (008). Detalhe do item em `/itens/<id>` (009).
+- Migração da demo: `0015_relevancia.sql`. Rotas em `painel/web/rotas/feed.py` (padrão da 010, fase A).
+
+### Na demo
+
+- Camada 1 por regras, camada 2 e Sugestão da IA pelo adaptador `fixo`, regras de prazo, trilha Zona Franca e
+  reavaliação diária (`painel relevancia reavaliar`), com a lógica real.
+- Telas: `/feed` (abas Governo e Mercado), `/itens/<id>`, `/relevancia/descartados` com sinalização RN22.
+
+### Cortes da demo
+
+- `avaliar-conjunto`, `reprocessar` (D004-16), `exportar-casos`, M4, CLI `listar`/`confirmar`, suíte com LLM real (T13).
+- Sugestão da IA gerada pela semente; reavaliação só manual (sem agenda); caso "pendente" fora.
+
+### Presumidos desta feature
+
+`fis-d004-06` (conjunto de avaliação) e `fis-d004-12` (regra dos 365 dias, com selo no feed).

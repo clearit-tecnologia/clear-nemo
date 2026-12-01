@@ -430,3 +430,49 @@ Prioridade: T00 a T07 e T12 primeiro (falhas operacionais e de segurança já ac
 | — | dependência | Contratos da 004/005 (§6.2) e da 006 (`acoes_para_lembrete`, `ordenar`) | Ajustar este plano antes do código |
 
 > Nota (29/10/2026): nomes de eventos e visões de outras features alinhados aos planos que os publicam (004, 005, 003 e 006). As colunas exatas são confirmadas na primeira tarefa de contrato.
+
+## Adendo (01/12/2026) — demo e respostas de 30/11
+
+> **Exceção de processo.** O código da demo foi escrito antes da aprovação formal da spec e deste plano, como
+> exceção autorizada pelo usuário em 30/11/2026, para a demo de 01/12/2026 (código até o commit `e3710b5`).
+> As seções acima não foram reescritas: este adendo registra o que mudou com as respostas de 30/11, as
+> contradições encontradas e o que ficou fora da demo. O plano deve ser revisado antes das tarefas definitivas.
+>
+> **Presumidos.** O que depende do fiscal, do ADM do M365 ou da TI segue com valor presumido: `PRESUMIDO(<id>)` no
+> código e na configuração e, na tela, o selo "Presumido · aguardando validação fiscal". Esses itens estão no
+> checklist do time com o status "Aguardando validação fiscal".
+>
+> **Ambiente da demo.** Banco separado `painel_demo`, só dados fictícios (`painel demo semear`, etapas 003 a 009),
+> `PAINEL_AMBIENTE=demo`, login de teste e IA pelo adaptador `fixo`. Roteiro: `docs/demo-roteiro.md`.
+
+### Resoluções C2 a C5 (respostas de 30/11)
+
+| Ponto | Resolução | Efeito no plano |
+|---|---|---|
+| C2 — agrupamento | Linha de base sem alerta → Zona Franca sempre individual → `gatilho=reavaliacao_diaria` agrupado por (dia, data_referencia) → demais: janela de 15 min, 10 individuais + 1 agrupado | Descarta o "10 por tipo por hora" (D009-11) |
+| C3 — continuação | Continuação sem conteúdo da IA ("pré-diagnóstico pronto para revisão" + link); fio por `alerta_pai_id`; e-mail com `In-Reply-To`; Teams com mensagem nova "continuação de" | Confirma a proposta da D009-03 |
+| C4 — horário | Alerta gravado na hora; entrega retida até as 8h do próximo dia útil para os operacionais da equipe ClearAI; segurança sempre imediata; "sistema fora do ar" (despachante parado ou banco fora) só no desenvolvimento | `PRESUMIDO(c4-horario-clearai)` |
+| C5 — canais | Graph como canal principal, com certificado (D010-10) e app separado; a T04 (SMTP) sai; interface `Canal` única | Hoje só o canal `arquivo` |
+
+### Contradições com o plano
+
+- O §6.1 manda `coleta.falha` imediato, o que contradiz a spec revisada: alinhar para só `sem_sucesso_24h`.
+- D009-04 (`smtp`) substituída pela C5 (Graph).
+
+### Na demo
+
+- **Motor em Python** (`painel/alertas/motor.py`, `regras.py`, `rajada.py`): regras no código; o YAML de listas e
+  de regras fica para depois.
+- **Canal `arquivo`**: gera `.eml` no disco (`painel/alertas/canais/arquivo.py`). Sem Teams e sem e-mail.
+- Migração `0019_alertas.sql`. Caixa `/alertas` só da lista `fiscal`, com prévias dos resumos diário e semanal
+  ("Prévia: ainda não enviado").
+- O motor roda pela semente (etapa 009), sobre os eventos pendentes; não há despachante contínuo.
+- Destinatários fictícios ligados aos logins de teste.
+
+### Cortes da demo
+
+- Graph, Workflows e bot do Teams; despachante; YAML de listas; vigia; resumo da linha de base.
+
+### Presumidos desta feature
+
+`c4-horario-clearai`, `m365-email`, `m365-teams` e `m365-clearai` (dependem do ADM do M365).

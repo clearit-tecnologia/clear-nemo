@@ -1,7 +1,8 @@
 # Tarefas 009 — Alertas
 
 Status: **rascunho** · Spec: 009 (CHECKPOINT 1) · Plano: `plan.md` (rascunho) · Constituição: v1.1 ·
-Data: 29/10/2026 · Semana prevista na spec: 16/11 a 20/11
+Data: 29/10/2026 · Semana prevista na spec: 16/11 a 20/11 ·
+demo 01/12: implementado em modo demonstração (ver adendo do plano)
 
 **Pré-requisito:** nenhuma tarefa começa antes da aprovação da spec 009 e do plano 009. As
 dependências de outros planos estão na coluna "Depende de / bloqueio" de cada tarefa.

@@ -393,3 +393,55 @@ Prioridade: T00 a T03 primeiro (independentes da 005), depois T04 a T07 assim qu
 | — | dependência | Contrato §6.1 da 005 e lista `fiscal` da 009 | Ajustar este plano antes do código |
 
 > Nota (29/10/2026): nomes de eventos e visões de outras features alinhados aos planos que os publicam (004, 005, 003 e 006). As colunas exatas são confirmadas na primeira tarefa de contrato.
+
+## Adendo (01/12/2026) — demo e respostas de 30/11
+
+> **Exceção de processo.** O código da demo foi escrito antes da aprovação formal da spec e deste plano, como
+> exceção autorizada pelo usuário em 30/11/2026, para a demo de 01/12/2026 (código até o commit `e3710b5`).
+> As seções acima não foram reescritas: este adendo registra o que mudou com as respostas de 30/11, as
+> contradições encontradas e o que ficou fora da demo. O plano deve ser revisado antes das tarefas definitivas.
+>
+> **Presumidos.** O que depende do fiscal, do ADM do M365 ou da TI segue com valor presumido: `PRESUMIDO(<id>)` no
+> código e na configuração e, na tela, o selo "Presumido · aguardando validação fiscal". Esses itens estão no
+> checklist do time com o status "Aguardando validação fiscal".
+>
+> **Ambiente da demo.** Banco separado `painel_demo`, só dados fictícios (`painel demo semear`, etapas 003 a 009),
+> `PAINEL_AMBIENTE=demo`, login de teste e IA pelo adaptador `fixo`. Roteiro: `docs/demo-roteiro.md`.
+
+### Respostas de 30/11
+
+| Dúvida | Resposta | Efeito no plano |
+|---|---|---|
+| D006-01 | Saem `responsavel_*`; entram `executor_area` (áreas da D005-12), `executor_nome` (opcional, com guarda de CPF/CNPJ) e `acompanhante` (uma das administradoras) | ADR-67 sai. `PRESUMIDO(fis-d006-01)` |
+| D006-02 | Uma decisão por diagnóstico; sem dupla aprovação | `decisao` UNIQUE por diagnóstico. `PRESUMIDO(fis-d006-02)` |
+| D006-03 | A 006 não agenda | `prazos.situacao_prazo()` → `no_prazo`, `lembrete_d3`, `vence_hoje`, `atrasada`, `escalar`; a 009 consome |
+| D006-05 | Lista de extensões + assinatura do arquivo | `antivirus='sem_verificacao'` com aviso. `PRESUMIDO(ti-antivirus, fis-d006-05)`. Expurgo depois |
+| D006-07 | Já garantido | Pela `nova_versao_humana` (005) |
+| D006-08 | Concluída e cancelada são terminais | Gatilho recusa versão após estado terminal; `concluida` exige justificativa + evidência (C10: o plano só exigia ao cancelar e reprogramar) |
+| D006-09 | RN19 obrigatória na geração, como a RN16 | Tabela `remocao_regra` sai; ADR-63 e §13 obsoletos (C4) |
+| D006-11 | Link `https://` sem cópia na demo (`link_sem_copia`) | Link nunca conclui a RN16 |
+| D006-12 | Prazo do jurídico em dias úteis | `prazo_juridico(hoje, vigencia)` (C8: o plano usava dias corridos) |
+| D006-13 + D005-03 | Regra `ordem-v2`: atrasadas; até 2 dias; depois faixa de urgência (≤ 30, ≤ 90, > 90) e menor esforço primeiro. A IA vira `sugestao_ordem`, lado a lado quando diverge | CA006-17 reescrito (C5). `PRESUMIDO(fis-d006-13)` |
+| D006-14 | Cancelamento da RN16 sem segunda administradora | O gatilho deixa de barrar o cancelamento; ação cancelada com `destaque` (C6) |
+
+### Contradições com o plano
+
+- C3: valem os nomes da 005; corrigir o plano 006 §5, §6.1 e §6.2.
+- C9: limite de 25 MB e 9 tipos de arquivo (10 extensões em `config/revisao.yaml`); o plano tinha 20 MB e 6 tipos.
+- C4, C5, C6, C8 e C10: ver a tabela acima.
+
+### Na demo
+
+- Migração `0017_revisao.sql`. Telas `/revisao` (fila, detalhe, aprovar, ajustar, descartar, gerar ações) e
+  `/acoes` (lista, detalhe, status, concluir, cancelar, evidências).
+- Ordem `ordem-v2` + Sugestão da IA (adaptador `fixo`) lado a lado; evidência em arquivo (PDF fictício) e link.
+
+### Cortes da demo
+
+- Reprogramar (CA006-12), voltar para `a_fazer`, cópia de link e proteção SSRF, antivírus real, expurgo.
+- Pedido de novo diagnóstico, `Exportavel`, axe, envio de alertas, IA real na sugestão, ajuste de fundamento e de
+  `o_que_fazer`.
+
+### Presumidos desta feature
+
+`fis-d006-01`, `fis-d006-02`, `fis-d006-05`, `fis-d006-13` e `ti-antivirus`.

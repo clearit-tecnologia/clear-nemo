@@ -354,3 +354,52 @@ Um commit por tarefa, em pt-BR, com teste junto (`008-Tnn: …`). Nada começa a
 | — | suposição | Página "Ver tudo" de Descartados e decisões são da 004; o plano de ação completo é da 006; a 008 só liga | Se a 008 tiver de hospedar essas telas, entram como rotas novas chamando os serviços da 004 e da 006 |
 
 > Nota (29/10/2026): nomes de eventos e visões de outras features alinhados aos planos que os publicam (004, 005, 003 e 006). As colunas exatas são confirmadas na primeira tarefa de contrato.
+
+## Adendo (01/12/2026) — demo e respostas de 30/11
+
+> **Exceção de processo.** O código da demo foi escrito antes da aprovação formal da spec e deste plano, como
+> exceção autorizada pelo usuário em 30/11/2026, para a demo de 01/12/2026 (código até o commit `e3710b5`).
+> As seções acima não foram reescritas: este adendo registra o que mudou com as respostas de 30/11, as
+> contradições encontradas e o que ficou fora da demo. O plano deve ser revisado antes das tarefas definitivas.
+>
+> **Presumidos.** O que depende do fiscal, do ADM do M365 ou da TI segue com valor presumido: `PRESUMIDO(<id>)` no
+> código e na configuração e, na tela, o selo "Presumido · aguardando validação fiscal". Esses itens estão no
+> checklist do time com o status "Aguardando validação fiscal".
+>
+> **Ambiente da demo.** Banco separado `painel_demo`, só dados fictícios (`painel demo semear`, etapas 003 a 009),
+> `PAINEL_AMBIENTE=demo`, login de teste e IA pelo adaptador `fixo`. Roteiro: `docs/demo-roteiro.md`.
+
+### Respostas de 30/11
+
+| Dúvida | Resposta | Efeito no plano |
+|---|---|---|
+| D008-02 | Janela para frente: atrasadas + hoje até hoje + 7 dias | Diverge da spec §5.1 e do plano §13 ("últimos 7 dias"). `PRESUMIDO(fis-d008)` |
+| D008-04 | Cartões dinâmicos pelos temas do Perfil Fiscal | Diverge do ADR-97 e do `config/dashboard.yaml` previsto |
+| D008-05 | Ordem: atrasada → prazo → relevância → criação | Diverge do ADR-96. `PRESUMIDO(fis-d008)` |
+| D008-07 | Cartão de pendências só para administradoras | Leitura recebe `None` (sem o cartão) |
+| D008-09 | Feed Governo inclui itens "Em avaliação" | Usa `relevancia.feed.em_avaliacao` |
+
+### Contradições com o plano
+
+- Rotas em `painel/web/rotas/dashboard.py` + serviço `painel/dashboard/` (o plano previa `painel/dashboard/rotas`).
+  Padrão definido na fase A da 010.
+- Sem schema `dashboard` nem funções SQL na demo (ADR-99 adiado): consultas Python sobre as visões das features.
+  A numeração 0018 ficou livre.
+- §6.2 cita colunas inexistentes (`diagnostico.vigente.estado`, `prioridade_nivel`): usar
+  `diagnostico.situacao.estado_revisao` e `vigente.nivel`.
+- Abas do feed: o template usa governo | mercado; as consultas usam oficiais | complementares. O mapeamento fica na rota.
+
+### Na demo
+
+- Dashboard em `/`: prioridades da semana, cartões por tema do Perfil, resumo dos feeds, pendências (só
+  administradoras) e saúde da coleta (real). Semente da etapa 008: um item `alta` com vigência em 3 dias e um item
+  com vigência não identificada.
+
+### Cortes da demo
+
+- Bloco Zona Franca (T10), linha do tempo (T09), bloco do plano de ação (T11), descartados (T12), CA008-14 e
+  CA008-15, `/painel/estado`, CA008-16 (desempenho).
+
+### Presumidos desta feature
+
+`fis-d008` (janela e ordem das prioridades).

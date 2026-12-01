@@ -571,3 +571,63 @@ Um commit por tarefa, em pt-BR, com teste junto (`007-Tnn: …`). Nada começa a
 | — | suposição | O `llama-server` com `--parallel 2` atende ao fluxo e ao fechamento de conexão por slot, como hoje | Se não: segundo `llama-server` dedicado ao chat (ADR-86, alternativa) |
 
 > Nota (29/10/2026): nomes de eventos e visões de outras features alinhados aos planos que os publicam (004, 005, 003 e 006). As colunas exatas são confirmadas na primeira tarefa de contrato.
+
+## Adendo (01/12/2026) — demo e respostas de 30/11
+
+> **Exceção de processo.** O código da demo foi escrito antes da aprovação formal da spec e deste plano, como
+> exceção autorizada pelo usuário em 30/11/2026, para a demo de 01/12/2026 (código até o commit `e3710b5`).
+> As seções acima não foram reescritas: este adendo registra o que mudou com as respostas de 30/11, as
+> contradições encontradas e o que ficou fora da demo. O plano deve ser revisado antes das tarefas definitivas.
+>
+> **Presumidos.** O que depende do fiscal, do ADM do M365 ou da TI segue com valor presumido: `PRESUMIDO(<id>)` no
+> código e na configuração e, na tela, o selo "Presumido · aguardando validação fiscal". Esses itens estão no
+> checklist do time com o status "Aguardando validação fiscal".
+>
+> **Ambiente da demo.** Banco separado `painel_demo`, só dados fictícios (`painel demo semear`, etapas 003 a 009),
+> `PAINEL_AMBIENTE=demo`, login de teste e IA pelo adaptador `fixo`. Roteiro: `docs/demo-roteiro.md`.
+
+### Respostas de 30/11
+
+| Dúvida | Resposta | Efeito no plano |
+|---|---|---|
+| D007-01 | `leitura` usa o chatbot | Uma linha na matriz (`USAR_CHATBOT`); feito |
+| D007-02 | Manchetes complementares num bloco "Sinais de mercado (não oficial)", ao final, no máximo 3; sem fonte oficial, só o bloco de sinais | `painel/chatbot/sinais.py` (busca por código no título e no resumo); `sinais.maximo: 3`; resultado `sem_base_oficial`. Nunca no prompt nem como citação |
+| D007-03 | Guardar por 5 anos; acesso ao histórico só para administradoras | `/chat/historico` exige `VER_AUDITORIA`. Diverge do plano ("a usuária vê os seus") |
+| D007-04 / D007-10 | Retorno em até 2 s com a lista de documentos; 1º trecho em até 30 s em 90 % (meta de 15 s); aviso e cancelamento acima de 60 s | Depois da demo, com o LLM real (T13) |
+| D007-05 | Cada pergunta é independente, com aviso fixo na tela | Feito (mensagem `independente`) |
+| D007-06 | Tabelas do SVRS fora no MVP; apontar a consulta oficial | Intenção `tabelas_svrs` por código; link com `PRESUMIDO(fis-d001-12-svrs)` |
+| D007-07 | Só o diagnóstico aprovado vigente fica na base | Sem mudança no plano; na demo, diagnósticos ainda não são indexados |
+| D007-08 | Mascarar CPF/CNPJ (inclusive CNPJ alfanumérico), também no histórico | `GuardaPrivacidade().mascarar_norma` antes da busca, do prompt e da gravação; aviso na tela |
+| D007-09 | Uma resposta por vez; fila de até 5; 1 por usuária | Depois da demo (no gerador extrativo não há fila) |
+
+### Decisões da demo (diferem do plano)
+
+- **Gerador extrativo no modo demo.** Sem LLM: `resposta.gerar_extrativo` copia a frase mais aderente de cada trecho
+  recuperado (1 ou 2 frases), cada uma com a sua citação, e entrega o JSON ao `AdaptadorFixo`. A chamada passa
+  pelo `ServicoIA` (`chat_resposta`) e pela validação pós-resposta reais. Tela com o selo "Modo demonstração".
+- **Embeddings `fixo` lexicais** (`PAINEL_EMBED_ADAPTADOR=fixo`, padrão). O vetor é um hash dos lexemas, então a
+  similaridade mede a sobreposição de palavras, não o sentido. O critério de "recuperado" passa a ser a cobertura
+  de lexemas (`busca.cobertura_minima: 0.5`). Qwen3-Embedding e o serviço `embed` ficam para depois.
+- **POST sem SSE.** `POST /chat` devolve a página inteira com a resposta. Não há fluxo (`resposta_em_fluxo`) nem
+  aviso de espera em < 1 s. **O CA007-07 (streaming) não é atendido na demo.**
+- **Sem `unaccent`.** A extensão não existe em todas as instalações (PostgreSQL local). A migração
+  `0020_chatbot.sql` cria `chatbot.sem_acento()` (`translate`, IMMUTABLE), aplicada igual na indexação e na
+  consulta. Trocar por `unaccent` exige nova migração.
+- **Histórico só para administradoras** (D007-03), em `/chat/historico`.
+- **Indexação pela semente** (etapa 007, `indice.indexar_oficiais`), não pelo consumidor `chatbot` no trabalhador.
+- Busca textual com `tsquery` em OU dos lexemas + cobertura, no lugar de `websearch_to_tsquery`.
+
+### Na demo
+
+- Migração `0020_chatbot.sql`; `config/chatbot.yaml` (versão da demo).
+- Máscara de CPF/CNPJ, recusa de cálculo por código, "não sei" sem chamar a IA, sinais de mercado, link do SVRS e
+  histórico gravado.
+
+### Cortes da demo
+
+- LLM real, serviço `embed`, streaming (CA007-07), fila (D007-09), metas de tempo (D007-04), consumidor de eventos,
+  indexação de diagnósticos aprovados (D007-07), eventos `chatbot.*`, cobertura do índice na tela.
+
+### Presumidos desta feature
+
+`fis-d001-12-svrs` (link da consulta de CST/cClassTrib).

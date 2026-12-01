@@ -1,7 +1,8 @@
 # Tarefas 008 — Dashboard
 
 Status: **rascunho** · Spec: 008 (CHECKPOINT 1) · Plano: `plan.md` (rascunho) · Constituição: v1.1 ·
-Data: 29/10/2026 · Semana prevista na spec: 16/11 a 20/11
+Data: 29/10/2026 · Semana prevista na spec: 16/11 a 20/11 ·
+demo 01/12: implementado em modo demonstração (ver adendo do plano)
 
 **Pré-requisito:** nenhuma tarefa começa antes da aprovação da spec 008 e do plano 008. As
 dependências de outros planos estão na coluna "Depende de / bloqueio" de cada tarefa.

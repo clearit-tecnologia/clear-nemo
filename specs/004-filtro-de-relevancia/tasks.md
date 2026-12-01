@@ -1,7 +1,8 @@
 # Tarefas 004 — Filtro de relevância em duas camadas
 
 Status: **rascunho** · Spec: 004 (CHECKPOINT 1) · Plano: `plan.md` (rascunho) · Constituição: v1.1 ·
-Data: 29/10/2026
+Data: 29/10/2026 ·
+demo 01/12: implementado em modo demonstração (ver adendo do plano)
 
 **Pré-requisito:** nenhuma tarefa começa antes da aprovação da spec 004 e do plano 004. Depende do
 plano 002 (T00 a T06, T08, T12, T13 e, para a T03, a T16) e da fase A do plano 010 (T00 a T06).

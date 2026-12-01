@@ -1,7 +1,8 @@
 # Tarefas 010 — Acesso, auditoria e exportação
 
 Status: **rascunho** · Spec: 010 (CHECKPOINT 1) · Plano: `plan.md` (rascunho) · Constituição: v1.1 ·
-Data: 29/10/2026
+Data: 29/10/2026 ·
+demo 01/12: implementado em modo demonstração (ver adendo do plano)
 
 **Pré-requisito:** nenhuma tarefa começa antes da aprovação da spec 010 e do plano 010. A fase A
 depende das tarefas T00 a T04 do plano 001 (repositório, configuração, migrações, arquivos, eventos
