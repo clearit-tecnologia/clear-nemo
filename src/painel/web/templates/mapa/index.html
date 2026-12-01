@@ -1,0 +1,96 @@
+{#-
+  GET /mapa  (spec 003 §5.2; CA003-05, CA003-07, CA003-17)
+  Contexto: mapa{revisao, beneficios[{codigo, nome?, status, tributo, regiao, base_legal, substituido_por, sem_extracao?}]},
+            sugestoes[{id, beneficio_codigo, status_sugerido, trecho, item_id, item_titulo, criado_em}], pode_alterar;
+            erros (dict), valores_form (dict), erros_sugestao_id (opcional: a qual sugestão os erros se referem).
+-#}
+{%- extends "base.html" -%}
+{%- from "componentes/formularios.html" import campo_csrf, campo_justificativa, erro_geral with context -%}
+{%- from "componentes/presumidos.html" import selo_presumido -%}
+{%- from "componentes/selos.html" import selo, bloco_ia -%}
+{%- from "componentes/citacao.html" import citacao_fonte -%}
+{%- from "componentes/referencia.html" import selo_status_beneficio, regiao, STATUS_BENEFICIO -%}
+{%- set e = erros if erros is defined and erros else {} -%}
+{%- set vf = valores_form if valores_form is defined and valores_form else {} -%}
+
+{%- block titulo %}Mapa de Benefícios{% endblock -%}
+{%- block cabecalho_pagina %}<h1>Mapa de Benefícios</h1>{% endblock -%}
+
+{%- block conteudo %}
+<p class="perfil-vigente">Revisão <strong>{{ mapa.revisao }}</strong> do Mapa. Benefícios da Zona Franca derivados do Perfil Fiscal. {{ selo_presumido('003-d006-beneficios') }}</p>
+<p class="secao__nota">Mudança de status só por administradora, com justificativa e evidência de fonte oficial (voltar para "Em dúvida" só exige justificativa).</p>
+
+{{ erro_geral(e) }}
+
+<div class="tabela-rolagem" role="region" aria-label="Benefícios" tabindex="0">
+  <table class="tabela">
+    <caption class="tabela__legenda">Benefícios</caption>
+    <thead><tr>
+      <th scope="col">Benefício</th><th scope="col">Tributo</th><th scope="col">Região</th>
+      <th scope="col">Status</th><th scope="col">Base legal</th><th scope="col">Evidência</th>
+    </tr></thead>
+    <tbody>
+      {%- for b in mapa.beneficios %}
+      <tr>
+        <td class="tabela__cel--link"><a href="/mapa/beneficios/{{ b.codigo|urlencode }}">{{ b.nome if b.nome is defined and b.nome else b.codigo }}</a>
+          {%- if b.nome is defined and b.nome %} <code class="perfil-codigo">{{ b.codigo }}</code>{% endif %}</td>
+        <td>{{ b.tributo }}</td>
+        <td>{{ regiao(b.regiao) }}</td>
+        <td class="tabela__cel--selo">{{ selo_status_beneficio(b.status) }}
+          {%- if b.substituido_por %}<span class="tabela-acoes__motivo">por <a href="/mapa/beneficios/{{ b.substituido_por|urlencode }}">{{ b.substituido_por }}</a></span>{% endif %}</td>
+        <td>{{ b.base_legal or '—' }}</td>
+        <td class="tabela__cel--selo">{% if b.sem_extracao is defined and b.sem_extracao %}{{ selo('Sem extração de texto', 'aviso') }}{% else %}<span aria-hidden="true">—</span><span class="sr-only">sem observação</span>{% endif %}</td>
+      </tr>
+      {%- endfor %}
+    </tbody>
+  </table>
+</div>
+
+<section class="secao" aria-labelledby="sugestoes-titulo">
+  <h2 id="sugestoes-titulo">Sugestões da IA aguardando decisão ({{ sugestoes|length }})</h2>
+  {%- if sugestoes %}
+  {%- call bloco_ia('Sugestão da IA', nota='A sugestão não muda o status até você decidir.') %}
+  <ul class="lista-cartoes">
+    {%- for s in sugestoes %}
+    {%- set p = 'sugestao-' ~ s.id %}
+    {%- set deste = erros_sugestao_id is not defined or erros_sugestao_id is none or erros_sugestao_id|string == s.id|string %}
+    {%- set r = STATUS_BENEFICIO.get(s.status_sugerido, (s.status_sugerido, 'neutro')) %}
+    <li>
+      <article class="cartao sugestao-beneficio" aria-labelledby="{{ p }}-titulo">
+        <h3 class="sugestao-beneficio__titulo" id="{{ p }}-titulo">
+          <a href="/mapa/beneficios/{{ s.beneficio_codigo|urlencode }}">{{ s.beneficio_codigo }}</a>: sugerido {{ selo(r[0], r[1]) }}
+        </h3>
+        <p class="cartao-item__meta">Item: <a href="/itens/{{ s.item_id|urlencode }}"><span class="trecho-fonte trecho-fonte--titulo">{{ s.item_titulo }}</span></a>
+          {%- if s.criado_em %} · <time datetime="{{ s.criado_em.isoformat() }}">{{ s.criado_em|data_hora }}</time>{% endif %}</p>
+        {{ citacao_fonte(s.trecho, bloco=true, fonte='trecho citado pela IA') }}
+        {%- if pode_alterar %}
+        <form class="formulario form-decisao" method="post" action="/mapa/sugestoes/{{ s.id|urlencode }}/decisao">
+          {{ campo_csrf() }}
+          <input type="hidden" name="evidencia_item_id" value="{{ s.item_id }}">
+          <input type="hidden" class="trecho-fonte" name="evidencia_trecho" value="{{ s.trecho }}">
+          {%- if s.status_sugerido == 'substituido' %}
+          <div class="campo">
+            <label class="campo__rotulo" for="{{ p }}-substituido_por">Substituído por <span class="campo__opcional">(ao aceitar)</span></label>
+            <select class="campo__controle" id="{{ p }}-substituido_por" name="substituido_por">
+              <option value="">Selecione</option>
+              {%- for b in mapa.beneficios if b.codigo != s.beneficio_codigo %}<option value="{{ b.codigo }}"{% if deste and vf.get('substituido_por') == b.codigo %} selected{% endif %}>{{ b.nome if b.nome is defined and b.nome else b.codigo }}</option>{% endfor %}
+            </select>
+          </div>
+          {%- endif %}
+          {{ campo_justificativa(p ~ '-justificativa', vf.get('justificativa') if deste else '', minimo=none, linhas=2, erro=e.get('justificativa') if deste else none) }}
+          <div class="filtros__acoes">
+            <button type="submit" class="botao botao--primario" name="decisao" value="aceitar">Aceitar</button>
+            <button type="submit" class="botao botao--secundario" name="decisao" value="recusar">Recusar</button>
+          </div>
+        </form>
+        {%- endif %}
+      </article>
+    </li>
+    {%- endfor %}
+  </ul>
+  {%- endcall %}
+  {%- else %}
+  <p class="estado-vazio__texto">Nenhuma sugestão pendente.</p>
+  {%- endif %}
+</section>
+{%- endblock %}

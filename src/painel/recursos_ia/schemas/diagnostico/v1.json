@@ -1,0 +1,331 @@
+{
+  "$defs": {
+    "AcaoIA": {
+      "additionalProperties": false,
+      "properties": {
+        "acao": {
+          "maxLength": 300,
+          "title": "Acao",
+          "type": "string"
+        },
+        "area_sugerida": {
+          "enum": [
+            "fiscal",
+            "fornecedor_sistema",
+            "juridico",
+            "contratos_e_precos",
+            "comercial",
+            "ti",
+            "outra"
+          ],
+          "title": "Area Sugerida",
+          "type": "string"
+        },
+        "esforco": {
+          "enum": [
+            "baixo",
+            "medio",
+            "alto"
+          ],
+          "title": "Esforco",
+          "type": "string"
+        },
+        "prazo_sugerido_dias_da_vigencia": {
+          "anyOf": [
+            {
+              "maximum": 365,
+              "minimum": -365,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Prazo Sugerido Dias Da Vigencia"
+        }
+      },
+      "required": [
+        "acao",
+        "prazo_sugerido_dias_da_vigencia",
+        "area_sugerida",
+        "esforco"
+      ],
+      "title": "AcaoIA",
+      "type": "object"
+    },
+    "BeneficioAfetadoIA": {
+      "additionalProperties": false,
+      "properties": {
+        "beneficio_id": {
+          "maxLength": 80,
+          "title": "Beneficio Id",
+          "type": "string"
+        },
+        "status_sugerido": {
+          "enum": [
+            "mantido",
+            "alterado",
+            "extinto",
+            "substituido",
+            "em_duvida"
+          ],
+          "title": "Status Sugerido",
+          "type": "string"
+        },
+        "trecho": {
+          "maxLength": 400,
+          "title": "Trecho",
+          "type": "string"
+        }
+      },
+      "required": [
+        "beneficio_id",
+        "status_sugerido",
+        "trecho"
+      ],
+      "title": "BeneficioAfetadoIA",
+      "type": "object"
+    },
+    "BriefingIA": {
+      "additionalProperties": false,
+      "properties": {
+        "campos_afetados": {
+          "items": {
+            "$ref": "#/$defs/CampoAfetadoIA"
+          },
+          "maxItems": 20,
+          "title": "Campos Afetados",
+          "type": "array"
+        },
+        "o_que_mudou": {
+          "maxLength": 800,
+          "title": "O Que Mudou",
+          "type": "string"
+        }
+      },
+      "required": [
+        "o_que_mudou",
+        "campos_afetados"
+      ],
+      "title": "BriefingIA",
+      "type": "object"
+    },
+    "CampoAfetadoIA": {
+      "additionalProperties": false,
+      "properties": {
+        "antes": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Antes"
+        },
+        "chave": {
+          "maxLength": 120,
+          "title": "Chave",
+          "type": "string"
+        },
+        "depois": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Depois"
+        },
+        "operacao": {
+          "enum": [
+            "incluido",
+            "removido",
+            "alterado"
+          ],
+          "title": "Operacao",
+          "type": "string"
+        }
+      },
+      "required": [
+        "chave",
+        "operacao",
+        "antes",
+        "depois"
+      ],
+      "title": "CampoAfetadoIA",
+      "type": "object"
+    },
+    "ContornoIA": {
+      "additionalProperties": false,
+      "properties": {
+        "alternativa": {
+          "maxLength": 500,
+          "title": "Alternativa",
+          "type": "string"
+        },
+        "envolve": {
+          "items": {
+            "enum": [
+              "aditivo_contratual",
+              "revisao_preco_contrato_publico",
+              "licitacao",
+              "contrato",
+              "estrutura_societaria",
+              "litigio"
+            ],
+            "type": "string"
+          },
+          "maxItems": 6,
+          "title": "Envolve",
+          "type": "array"
+        },
+        "riscos": {
+          "maxLength": 500,
+          "title": "Riscos",
+          "type": "string"
+        }
+      },
+      "required": [
+        "alternativa",
+        "riscos",
+        "envolve"
+      ],
+      "title": "ContornoIA",
+      "type": "object"
+    },
+    "FundamentoIA": {
+      "additionalProperties": false,
+      "properties": {
+        "item_id": {
+          "maxLength": 36,
+          "title": "Item Id",
+          "type": "string"
+        },
+        "trecho": {
+          "maxLength": 400,
+          "title": "Trecho",
+          "type": "string"
+        }
+      },
+      "required": [
+        "item_id",
+        "trecho"
+      ],
+      "title": "FundamentoIA",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "beneficios_afetados": {
+      "items": {
+        "$ref": "#/$defs/BeneficioAfetadoIA"
+      },
+      "maxItems": 5,
+      "title": "Beneficios Afetados",
+      "type": "array"
+    },
+    "briefing_fornecedor_sistema": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/BriefingIA"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "como_afeta": {
+      "maxLength": 1500,
+      "title": "Como Afeta",
+      "type": "string"
+    },
+    "como_contornar": {
+      "items": {
+        "$ref": "#/$defs/ContornoIA"
+      },
+      "maxItems": 4,
+      "title": "Como Contornar",
+      "type": "array"
+    },
+    "confianca": {
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Confianca",
+      "type": "number"
+    },
+    "efeito": {
+      "enum": [
+        "positivo",
+        "negativo",
+        "neutro",
+        "misto",
+        "a_avaliar"
+      ],
+      "title": "Efeito",
+      "type": "string"
+    },
+    "fundamento": {
+      "items": {
+        "$ref": "#/$defs/FundamentoIA"
+      },
+      "maxItems": 6,
+      "minItems": 1,
+      "title": "Fundamento",
+      "type": "array"
+    },
+    "justificativa_juridico": {
+      "anyOf": [
+        {
+          "maxLength": 300,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Justificativa Juridico"
+    },
+    "o_que_fazer": {
+      "items": {
+        "$ref": "#/$defs/AcaoIA"
+      },
+      "maxItems": 6,
+      "title": "O Que Fazer",
+      "type": "array"
+    },
+    "pendencias_avaliacao": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 5,
+      "title": "Pendencias Avaliacao",
+      "type": "array"
+    },
+    "requer_juridico": {
+      "title": "Requer Juridico",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "efeito",
+    "pendencias_avaliacao",
+    "como_afeta",
+    "o_que_fazer",
+    "como_contornar",
+    "fundamento",
+    "confianca",
+    "requer_juridico",
+    "justificativa_juridico",
+    "briefing_fornecedor_sistema",
+    "beneficios_afetados"
+  ],
+  "title": "SaidaDiagnostico",
+  "type": "object"
+}

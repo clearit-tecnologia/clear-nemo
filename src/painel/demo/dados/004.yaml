@@ -96,8 +96,8 @@ itens:
   - id: "05-notas-debito-locacao"
     fonte: cgibs-atos-conjuntos
     titulo: "Ato Conjunto RFB/CGIBS nº 7/2026 — notas de débito nas faturas de locação de equipamentos"
-    publicado: "2026-11-28"
-    avaliar_em: "2026-12-01"
+    publicado: "-3d"
+    avaliar_em: "-1d"
     texto: >-
       Disciplina a emissão de nota de débito para cobrança de encargos e reajustes em contratos de locação de
       equipamentos, com destaque da CBS e do IBS. A nota de débito deve referenciar a fatura de locação original.
@@ -106,7 +106,7 @@ itens:
       tipo: ato_conjunto
       tributos: [CBS, IBS]
       temas: [notas_de_debito, locacao]
-      datas: [{tipo: vigencia, data: "2027-01-01"}]
+      datas: [{tipo: vigencia, data: "+30d"}]
     camada2:
       relevancia: media
       justificativa: >-
@@ -125,12 +125,8 @@ itens:
         a emissão e merece leitura antes dos demais.
       trechos:
         - "A nota de débito deve referenciar a fatura de locação original."
-    # 01/12: 31 dias → média; a reavaliação diária de 02/12 (30 dias) eleva para alta (RN22)
-    esperado:
-      relevancia: alta
-      motivo: vigencia_proxima
-      marcas: [reavaliacao_diaria]
-      antes_de: {data: "2026-12-02", relevancia: media, motivo: camada2, marcas: []}
+    # véspera da semente: 31 dias → média; a reavaliação diária do dia da semente (30 dias) eleva para alta (RN22)
+    esperado: {relevancia: alta, motivo: vigencia_proxima, marcas: [reavaliacao_diaria]}
 
   - id: "06-nt-2025-002-v140"
     fonte: nfe-notas-tecnicas

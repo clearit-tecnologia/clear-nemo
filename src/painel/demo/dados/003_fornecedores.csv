@@ -1,0 +1,13 @@
+cnpj,razao_social,regime,percentual_compras
+36006970000141,Fornecedor Fictício de Teste 01,SIMPLES,"12,5"
+25095618000707,Fornecedor Fictício de Teste 02,SIMPLES,10
+SC76USRNKX2445,Fornecedor Fictício de Teste 03,SIMPLES,8.25
+53630609000291,Fornecedor Fictício de Teste 04,SIMPLES_HIBRIDO,6
+00921017000939,Fornecedor Fictício de Teste 05,SIMPLES_HIBRIDO,"4,75"
+3NBN91LX6K3540,Fornecedor Fictício de Teste 06,REGULAR,20
+20538746000322,Fornecedor Fictício de Teste 07,REGULAR,15
+13953598000185,Fornecedor Fictício de Teste 08,MEI,1
+4IG46J3K8SLT19,Fornecedor Fictício de Teste 09,MEI,"0,5"
+60559474000604,Fornecedor Fictício de Teste 10,DESCONHECIDO,3
+02592832000331,Fornecedor Fictício de Teste 11,DESCONHECIDO,2
+7XBKVYCCV2N932,Fornecedor Fictício de Teste 12,DESCONHECIDO,

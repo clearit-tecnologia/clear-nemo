@@ -1,0 +1,37 @@
+{#-
+  GET /perfil  (spec 003 §5.1; CA003-02, CA003-03)
+  Contexto: documento (DocumentoPerfil), vigente{numero, autor, criado_em, justificativa}, versoes (Versao), pode_editar.
+-#}
+{%- extends "base.html" -%}
+{%- from "componentes/historico.html" import historico_versoes -%}
+
+{%- block titulo %}Perfil Fiscal{% endblock -%}
+{%- block cabecalho_pagina %}<h1>Perfil Fiscal</h1>{% endblock -%}
+
+{%- block conteudo %}
+{%- if not documento.aprovado_pelo_fiscal %}
+<div class="mensagem mensagem--aviso secao">
+  <strong class="mensagem__rotulo">Atenção:</strong> Palavras-chave aguardando aprovação do fiscal.
+  Os temas, as exclusões e os termos da trilha Zona Franca foram redigidos pela equipe e ainda não foram validados.
+</div>
+{%- endif %}
+
+{%- if vigente is defined and vigente %}
+<p class="perfil-vigente">
+  Versão vigente <strong>{{ vigente.numero }}</strong>
+  {%- if vigente.autor %}, por {{ vigente.autor }}{% endif %}
+  {%- if vigente.criado_em %}, em <time datetime="{{ vigente.criado_em.isoformat() }}">{{ vigente.criado_em|data_hora }}</time>{% endif %}.
+  {%- if vigente.justificativa %} <span class="secao__nota">Justificativa: {{ vigente.justificativa }}</span>{% endif %}
+</p>
+{%- endif %}
+
+{% include "perfil/_documento.html" %}
+
+{{ historico_versoes(versoes if versoes is defined and versoes else []) }}
+{%- if versoes is defined and versoes %}
+<nav class="versoes-links" aria-label="Abrir uma versão do perfil">
+  <span class="rotulo">Abrir versão:</span>
+  <ul>{% for v in versoes %}<li><a href="/perfil/versoes/{{ v.numero }}">{{ v.numero }}</a></li>{% endfor %}</ul>
+</nav>
+{%- endif %}
+{%- endblock %}

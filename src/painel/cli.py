@@ -207,6 +207,10 @@ def _contexto_trabalho():
             "ia": servico_ia,
             "limites_pdf": limites,
             "perfil": _leitor_perfil(url),
+            # 004: perfil completo (temas, exclusões, trilha), resumo agregado (P4) e regras do filtro
+            "perfil_vigente": _leitor_perfil_vigente(url),
+            "resumo_referencia": _resumo_referencia(cfg.ambiente),
+            "relevancia_config": _config_relevancia(),  # arquivo inválido: ConfiguracaoInvalida, não sobe
         },
     )
 
@@ -237,6 +241,75 @@ def _leitor_perfil(url: str):
             raise fila.FalhaDefinitiva("perfil_corrompido", str(erro)) from None
 
     return perfil_vigente
+
+
+def _config_relevancia():
+    from painel.relevancia import config as rconfig
+
+    return rconfig.carregar()
+
+
+def _leitor_perfil_vigente(url: str):
+    """Serviço `perfil_vigente` (004): o `PerfilVigente` inteiro, com o mesmo tratamento de ausente/corrompido."""
+    from painel.nucleo import banco, fila
+    from painel.referencia.perfil import LeitorPerfil, PerfilAusente, PerfilCorrompido
+
+    def perfil_vigente():
+        try:
+            with banco.conectar(url) as con:
+                return LeitorPerfil().vigente(con)
+        except PerfilAusente:
+            raise fila.Adiar("perfil_ausente", "rode `painel referencia semear`", segundos=3600) from None
+        except PerfilCorrompido as erro:
+            log.error(
+                "Perfil Fiscal gravado está corrompido; o trabalho falha sem nova tentativa",
+                extra={"erro": type(erro).__name__, "detalhe": str(erro)},
+            )
+            raise fila.FalhaDefinitiva("perfil_corrompido", str(erro)) from None
+
+    return perfil_vigente
+
+
+def _resumo_referencia(ambiente: str):
+    """Serviço `resumo_referencia(con) -> str` (004): só o resumo agregado das tabelas de referência (P4)."""
+    from painel.referencia import resumo
+    from painel.referencia.fontes import criar_fonte
+
+    fonte = criar_fonte(ambiente=ambiente)
+    k = resumo.k_minimo_configurado()  # k < 3 ou inválido: ConfiguracaoInvalida, não sobe
+
+    def resumo_texto(con) -> str:
+        return resumo.resumo_agregado(con, fonte, k_minimo=k).como_texto()
+
+    return resumo_texto
+
+
+def _cmd_relevancia_reavaliar(args: argparse.Namespace) -> int:
+    from datetime import date
+
+    from painel.nucleo import banco, tempo
+    from painel.relevancia import reavaliacao
+
+    dia = date.fromisoformat(args.dia) if args.dia else tempo.hoje_local(tempo.RelogioSistema())
+    with banco.conectar(_url_banco()) as con, con.transaction():
+        r = reavaliacao.reavaliar_prazos(con, dia)
+    print(
+        f"Reavaliação de {dia:%d/%m/%Y}: {r.candidatos} candidato(s), {r.novas} nova(s) versão(ões), "
+        f"{r.elevadas} elevada(s), {r.sinalizadas} sinalizada(s)."
+    )
+    return 0
+
+
+def _cmd_demo_semear(args: argparse.Namespace) -> int:
+    from painel import demo
+    from painel.nucleo import banco, tempo
+
+    etapas = [e.strip() for e in args.etapas.split(",") if e.strip()] if args.etapas else None
+    with banco.conectar(_url_banco(), autocommit=True) as con:  # só dev/demo; tudo numa transação
+        feito = demo.semear(con, etapas, tempo.hoje_local(tempo.RelogioSistema()), armazenamento=_armazenamento())
+    for etapa, resumo_etapa in feito.items():
+        print(f"Etapa {etapa}: {resumo_etapa}")
+    return 0
 
 
 def _cmd_fila_listar(args: argparse.Namespace) -> int:
@@ -811,6 +884,17 @@ def construir_parser() -> argparse.ArgumentParser:
     )
     bat.set_defaults(func=_cmd_saude_batimento)
 
+    rel = sub.add_parser("relevancia", help="filtro de relevância (spec 004)")
+    rel = rel.add_subparsers(dest="acao", required=True)
+    rea = rel.add_parser("reavaliar", help="reavaliação diária das regras de prazo (só regras, idempotente)")
+    rea.add_argument("--dia", help="aaaa-mm-dd (padrão: hoje em São Paulo)")
+    rea.set_defaults(func=_cmd_relevancia_reavaliar)
+
+    dm = sub.add_parser("demo", help="dados fictícios da demonstração").add_subparsers(dest="acao", required=True)
+    sd = dm.add_parser("semear", help="semente da demo (só dev/demo; idempotente)")
+    sd.add_argument("--etapas", help="lista separada por vírgula (ex.: 004); padrão: todas")
+    sd.set_defaults(func=_cmd_demo_semear)
+
     ev = sub.add_parser("eventos", help="eventos (outbox)").add_subparsers(dest="acao", required=True)
     listar = ev.add_parser("listar", help="lista os eventos mais recentes")
     listar.add_argument("--tipo")
@@ -835,10 +919,16 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _erros_de_uso() -> tuple[type[Exception], ...]:
+    from painel.demo import SementeDemoRecusada
     from painel.nucleo.config import ConfiguracaoInvalida
     from painel.referencia import acesso, cargas, mapa, perfil, semente
+    from painel.relevancia.persistencia import ConflitoDeVersao as ConflitoRelevancia
+    from painel.relevancia.servico import DecisaoInvalida
 
     return (
+        SementeDemoRecusada,
+        ConflitoRelevancia,
+        DecisaoInvalida,
         ConfiguracaoInvalida,
         acesso.AcessoNegado,
         acesso.TextoLivreRecusado,

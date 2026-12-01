@@ -10,7 +10,9 @@ from painel.acesso.autorizacao import exige
 from painel.web.navegacao import AREAS, Area
 from painel.web.render import renderizar
 
-EM_CONSTRUCAO: tuple[Area, ...] = AREAS
+ENTREGUES = frozenset({"perfil", "mapa", "referencias"})  # 003: rotas próprias em `perfil`, `mapa`, `referencias`
+ENTREGUES |= {"feed", "descartados"}  # 004: rotas próprias em `feed`
+EM_CONSTRUCAO: tuple[Area, ...] = tuple(a for a in AREAS if a.item.area not in ENTREGUES)
 
 
 def _rota_para(area: Area):

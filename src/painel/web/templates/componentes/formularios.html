@@ -6,7 +6,9 @@
   botao_exportar(conjunto, filtros, rotulo="Exportar CSV")
   resumo_erros(erros, titulo="Não foi possível salvar:")   erros: list[str]; use uma vez por página
   campo_justificativa(id, valor="", obrigatoria=true, minimo=10, maximo=1000, rotulo="Justificativa",
-                      ajuda=none, linhas=3, nome="justificativa")
+                      ajuda=none, linhas=3, nome="justificativa", erro=none)
+  erro_geral(erros, link_texto=none, link_href=none)   erros: dict campo → mensagem; mostra a chave "geral"
+  erro_campo(erros, campo, id)                         <p class="campo__erro" id="{id}-erro"> se houver erro
 -#}
 {%- macro campo_csrf() -%}
 <input type="hidden" name="csrf_token" value="{{ csrf_token|default('') }}">
@@ -45,12 +47,33 @@
 {%- endif %}
 {%- endmacro -%}
 
-{%- macro campo_justificativa(id, valor="", obrigatoria=true, minimo=10, maximo=1000, rotulo="Justificativa", ajuda=none, linhas=3, nome="justificativa") -%}
+{%- macro campo_justificativa(id, valor="", obrigatoria=true, minimo=10, maximo=1000, rotulo="Justificativa", ajuda=none, linhas=3, nome="justificativa", erro=none) -%}
 <div class="campo">
   <label class="campo__rotulo" for="{{ id }}">{{ rotulo }}{% if not obrigatoria %} <span class="campo__opcional">(opcional)</span>{% endif %}</label>
   <textarea class="campo__controle" id="{{ id }}" name="{{ nome }}" rows="{{ linhas }}"
             {%- if obrigatoria %} required{% endif %}{% if obrigatoria and minimo %} minlength="{{ minimo }}"{% endif %} maxlength="{{ maximo }}"
-            aria-describedby="{{ id }}-ajuda">{{ valor or '' }}</textarea>
-  <p class="campo__ajuda" id="{{ id }}-ajuda">{{ ajuda if ajuda else ('Obrigatória, de ' ~ minimo ~ ' a ' ~ (maximo|numero_br) ~ ' caracteres.' if obrigatoria else 'Até ' ~ (maximo|numero_br) ~ ' caracteres.') }}</p>
+            aria-describedby="{{ id }}-ajuda{% if erro %} {{ id }}-erro{% endif %}"{% if erro %} aria-invalid="true"{% endif %}>{{ valor or '' }}</textarea>
+  <p class="campo__ajuda" id="{{ id }}-ajuda">{{ ajuda if ajuda else (('Obrigatória, de ' ~ minimo ~ ' a ' ~ (maximo|numero_br) ~ ' caracteres.') if (obrigatoria and minimo) else (('Obrigatória. ' if obrigatoria else '') ~ 'Até ' ~ (maximo|numero_br) ~ ' caracteres.')) }}</p>
+  {%- if erro %}<p class="campo__erro" id="{{ id }}-erro">{{ erro }}</p>{% endif %}
 </div>
+{%- endmacro -%}
+
+
+{%- macro erro_geral(erros, link_texto=none, link_href=none) -%}
+{%- if erros and erros.get('geral') %}
+<div class="mensagem mensagem--erro resumo-erros" role="alert" id="erro-geral" tabindex="-1">
+  <strong class="mensagem__rotulo">Não foi possível salvar:</strong> {{ erros.get('geral') }}
+  {%- if link_href %} <a href="{{ link_href }}">{{ link_texto or link_href }}</a>{% endif %}
+  {%- set outros = erros|dictsort|rejectattr('0', 'equalto', 'geral')|list %}
+  {%- if outros %}<p class="resumo-erros__nota">Confira também os campos marcados abaixo.</p>{% endif %}
+</div>
+{%- elif erros %}
+<div class="mensagem mensagem--erro resumo-erros" role="alert" id="erro-geral" tabindex="-1">
+  <strong class="mensagem__rotulo">Não foi possível salvar:</strong> confira os campos marcados abaixo.
+</div>
+{%- endif %}
+{%- endmacro -%}
+
+{%- macro erro_campo(erros, campo, id) -%}
+{%- if erros and erros.get(campo) %}<p class="campo__erro" id="{{ id }}-erro">{{ erros.get(campo) }}</p>{% endif -%}
 {%- endmacro -%}

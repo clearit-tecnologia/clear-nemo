@@ -92,7 +92,7 @@ def test_quinze_itens_com_ids_estaveis():
     assert all(y.fonte in FONTES for y in DADOS.itens)
 
 
-@pytest.mark.parametrize("hoje", [date(2026, 12, 1), date(2026, 12, 2)], ids=["ensaio_0112", "demo_0212"])
+@pytest.mark.parametrize("hoje", [date(2026, 12, 1), date(2026, 12, 2)], ids=["demo_0112", "dia_seguinte_0212"])
 @pytest.mark.parametrize("y", DADOS.itens, ids=[y.id for y in DADOS.itens])
 def test_esperado_da_demo(y, hoje):
     it = etapa_004.resolver(y, hoje)

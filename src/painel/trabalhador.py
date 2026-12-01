@@ -22,7 +22,8 @@ from painel.nucleo.banco import conectar
 log = logging.getLogger(__name__)
 
 CONSUMO_S = 30
-MODULOS_FEATURES = ["painel.classificacao"]  # importados na subida para registrar tarefas e consumidores
+# importados na subida para registrar tarefas e consumidores
+MODULOS_FEATURES = ["painel.classificacao", "painel.relevancia.consumidor"]
 
 
 @dataclass(frozen=True)

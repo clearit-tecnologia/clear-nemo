@@ -1,0 +1,32 @@
+{#-
+  Rótulos e selos da spec 003 (Perfil Fiscal, Mapa de Benefícios e tabelas de referência).
+  {% from "componentes/referencia.html" import selo_status_beneficio, selo_carga, ROTULOS_TABELA, ... %}
+-#}
+{%- from "componentes/selos.html" import selo -%}
+
+{%- set STATUS_BENEFICIO = {'mantido': ('Mantido', 'ok'), 'alterado': ('Alterado', 'aviso'), 'extinto': ('Extinto', 'erro'),
+                            'substituido': ('Substituído', 'info'), 'em_duvida': ('Em dúvida', 'neutro')} -%}
+{%- set CARGA = {'aguardando_aprovacao': ('Aguardando aprovação', 'aviso'), 'rejeitada': ('Rejeitada na validação', 'erro'),
+                 'aprovada': ('Aprovada', 'ok'), 'recusada': ('Recusada', 'neutro'), 'aceita': ('Aceita', 'ok')} -%}
+{%- set ROTULOS_TABELA = {'clientes_publicos': 'Clientes públicos', 'fornecedores': 'Fornecedores'} -%}
+{%- set CABECALHOS_TABELA = {'clientes_publicos': 'cnpj,razao_social,esfera,uf,municipio',
+                             'fornecedores': 'cnpj,razao_social,regime,percentual_compras'} -%}
+{%- set ROTULOS_SECAO = {'empresa': 'Empresa', 'operacoes': 'Operações', 'temas': 'Temas',
+                         'exclusoes': 'Lista de exclusão', 'trilha_zona_franca': 'Trilha Zona Franca'} -%}
+{%- set ROTULOS_REGIME = {'lucro_real': 'Lucro Real', 'lucro_presumido': 'Lucro Presumido', 'simples_nacional': 'Simples Nacional'} -%}
+{%- set ROTULOS_DOCUMENTO = {'nfe': 'NF-e', 'nfse': 'NFS-e', 'fatura': 'Fatura de locação', 'nota_de_debito': 'Nota de débito'} -%}
+{%- set ROTULOS_PENDENCIA = {'cliente_sem_esfera': 'Cliente público sem esfera', 'sem_esfera': 'Cliente público sem esfera',
+                             'fornecedor_sem_regime': 'Fornecedor sem regime', 'sem_regime': 'Fornecedor sem regime',
+                             'fornecedor_desconhecido': 'Fornecedor com regime DESCONHECIDO', 'regime_desconhecido': 'Fornecedor com regime DESCONHECIDO'} -%}
+
+{%- macro selo_status_beneficio(status) -%}
+{%- set r = STATUS_BENEFICIO.get(status, (status, 'neutro')) -%}<span class="sr-only">Status: </span>{{ selo(r[0], r[1]) }}
+{%- endmacro -%}
+
+{%- macro selo_carga(valor) -%}
+{%- if valor %}{% set r = CARGA.get(valor, (valor, 'neutro')) %}{{ selo(r[0], r[1]) }}{% endif -%}
+{%- endmacro -%}
+
+{%- macro regiao(valor) -%}
+{%- if valor is string %}{{ valor }}{% elif valor %}{{ valor|join(', ') }}{% else %}—{% endif -%}
+{%- endmacro -%}

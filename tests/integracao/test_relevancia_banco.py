@@ -231,7 +231,7 @@ def test_semente_no_dia_da_demo_eleva_pela_reavaliacao(banco, tmp_path, monkeypa
     with _con(banco) as con:
         with con.transaction():
             catalogo.sincronizar(con, RAIZ / "config" / "fontes.yaml", ator="teste", justificativa="carga de teste")
-        demo.semear(con, ["004"], date(2026, 12, 2), armazenamento=Armazenamento(tmp_path))
+        demo.semear(con, ["004"], date(2026, 12, 1), armazenamento=Armazenamento(tmp_path))
         v = persistencia.vigente(con, _id("05"))
         assert (v["numero"], v["relevancia_final"], v["gatilho"], v["dias_ate_data"]) == (
             2, "alta", "reavaliacao_diaria", 30)  # fmt: skip
@@ -241,4 +241,4 @@ def test_semente_no_dia_da_demo_eleva_pela_reavaliacao(banco, tmp_path, monkeypa
             (_id("05"),),
         ).fetchone()
         assert ev["payload"]["relevancia_anterior"] == "media"
-        assert ev["chave_agrupamento"] == "relevancia:reavaliacao:2026-12-02:2027-01-01"
+        assert ev["chave_agrupamento"] == "relevancia:reavaliacao:2026-12-01:2026-12-31"

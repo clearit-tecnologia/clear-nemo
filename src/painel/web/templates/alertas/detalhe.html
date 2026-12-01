@@ -1,0 +1,82 @@
+{#-
+  GET /alertas/{id}  (spec 009). Contexto: alerta, itens[{titulo, link, data_referencia, trilha}], corpo_html (prévia gerada
+  pelo servidor com autoescape; sem atributo style por causa da CSP), continuacoes[].
+  Continuação de pré-diagnóstico: só "Pré-diagnóstico pronto para revisão" e o link (o conteúdo da IA não vem no alerta).
+-#}
+{%- extends "base.html" -%}
+{%- from "alertas/_selos.html" import selos_alerta, entregas -%}
+{%- from "componentes/formularios.html" import campo_csrf with context -%}
+{%- set a = alerta -%}
+{%- set diag_pronto = a.continuacao_de and 'diagnostico' in (a.tipo|string) -%}
+
+{%- block titulo %}{{ a.titulo|truncate(70) }} · Alertas{% endblock -%}
+{%- block cabecalho_pagina %}
+<p class="item__selos">{{ selos_alerta(a) }}</p>
+<h1>{{ a.titulo }}</h1>
+{%- endblock -%}
+{%- block acoes_pagina %}
+<a class="botao botao--discreto" href="/alertas"><span aria-hidden="true">← </span>Voltar aos alertas</a>
+{%- if a.lido %}
+<form class="form-inline" method="post" action="/alertas/{{ a.id|urlencode }}/nao-lido">
+  {{ campo_csrf() }}
+  <button type="submit" class="botao botao--discreto">Marcar como não lido</button>
+</form>
+{%- endif %}
+{%- endblock -%}
+
+{%- block conteudo %}
+<dl class="lista-dados lista-dados--item">
+  <div><dt>Recebido em</dt><dd><time datetime="{{ a.criado_em.isoformat() }}">{{ a.criado_em|data_hora }}</time></dd></div>
+  {%- if a.para_nome %}<div><dt>Para</dt><dd>{{ a.para_nome }}</dd></div>{% endif %}
+  {%- if a.categoria %}<div><dt>Categoria</dt><dd>{{ a.categoria }}</dd></div>{% endif %}
+  {%- if a.entregas %}<div><dt>Entregas</dt><dd>{{ entregas(a) }}</dd></div>{% endif %}
+  {%- if a.continuacao_de %}<div><dt>Continuação de</dt><dd><a href="/alertas/{{ a.continuacao_de.id|urlencode }}">{{ a.continuacao_de.titulo }}</a></dd></div>{% endif %}
+</dl>
+
+{%- if diag_pronto %}
+<div class="cartao secao">
+  <p><strong>Pré-diagnóstico pronto para revisão.</strong></p>
+  {%- if a.link %}<p><a class="botao botao--primario" href="{{ a.link }}">{{ a.link_rotulo or 'Abrir a revisão' }}</a></p>{% endif %}
+</div>
+{%- else %}
+{%- if a.resumo %}<p class="introducao">{{ a.resumo }}</p>{% endif %}
+{%- if a.link %}<p><a class="botao botao--primario" href="{{ a.link }}">{{ a.link_rotulo or 'Abrir no painel' }}</a></p>{% endif %}
+
+{%- if itens is defined and itens %}
+<section class="secao" aria-labelledby="alerta-itens">
+  <h2 id="alerta-itens">Itens deste alerta ({{ itens|length }})</h2>
+  <div class="tabela-rolagem" role="region" aria-label="Itens do alerta" tabindex="0">
+    <table class="tabela">
+      <caption class="sr-only">Itens agrupados neste alerta</caption>
+      <thead><tr><th scope="col">Item</th><th scope="col" class="tabela__cel--data">Data de referência</th><th scope="col">Trilha</th></tr></thead>
+      <tbody>
+        {%- for i in itens %}
+        <tr>
+          <td class="tabela__cel--texto">{% if i.link %}<a href="{{ i.link }}">{% endif %}<span class="trecho-fonte trecho-fonte--titulo">{{ i.titulo }}</span>{% if i.link %}</a>{% endif %}</td>
+          <td class="tabela__cel--data">{% if i.data_referencia %}<time datetime="{{ i.data_referencia.isoformat() }}">{{ i.data_referencia|data }}</time>{% else %}Não identificada{% endif %}</td>
+          <td>{{ ('Zona Franca' if i.trilha == 'zona_franca' else i.trilha) if i.trilha else '—' }}</td>
+        </tr>
+        {%- endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{%- endif %}
+
+{%- if corpo_html is defined and corpo_html %}
+<section class="secao" aria-labelledby="alerta-previa">
+  <h2 id="alerta-previa">Prévia do e-mail</h2>
+  <div class="previa-email" role="document" aria-labelledby="alerta-previa">{{ corpo_html|safe }}</div>
+</section>
+{%- endif %}
+{%- endif %}
+
+{%- if continuacoes is defined and continuacoes %}
+<section class="secao" aria-labelledby="alerta-continuacoes">
+  <h2 id="alerta-continuacoes">Continuações</h2>
+  <ul class="lista-resumo">
+    {%- for c in continuacoes %}<li><a href="/alertas/{{ c.id|urlencode }}">{{ c.titulo }}</a>{% if c.criado_em is defined and c.criado_em %} <span class="lista-resumo__meta"><time datetime="{{ c.criado_em.isoformat() }}">{{ c.criado_em|data_hora }}</time></span>{% endif %}</li>{% endfor %}
+  </ul>
+</section>
+{%- endif %}
+{%- endblock %}

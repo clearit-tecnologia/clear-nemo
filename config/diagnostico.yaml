@@ -1,0 +1,47 @@
+# Regras por código do pré-diagnóstico (spec 005, plano 005 §7.6). Versionado; `regras_versao` gravado em
+# cada diagnóstico = "diagnostico-<versao>/<SHA-256 deste arquivo, 12 primeiros>".
+versao: 1
+sla_min: 60
+limiar_baixa_confianca: 0.6        # RN14 / D005-04: só destaca, não descarta nem leva ao jurídico
+max_tentativas: 3                  # D005-14: descarte conta como tentativa
+
+rn19:                              # RN19 / D006-09 / D006-10
+  dias_antes: 15
+  esforco: medio
+
+# PRESUMIDO(fis-d005-03): cortes da urgência e matriz urgência × esforço aguardam validação do fiscal.
+# Urgência pela data de referência (produção para NT, vigência nos demais): alta até 30 dias, média de 31 a 90,
+# baixa acima de 90 ou sem data.
+urgencia_dias:
+  alta: 30
+  media: 90
+matriz:                            # nivel[urgencia][esforco]
+  alta:  {baixo: alta,  medio: alta,  alto: alta}
+  media: {baixo: media, medio: media, alto: alta}
+  baixa: {baixo: baixa, medio: baixa, alto: media}
+
+# PRESUMIDO(dir-d005-06): quem é o jurídico cabe à ClearIT. O sistema não envia nada ao jurídico no MVP; o
+# destino só é exibido na ação "Submeter ao jurídico" (spec 006).
+juridico_destino:
+  tipo: a_definir                  # interno | escritorio | a_definir
+  nome: "Jurídico (a definir pela ClearIT)"
+  contato: null
+
+# PRESUMIDO(fis-d005-15): lista de termos que levam ao jurídico. O fiscal define o conteúdo e a equipe ClearAI
+# aplica; cada versão registra quem pediu, quem aplicou, quando e por quê (mesma governança da D001-15).
+juridico_termos:
+  versao: 1
+  historico:
+    - versao: 1
+      pedido_por: "time fiscal (proposta do plano 005, aguardando validação)"
+      aplicado_por: "equipe ClearAI"
+      em: "2026-11-30"
+      motivo: "Lista inicial do plano 005 §7.6 e da spec 005 §5.9"
+  termos:
+    aditivo_contratual: ["aditivo", "termo aditivo"]
+    revisao_preco_contrato_publico: ["reequilíbrio", "revisão de preço", "repactuação", "reajuste contratual"]
+    estrutura_societaria: ["cisão", "incorporação", "fusão", "reorganização societária"]
+    litigio: ["ação judicial", "mandado de segurança", "liminar", "medida judicial"]
+
+areas: [fiscal, fornecedor_sistema, juridico, contratos_e_precos, comercial, ti, outra]   # D005-12
+relacionados: {modo: deterministico, max: 3}

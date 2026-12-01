@@ -1,0 +1,24 @@
+{#- GET /referencias/pendencias (spec 003 §5.4; RF13; CA003-12). Contexto: pendencias[{tipo, descricao, quantidade}] (sem CNPJ). -#}
+{%- extends "base.html" -%}
+{%- from "componentes/referencia.html" import ROTULOS_PENDENCIA -%}
+
+{%- block titulo %}Pendências das referências{% endblock -%}
+{%- block cabecalho_pagina %}<h1>Pendências das tabelas de referência</h1>{% endblock -%}
+{%- block acoes_pagina %}<a class="botao botao--discreto" href="/referencias"><span aria-hidden="true">← </span>Voltar às referências</a>{% endblock -%}
+
+{%- block conteudo %}
+<p class="introducao">Cliente público sem esfera e fornecedor sem regime (ou com regime DESCONHECIDO) geram pendência. Elas são resolvidas com uma nova carga.</p>
+<div class="tabela-rolagem" role="region" aria-label="Pendências" tabindex="0">
+  <table class="tabela">
+    <caption class="tabela__legenda">Pendências abertas</caption>
+    <thead><tr><th scope="col">Tipo</th><th scope="col">Descrição</th><th scope="col" class="tabela__cel--numero">Quantidade</th></tr></thead>
+    <tbody>
+      {%- for p in pendencias %}
+      <tr><td>{{ ROTULOS_PENDENCIA.get(p.tipo, p.tipo) }}</td><td>{{ p.descricao }}</td><td class="tabela__cel--numero">{{ p.quantidade|numero_br }}</td></tr>
+      {%- else %}
+      <tr><td class="tabela__vazio" colspan="3">Nenhuma pendência.</td></tr>
+      {%- endfor %}
+    </tbody>
+  </table>
+</div>
+{%- endblock %}

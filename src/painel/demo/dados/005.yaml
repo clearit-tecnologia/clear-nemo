@@ -1,0 +1,171 @@
+# Semente da demo — feature 005 (pré-diagnóstico). DADOS FICTÍCIOS: os atos são os da semente da 004.
+#
+# - `item`: o `id` do item em `dados/004.yaml` (fonte da verdade); o item é localizado no banco pelo título
+#   (oficial e único).
+# - A relevância vem de `relevancia.vigente` (avaliada pela 004); só `media` e `alta` geram diagnóstico. Item
+#   complementar nunca gera (a semente confere que nenhum complementar tem pedido).
+# - `respostas`: saídas brutas do LLM para o AdaptadorFixo, uma por tentativa, consumidas em ordem. O diagnóstico
+#   é gerado pela `gerar()` real (validação P2 e regras por código); o selo "demo" vem de `adaptador = 'fixo'`.
+# - `fundamento[].item_id` omitido = o próprio item. Todo trecho é literal no texto da 004 (teste unitário) e
+#   evita as frases com `{vigencia}`/`{producao}`/`{homologacao}`, que mudam com o dia da semente.
+# - `esperado`: conferido no fim; divergência desfaz a semente.
+versao: 1
+
+casos:
+  - id: a_nt_rn19_briefing
+    item: "06-nt-2025-002-v140"
+    cenario: "NT alta com produção e homologação: ação da RN19 em o_que_fazer[0] e briefing com os dois prazos"
+    respostas:
+      - efeito: negativo
+        pendencias_avaliacao: []
+        como_afeta: >-
+          A NF-e emitida na revenda de hardware e software passa a exigir o cClassTrib em todos os itens e o novo
+          grupo do IBS e da CBS. Sem a adequação do emissor, as notas podem ser rejeitadas.
+        o_que_fazer:
+          - acao: "Revisar o cadastro de produtos e serviços para atribuir o cClassTrib a cada item"
+            prazo_sugerido_dias_da_vigencia: -30
+            area_sugerida: fiscal
+            esforco: baixo
+          - acao: "Testar a emissão em homologação com as notas mais frequentes da ClearIT"
+            prazo_sugerido_dias_da_vigencia: -20
+            area_sugerida: fornecedor_sistema
+            esforco: alto
+        como_contornar: []
+        fundamento:
+          - trecho: "O campo cClassTrib passa a ser obrigatório em todos os itens da nota."
+          - trecho: "Esta Nota Técnica altera o leiaute da NF-e para o grupo de tributação do IBS e da CBS."
+        confianca: 0.86
+        requer_juridico: false
+        justificativa_juridico: null
+        briefing_fornecedor_sistema:
+          o_que_mudou: >-
+            O leiaute da NF-e passa a ter o grupo de tributação do IBS e da CBS, e o cClassTrib fica obrigatório em
+            todos os itens da nota.
+          campos_afetados:
+            - {chave: cClassTrib, operacao: alterado, antes: "opcional", depois: "obrigatório em todos os itens"}
+            - {chave: "grupo IBS/CBS", operacao: incluido, antes: null, depois: "grupo de tributação do IBS e da CBS"}
+        beneficios_afetados: []
+    esperado: {rn19: true, briefing: true, prazo_pendente: false, descartes: 0}
+
+  - id: b_media_vigencia_matriz
+    item: "07-split-payment-compras-publicas"
+    cenario: "Oficial média com vigência distante: prioridade pela matriz e baixa confiança destacada"
+    respostas:
+      - efeito: negativo
+        pendencias_avaliacao: []
+        como_afeta: >-
+          Nas vendas a órgãos públicos, a ClearIT só poderá apropriar o crédito de IBS depois da confirmação do
+          recolhimento segregado, o que atrasa o uso do crédito.
+        o_que_fazer:
+          - acao: "Mapear os contratos com clientes públicos sujeitos ao recolhimento segregado"
+            prazo_sugerido_dias_da_vigencia: -60
+            area_sugerida: contratos_e_precos
+            esforco: medio
+          - acao: "Ajustar o controle de créditos de IBS para aguardar a confirmação do recolhimento"
+            prazo_sugerido_dias_da_vigencia: -30
+            area_sugerida: fiscal
+            esforco: baixo
+        como_contornar: []
+        fundamento:
+          - trecho: "O fornecedor de órgão público passa a apropriar o crédito de IBS somente após a confirmação do recolhimento segregado."
+        confianca: 0.55
+        requer_juridico: false
+        justificativa_juridico: null
+        briefing_fornecedor_sistema: null
+        beneficios_afetados: []
+    esperado: {rn19: false, briefing: false, baixa_confianca: true, juridico: false, descartes: 0}
+
+  - id: c_juridico_por_termo
+    item: "05-notas-debito-locacao"
+    cenario: "Alta com contorno que cita reequilíbrio sem a categoria: jurídico pelo termo, com divergência"
+    respostas:
+      - efeito: misto
+        pendencias_avaliacao: []
+        como_afeta: >-
+          A emissão de notas de débito nos contratos de locação de equipamentos passa a destacar a CBS e o IBS e a
+          referenciar a fatura original, o que muda o procedimento de cobrança de encargos e reajustes.
+        o_que_fazer:
+          - acao: "Ajustar o modelo de nota de débito para referenciar a fatura de locação original"
+            prazo_sugerido_dias_da_vigencia: -15
+            area_sugerida: fornecedor_sistema
+            esforco: medio
+          - acao: "Revisar as cláusulas de encargos e reajustes dos contratos de locação vigentes"
+            prazo_sugerido_dias_da_vigencia: -10
+            area_sugerida: contratos_e_precos
+            esforco: alto
+        como_contornar:
+          - alternativa: "Negociar com os clientes públicos o reequilíbrio dos contratos de locação afetados"
+            riscos: "Negativa do órgão contratante ou demora na análise do pedido"
+            envolve: [contrato]
+        fundamento:
+          - trecho: "A nota de débito deve referenciar a fatura de locação original."
+        confianca: 0.74
+        requer_juridico: false
+        justificativa_juridico: null
+        briefing_fornecedor_sistema:
+          o_que_mudou: "A nota de débito passa a referenciar a fatura de locação original e a destacar a CBS e o IBS."
+          campos_afetados:
+            - {chave: "referência à fatura de locação", operacao: incluido, antes: null, depois: "obrigatória"}
+        beneficios_afetados: []
+    esperado: {juridico: true, juridico_origem: termo, termo: "reequilíbrio", descartes: 0}
+
+  - id: d_descarte_e_nova_tentativa
+    item: "01-suframa-cas-912"
+    cenario: "1ª resposta com R$ (descartada e registrada); 2ª resposta válida"
+    respostas:
+      - efeito: positivo
+        pendencias_avaliacao: []
+        como_afeta: "Ganho estimado de R$ 120 mil por ano com o crédito presumido na revenda."
+        o_que_fazer: []
+        como_contornar: []
+        fundamento:
+          - trecho: "Os projetos aprovados mantêm o crédito presumido de IBS e de CBS previsto na Lei Complementar nº 214, de 2025, nas saídas para revenda."
+        confianca: 0.7
+        requer_juridico: false
+        justificativa_juridico: null
+        briefing_fornecedor_sistema: null
+        beneficios_afetados: []
+      - efeito: positivo
+        pendencias_avaliacao: []
+        como_afeta: >-
+          As compras para revenda de bens de informática produzidos na Zona Franca de Manaus continuam com crédito
+          presumido de IBS e de CBS, desde que o fornecedor tenha projeto aprovado nos novos critérios.
+        o_que_fazer:
+          - acao: "Confirmar com os fornecedores da Zona Franca de Manaus a aprovação dos projetos nos novos critérios"
+            prazo_sugerido_dias_da_vigencia: -30
+            area_sugerida: fiscal
+            esforco: medio
+        como_contornar: []
+        fundamento:
+          - trecho: "Os projetos aprovados mantêm o crédito presumido de IBS e de CBS previsto na Lei Complementar nº 214, de 2025, nas saídas para revenda."
+        confianca: 0.8
+        requer_juridico: false
+        justificativa_juridico: null
+        briefing_fornecedor_sistema: null
+        beneficios_afetados: []
+    esperado: {descartes: 1, descarte_motivo: valor_monetario, tentativas: 2}
+
+  - id: e_a_avaliar_sem_data
+    item: "08-credito-fornecedor-simples"
+    cenario: "Média sem data: efeito a avaliar com pendências e vigência pendente (prazos relativos)"
+    respostas:
+      - efeito: a_avaliar
+        pendencias_avaliacao:
+          - "Falta saber quantas notas de fornecedores do Simples Nacional chegam sem o destaque do tributo."
+        como_afeta: >-
+          Nas compras de fornecedores do Simples Nacional, o crédito de CBS depende do destaque no documento fiscal;
+          sem destaque, não há crédito a apropriar.
+        o_que_fazer:
+          - acao: "Levantar as notas de entrada de optantes do Simples Nacional sem destaque da CBS"
+            prazo_sugerido_dias_da_vigencia: null
+            area_sugerida: fiscal
+            esforco: baixo
+        como_contornar: []
+        fundamento:
+          - trecho: "Quando o fornecedor optante pelo Simples Nacional não destacar o tributo, não há crédito a apropriar."
+        confianca: 0.62
+        requer_juridico: false
+        justificativa_juridico: null
+        briefing_fornecedor_sistema: null
+        beneficios_afetados: []
+    esperado: {efeito: a_avaliar, vigencia_pendente: true, descartes: 0}

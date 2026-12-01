@@ -4,8 +4,8 @@ Ordem do feed (decidida por código, nunca pela IA): relevância (alta → baixa
 sem data no fim, e `publicado_em` decrescente. A Sugestão da IA vem junto do item, mas **não** entra na ordem nem
 na relevância (D004-13).
 
-Abas (`aba`): `todos`, `oficiais`, `complementares` e `zona_franca`. `tema`: código de tema do perfil (filtra pela
-classificação vigente). `baixa` fica recolhida, numa lista à parte (D004-02).
+Abas (`aba`): `todos`, `oficiais` (ou `governo`), `complementares` (ou `mercado`) e `zona_franca`. `tema`:
+código de tema do perfil (filtra pela classificação vigente). `baixa` fica recolhida, numa lista à parte (D004-02).
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ import psycopg
 
 from painel.relevancia import config as rconfig
 
-ABAS = ("todos", "oficiais", "complementares", "zona_franca")
+ABAS = ("todos", "oficiais", "complementares", "zona_franca", "governo", "mercado")  # governo/mercado: abas da tela
 MARCAS = ("trilha_zona_franca", "sinal_buscar_ato", "prazo_vencido", "reavaliacao_diaria", "em_avaliacao")
 
 _ORDEM_SQL = """
@@ -226,9 +226,9 @@ def _filtros(aba: str, tema: str | None) -> tuple[str, dict[str, Any]]:
     if aba not in ABAS:
         raise ConsultaInvalida(f"Aba inválida: use uma destas: {', '.join(ABAS)}.")
     condicoes, params = ["TRUE"], {}
-    if aba == "oficiais":
+    if aba in ("oficiais", "governo"):
         condicoes.append("f.papel = 'oficial'")
-    elif aba == "complementares":
+    elif aba in ("complementares", "mercado"):
         condicoes.append("f.papel = 'complementar'")
     elif aba == "zona_franca":
         condicoes.append("(f.trilha = 'zona_franca' OR 'trilha_zona_franca' = ANY(f.motivos))")

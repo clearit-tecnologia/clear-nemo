@@ -1,0 +1,35 @@
+{#-
+  GET /  (spec 008). Contexto: titulo, atualizacao, painel (PainelDashboard: hoje, presumidos, prioridades, temas,
+  feed{governo, mercado}, pendencias (None no perfil leitura), saude). Sem gráficos e sem valores em R$ (DSH-10).
+-#}
+{%- extends "base.html" -%}
+{%- set tem_pendencias = painel.pendencias is not none and painel.pendencias -%}
+
+{%- block titulo %}{{ titulo|default('Dashboard', true) }}{% endblock -%}
+{%- block cabecalho_pagina %}
+<h1>{{ titulo|default('Dashboard', true) }}</h1>
+{%- if painel.hoje %}<p class="diag__item">Hoje: <time datetime="{{ painel.hoje.isoformat() }}">{{ painel.hoje|data }}</time></p>{% endif %}
+{%- endblock -%}
+
+{%- block conteudo %}
+<nav class="painel-indice" aria-label="Ir para o bloco">
+  <span class="rotulo">Ir para o bloco:</span>
+  <ul>
+    <li><a href="#bloco-prioridades">Prioridades</a></li>
+    <li><a href="#bloco-feed-{{ painel.feed.governo.papel }}">{{ painel.feed.governo.rotulo }}</a></li>
+    <li><a href="#bloco-feed-{{ painel.feed.mercado.papel }}">{{ painel.feed.mercado.rotulo }}</a></li>
+    <li><a href="#bloco-temas">Por tema</a></li>
+    {%- if tem_pendencias %}<li><a href="#bloco-pendencias">Pendências</a></li>{% endif %}
+    <li><a href="#bloco-saude">Saúde da coleta</a></li>
+  </ul>
+</nav>
+
+<div class="painel-grade">
+  {% include "dashboard/_prioridades.html" %}
+  {%- with resumo=painel.feed.governo %}{% include "dashboard/_feed.html" %}{% endwith %}
+  {%- with resumo=painel.feed.mercado %}{% include "dashboard/_feed.html" %}{% endwith %}
+  {% include "dashboard/_temas.html" %}
+  {% include "dashboard/_pendencias.html" %}
+  {% include "dashboard/_saude.html" %}
+</div>
+{%- endblock %}

@@ -1,0 +1,63 @@
+{#-
+  GET /acoes?estado=&acompanhante=  (spec 006 §5.2, §5.6; D006-03, D006-13)
+  Contexto: acoes (já na ordem da regra), sugestao_ia (None|dict), filtros, valores, hoje; pode_gerir (opcional).
+-#}
+{%- extends "base.html" -%}
+{%- from "componentes/filtros.html" import filtros as bloco_filtros -%}
+{%- from "componentes/presumidos.html" import selo_presumido -%}
+{%- from "componentes/selos.html" import selo -%}
+{%- from "componentes/plano.html" import selo_status_acao, selo_situacao_prazo, ESFORCOS -%}
+
+{%- block titulo %}Plano de ação{% endblock -%}
+{%- block cabecalho_pagina %}<h1>Plano de ação</h1>{% endblock -%}
+
+{%- block conteudo %}
+<p class="ordem-regra">
+  A ordem segue a regra: atrasadas, vencendo em até 2 dias, depois urgência e menor esforço. {{ selo_presumido('fis-d006-13') }}
+  {%- if hoje is defined and hoje %} <span class="secao__nota">Hoje: <time datetime="{{ hoje.isoformat() }}">{{ hoje|data }}</time>.</span>{% endif %}
+</p>
+
+{%- if filtros is defined and filtros %}
+{{ bloco_filtros(filtros, valores if valores is defined else {}, '/acoes', prefixo='acoes') }}
+{%- endif %}
+
+{%- if sugestao_ia is defined and sugestao_ia %}
+{% include "acoes/_sugestao_ia.html" %}
+{%- endif %}
+
+<div class="tabela-rolagem" role="region" aria-label="Ações do plano" tabindex="0">
+  <table class="tabela tabela-acoes">
+    <caption class="tabela__legenda">Ações na ordem sugerida de início</caption>
+    <thead><tr>
+      <th scope="col" class="tabela__cel--numero">Posição</th><th scope="col">Ação</th><th scope="col">Situação do prazo</th>
+      <th scope="col" class="tabela__cel--data">Prazo</th><th scope="col">Status</th><th scope="col">Esforço</th>
+      <th scope="col">Executor</th><th scope="col">Acompanhante fiscal</th><th scope="col" class="tabela__cel--numero">Evidências</th>
+    </tr></thead>
+    <tbody>
+      {%- for a in acoes %}
+      <tr{% if a.comece_por_aqui %} class="tabela-acoes__primeira"{% endif %}>
+        <td class="tabela__cel--numero">{{ a.posicao if a.posicao is not none else '—' }}</td>
+        <td class="tabela__cel--texto">
+          {%- if a.comece_por_aqui %}<p class="tabela-acoes__comece">{{ selo('Comece por aqui', 'info') }}</p>{% endif %}
+          <a href="/acoes/{{ a.id|urlencode }}">{{ a.descricao }}</a>
+          {%- if a.motivo %}<span class="tabela-acoes__motivo"><span class="sr-only">Motivo da posição: </span>{{ a.motivo }}</span>{% endif %}
+          <span class="tabela-acoes__origem">{{ a.origem_rotulo }}{% if a.diagnostico_id %} · <a href="/revisao/{{ a.diagnostico_id|urlencode }}">diagnóstico</a>{% endif %}</span>
+        </td>
+        <td class="tabela__cel--selo">
+          {{ selo_situacao_prazo(a.situacao_prazo) }}
+          {%- if a.destaque %}<br>{{ selo(a.destaque if a.destaque is string else 'Destaque', 'erro') }}{% endif %}
+        </td>
+        <td class="tabela__cel--data">{% if a.prazo %}<time datetime="{{ a.prazo.isoformat() }}">{{ a.prazo|data }}</time>{% else %}—{% endif %}</td>
+        <td class="tabela__cel--selo">{{ selo_status_acao(a.status) }}</td>
+        <td>{{ ESFORCOS.get(a.esforco, a.esforco) if a.esforco else '—' }}</td>
+        <td>{{ a.executor or '—' }}</td>
+        <td>{{ a.acompanhante or '—' }}</td>
+        <td class="tabela__cel--numero">{{ a.qtd_evidencias|default(0, true)|numero_br }}</td>
+      </tr>
+      {%- else %}
+      <tr><td class="tabela__vazio" colspan="9">Nenhuma ação com estes filtros.</td></tr>
+      {%- endfor %}
+    </tbody>
+  </table>
+</div>
+{%- endblock %}

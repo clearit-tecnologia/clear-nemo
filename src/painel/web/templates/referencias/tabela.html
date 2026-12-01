@@ -1,0 +1,53 @@
+{#-
+  GET /referencias/tabelas/{tabela}  (spec 003 §5.3; restrito às administradoras)
+  Contexto: tabela, linhas[{cnpj (formatado), razao_social, esfera e uf | regime}], so_pendentes.
+-#}
+{%- extends "base.html" -%}
+{%- from "componentes/selos.html" import selo -%}
+{%- from "componentes/referencia.html" import ROTULOS_TABELA -%}
+{%- set clientes = tabela == 'clientes_publicos' -%}
+{%- set pend = so_pendentes is defined and so_pendentes -%}
+{%- set ESFERAS = {'UNIAO': 'União', 'ESTADO': 'Estado', 'DF': 'Distrito Federal', 'MUNICIPIO': 'Município'} -%}
+{%- set REGIMES = {'SIMPLES': 'Simples Nacional', 'SIMPLES_HIBRIDO': 'Simples híbrido', 'REGULAR': 'Regular', 'MEI': 'MEI', 'DESCONHECIDO': 'Desconhecido'} -%}
+
+{%- block titulo %}{{ ROTULOS_TABELA.get(tabela, tabela) }}{% endblock -%}
+{%- block cabecalho_pagina %}<h1>{{ ROTULOS_TABELA.get(tabela, tabela) }}</h1>{% endblock -%}
+{%- block acoes_pagina %}<a class="botao botao--discreto" href="/referencias"><span aria-hidden="true">← </span>Voltar às referências</a>{% endblock -%}
+
+{%- block conteudo %}
+<div class="mensagem mensagem--aviso secao"><strong class="mensagem__rotulo">Dados individualizados:</strong> acesso restrito às administradoras.
+  Estes dados não são enviados à IA.</div>
+
+<nav class="abas" aria-label="Filtro de registros">
+  <ul class="abas__lista">
+    <li><a class="abas__link" href="/referencias/tabelas/{{ tabela|urlencode }}"{% if not pend %} aria-current="page"{% endif %}>Todos</a></li>
+    <li><a class="abas__link" href="/referencias/tabelas/{{ tabela|urlencode }}?so_pendentes=1"{% if pend %} aria-current="page"{% endif %}>Só pendentes</a></li>
+  </ul>
+</nav>
+
+<div class="tabela-rolagem" role="region" aria-label="Registros" tabindex="0">
+  <table class="tabela">
+    <caption class="tabela__legenda">{{ 'Registros pendentes' if pend else 'Registros vigentes' }} ({{ linhas|length|numero_br }})</caption>
+    <thead><tr>
+      <th scope="col" class="tabela__cel--data">CNPJ</th><th scope="col">Razão social</th>
+      {%- if clientes %}<th scope="col">Esfera</th><th scope="col">UF</th>{% else %}<th scope="col">Regime</th>{% endif %}
+    </tr></thead>
+    <tbody>
+      {%- for l in linhas %}
+      <tr>
+        <td class="tabela__cel--data"><code>{{ l.cnpj }}</code></td>
+        <td>{{ l.razao_social }}</td>
+        {%- if clientes %}
+        <td>{% if l.esfera %}{{ ESFERAS.get(l.esfera, l.esfera) }}{% else %}{{ selo('Pendente: sem esfera', 'aviso') }}{% endif %}</td>
+        <td>{{ l.uf or '—' }}</td>
+        {%- else %}
+        <td>{% if l.regime and l.regime != 'DESCONHECIDO' %}{{ REGIMES.get(l.regime, l.regime) }}{% else %}{{ selo('Pendente: regime ' ~ ('desconhecido' if l.regime else 'ausente'), 'aviso') }}{% endif %}</td>
+        {%- endif %}
+      </tr>
+      {%- else %}
+      <tr><td class="tabela__vazio" colspan="{{ 4 if clientes else 3 }}">{{ 'Nenhum registro pendente.' if pend else 'Nenhum registro.' }}</td></tr>
+      {%- endfor %}
+    </tbody>
+  </table>
+</div>
+{%- endblock %}

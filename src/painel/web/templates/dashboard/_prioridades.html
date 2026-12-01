@@ -1,0 +1,64 @@
+{#-
+  Bloco "Prioridades da semana" (DSH-01; D008-02, D008-05). Usa `painel.prioridades` e `painel.hoje`.
+  Ordem: a do servidor (atrasadas, prazo, relevância). Títulos vêm da fonte: marcados como trecho-fonte.
+-#}
+{%- from "componentes/presumidos.html" import selo_presumido -%}
+{%- from "componentes/selos.html" import selo -%}
+{%- from "componentes/relevancia.html" import selo_relevancia -%}
+{%- from "componentes/plano.html" import selo_status_acao -%}
+{%- set pr = painel.prioridades -%}
+{%- set TIPO_PRAZO = {'vigencia': 'Vigência', 'producao': 'Produção', 'prazo_acao': 'Prazo da ação'} -%}
+{%- set TIPO_VARIANTE = {'item': 'neutro', 'diagnostico': 'ia', 'acao': 'info'} -%}
+<section class="painel-bloco painel-bloco--largo" id="bloco-prioridades" aria-labelledby="bloco-prioridades-titulo">
+  <h2 id="bloco-prioridades-titulo" class="painel-bloco__titulo">Prioridades da semana {{ selo_presumido('fis-d008') }}</h2>
+  <p class="secao__nota">Atrasados e o que vence nos próximos {{ pr.janela_dias }} dias, por prioridade e prazo.</p>
+  {%- if pr.aviso_acoes %}
+  <p class="mensagem mensagem--aviso"><strong class="mensagem__rotulo">Atenção:</strong> {{ pr.aviso_acoes }}</p>
+  {%- endif %}
+  {%- if pr.linhas %}
+  <div class="tabela-rolagem" role="region" aria-label="Prioridades da semana" tabindex="0">
+    <table class="tabela tabela-prioridades">
+      <caption class="sr-only">Prioridades da semana</caption>
+      <thead><tr>
+        <th scope="col">Tipo</th><th scope="col">O quê</th><th scope="col" class="tabela__cel--data">Prazo</th>
+        <th scope="col">Situação</th><th scope="col">Motivo</th>
+      </tr></thead>
+      <tbody>
+        {%- for l in pr.linhas %}
+        <tr{% if l.atrasada %} class="tabela-prioridades__atrasada"{% endif %}>
+          <td class="tabela__cel--selo">{{ selo(l.tipo_rotulo, TIPO_VARIANTE.get(l.tipo, 'neutro')) }}</td>
+          <td class="tabela__cel--texto">
+            <a href="{{ l.href }}"><span class="trecho-fonte trecho-fonte--titulo">{{ l.titulo }}</span></a>
+            {%- if l.tipo != 'item' and l.item_href %}<span class="tabela-acoes__origem"><a href="{{ l.item_href }}">ver o item normativo</a></span>{% endif %}
+            {%- if l.acompanhante %}<span class="tabela-acoes__origem">Acompanhante: {{ l.acompanhante }}</span>{% endif %}
+            {%- if l.em_avaliacao or l.demo %}<span class="tabela-prioridades__selos">
+              {%- if l.em_avaliacao %}{{ selo('Em avaliação', 'neutro') }}{% endif %}
+              {%- if l.demo %} {{ selo('Demo', 'aviso') }}{% endif %}</span>{% endif %}
+          </td>
+          <td class="tabela__cel--data">
+            {%- if l.prazo %}
+            <span class="tabela-acoes__origem">{{ TIPO_PRAZO.get(l.tipo_prazo, 'Prazo') }}</span>
+            <time datetime="{{ l.prazo.isoformat() }}">{{ l.prazo|data }}</time>
+            {%- if l.atrasada %}<br>{{ selo('Atrasada' ~ ((' há ' ~ (l.dias_ate_prazo|abs) ~ (' dia' if (l.dias_ate_prazo|abs) == 1 else ' dias')) if l.dias_ate_prazo is not none and l.dias_ate_prazo < 0 else ''), 'erro') }}
+            {%- elif l.dias_ate_prazo is not none %}<span class="tabela-acoes__origem">{{ 'hoje' if l.dias_ate_prazo == 0 else ('amanhã' if l.dias_ate_prazo == 1 else 'em ' ~ l.dias_ate_prazo ~ ' dias') }}</span>{% endif %}
+            {%- else %}<span aria-hidden="true">—</span><span class="sr-only">sem prazo</span>{% endif %}
+          </td>
+          <td class="tabela__cel--selo">
+            {%- if l.tipo == 'acao' and l.status %}{{ selo_status_acao(l.status) }}
+            {%- elif l.relevancia %}{{ selo_relevancia(l.relevancia) }}
+            {%- elif l.status %}{{ selo(l.status, 'neutro') }}
+            {%- else %}<span aria-hidden="true">—</span>{% endif %}
+          </td>
+          <td>{{ l.motivo or '' }}</td>
+        </tr>
+        {%- endfor %}
+      </tbody>
+    </table>
+  </div>
+  {%- if pr.total is not none and pr.total > pr.linhas|length %}
+  <p class="secao__nota">Mostrando {{ pr.linhas|length }} de {{ pr.total|numero_br }} prioridades (limite de {{ pr.limite }}).</p>
+  {%- endif %}
+  {%- else %}
+  <p class="estado-vazio__texto">Nada atrasado nem vencendo nos próximos {{ pr.janela_dias }} dias.</p>
+  {%- endif %}
+</section>

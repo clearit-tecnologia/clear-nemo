@@ -33,6 +33,15 @@ MENSAGENS: dict[str, Mensagem] = {
     "sessao_expirada": Mensagem("aviso", "Sua sessão expirou. Entre novamente para continuar."),
     "salvo": Mensagem("sucesso", "Alterações salvas."),
     "nova_versao": Mensagem("sucesso", "Nova versão registrada; a anterior continua no histórico."),
+    "status_alterado": Mensagem("sucesso", "Status do benefício alterado; a revisão do Mapa foi atualizada."),
+    "sugestao_aceita": Mensagem("sucesso", "Sugestão aceita; o status do benefício foi alterado."),
+    "sugestao_recusada": Mensagem("info", "Sugestão recusada; o status do benefício não mudou."),
+    "carga_recebida": Mensagem("sucesso", "Carga recebida como proposta; ela só passa a valer depois de aprovada."),
+    "carga_rejeitada": Mensagem("erro", "Carga rejeitada na validação; corrija o arquivo e envie de novo."),
+    "carga_aprovada": Mensagem("sucesso", "Carga aprovada; a tabela vigente foi atualizada."),
+    "carga_recusada": Mensagem("info", "Carga recusada; a tabela vigente não mudou."),
+    "reclassificado": Mensagem("sucesso", "Relevância reclassificada; a avaliação anterior continua no histórico."),
+    "descarte_confirmado": Mensagem("sucesso", "Descarte confirmado; não volta a ser sinalizado para esta data."),
 }
 
 ROTULOS_AMBIENTE: dict[str, str | None] = {

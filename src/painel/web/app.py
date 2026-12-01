@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from datetime import timedelta
 from pathlib import Path
 
@@ -10,12 +11,14 @@ from fastapi.staticfiles import StaticFiles
 
 from painel.acesso.limite import LimiteTentativas
 from painel.acesso.provedores import ProvedorLogin, criar_provedor
+from painel.nucleo.arquivos import Armazenamento
 from painel.nucleo.tempo import Relogio, RelogioSistema
+from painel.referencia.fontes import FonteReferencia, criar_fonte
 from painel.web import erros
 from painel.web.cabecalhos import CabecalhosSeguranca
 from painel.web.config import ConfigWeb
 from painel.web.render import DIR_TEMPLATES, PREFIXO_ESTATICO, criar_templates
-from painel.web.rotas import acesso, areas, saude
+from painel.web.rotas import acesso, areas, diagnostico, feed, mapa, perfil, referencias, saude
 
 DIR_ESTATICO = Path(__file__).parent / "estatico"
 
@@ -26,8 +29,11 @@ def criar_app(
     *,
     provedor: ProvedorLogin | None = None,
     dir_templates: Path = DIR_TEMPLATES,
+    armazenamento: Armazenamento | None = None,
+    fonte: FonteReferencia | None = None,
 ) -> FastAPI:
-    """Configuração inválida (provedor, contas de teste) levanta `ConfiguracaoInvalida` aqui: não sobe."""
+    """Configuração inválida (provedor, contas de teste, fonte de referência) levanta `ConfiguracaoInvalida`
+    aqui: não sobe. Sem `PAINEL_ARQUIVOS_DIR`, as telas que gravam arquivo (carga, evidência) respondem 503."""
     app = FastAPI(title="Painel Tributário", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.cfg = cfg
     app.state.relogio = relogio or RelogioSistema()
@@ -36,6 +42,8 @@ def criar_app(
     app.state.inatividade = timedelta(minutes=cfg.sessao_inatividade_min)
     app.state.maxima = timedelta(hours=cfg.sessao_maxima_h)
     app.state.templates = criar_templates(dir_templates)
+    app.state.armazenamento = armazenamento or _armazenamento_do_ambiente()
+    app.state.fonte = fonte or criar_fonte(ambiente=cfg.ambiente)
 
     app.add_middleware(CabecalhosSeguranca, https=cfg.https, prefixo_estatico=PREFIXO_ESTATICO + "/")
     erros.instalar(app)
@@ -43,5 +51,15 @@ def criar_app(
     app.mount(PREFIXO_ESTATICO, StaticFiles(directory=DIR_ESTATICO, check_dir=False), name="estatico")
     app.include_router(saude.roteador)
     app.include_router(acesso.roteador)
+    app.include_router(perfil.roteador)
+    app.include_router(mapa.roteador)
+    app.include_router(referencias.roteador)
+    app.include_router(feed.roteador)
+    app.include_router(diagnostico.roteador)
     app.include_router(areas.criar_roteador())
     return app
+
+
+def _armazenamento_do_ambiente() -> Armazenamento | None:
+    raiz = os.environ.get("PAINEL_ARQUIVOS_DIR", "").strip()
+    return Armazenamento(Path(raiz)) if raiz else None
