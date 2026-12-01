@@ -1,0 +1,104 @@
+{
+  "$defs": {
+    "AlteracaoIA": {
+      "additionalProperties": false,
+      "properties": {
+        "tipo": {
+          "enum": [
+            "aliquota",
+            "base",
+            "credito",
+            "leiaute",
+            "prazo"
+          ],
+          "title": "Tipo",
+          "type": "string"
+        },
+        "trecho": {
+          "maxLength": 300,
+          "title": "Trecho",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tipo",
+        "trecho"
+      ],
+      "title": "AlteracaoIA",
+      "type": "object"
+    },
+    "TemaRelevanciaIA": {
+      "additionalProperties": false,
+      "properties": {
+        "codigo": {
+          "maxLength": 60,
+          "title": "Codigo",
+          "type": "string"
+        },
+        "trecho": {
+          "maxLength": 300,
+          "title": "Trecho",
+          "type": "string"
+        }
+      },
+      "required": [
+        "codigo",
+        "trecho"
+      ],
+      "title": "TemaRelevanciaIA",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "alteracoes": {
+      "items": {
+        "$ref": "#/$defs/AlteracaoIA"
+      },
+      "title": "Alteracoes",
+      "type": "array"
+    },
+    "justificativa": {
+      "maxLength": 600,
+      "minLength": 10,
+      "title": "Justificativa",
+      "type": "string"
+    },
+    "relevancia": {
+      "enum": [
+        "alta",
+        "media",
+        "baixa",
+        "nao_se_aplica"
+      ],
+      "title": "Relevancia",
+      "type": "string"
+    },
+    "temas": {
+      "items": {
+        "$ref": "#/$defs/TemaRelevanciaIA"
+      },
+      "title": "Temas",
+      "type": "array"
+    },
+    "trechos": {
+      "items": {
+        "maxLength": 300,
+        "type": "string"
+      },
+      "maxItems": 4,
+      "minItems": 1,
+      "title": "Trechos",
+      "type": "array"
+    }
+  },
+  "required": [
+    "relevancia",
+    "justificativa",
+    "trechos",
+    "temas",
+    "alteracoes"
+  ],
+  "title": "SaidaRelevancia",
+  "type": "object"
+}

@@ -1,0 +1,72 @@
+# Filtro de relevância em duas camadas (spec 004, plano 004 §7.6; decisões de 30/11/2026).
+# A versão deste arquivo + SHA-256 = `regras_versao` gravada em cada avaliação.
+# Mudança de regra = editar aqui (revisão por PR); avaliações antigas não mudam sozinhas (D004-16).
+versao: 1
+
+# Camada 1, regra 3: sem nenhum destes termos (palavra inteira, sem acento nem caixa), sem tributo e sem tema do
+# perfil na classificação, o item é `nao_se_aplica` (motivo `sem_termos_da_reforma`).
+termos_reforma:
+  - CBS
+  - IBS
+  - Imposto Seletivo
+  - reforma tributária
+  - LC 214
+  - Lei Complementar nº 214
+  - LC 227
+  - Lei Complementar nº 227
+  - cClassTrib
+  - Comitê Gestor
+  - CGIBS
+  - Contribuição Social sobre Bens e Serviços
+  - Imposto sobre Bens e Serviços
+termos_reforma_sensiveis_a_caixa: ["IS"]  # só em caixa alta e palavra inteira
+
+# D004-03: estes termos só disparam a trilha Zona Franca junto de um termo territorial, ou quando o item vem de
+# fonte da trilha (Suframa, Sefaz-AM). Sozinhos, viram só reforço (motivo `reforco_zona_franca`). Ficam aqui
+# porque o Perfil Fiscal v0 não os traz.
+termos_zf_condicionais:
+  - crédito presumido
+  - revenda presencial
+termos_zf_territoriais:
+  - Zona Franca de Manaus
+  - ZFM
+  - Áreas de Livre Comércio
+  - Área de Livre Comércio
+  - ALC
+  - Amazônia Ocidental
+  - Suframa
+
+# D004-17: o "tema principal" da exclusão é o título, a ementa e o início do texto.
+tema_principal_caracteres: 1000
+
+# D004-15: notícia vai à camada 2 só com o título (e o resumo RSS, se houver); ato oficial vai com o título e o
+# início do texto extraído.
+camada2_caracteres_texto: 1000
+
+# Regras de prazo (RN22, RN10). Contagem a partir da data da avaliação, em São Paulo (D004-04); só datas
+# futuras elevam (D004-10); nada rebaixa sozinho (D004-11).
+limites_dias:
+  vigencia_proxima: 30
+  alteracao_estrutural: 90
+  vigencia_365: 365
+exigir_estrutural_365: true  # PRESUMIDO(fis-d004-12)
+
+# D004-02: a aba "Descartados" mostra só `nao_se_aplica`; `baixa` fica recolhida no feed.
+descartados_inclui_baixa: false
+
+reavaliacao:
+  hora_local: "00:30"
+
+feed:
+  itens_por_pagina: 20
+  baixa_maximo: 50
+  descartados_por_pagina: 30
+
+# D004-01: metas do MVP no conjunto de teste.
+avaliacao_conjunto:
+  cobertura_minima_alta: 0.85
+  precisao_minima_relevante: 0.60
+
+# Valores presumidos exibidos com o selo "Presumido · aguardando validação fiscal".
+presumidos:
+  fis-d004-12: "De 31 a 365 dias, o item só sobe para média com alteração estrutural (D004-12)."

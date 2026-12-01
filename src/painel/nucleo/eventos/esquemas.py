@@ -355,6 +355,81 @@ class ReferenciaCargaDecidida(Evento):
     vigentes_depois: int
 
 
+# ---- relevância (feature 004, plano 004 §6.1) ----------------------------------------------
+
+
+class RelevanciaAvaliada(Evento):
+    """Publicado só quando a relevância final ou os motivos mudam. `gatilho = reavaliacao_diaria` permite à 009
+    agrupar as elevações do mesmo dia (D004-13). A sinalização de prazo nunca publica evento (CA004-16)."""
+
+    tipo = "relevancia.avaliada"
+    categoria = "conteudo"
+    item_id: str
+    avaliacao_id: str
+    numero: int
+    papel: Literal["oficial", "complementar"]
+    natureza: str
+    linha_de_base: bool
+    relevancia_final: Literal["alta", "media", "baixa", "nao_se_aplica"]
+    relevancia_anterior: Literal["alta", "media", "baixa", "nao_se_aplica"] | None
+    origem: Literal["regra", "ia", "humano"]
+    gatilho: Literal["classificacao", "diff", "reavaliacao_diaria", "reclassificacao", "reprocessamento"]
+    motivo_principal: str
+    motivos: list[str]
+    data_referencia: date | None
+    titulo: str
+
+
+class RelevanciaPendente(Evento):
+    """Camada 2 falhou de vez (P5): o item fica sem avaliação e o fiscal é avisado."""
+
+    tipo = "relevancia.pendente"
+    categoria = "conteudo"
+    item_id: str
+    motivo: str
+    tentativas: int
+    titulo: str
+    desde: datetime
+
+
+# ---- diagnóstico (feature 005, plano 005 §6.1) ---------------------------------------------
+
+
+class DiagnosticoGerado(Evento):
+    """Versão 1 (origem `ia`) gravada; nasce `aguardando_revisao` (spec 006)."""
+
+    tipo = "diagnostico.gerado"
+    categoria = "conteudo"
+    item_id: str
+    diagnostico_id: str
+    versao_id: str
+    pedido_id: str
+    relevancia: Literal["alta", "media"]
+    efeito: Literal["positivo", "negativo", "neutro", "misto", "a_avaliar"]
+    nivel: Literal["alta", "media", "baixa"]
+    requer_juridico: bool
+    baixa_confianca: bool
+    vigencia_pendente: bool
+    tem_briefing: bool
+    rn19_aplicada: bool
+    qtd_sugestoes_beneficio: int
+    linha_de_base: bool
+    titulo: str
+
+
+class DiagnosticoFalhou(Evento):
+    """Tentativas esgotadas (D005-14). `motivo`: saida_invalida, timeout, indisponivel, erro_interno ou
+    `descartado:<motivo do descarte>`."""
+
+    tipo = "diagnostico.falhou"
+    categoria = "conteudo"
+    item_id: str
+    pedido_id: str
+    motivo: str
+    tentativas: int
+    titulo: str
+
+
 # ---- segurança ------------------------------------------------------------------------------
 
 
@@ -421,5 +496,9 @@ REGISTRO: dict[str, type[Evento]] = {
         MapaSugestaoDecidida,
         ReferenciaCargaRecebida,
         ReferenciaCargaDecidida,
+        RelevanciaAvaliada,
+        RelevanciaPendente,
+        DiagnosticoGerado,
+        DiagnosticoFalhou,
     )
 }

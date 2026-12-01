@@ -11,6 +11,34 @@ tarefas:
     max_tentativas: 3
     prioridade: 40
     complementares_llm: false  # D002-13: manchetes e proposições nunca vão ao LLM (regra destacada na spec)
+  relevancia_camada2:          # plano 004 §7.6; D004-15: notícia só com título e resumo, ato com o início do texto
+    prompt: {nome: relevancia, versao: 1}
+    schema: {nome: relevancia, versao: 1}
+    max_tokens_entrada: 2500
+    max_tokens_saida: 400
+    timeout_s: 180
+    max_tentativas: 3
+    prioridade: 30               # oficiais; linha de base sobe para 90 pela regra geral da fila
+    prioridade_complementar: 35
+  relevancia_sugestao:         # D004-13: Sugestão da IA, só recomendação (nunca muda relevância nem ordem)
+    prompt: {nome: relevancia_sugestao, versao: 1}
+    schema: {nome: relevancia_sugestao, versao: 1}
+    max_tokens_entrada: 2000
+    max_tokens_saida: 300
+    timeout_s: 120
+    max_tentativas: 2
+    prioridade: 60
+  diagnostico:                 # plano 005 §7.6; regras por código em config/diagnostico.yaml
+    prompt: {nome: diagnostico, versao: 1}
+    schema: {nome: diagnostico, versao: 1}
+    max_tokens_entrada: 4800
+    max_tokens_saida: 1400
+    timeout_s: 420
+    max_tentativas: 3            # D005-14: saída descartada conta como tentativa
+    prioridade: 20               # alta 10 + subfaixa; media 20 + subfaixa (subfaixa 0 a 3 pela data)
+    # PRESUMIDO(dir-d005-02): provedor externo desligado (PAINEL_LLM_EXTERNO_HABILITADO=false) até autorização
+    # formal da diretoria e contrato de retenção zero; sem contingência externa automática (D005-01).
+    adaptador_externo: false
 fila:
   atraso_limiar_min: 45
   llm_linha_de_base: true      # D002-10 / ADR-23: linha de base também vai ao LLM, com prioridade 90

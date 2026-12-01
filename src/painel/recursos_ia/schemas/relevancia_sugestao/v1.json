@@ -1,0 +1,36 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "atencao": {
+      "enum": [
+        "prioritaria",
+        "normal"
+      ],
+      "title": "Atencao",
+      "type": "string"
+    },
+    "justificativa": {
+      "maxLength": 600,
+      "minLength": 10,
+      "title": "Justificativa",
+      "type": "string"
+    },
+    "trechos": {
+      "items": {
+        "maxLength": 300,
+        "type": "string"
+      },
+      "maxItems": 3,
+      "minItems": 1,
+      "title": "Trechos",
+      "type": "array"
+    }
+  },
+  "required": [
+    "atencao",
+    "justificativa",
+    "trechos"
+  ],
+  "title": "SaidaSugestao",
+  "type": "object"
+}

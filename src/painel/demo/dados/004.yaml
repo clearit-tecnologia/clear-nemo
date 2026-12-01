@@ -1,0 +1,370 @@
+# Semente da demo — feature 004 (filtro de relevância). DADOS FICTÍCIOS: nenhum ato aqui existe de verdade.
+#
+# - Datas: "+75d" / "-2d" contam a partir do dia da semente (São Paulo); "2027-01-01" é data fixa.
+# - `{vigencia}`, `{producao}` e `{homologacao}` no texto viram a data correspondente em dd/mm/aaaa. O trecho de
+#   cada data é a frase do texto que a contém.
+# - A classificação é gravada pela persistência da 002 (ator `semente-demo`); a avaliação roda pela lógica real
+#   (camada 1, camada 2 pelo `ServicoIA` com o adaptador `fixo` alimentado por `camada2`, e consolidação).
+# - `avaliar_em`: dia da primeira avaliação (para mostrar a reavaliação diária e o prazo vencido); depois a
+#   reavaliação roda com o dia da semente.
+# - `sugestao`: Sugestão da IA (recomendação, D004-13), gerada pela `relevancia.sugestao` com o adaptador `fixo`.
+# - `esperado`: conferido no fim da semente; divergência é erro (a demo não sobe com dado errado).
+versao: 1
+itens:
+  - id: "01-suframa-cas-912"
+    fonte: suframa-resolucoes-cas
+    titulo: "Resolução CAS/Suframa nº 912/2026 — bens de informática produzidos na Zona Franca de Manaus"
+    publicado: "-1d"
+    texto: >-
+      O Conselho de Administração da Suframa aprova critérios para os projetos industriais de bens de informática
+      na Zona Franca de Manaus. Os projetos aprovados mantêm o crédito presumido de IBS e de CBS previsto na Lei
+      Complementar nº 214, de 2025, nas saídas para revenda. Esta Resolução entra em vigor em {vigencia}.
+    classificacao:
+      tipo: resolucao
+      tributos: [IBS, CBS]
+      temas: [zona_franca, revenda_hardware_software]
+      datas: [{tipo: vigencia, data: "+45d"}]
+    sugestao:
+      atencao: prioritaria
+      justificativa: >-
+        Trata de bens de informática produzidos na Zona Franca de Manaus, base das compras para revenda da
+        ClearIT; convém conferir se os fornecedores atendem aos novos critérios.
+      trechos:
+        - "Os projetos aprovados mantêm o crédito presumido de IBS e de CBS previsto na Lei Complementar nº 214, de 2025, nas saídas para revenda."
+    esperado: {relevancia: alta, motivo: trilha_zona_franca, marcas: [trilha_zona_franca]}
+
+  - id: "02-ato-conjunto-31-alc"
+    fonte: cgibs-atos-conjuntos
+    titulo: "Ato Conjunto RFB/CGIBS nº 31/2026 — combustíveis nas Áreas de Livre Comércio"
+    publicado: "-2d"
+    texto: >-
+      Disciplina a incidência do IBS e da CBS sobre combustíveis destinados às Áreas de Livre Comércio. Os
+      estabelecimentos situados nas Áreas de Livre Comércio devem informar a destinação do combustível no documento
+      fiscal. Este Ato Conjunto produz efeitos a partir de {vigencia}.
+    classificacao:
+      tipo: ato_conjunto
+      tributos: [IBS, CBS]
+      temas: [zona_franca]
+      datas: [{tipo: vigencia, data: "+60d"}]
+    sugestao:
+      atencao: normal
+      justificativa: >-
+        Entra pela trilha Zona Franca, mas trata só de combustíveis, que a ClearIT não comercializa; a leitura pode
+        esperar os itens sobre informática e locação.
+      trechos:
+        - "Disciplina a incidência do IBS e da CBS sobre combustíveis destinados às Áreas de Livre Comércio."
+    esperado: {relevancia: alta, motivo: trilha_zona_franca, marcas: [trilha_zona_franca]}
+
+  - id: "03-noticia-credito-presumido-zfm"
+    fonte: reformatributaria-rss
+    natureza: manchete
+    titulo: "Governo estuda crédito presumido de IBS na ZFM"
+    publicado: "-1d"
+    resumo: >-
+      Proposta em discussão no Ministério da Fazenda amplia o crédito presumido de IBS para bens produzidos na Zona
+      Franca de Manaus.
+    classificacao:
+      tipo: noticia
+      tributos: [IBS]
+      temas: [zona_franca]
+    esperado: {relevancia: alta, motivo: trilha_zona_franca, marcas: [trilha_zona_franca, sinal_buscar_ato]}
+
+  - id: "04-credito-presumido-transportador"
+    fonte: cgibs-atos-conjuntos
+    titulo: "Ato Conjunto RFB/CGIBS nº 9/2026 — crédito presumido de CBS para transportador autônomo"
+    publicado: "-3d"
+    texto: >-
+      Regulamenta o crédito presumido de CBS na contratação de serviço de transporte prestado por transportador
+      autônomo pessoa física. O crédito presumido é apropriado pelo contratante do frete. Este Ato Conjunto entra em
+      vigor em {vigencia}.
+    classificacao:
+      tipo: ato_conjunto
+      tributos: [CBS]
+      temas: []
+      datas: [{tipo: vigencia, data: "+40d"}]
+    camada2:
+      relevancia: baixa
+      justificativa: >-
+        Trata de crédito presumido no frete contratado de transportador autônomo, operação que não é central para a
+        ClearIT; o efeito é indireto.
+      trechos:
+        - "Regulamenta o crédito presumido de CBS na contratação de serviço de transporte prestado por transportador autônomo pessoa física."
+      temas: []
+      alteracoes: []
+    esperado: {relevancia: baixa, motivo: camada2}
+
+  - id: "05-notas-debito-locacao"
+    fonte: cgibs-atos-conjuntos
+    titulo: "Ato Conjunto RFB/CGIBS nº 7/2026 — notas de débito nas faturas de locação de equipamentos"
+    publicado: "2026-11-28"
+    avaliar_em: "2026-12-01"
+    texto: >-
+      Disciplina a emissão de nota de débito para cobrança de encargos e reajustes em contratos de locação de
+      equipamentos, com destaque da CBS e do IBS. A nota de débito deve referenciar a fatura de locação original.
+      Este Ato Conjunto entra em vigor em {vigencia}.
+    classificacao:
+      tipo: ato_conjunto
+      tributos: [CBS, IBS]
+      temas: [notas_de_debito, locacao]
+      datas: [{tipo: vigencia, data: "2027-01-01"}]
+    camada2:
+      relevancia: media
+      justificativa: >-
+        Afeta a emissão de notas de débito ligadas às faturas de locação, operação da ClearIT; a mudança é de
+        procedimento de emissão.
+      trechos:
+        - "A nota de débito deve referenciar a fatura de locação original."
+      temas:
+        - codigo: notas_de_debito
+          trecho: "A nota de débito deve referenciar a fatura de locação original."
+      alteracoes: []
+    sugestao:
+      atencao: prioritaria
+      justificativa: >-
+        A ClearIT emite notas de débito em contratos de locação, inclusive com clientes públicos; o procedimento muda
+        a emissão e merece leitura antes dos demais.
+      trechos:
+        - "A nota de débito deve referenciar a fatura de locação original."
+    # 01/12: 31 dias → média; a reavaliação diária de 02/12 (30 dias) eleva para alta (RN22)
+    esperado:
+      relevancia: alta
+      motivo: vigencia_proxima
+      marcas: [reavaliacao_diaria]
+      antes_de: {data: "2026-12-02", relevancia: media, motivo: camada2, marcas: []}
+
+  - id: "06-nt-2025-002-v140"
+    fonte: nfe-notas-tecnicas
+    titulo: "NT 2025.002 v1.40 — NF-e: grupo IBS/CBS e cClassTrib"
+    publicado: "-2d"
+    texto: >-
+      Esta Nota Técnica altera o leiaute da NF-e para o grupo de tributação do IBS e da CBS. O campo cClassTrib
+      passa a ser obrigatório em todos os itens da nota. O ambiente de homologação estará disponível em
+      {homologacao}. A obrigatoriedade em produção começa em {producao}.
+    classificacao:
+      tipo: nota_tecnica
+      nt_portal: nfe
+      nt_numero: "2025.002"
+      nt_versao: "1.40"
+      tributos: [IBS, CBS]
+      temas: [nfe, cclasstrib]
+      vigencia_estado: identificada
+      # D004-14: a homologação em 30 dias não conta; vale a produção (D004-09)
+      datas: [{tipo: homologacao, data: "+30d"}, {tipo: producao, data: "+75d"}]
+    camada2:
+      relevancia: media
+      justificativa: >-
+        Muda o leiaute da NF-e emitida na revenda de hardware e software e torna o cClassTrib obrigatório; exige
+        ajuste no emissor do sistema fiscal.
+      trechos:
+        - "O campo cClassTrib passa a ser obrigatório em todos os itens da nota."
+      temas:
+        - codigo: cclasstrib
+          trecho: "O campo cClassTrib passa a ser obrigatório em todos os itens da nota."
+        - codigo: nfe
+          trecho: "Esta Nota Técnica altera o leiaute da NF-e para o grupo de tributação do IBS e da CBS."
+      alteracoes:
+        - tipo: leiaute
+          trecho: "Esta Nota Técnica altera o leiaute da NF-e para o grupo de tributação do IBS e da CBS."
+    sugestao:
+      atencao: prioritaria
+      justificativa: >-
+        A mudança de leiaute com cClassTrib obrigatório depende do fornecedor do sistema fiscal; acionar o
+        fornecedor cedo reduz o risco de rejeição das notas.
+      trechos:
+        - "O campo cClassTrib passa a ser obrigatório em todos os itens da nota."
+    esperado: {relevancia: alta, motivo: alteracao_vigencia_90d, tipo_data: producao}
+
+  - id: "07-split-payment-compras-publicas"
+    fonte: cgibs-resolucoes
+    titulo: "Resolução CGIBS nº 41/2026 — split payment nas compras públicas"
+    publicado: "-4d"
+    texto: >-
+      Disciplina o recolhimento na liquidação financeira (split payment) do IBS nas compras governamentais. O
+      fornecedor de órgão público passa a apropriar o crédito de IBS somente após a confirmação do recolhimento
+      segregado. Esta Resolução entra em vigor em {vigencia}.
+    classificacao:
+      tipo: resolucao
+      tributos: [IBS]
+      temas: [split_payment, compras_publicas, creditos]
+      datas: [{tipo: vigencia, data: "+211d"}]
+    camada2:
+      relevancia: media
+      justificativa: >-
+        Afeta os contratos com clientes públicos da ClearIT e muda o momento de apropriação do crédito de IBS.
+      trechos:
+        - "O fornecedor de órgão público passa a apropriar o crédito de IBS somente após a confirmação do recolhimento segregado."
+      temas:
+        - codigo: split_payment
+          trecho: "Disciplina o recolhimento na liquidação financeira (split payment) do IBS nas compras governamentais."
+      alteracoes:
+        - tipo: credito
+          trecho: "O fornecedor de órgão público passa a apropriar o crédito de IBS somente após a confirmação do recolhimento segregado."
+    esperado: {relevancia: media, motivo: camada2, presumidos: [fis-d004-12]}
+
+  - id: "08-credito-fornecedor-simples"
+    fonte: receita-rtc-legislacao
+    titulo: "Esclarecimento RFB nº 3/2026 — crédito de CBS na aquisição de fornecedor do Simples Nacional"
+    publicado: "-5d"
+    texto: >-
+      Esclarece que o adquirente de optante pelo Simples Nacional pode apropriar crédito de CBS no valor destacado
+      no documento fiscal. Quando o fornecedor optante pelo Simples Nacional não destacar o tributo, não há crédito
+      a apropriar.
+    classificacao:
+      tipo: outro
+      tipo_detalhe: esclarecimento
+      tributos: [CBS]
+      temas: [fornecedores_simples, creditos]
+    camada2:
+      relevancia: media
+      justificativa: >-
+        A ClearIT compra de muitos fornecedores do Simples Nacional; o esclarecimento define quando há crédito de CBS
+        nessas entradas.
+      trechos:
+        - "Esclarece que o adquirente de optante pelo Simples Nacional pode apropriar crédito de CBS no valor destacado no documento fiscal."
+      temas:
+        - codigo: fornecedores_simples
+          trecho: "Quando o fornecedor optante pelo Simples Nacional não destacar o tributo, não há crédito a apropriar."
+      alteracoes: []
+    esperado: {relevancia: media, motivo: camada2}
+
+  - id: "09-calendario-reunioes-cgibs"
+    fonte: cgibs-comunicados
+    titulo: "Comunicado CGIBS nº 12/2026 — calendário de reuniões do Comitê Gestor em 2027"
+    publicado: "-6d"
+    texto: >-
+      Divulga o calendário das reuniões ordinárias do Comitê Gestor do IBS para o ano de 2027. As pautas serão
+      publicadas com cinco dias de antecedência.
+    classificacao:
+      tipo: outro
+      tipo_detalhe: comunicado
+      tributos: [IBS]
+      temas: []
+    camada2:
+      relevancia: baixa
+      justificativa: Informativo institucional, sem efeito nas operações da ClearIT.
+      trechos:
+        - "Divulga o calendário das reuniões ordinárias do Comitê Gestor do IBS para o ano de 2027."
+      temas: []
+      alteracoes: []
+    esperado: {relevancia: baixa, motivo: camada2}
+
+  - id: "10-cadastro-cgibs"
+    fonte: cgibs-resolucoes
+    titulo: "Instrução Normativa CGIBS nº 5/2026 — cadastro de contribuintes no Comitê Gestor do IBS"
+    publicado: "-3d"
+    texto: >-
+      Disciplina o cadastro dos contribuintes do IBS no ambiente do Comitê Gestor. Os contribuintes já inscritos nos
+      cadastros estaduais e municipais serão migrados automaticamente. Esta Instrução Normativa entra em vigor em
+      {vigencia}.
+    classificacao:
+      tipo: outro
+      tipo_detalhe: instrucao_normativa
+      tributos: [IBS]
+      temas: []
+      datas: [{tipo: vigencia, data: "+200d"}]
+    camada2:
+      relevancia: baixa
+      justificativa: >-
+        Procedimento cadastral com migração automática; não exige ação da ClearIT além da conferência do cadastro.
+      trechos:
+        - "Os contribuintes já inscritos nos cadastros estaduais e municipais serão migrados automaticamente."
+      temas: []
+      alteracoes: []
+    # D004-12 (PRESUMIDO): 200 dias sem alteração estrutural não sobe para média; a data fica visível
+    esperado: {relevancia: baixa, motivo: camada2, presumidos: [fis-d004-12]}
+
+  - id: "11-regime-combustiveis"
+    fonte: cgibs-resolucoes
+    titulo: "Resolução CGIBS nº 44/2026 — regime específico de combustíveis"
+    publicado: "-2d"
+    texto: >-
+      Disciplina a incidência monofásica do IBS no regime específico de combustíveis. Os distribuidores devem
+      informar o volume comercializado por período de apuração. Esta Resolução entra em vigor em {vigencia}.
+    classificacao:
+      tipo: resolucao
+      tributos: [IBS]
+      temas: []
+      datas: [{tipo: vigencia, data: "+150d"}]
+    # 150 dias: a regra de 365 dias nunca sinaliza (CA004-20)
+    esperado: {relevancia: nao_se_aplica, motivo: exclusao, detalhe: combustiveis}
+
+  - id: "12-emissao-simples-mei"
+    fonte: cgibs-atos-conjuntos
+    titulo: "Ato Conjunto RFB/CGIBS nº 12/2026 — emissão de documentos fiscais por optantes do Simples Nacional e MEI"
+    publicado: "-1d"
+    texto: >-
+      Disciplina a emissão de documentos fiscais com destaque do IBS e da CBS pelo microempreendedor individual e
+      pelas empresas optantes do Simples Nacional. Este Ato Conjunto entra em vigor em {vigencia}.
+    classificacao:
+      tipo: ato_conjunto
+      tributos: [IBS, CBS]
+      temas: []
+      datas: [{tipo: vigencia, data: "+20d"}]
+    esperado: {relevancia: nao_se_aplica, motivo: exclusao, detalhe: emissao_simples_mei, sinalizacao: RN22}
+
+  - id: "13-atendimento-fim-de-ano"
+    fonte: receita-rtc-legislacao
+    titulo: "Portaria RFB nº 9/2026 — atendimento presencial no fim de ano"
+    publicado: "-2d"
+    texto: >-
+      Dispõe sobre o horário de atendimento presencial das unidades da Receita Federal entre 22 de dezembro e 6 de
+      janeiro. Os serviços digitais continuam disponíveis.
+    classificacao:
+      tipo: outro
+      tipo_detalhe: portaria
+      tributos: []
+      temas: []
+    esperado: {relevancia: nao_se_aplica, motivo: sem_termos_da_reforma}
+
+  - id: "14-cashback-pessoas-fisicas"
+    fonte: cgibs-comunicados
+    titulo: "Comunicado CGIBS nº 15/2026 — cashback do IBS para pessoas físicas"
+    publicado: "-4d"
+    texto: >-
+      Explica como as famílias de baixa renda inscritas no CadÚnico recebem a devolução do IBS (cashback) nas contas
+      de energia e de telecomunicações.
+    classificacao:
+      tipo: outro
+      tipo_detalhe: comunicado
+      tributos: [IBS]
+      temas: []
+    camada2:
+      relevancia: nao_se_aplica
+      justificativa: >-
+        A devolução é destinada a pessoas físicas de baixa renda e não alcança as operações da ClearIT.
+      trechos:
+        - "Explica como as famílias de baixa renda inscritas no CadÚnico recebem a devolução do IBS (cashback) nas contas de energia e de telecomunicações."
+      temas: []
+      alteracoes: []
+    esperado: {relevancia: nao_se_aplica, motivo: camada2}
+
+  - id: "15-apuracao-assistida"
+    fonte: cgibs-resolucoes
+    titulo: "Resolução CGIBS nº 38/2026 — apuração assistida do IBS"
+    publicado: "2026-11-18"
+    avaliar_em: "2026-11-20"
+    texto: >-
+      Disciplina a apuração assistida do IBS, com o débito e o crédito pré-calculados pelo Comitê Gestor a partir dos
+      documentos fiscais eletrônicos. O contribuinte deve confirmar ou ajustar a apuração até o dia 20 do mês
+      seguinte. Esta Resolução entra em vigor em {vigencia}.
+    classificacao:
+      tipo: resolucao
+      tributos: [IBS]
+      temas: []
+      datas: [{tipo: vigencia, data: "2026-11-30"}]
+    camada2:
+      relevancia: media
+      justificativa: >-
+        A apuração assistida muda a rotina mensal de apuração do IBS da ClearIT.
+      trechos:
+        - "O contribuinte deve confirmar ou ajustar a apuração até o dia 20 do mês seguinte."
+      temas: []
+      alteracoes: []
+    sugestao:
+      atencao: prioritaria
+      justificativa: >-
+        A vigência já começou; vale conferir se a apuração do mês seguiu o novo procedimento de confirmação.
+      trechos:
+        - "O contribuinte deve confirmar ou ajustar a apuração até o dia 20 do mês seguinte."
+    # avaliado em 20/11 (10 dias → alta pela RN22); a data passou: continua alta, com a marca de prazo vencido
+    esperado: {relevancia: alta, motivo: vigencia_proxima, marcas: [prazo_vencido]}

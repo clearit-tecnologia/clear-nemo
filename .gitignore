@@ -10,3 +10,4 @@ dist/
 env/
 .worktrees/
 entrada/
+!src/painel/demo/dados/
