@@ -29,7 +29,7 @@ log = logging.getLogger(__name__)
 
 AMBIENTES_DEMO = frozenset({"dev", "demo"})
 ATOR = "semente-demo"
-MODULOS = ("painel.demo.etapa_003", "painel.demo.etapa_004", "painel.demo.etapa_005")
+MODULOS = ("painel.demo.etapa_003", "painel.demo.etapa_004", "painel.demo.etapa_005", "painel.demo.etapa_008")
 
 
 class SementeDemoRecusada(RuntimeError):

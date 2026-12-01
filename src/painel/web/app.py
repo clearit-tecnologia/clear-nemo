@@ -19,6 +19,7 @@ from painel.web.cabecalhos import CabecalhosSeguranca
 from painel.web.config import ConfigWeb
 from painel.web.render import DIR_TEMPLATES, PREFIXO_ESTATICO, criar_templates
 from painel.web.rotas import acesso, areas, diagnostico, feed, mapa, perfil, referencias, saude
+from painel.web.rotas import dashboard as rotas_dashboard
 
 DIR_ESTATICO = Path(__file__).parent / "estatico"
 
@@ -56,6 +57,7 @@ def criar_app(
     app.include_router(referencias.roteador)
     app.include_router(feed.roteador)
     app.include_router(diagnostico.roteador)
+    app.include_router(rotas_dashboard.roteador)  # 008: antes do roteador de áreas
     app.include_router(areas.criar_roteador())
     return app
 

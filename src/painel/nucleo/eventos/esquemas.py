@@ -430,6 +430,37 @@ class DiagnosticoFalhou(Evento):
     titulo: str
 
 
+# ---- revisão e plano de ação (feature 006, plano 006 §6.2): só ids e enums ------------------
+
+
+class RevisaoDecidida(Evento):
+    """Decisão definitiva sobre o diagnóstico (D006-08). Só aprovado/ajustado entra no conhecimento (007)."""
+
+    tipo = "revisao.decidida"
+    categoria = "conteudo"
+    diagnostico_id: str
+    versao_id: str
+    item_id: str
+    decisao: Literal["aprovado", "ajustado", "descartado"]
+
+
+class RevisaoAcoesCriadas(Evento):
+    tipo = "revisao.acoes_criadas"
+    categoria = "conteudo"
+    diagnostico_id: str
+    item_id: str
+    acao_ids: list[str]
+
+
+class AcaoVersaoCriada(Evento):
+    tipo = "acao.versao_criada"
+    categoria = "conteudo"
+    acao_id: str
+    numero: int
+    motivo: Literal["criacao", "status"]
+    status: Literal["a_fazer", "em_andamento", "concluida", "cancelada"]
+
+
 # ---- segurança ------------------------------------------------------------------------------
 
 
@@ -500,5 +531,8 @@ REGISTRO: dict[str, type[Evento]] = {
         RelevanciaPendente,
         DiagnosticoGerado,
         DiagnosticoFalhou,
+        RevisaoDecidida,
+        RevisaoAcoesCriadas,
+        AcaoVersaoCriada,
     )
 }

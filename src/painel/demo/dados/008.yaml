@@ -1,0 +1,60 @@
+# Semente da demo — feature 008 (Dashboard). DADOS FICTÍCIOS: nenhum ato aqui existe de verdade.
+#
+# Mesmo formato e mesmo mecanismo da etapa 004 (`dados/004.yaml`): item, classificação pela persistência da 002 e
+# avaliação pela lógica real da 004 (camada 2 pelo adaptador `fixo`). Os ids viram `uuid5("demo:008:<id>")`.
+# Acrescenta ao que a 004 e a 005 já semeiam:
+# - um item `alta` com vigência em 3 dias (entra em "Prioridades da semana");
+# - um item com vigência não identificada (entra nas "Pendências de processamento" das administradoras).
+versao: 1
+itens:
+  - id: "d008-01-locacao-recolhimento-segregado"
+    fonte: cgibs-resolucoes
+    titulo: "Resolução CGIBS nº 47/2026 — recolhimento segregado do IBS nos contratos de locação de equipamentos"
+    publicado: "-1d"
+    texto: >-
+      Disciplina o recolhimento na liquidação financeira do IBS e da CBS nas faturas de locação de equipamentos de
+      informática. O locador deve informar na fatura o identificador da liquidação segregada. Esta Resolução entra
+      em vigor em {vigencia}.
+    classificacao:
+      tipo: resolucao
+      tributos: [IBS, CBS]
+      temas: [locacao, split_payment]
+      datas: [{tipo: vigencia, data: "+3d"}]
+    camada2:
+      relevancia: media
+      justificativa: >-
+        Afeta as faturas de locação de equipamentos da ClearIT, que passam a informar o identificador da liquidação
+        segregada.
+      trechos:
+        - "O locador deve informar na fatura o identificador da liquidação segregada."
+      temas:
+        - codigo: locacao
+          trecho: "O locador deve informar na fatura o identificador da liquidação segregada."
+      alteracoes: []
+    # vigência em 3 dias → alta pela RN22
+    esperado: {relevancia: alta, motivo: vigencia_proxima}
+
+  - id: "d008-02-cclasstrib-servicos-ti"
+    fonte: cgibs-atos-conjuntos
+    titulo: "Ato Conjunto RFB/CGIBS nº 50/2026 — cClassTrib nas notas de serviços de tecnologia"
+    publicado: "-2d"
+    texto: >-
+      Define os códigos cClassTrib do IBS e da CBS para os serviços de suporte e de manutenção de sistemas. O
+      prestador deve indicar o código correspondente em cada item da nota de serviço. Este Ato Conjunto entra em
+      vigor na data fixada em ato posterior do Comitê Gestor.
+    classificacao:
+      tipo: ato_conjunto
+      tributos: [IBS, CBS]
+      temas: [cclasstrib, servicos_ti]
+      vigencia_estado: nao_identificada
+    camada2:
+      relevancia: media
+      justificativa: >-
+        Muda a emissão das notas de serviços de suporte e manutenção da ClearIT, mas ainda sem data de vigência.
+      trechos:
+        - "O prestador deve indicar o código correspondente em cada item da nota de serviço."
+      temas:
+        - codigo: cclasstrib
+          trecho: "O prestador deve indicar o código correspondente em cada item da nota de serviço."
+      alteracoes: []
+    esperado: {relevancia: media, motivo: camada2}

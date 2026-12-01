@@ -1481,3 +1481,21 @@ textarea { min-height: 6rem; resize: vertical; }
 }
 .previa-email table { border-collapse: collapse; }
 .previa-email th, .previa-email td { padding: var(--espaco-1) var(--espaco-2); border: var(--linha-fina) solid var(--cor-borda); text-align: left; }
+
+/* =====================================================================
+ * Spec 007 — Chatbot
+ * ===================================================================== */
+
+.chat-demo { margin-bottom: var(--espaco-4); }
+.chat-demo__selo { font-size: var(--texto-m); padding: var(--espaco-1) var(--espaco-3); white-space: normal; }
+.chat-aviso { margin: 0; }
+.chat-status { color: var(--cor-texto-suave); font-size: var(--texto-p); }
+.chat-resposta { display: grid; gap: var(--espaco-4); }
+.chat-resposta > * { margin: 0; }
+.chat-fixas p { margin: 0 0 var(--espaco-2); }
+.chat-fixas p:last-child { margin-bottom: 0; }
+.chat-documentos { padding: var(--espaco-4); background: var(--cor-superficie); border: var(--linha-fina) solid var(--cor-borda); border-top: 4px solid var(--cor-fonte-borda); border-radius: var(--raio-m); }
+.chat-citacoes__cabecalho { margin-bottom: var(--espaco-2); }
+.chat-citacoes > li:target { outline: var(--linha-foco) solid var(--cor-foco); outline-offset: 4px; }
+.chat-frases p { margin: 0 0 var(--espaco-2); }
+.chat-ref { font-variant-numeric: tabular-nums; white-space: nowrap; }

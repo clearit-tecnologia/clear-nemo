@@ -12,6 +12,7 @@ from painel.web.render import renderizar
 
 ENTREGUES = frozenset({"perfil", "mapa", "referencias"})  # 003: rotas próprias em `perfil`, `mapa`, `referencias`
 ENTREGUES |= {"feed", "descartados"}  # 004: rotas próprias em `feed`
+ENTREGUES |= {"dashboard"}  # 008: rota própria em `dashboard` (registrada antes deste roteador)
 EM_CONSTRUCAO: tuple[Area, ...] = tuple(a for a in AREAS if a.item.area not in ENTREGUES)
 
 
