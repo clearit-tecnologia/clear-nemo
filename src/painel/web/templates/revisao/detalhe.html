@@ -23,7 +23,7 @@
 {%- block conteudo %}
 <div class="revisao-situacao">
   <p>{{ selo_estado_diag(decisao.decisao if decisao else d.estado_revisao) }}
-    {%- if not decisao and pode_decidir %} <a href="#decisao">Ir para a decisão</a>{% endif %}</p>
+    {%- if not decisao and pode_decidir %} <a class="botao botao--primario" href="#decisao">Revisar e decidir</a>{% endif %}</p>
 </div>
 
 {%- if juridico is defined and juridico and juridico.requer %}

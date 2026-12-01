@@ -33,7 +33,7 @@
             {%- if l.acompanhante %}<span class="tabela-acoes__origem">Acompanhante: {{ l.acompanhante }}</span>{% endif %}
             {%- if l.em_avaliacao or l.demo %}<span class="tabela-prioridades__selos">
               {%- if l.em_avaliacao %}{{ selo('Em avaliação', 'neutro') }}{% endif %}
-              {%- if l.demo %} {{ selo('Demo', 'aviso') }}{% endif %}</span>{% endif %}
+              {%- if l.demo %} {{ selo('Demo', 'demo') }}{% endif %}</span>{% endif %}
           </td>
           <td class="tabela__cel--data">
             {%- if l.prazo %}

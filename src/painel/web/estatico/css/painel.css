@@ -1499,3 +1499,218 @@ textarea { min-height: 6rem; resize: vertical; }
 .chat-citacoes > li:target { outline: var(--linha-foco) solid var(--cor-foco); outline-offset: 4px; }
 .chat-frases p { margin: 0 0 var(--espaco-2); }
 .chat-ref { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* =====================================================================
+ * Identidade ClearIT — visual sóbrio, corporativo e denso (sobrescreve o que vem acima)
+ * Paleta e tipografia em tokens.css. Sem sombras, cantos de 2–4 px, cor só onde há significado.
+ * ===================================================================== */
+
+h1, h2, h3, h4 { font-family: var(--fonte-titulo); color: var(--cor-texto); letter-spacing: -0.005em; }
+h1 { font-size: 1.625rem; font-weight: var(--peso-forte); }
+h2 { font-size: 1.25rem; }
+
+/* Cabeçalho navy com a marca textual */
+.cabecalho {
+  background: var(--cor-cabecalho-fundo);
+  border-bottom: 3px solid var(--cor-destaque);
+  color: var(--cor-cabecalho-texto);
+  padding-block: var(--espaco-2);
+}
+.cabecalho :focus-visible { outline-color: var(--cor-destaque); }
+.marca, .marca:visited, a.marca:hover {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--espaco-2);
+  color: var(--cor-cabecalho-texto);
+  font-family: var(--fonte-titulo);
+}
+.marca__empresa { font-weight: 700; letter-spacing: 0.01em; }
+.marca__sep { color: var(--cor-destaque); font-weight: 700; }
+.marca__produto { font-weight: 400; color: var(--cor-cabecalho-suave); }
+.cabecalho .usuario { color: var(--cor-cabecalho-texto); }
+.cabecalho .usuario__perfil {
+  background: transparent;
+  border-color: var(--cor-cabecalho-suave);
+  color: var(--cor-cabecalho-suave);
+}
+.cabecalho .botao--discreto,
+.cabecalho .botao--discreto:visited {
+  border-color: var(--cor-cabecalho-suave);
+  color: var(--cor-cabecalho-texto);
+  background: transparent;
+}
+.cabecalho .botao--discreto:hover { background: rgb(255 255 255 / 0.08); }
+.cabecalho .botao-tema[aria-pressed="true"] { background: rgb(255 255 255 / 0.14); border-color: var(--cor-cabecalho-texto); }
+
+/* Navegação: área ativa óbvia (barra ciano + negrito + fundo) */
+.menu { background: var(--cor-superficie); }
+.menu__link { border-radius: 0; border-left-width: 4px; padding-block: var(--espaco-2); }
+.menu__link[aria-current="page"] {
+  border-left-color: var(--cor-destaque);
+  background: var(--cor-nav-ativa-fundo);
+  color: var(--cor-nav-ativa-texto);
+}
+
+/* Botões: retos, primário navy (ciano no escuro), secundário em contorno */
+.botao, .botao:visited { border-radius: var(--raio-p); font-weight: var(--peso-medio); letter-spacing: 0.01em; }
+.botao--secundario, .botao--secundario:visited { color: var(--cor-primaria); border-color: var(--cor-primaria); }
+.botao--secundario:hover { background: var(--cor-superficie-2); }
+
+/* Cartões e blocos: sem sombra, borda fina, títulos como rótulos de seção */
+.cartao, .painel-bloco, .tabela-rolagem, .filtros, .recolhido, .opcao-inicio, .linha-acao,
+.diag-resumo__bloco, .fundamento, .briefing, .estado-vazio, .chat-documentos, .comparacao > .secao {
+  border-radius: var(--raio-m);
+  box-shadow: none;
+}
+.painel-bloco { padding: var(--espaco-3) var(--espaco-4) var(--espaco-4); }
+.painel-bloco__titulo {
+  margin: 0 0 var(--espaco-3);
+  padding-bottom: var(--espaco-2);
+  border-bottom: var(--linha-fina) solid var(--cor-borda);
+  font-size: var(--texto-p);
+  font-weight: 700;
+  letter-spacing: var(--espacamento-rotulo);
+  text-transform: uppercase;
+  color: var(--cor-texto-suave);
+}
+.painel-bloco--complementar { border-top: 3px dashed var(--cor-aviso-borda); }
+.tabela__legenda { font-family: var(--fonte-titulo); }
+.tabela thead th { font-size: var(--texto-pp); text-transform: uppercase; letter-spacing: var(--espacamento-rotulo); color: var(--cor-texto-suave); }
+
+/* Selos: menos cor. Só alta, erro e aviso têm fundo; o resto é texto com contorno fino */
+.selo { border-radius: var(--raio-p); font-weight: var(--peso-medio); padding: 0 0.4em; }
+.selo--ok, .selo--info, .selo--neutro, .selo--nao_se_aplica, .selo--baixa, .selo--media { background: transparent; }
+.selo--alta { font-weight: 700; }
+.selo--ia { background: transparent; }
+.selo__marca { border-radius: 1px; }
+/* Presumido e demo: presentes, mas discretos */
+.selo--presumido {
+  border: var(--linha-fina) dashed var(--cor-presumido-borda);
+  background: transparent;
+  color: var(--cor-presumido-texto);
+  font-size: 0.75rem;
+  font-weight: var(--peso-normal);
+}
+.selo--demo {
+  border: var(--linha-fina) dashed var(--cor-borda-forte);
+  background: transparent;
+  color: var(--cor-texto-suave);
+  font-size: 0.75rem;
+  font-weight: var(--peso-normal);
+}
+.presumidos { border-left-width: 3px; font-size: var(--texto-p); }
+
+/* Faixa "Atualizado em" mais leve */
+.faixa-atualizacao { background: var(--cor-superficie); }
+
+/* ---------- Dashboard: faixa de atenção ---------- */
+.atencao { margin-bottom: var(--espaco-5); }
+.atencao__titulo {
+  margin-bottom: var(--espaco-2);
+  font-size: var(--texto-p);
+  font-weight: 700;
+  letter-spacing: var(--espacamento-rotulo);
+  text-transform: uppercase;
+  color: var(--cor-texto-suave);
+}
+.atencao__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--cor-superficie);
+  border: var(--linha-fina) solid var(--cor-borda);
+  border-radius: var(--raio-m);
+}
+.atencao__item { border-top: 4px solid var(--cor-borda); border-right: var(--linha-fina) solid var(--cor-borda); }
+.atencao__item:last-child { border-right: 0; }
+.atencao__item--erro { border-top-color: var(--cor-erro-borda); }
+.atencao__item--aviso { border-top-color: var(--cor-aviso-borda); }
+.atencao__item--info { border-top-color: var(--cor-destaque); }
+.atencao__item--alta { border-top-color: var(--cor-alta-borda); }
+.atencao__link, .atencao__link:visited {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-1);
+  height: 100%;
+  padding: var(--espaco-3) var(--espaco-4);
+  color: var(--cor-texto);
+  text-decoration: none;
+}
+.atencao__link:hover { background: var(--cor-superficie-2); }
+.atencao__link:hover .atencao__rotulo { text-decoration: underline; }
+.atencao__numero {
+  font-family: var(--fonte-titulo);
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.atencao__item--erro .atencao__numero { color: var(--cor-erro-texto); }
+.atencao__item--alta .atencao__numero { color: var(--cor-alta-texto); }
+.atencao__item--aviso .atencao__numero { color: var(--cor-aviso-texto); }
+.atencao__item--info .atencao__numero { color: var(--cor-info-texto); }
+.atencao__item--zero .atencao__numero { color: var(--cor-texto-suave); font-weight: 400; }
+.atencao__rotulo { font-size: var(--texto-p); line-height: 1.3; }
+.atencao__item--zero .atencao__rotulo { color: var(--cor-texto-suave); }
+.atencao__nota { margin-top: var(--espaco-1); color: var(--cor-texto-suave); font-size: var(--texto-pp); }
+@media (max-width: 40em) {
+  .atencao__item { border-right: 0; border-bottom: var(--linha-fina) solid var(--cor-borda); }
+  .atencao__link { flex-direction: row; align-items: baseline; gap: var(--espaco-3); padding-block: var(--espaco-2); }
+  .atencao__numero { font-size: 1.75rem; min-width: 2.5ch; text-align: right; }
+}
+
+/* ---------- Feed: relevância na borda, data em destaque, IA secundária ---------- */
+.cartao-item { border-left-width: 6px; padding-block: var(--espaco-3); gap: var(--espaco-1); }
+.cartao-item--alta { border-left-color: var(--cor-alta-borda); }
+.cartao-item--media { border-left-color: var(--cor-media-borda); }
+.cartao-item--baixa { border-left-color: var(--cor-baixa-borda); }
+.cartao-item__titulo { font-size: 1.0625rem; line-height: 1.35; }
+.cartao-item__titulo a { color: var(--cor-texto); text-decoration: none; }
+.cartao-item__titulo a:hover { color: var(--cor-link); text-decoration: underline; }
+.cartao-item__data { order: -1; font-size: var(--texto-p); }
+.cartao-item__selos { order: -2; margin: 0; }
+.cartao-item__data .data-ref time,
+.cartao-item__data .data-ref strong { font-weight: 700; }
+.data-ref--proxima strong { color: var(--cor-aviso-texto); }
+.data-ref--vencida strong { color: var(--cor-erro-texto); }
+.cartao-item .bloco-ia {
+  margin-top: var(--espaco-1);
+  padding: var(--espaco-1) 0 0 var(--espaco-3);
+  background: transparent;
+  border: 0;
+  border-left: 2px dashed var(--cor-ia-borda);
+  border-radius: 0;
+  font-size: var(--texto-p);
+  color: var(--cor-texto-suave);
+}
+.cartao-item .bloco-ia .bloco-ia__rotulo { margin-bottom: var(--espaco-1); }
+.cartao-item .bloco-ia p { margin: 0 0 var(--espaco-1); }
+.bloco-ia { background: transparent; border-left-width: 3px; }
+
+/* ---------- Plano de ação e revisão: situação legível de longe ---------- */
+.tabela-acoes__linha > td:first-child { box-shadow: inset 5px 0 0 var(--cor-borda); }
+.tabela-acoes__linha--atrasada > td:first-child,
+.tabela-acoes__linha--escalar > td:first-child { box-shadow: inset 5px 0 0 var(--cor-erro-borda); }
+.tabela-acoes__linha--vence_hoje > td:first-child,
+.tabela-acoes__linha--lembrete_d3 > td:first-child { box-shadow: inset 5px 0 0 var(--cor-aviso-borda); }
+.tabela-acoes__linha--no_prazo > td:first-child { box-shadow: inset 5px 0 0 var(--cor-sucesso-borda); }
+.tabela-acoes__linha--atrasada .selo--erro,
+.tabela-acoes__linha--escalar .selo--erro,
+.tabela-acoes__linha--vence_hoje .selo--aviso { font-weight: 700; font-size: var(--texto-p); }
+.tabela-acoes__primeira > td { background: var(--cor-nav-ativa-fundo); }
+.tabela-acoes a, .fila-revisao a { font-weight: var(--peso-medio); }
+.fila-revisao .selo--aviso { font-weight: 700; }
+.revisao-situacao p { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espaco-3); }
+
+/* ---------- Alertas: não lidos se destacam ---------- */
+.alerta { border-left-width: 4px; padding-block: var(--espaco-2); }
+.alerta--nao-lido { background: var(--cor-nav-ativa-fundo); border-left-color: var(--cor-destaque); }
+.alerta--nao-lido .alerta__titulo a { color: var(--cor-texto); }
+.alerta__novo { background: var(--cor-primaria); border-color: var(--cor-primaria); color: var(--cor-primaria-texto); text-transform: uppercase; letter-spacing: var(--espacamento-rotulo); font-size: 0.6875rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .atencao__link { transition: none; }
+}

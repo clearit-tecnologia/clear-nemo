@@ -1,7 +1,8 @@
 /*
  * Tokens de design do Painel Tributário — ÚNICO ponto de troca da identidade visual (D008-03).
  *
- * Tema neutro provisório. Quando o manual de marca da ClearIT chegar, troque só os valores
+ * Identidade ClearIT (paleta do site institucional: navy #292658, ciano #30AEE5, lavanda #8F8AE0, neutros
+ * #F4F4F4/#D9D9D9/#757575), adaptada a uma ferramenta de trabalho: sóbria, densa, contraste AA. Quando o manual de marca da ClearIT chegar, troque só os valores
  * deste arquivo; as telas (painel.css e templates) usam apenas as variáveis.
  *
  * Contraste (WCAG 2.1 AA): todo par texto/fundo abaixo tem pelo menos 4,5:1, e bordas de
@@ -14,8 +15,13 @@
 
 :root {
   /* Tipografia: pilha do sistema, sem web font externa */
-  --fonte-base: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans",
+  /* Identidade ClearIT: Titillium Web (títulos) e Roboto (texto) no site. Sem web font: usa a fonte só se
+     estiver instalada; senão cai na pilha do sistema de caráter parecido. Nenhum arquivo é baixado. */
+  --fonte-base: Roboto, "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, "Noto Sans",
     "Liberation Sans", sans-serif;
+  --fonte-titulo: "Titillium Web", "Segoe UI Semibold", "Segoe UI", system-ui, -apple-system, "Helvetica Neue",
+    Arial, sans-serif;
+  --espacamento-rotulo: 0.06em;
   --fonte-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, "Liberation Mono", monospace;
   --texto-pp: 0.8125rem;  /* 13 px: selos e metadados */
   --texto-p: 0.875rem;    /* 14 px: tabelas densas */
@@ -39,9 +45,9 @@
   --espaco-7: 3rem;
 
   /* Raio e linhas */
-  --raio-p: 0.25rem;
-  --raio-m: 0.5rem;
-  --raio-pilula: 999px;
+  --raio-p: 2px;
+  --raio-m: 4px;
+  --raio-pilula: 2px;
   --linha-fina: 1px;
   --linha-foco: 3px;
 
@@ -57,51 +63,58 @@
 :root[data-tema="claro"] {
   color-scheme: light;
 
-  --cor-fundo: #f4f5f7;
+  --cor-fundo: #f4f4f6;
   --cor-superficie: #ffffff;
-  --cor-superficie-2: #eceff3;
-  --cor-superficie-realce: #e3e8ef;
-  --cor-texto: #1a1d23;
-  --cor-texto-suave: #4b5361;
-  --cor-borda: #d5dae1;
-  --cor-borda-forte: #767f8e;
+  --cor-superficie-2: #f0f0f4;
+  --cor-superficie-realce: #e6e5ef;
+  --cor-texto: #1f1d3a;
+  --cor-texto-suave: #575584;
+  --cor-borda: #d9d9e0;
+  --cor-borda-forte: #757575;
 
-  --cor-primaria: #1d4f91;
-  --cor-primaria-hover: #163d70;
+  --cor-primaria: #292658;
+  --cor-primaria-hover: #132263;
   --cor-primaria-texto: #ffffff;
-  --cor-link: #1d4f91;
-  --cor-link-visitado: #5a3d8a;
-  --cor-foco: #1a5fd0;
-  --cor-nav-ativa-fundo: #dde7f5;
-  --cor-nav-ativa-texto: #133a6b;
+  --cor-link: #0b6690;
+  --cor-link-visitado: #4f4796;
+  --cor-foco: #0b6690;
+  --cor-nav-ativa-fundo: #e3f3fb;
+  --cor-nav-ativa-texto: #292658;
 
   /* Relevância */
-  --cor-alta-texto: #9b1c1c;    --cor-alta-fundo: #fde8e8;    --cor-alta-borda: #e3a3a3;
-  --cor-media-texto: #7a4a04;   --cor-media-fundo: #fcf0d6;   --cor-media-borda: #dfbe7a;
-  --cor-baixa-texto: #1f5f3a;   --cor-baixa-fundo: #e2f2e7;   --cor-baixa-borda: #9cccae;
-  --cor-nsa-texto: #4b5361;     --cor-nsa-fundo: #eceff3;     --cor-nsa-borda: #c3c9d2;
+  --cor-alta-texto: #9b1c1c;    --cor-alta-fundo: #fbe9e9;    --cor-alta-borda: #c0392b;
+  --cor-media-texto: #7a4a04;   --cor-media-fundo: #fbf1dc;   --cor-media-borda: #b7791f;
+  --cor-baixa-texto: #1f5f3a;   --cor-baixa-fundo: #e6f2ea;   --cor-baixa-borda: #5e9c76;
+  --cor-nsa-texto: #575584;     --cor-nsa-fundo: #f0f0f4;     --cor-nsa-borda: #b9b8cc;
 
   /* Estados */
-  --cor-sucesso-texto: #1f5f3a; --cor-sucesso-fundo: #e2f2e7; --cor-sucesso-borda: #6fae87;
-  --cor-aviso-texto: #7a4a04;   --cor-aviso-fundo: #fcf0d6;   --cor-aviso-borda: #c99a3c;
-  --cor-erro-texto: #9b1c1c;    --cor-erro-fundo: #fde8e8;    --cor-erro-borda: #d47a7a;
-  --cor-info-texto: #1d4f91;    --cor-info-fundo: #e3ecf8;    --cor-info-borda: #8eaedb;
-  --cor-neutro-texto: #374151;  --cor-neutro-fundo: #eceff3;  --cor-neutro-borda: #c3c9d2;
+  --cor-sucesso-texto: #1f5f3a; --cor-sucesso-fundo: #e6f2ea; --cor-sucesso-borda: #5e9c76;
+  --cor-aviso-texto: #7a4a04;   --cor-aviso-fundo: #fbf1dc;   --cor-aviso-borda: #b7791f;
+  --cor-erro-texto: #9b1c1c;    --cor-erro-fundo: #fbe9e9;    --cor-erro-borda: #c0392b;
+  --cor-info-texto: #0b5f86;    --cor-info-fundo: #e3f3fb;    --cor-info-borda: #30aee5;
+  --cor-neutro-texto: #3d3b5c;  --cor-neutro-fundo: #f0f0f4;  --cor-neutro-borda: #b9b8cc;
 
   /* IA (sugestão não decidida por pessoa) e presumido (aguardando validação fiscal) */
-  --cor-ia-texto: #5b21b6;      --cor-ia-fundo: #f2ebfd;      --cor-ia-borda: #8b5cd6;
-  --cor-presumido-texto: #0e5a63; --cor-presumido-fundo: #dff2f4; --cor-presumido-borda: #3f8f99;
+  --cor-ia-texto: #4b4499;      --cor-ia-fundo: #f3f2fc;      --cor-ia-borda: #7670d0;
+  --cor-presumido-texto: #575584; --cor-presumido-fundo: #f7f7fa; --cor-presumido-borda: #8d8bb0;
 
   /* Texto literal de fonte oficial (D008-06) */
-  --cor-fonte-fundo: #f5f2e8;
+  --cor-fonte-fundo: #f6f5ef;
   --cor-fonte-borda: #8f7d45;
+
+  /* Marca ClearIT: destaque ciano (só decorativo: barras e indicadores) e cabeçalho navy */
+  --cor-destaque: #30aee5;
+  --cor-marca: #292658;
+  --cor-cabecalho-fundo: #292658;
+  --cor-cabecalho-texto: #ffffff;
+  --cor-cabecalho-suave: #d4d2ee;
 
   /* Faixa de ambiente (demo/dev): igual nos dois temas, para nunca passar despercebida */
   --cor-ambiente-fundo: #fcd34d;
   --cor-ambiente-texto: #1a1d23;
   --cor-ambiente-borda: #b45309;
 
-  --sombra-1: 0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.08);
+  --sombra-1: none;
 }
 
 /* ---------- Tema escuro: seguindo o sistema ---------- */
@@ -109,42 +122,44 @@
   :root:not([data-tema="claro"]) {
     color-scheme: dark;
 
-    --cor-fundo: #111418;
-    --cor-superficie: #191d23;
-    --cor-superficie-2: #222831;
-    --cor-superficie-realce: #2a313b;
-    --cor-texto: #e7eaee;
-    --cor-texto-suave: #a9b1bd;
-    --cor-borda: #333a45;
-    --cor-borda-forte: #7d8796;
+    --cor-fundo: #12111f;
+    --cor-superficie: #1a1930;
+    --cor-superficie-2: #211f3b;
+    --cor-superficie-realce: #2b2950;
+    --cor-texto: #e9e8f2;
+    --cor-texto-suave: #b3b1d4;
+    --cor-borda: #35335a;
+    --cor-borda-forte: #807ea8;
 
-    --cor-primaria: #8ab4f8;
-    --cor-primaria-hover: #a9c8fb;
-    --cor-primaria-texto: #0b1220;
-    --cor-link: #8ab4f8;
-    --cor-link-visitado: #c4a8f5;
-    --cor-foco: #7fb0ff;
-    --cor-nav-ativa-fundo: #1e3354;
-    --cor-nav-ativa-texto: #d6e5ff;
+    --cor-primaria: #30aee5;
+    --cor-primaria-hover: #5cc1ec;
+    --cor-primaria-texto: #0d0c1d;
+    --cor-link: #6cc6ee;
+    --cor-link-visitado: #b9b5f0;
+    --cor-foco: #6cc6ee;
+    --cor-nav-ativa-fundo: #1c2f48;
+    --cor-nav-ativa-texto: #e3f3fb;
 
-    --cor-alta-texto: #ffb3b3;    --cor-alta-fundo: #3b1c1f;    --cor-alta-borda: #8f4447;
-    --cor-media-texto: #f3cd7d;   --cor-media-fundo: #372a12;   --cor-media-borda: #86672a;
-    --cor-baixa-texto: #95dbb0;   --cor-baixa-fundo: #15301f;   --cor-baixa-borda: #3f7a55;
-    --cor-nsa-texto: #b4bcc8;     --cor-nsa-fundo: #262c35;     --cor-nsa-borda: #4a5260;
+    --cor-alta-texto: #ffb3b3;    --cor-alta-fundo: #3b1c22;    --cor-alta-borda: #e06b6b;
+    --cor-media-texto: #f3cd7d;   --cor-media-fundo: #352a17;   --cor-media-borda: #c9a04a;
+    --cor-baixa-texto: #95dbb0;   --cor-baixa-fundo: #16302a;   --cor-baixa-borda: #4f9468;
+    --cor-nsa-texto: #b3b1d4;     --cor-nsa-fundo: #24223f;     --cor-nsa-borda: #5b597f;
 
-    --cor-sucesso-texto: #95dbb0; --cor-sucesso-fundo: #15301f; --cor-sucesso-borda: #4f9468;
-    --cor-aviso-texto: #f3cd7d;   --cor-aviso-fundo: #372a12;   --cor-aviso-borda: #a7823a;
-    --cor-erro-texto: #ffb3b3;    --cor-erro-fundo: #3b1c1f;    --cor-erro-borda: #b25a5d;
-    --cor-info-texto: #a9c8fb;    --cor-info-fundo: #1a2a42;    --cor-info-borda: #4f74ad;
-    --cor-neutro-texto: #cfd5dd;  --cor-neutro-fundo: #262c35;  --cor-neutro-borda: #4a5260;
+    --cor-sucesso-texto: #95dbb0; --cor-sucesso-fundo: #16302a; --cor-sucesso-borda: #4f9468;
+    --cor-aviso-texto: #f3cd7d;   --cor-aviso-fundo: #352a17;   --cor-aviso-borda: #c9a04a;
+    --cor-erro-texto: #ffb3b3;    --cor-erro-fundo: #3b1c22;    --cor-erro-borda: #e06b6b;
+    --cor-info-texto: #8fd3f2;    --cor-info-fundo: #14304a;    --cor-info-borda: #30aee5;
+    --cor-neutro-texto: #d3d2e6;  --cor-neutro-fundo: #24223f;  --cor-neutro-borda: #5b597f;
 
-    --cor-ia-texto: #d4bbff;      --cor-ia-fundo: #2c2142;      --cor-ia-borda: #9a7ad6;
-    --cor-presumido-texto: #8fdde3; --cor-presumido-fundo: #12333a; --cor-presumido-borda: #4aa3ad;
+    --cor-ia-texto: #c9c6f5;      --cor-ia-fundo: #25234a;      --cor-ia-borda: #8f8ae0;
+    --cor-presumido-texto: #b3b1d4; --cor-presumido-fundo: #1f1d36; --cor-presumido-borda: #6e6c94;
 
     --cor-fonte-fundo: #24221b;
     --cor-fonte-borda: #a8955a;
 
-    --sombra-1: 0 1px 2px rgb(0 0 0 / 0.4);
+    --cor-cabecalho-fundo: #0d0c1d;
+    --cor-destaque: #30aee5;
+    --sombra-1: none;
   }
 }
 
@@ -152,40 +167,42 @@
 :root[data-tema="escuro"] {
   color-scheme: dark;
 
-  --cor-fundo: #111418;
-  --cor-superficie: #191d23;
-  --cor-superficie-2: #222831;
-  --cor-superficie-realce: #2a313b;
-  --cor-texto: #e7eaee;
-  --cor-texto-suave: #a9b1bd;
-  --cor-borda: #333a45;
-  --cor-borda-forte: #7d8796;
+  --cor-fundo: #12111f;
+  --cor-superficie: #1a1930;
+  --cor-superficie-2: #211f3b;
+  --cor-superficie-realce: #2b2950;
+  --cor-texto: #e9e8f2;
+  --cor-texto-suave: #b3b1d4;
+  --cor-borda: #35335a;
+  --cor-borda-forte: #807ea8;
 
-  --cor-primaria: #8ab4f8;
-  --cor-primaria-hover: #a9c8fb;
-  --cor-primaria-texto: #0b1220;
-  --cor-link: #8ab4f8;
-  --cor-link-visitado: #c4a8f5;
-  --cor-foco: #7fb0ff;
-  --cor-nav-ativa-fundo: #1e3354;
-  --cor-nav-ativa-texto: #d6e5ff;
+  --cor-primaria: #30aee5;
+  --cor-primaria-hover: #5cc1ec;
+  --cor-primaria-texto: #0d0c1d;
+  --cor-link: #6cc6ee;
+  --cor-link-visitado: #b9b5f0;
+  --cor-foco: #6cc6ee;
+  --cor-nav-ativa-fundo: #1c2f48;
+  --cor-nav-ativa-texto: #e3f3fb;
 
-  --cor-alta-texto: #ffb3b3;    --cor-alta-fundo: #3b1c1f;    --cor-alta-borda: #8f4447;
-  --cor-media-texto: #f3cd7d;   --cor-media-fundo: #372a12;   --cor-media-borda: #86672a;
-  --cor-baixa-texto: #95dbb0;   --cor-baixa-fundo: #15301f;   --cor-baixa-borda: #3f7a55;
-  --cor-nsa-texto: #b4bcc8;     --cor-nsa-fundo: #262c35;     --cor-nsa-borda: #4a5260;
+  --cor-alta-texto: #ffb3b3;    --cor-alta-fundo: #3b1c22;    --cor-alta-borda: #e06b6b;
+  --cor-media-texto: #f3cd7d;   --cor-media-fundo: #352a17;   --cor-media-borda: #c9a04a;
+  --cor-baixa-texto: #95dbb0;   --cor-baixa-fundo: #16302a;   --cor-baixa-borda: #4f9468;
+  --cor-nsa-texto: #b3b1d4;     --cor-nsa-fundo: #24223f;     --cor-nsa-borda: #5b597f;
 
-  --cor-sucesso-texto: #95dbb0; --cor-sucesso-fundo: #15301f; --cor-sucesso-borda: #4f9468;
-  --cor-aviso-texto: #f3cd7d;   --cor-aviso-fundo: #372a12;   --cor-aviso-borda: #a7823a;
-  --cor-erro-texto: #ffb3b3;    --cor-erro-fundo: #3b1c1f;    --cor-erro-borda: #b25a5d;
-  --cor-info-texto: #a9c8fb;    --cor-info-fundo: #1a2a42;    --cor-info-borda: #4f74ad;
-  --cor-neutro-texto: #cfd5dd;  --cor-neutro-fundo: #262c35;  --cor-neutro-borda: #4a5260;
+  --cor-sucesso-texto: #95dbb0; --cor-sucesso-fundo: #16302a; --cor-sucesso-borda: #4f9468;
+  --cor-aviso-texto: #f3cd7d;   --cor-aviso-fundo: #352a17;   --cor-aviso-borda: #c9a04a;
+  --cor-erro-texto: #ffb3b3;    --cor-erro-fundo: #3b1c22;    --cor-erro-borda: #e06b6b;
+  --cor-info-texto: #8fd3f2;    --cor-info-fundo: #14304a;    --cor-info-borda: #30aee5;
+  --cor-neutro-texto: #d3d2e6;  --cor-neutro-fundo: #24223f;  --cor-neutro-borda: #5b597f;
 
-  --cor-ia-texto: #d4bbff;      --cor-ia-fundo: #2c2142;      --cor-ia-borda: #9a7ad6;
-  --cor-presumido-texto: #8fdde3; --cor-presumido-fundo: #12333a; --cor-presumido-borda: #4aa3ad;
+  --cor-ia-texto: #c9c6f5;      --cor-ia-fundo: #25234a;      --cor-ia-borda: #8f8ae0;
+  --cor-presumido-texto: #b3b1d4; --cor-presumido-fundo: #1f1d36; --cor-presumido-borda: #6e6c94;
 
   --cor-fonte-fundo: #24221b;
   --cor-fonte-borda: #a8955a;
 
-  --sombra-1: 0 1px 2px rgb(0 0 0 / 0.4);
+  --cor-cabecalho-fundo: #0d0c1d;
+  --cor-destaque: #30aee5;
+  --sombra-1: none;
 }

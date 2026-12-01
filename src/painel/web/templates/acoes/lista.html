@@ -35,7 +35,7 @@
     </tr></thead>
     <tbody>
       {%- for a in acoes %}
-      <tr{% if a.comece_por_aqui %} class="tabela-acoes__primeira"{% endif %}>
+      <tr class="tabela-acoes__linha tabela-acoes__linha--{{ a.situacao_prazo or 'sem_prazo' }}{% if a.comece_por_aqui %} tabela-acoes__primeira{% endif %}">
         <td class="tabela__cel--numero">{{ a.posicao if a.posicao is not none else '—' }}</td>
         <td class="tabela__cel--texto">
           {%- if a.comece_por_aqui %}<p class="tabela-acoes__comece">{{ selo('Comece por aqui', 'info') }}</p>{% endif %}

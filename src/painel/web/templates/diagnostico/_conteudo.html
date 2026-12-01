@@ -70,7 +70,7 @@
     {%- set est = ESTADOS.get(d.estado_revisao, (d.estado_revisao, 'neutro')) %}
     {{ selo(est[0], est[1]) }}
     {%- if d.relevancia %} {{ selo_relevancia(d.relevancia) }}{% endif %}
-    {%- if d.versao.demo %} {{ selo('Demo', 'aviso') }}{% endif %}
+    {%- if d.versao.demo %} {{ selo('Demo', 'demo') }}{% endif %}
     {%- if d.baixa_confianca %} {{ selo('Baixa confiança (' ~ pct ~ '%)', 'aviso') }}{% endif %}
     {%- if d.destaque_contrato %} {{ selo('Destaque: contrato ou licitação', 'info') }}{% endif %}
     {%- if d.vigencia_pendente %} {{ selo('Vigência pendente', 'aviso') }}{% endif %}

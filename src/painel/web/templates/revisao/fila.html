@@ -11,7 +11,7 @@
 {%- block cabecalho_pagina %}<h1>Diagnósticos</h1>{% endblock -%}
 
 {%- block conteudo %}
-<p class="introducao">Pré-diagnósticos gerados pela IA aguardando a revisão do time fiscal. Os destaques indicam o que pede mais atenção.</p>
+<p class="introducao">Pré-diagnósticos da IA para revisão do time fiscal.</p>
 {%- if filtros is defined and filtros %}
 {{ bloco_filtros(filtros, valores if valores is defined else {}, '/revisao', prefixo='fila') }}
 {%- endif %}
