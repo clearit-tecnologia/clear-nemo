@@ -184,7 +184,7 @@ def linha_diagnostico(r: Mapping[str, Any], hoje: date) -> LinhaPrioridade:
         item_id=str(r["item_id"]),
         item_href=f"/itens/{r['item_id']}",
         titulo=r["titulo"],
-        href=f"/revisao/diagnosticos/{r['diagnostico_id']}",
+        href=f"/revisao/{r['diagnostico_id']}",
         prazo=prazo,
         tipo_prazo=None,  # data de referência da versão vigente (vigência ou produção)
         dias_ate_prazo=_dias(prazo, hoje),
@@ -218,7 +218,7 @@ def linha_acao(r: Mapping[str, Any], hoje: date) -> LinhaPrioridade:
         criado_em=r.get("criado_em") or r.get("criada_em"),
         motivo="Ação atrasada" if atrasada else "Prazo da ação na semana",
         status=r.get("status"),
-        acompanhante=r.get("acompanhante") or r.get("responsavel_nome"),
+        acompanhante=r.get("acompanhante"),
     )
 
 

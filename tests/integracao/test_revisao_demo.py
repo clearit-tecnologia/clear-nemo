@@ -48,6 +48,8 @@ def test_semente_006(banco, tmp_path, monkeypatch, hoje):
         for a in lista:
             por_status.setdefault(a["status"], []).append(a)
         assert len(por_status["concluida"]) == 1 and len(por_status["cancelada"]) == 1
+        # o lembrete da 009 acha o destinatário pelo login de teste (`teste:admin.demo`)
+        assert {a["acompanhante"] for a in lista} == {"admin.demo"}
         rn16 = next(a for a in lista if a["origem"] == "regra_rn16")
         assert rn16["status"] == "a_fazer" and rn16["descricao"].startswith("Submeter ao jurídico")
         primeira = lista[0]
@@ -57,6 +59,9 @@ def test_semente_006(banco, tmp_path, monkeypatch, hoje):
         s = consultas.sugestao_tela(con, lista)
         assert s and s["diverge"] and s["demo"]
         assert s["por_prazo"]["esforco"] == "baixo" and s["por_esforco"]["esforco"] == "alto"
+        for lado in (s["por_prazo"], s["por_esforco"]):  # esconde "Começar por esta" de quem já começou
+            assert lado["em_andamento"] is (lado["status"] == "em_andamento")
+        assert "em_andamento" not in lista[0]  # não altera as linhas da lista
 
         concluida = por_status["concluida"][0]
         ev = consultas.evidencias(con, concluida["id"])

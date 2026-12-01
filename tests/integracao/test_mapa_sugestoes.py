@@ -272,3 +272,38 @@ def test_decidir_sugestao_recusa_documento_na_justificativa(banco, amb):
     with pytest.raises(TextoLivreRecusado, match="limite é 1000"):
         _decidir(banco, arm, sid, "recusar", justificativa="y" * 1001)
     assert len(_pendentes(banco)) == 1
+
+
+def test_link_do_item_so_com_avaliacao_de_relevancia(banco, amb):
+    """Item sem linha em `relevancia.vigente` dá 404 em /itens/<id>: a sugestão vem sem link."""
+    from painel.classificacao import persistencia as cpersistencia
+    from painel.classificacao.regras import Atributo
+    from painel.referencia import consultas_web
+
+    _, item = amb
+    _sugerir(banco, item)
+    with conectar(banco) as con:
+        assert consultas_web.sugestoes_pendentes(con)[0]["item_href"] is None
+        with con.transaction():
+            cpersistencia.gravar(
+                con,
+                cpersistencia.NovaClassificacao(
+                    item_id=str(item),
+                    tipo=Atributo("tipo", "lei", "titulo_lei"),
+                    tipo_detalhe=None,
+                    tributos=[],
+                    temas=[],
+                    datas=[],
+                    vigencia_estado="nao_identificada",
+                    regras_versao="r",
+                ),
+            )
+            con.execute(
+                """INSERT INTO relevancia.avaliacao (item_id, numero, papel, origem, gatilho, camada, relevancia_camada,
+                     relevancia_final, motivo_principal, data_avaliacao, classificacao_id, regras_versao, ator)
+                   SELECT %s, 1, 'oficial', 'regra', 'classificacao', '1', 'media', 'media', 'teste', current_date,
+                          id, 'r', 'teste'
+                   FROM classificacao.vigente WHERE item_id = %s""",
+                (item, item),
+            )
+        assert consultas_web.sugestoes_pendentes(con)[0]["item_href"] == f"/itens/{item}"

@@ -1,7 +1,7 @@
 {#-
   Sugestão da IA sobre a ordem de início (spec 006 §5.6; D006-13, decisão de 30/11/2026).
   Recebe `sugestao_ia{justificativa, gerada_em, demo, diverge, por_prazo, por_esforco, ordem_ia}`;
-  `por_prazo`/`por_esforco` = {id, descricao, prazo, esforco, motivo, numero_base}.
+  `por_prazo`/`por_esforco` = {id, descricao, prazo, esforco, motivo, numero_base, em_andamento}.
   Opcional: `pode_gerir` (sem ele, os formulários aparecem; o servidor confere a permissão).
   É recomendação: não altera a ordem da regra. Quando diverge, mostra as duas ações lado a lado.
 -#}
@@ -20,7 +20,9 @@
     <div><dt>Esforço</dt><dd>{{ ESFORCOS.get(a.esforco, a.esforco) if a.esforco else '—' }}</dd></div>
   </dl>
   {%- if a.motivo %}<p class="opcao-inicio__motivo"><span class="rotulo">Por quê:</span> {{ a.motivo }}</p>{% endif %}
-  {%- if mostra_forms %}
+  {%- if a.em_andamento is defined and a.em_andamento %}
+  <p class="opcao-inicio__andamento">{{ selo('Em andamento', 'info') }}</p>
+  {%- elif mostra_forms %}
   <form class="formulario" method="post" action="/acoes/{{ a.id|urlencode }}/status">
     {{ campo_csrf() }}
     {%- if a.numero_base is defined and a.numero_base is not none %}<input type="hidden" name="numero_base" value="{{ a.numero_base }}">{% endif %}

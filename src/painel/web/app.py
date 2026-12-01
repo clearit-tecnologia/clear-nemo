@@ -17,6 +17,7 @@ from painel.referencia.fontes import FonteReferencia, criar_fonte
 from painel.web import erros
 from painel.web.cabecalhos import CabecalhosSeguranca
 from painel.web.config import ConfigWeb
+from painel.web.limite_corpo import LimiteCorpo
 from painel.web.render import DIR_TEMPLATES, PREFIXO_ESTATICO, criar_templates
 from painel.web.rotas import acesso, areas, diagnostico, feed, mapa, perfil, referencias, saude
 from painel.web.rotas import acoes as rotas_acoes
@@ -50,7 +51,8 @@ def criar_app(
     app.state.armazenamento = armazenamento or _armazenamento_do_ambiente()
     app.state.fonte = fonte or criar_fonte(ambiente=cfg.ambiente)
 
-    app.add_middleware(CabecalhosSeguranca, https=cfg.https, prefixo_estatico=PREFIXO_ESTATICO + "/")
+    app.add_middleware(LimiteCorpo)  # 64 KB; cargas e evidências têm limite próprio na rota
+    app.add_middleware(CabecalhosSeguranca, https=cfg.https, prefixo_estatico=PREFIXO_ESTATICO + "/")  # externo
     erros.instalar(app)
 
     app.mount(PREFIXO_ESTATICO, StaticFiles(directory=DIR_ESTATICO, check_dir=False), name="estatico")

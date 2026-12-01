@@ -60,7 +60,8 @@ def test_dashboard_administradora(semeado):
     alta = etapa_008.item_id(etapa_008.ID_ALTA)
     prioridades = html[html.index('id="bloco-prioridades"') : html.index('id="bloco-feed-governo"')]
     assert f'href="/itens/{alta}"' in prioridades and "Resolução CGIBS nº 47/2026" in prioridades
-    assert "/revisao/diagnosticos/" in prioridades  # os pré-diagnósticos da 005 aguardam revisão
+    # os pré-diagnósticos da 005 aguardam revisão: o link vai para a tela com decisão (006), não a só leitura
+    assert re.search(r'href="/revisao/[0-9a-f-]{36}"', prioridades) and "/revisao/diagnosticos/" not in prioridades
     # feeds, temas e saúde
     assert 'id="bloco-feed-governo"' in html and 'id="bloco-feed-mercado"' in html
     assert 'href="/feed?aba=mercado"' in html and "Fonte complementar:" in html

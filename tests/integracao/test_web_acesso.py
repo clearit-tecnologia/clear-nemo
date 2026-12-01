@@ -388,3 +388,21 @@ def test_https_usa_cookie_host_e_secure(banco):
     cookie = next(v for k, v in resposta.headers.multi_items() if k == "set-cookie" and "painel_sessao" in v)
     assert cookie.startswith("__Host-painel_sessao=") and "Secure" in cookie and "Path=/" in cookie
     assert "max-age=31536000" in c.get("/").headers["strict-transport-security"]
+
+
+def test_limite_global_do_corpo(banco):  # auditoria de segurança: 64 KB, exceto cargas e evidências
+    from painel.web.limite_corpo import MAX_CORPO, _excecao
+
+    c = ClienteWeb(app_de_teste(banco.url_app))
+    grande = c.post("/entrar", content=b"x" * (1024 * 1024), headers={"Content-Type": "application/octet-stream"})
+    assert grande.status_code == 413 and grande.headers["X-Content-Type-Options"] == "nosniff"
+    assert c.post("/entrar", content=b"x" * (MAX_CORPO + 1)).status_code == 413
+
+    def pedacos():
+        yield b"usuario=ana"
+
+    sem_tamanho = c.post("/entrar", content=pedacos())  # Transfer-Encoding: chunked, sem Content-Length
+    assert sem_tamanho.status_code == 411
+    assert c.post("/entrar", data={"usuario": "ana", "senha": "x"}).status_code not in (411, 413)
+    assert _excecao("/referencias/cargas") and _excecao(f"/acoes/{uuid.uuid4()}/evidencias")
+    assert not _excecao("/referencias/cargas/1/decisao") and not _excecao("/acoes/x/evidencias/y")

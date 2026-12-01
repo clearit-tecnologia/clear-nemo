@@ -1,7 +1,7 @@
 {#-
   GET /mapa  (spec 003 §5.2; CA003-05, CA003-07, CA003-17)
   Contexto: mapa{revisao, beneficios[{codigo, nome?, status, tributo, regiao, base_legal, substituido_por, sem_extracao?}]},
-            sugestoes[{id, beneficio_codigo, status_sugerido, trecho, item_id, item_titulo, criado_em}], pode_alterar;
+            sugestoes[{id, beneficio_codigo, status_sugerido, trecho, item_id, item_titulo, item_href|None, criado_em}], pode_alterar;
             erros (dict), valores_form (dict), erros_sugestao_id (opcional: a qual sugestão os erros se referem).
 -#}
 {%- extends "base.html" -%}
@@ -60,7 +60,8 @@
         <h3 class="sugestao-beneficio__titulo" id="{{ p }}-titulo">
           <a href="/mapa/beneficios/{{ s.beneficio_codigo|urlencode }}">{{ s.beneficio_codigo }}</a>: sugerido {{ selo(r[0], r[1]) }}
         </h3>
-        <p class="cartao-item__meta">Item: <a href="/itens/{{ s.item_id|urlencode }}"><span class="trecho-fonte trecho-fonte--titulo">{{ s.item_titulo }}</span></a>
+        {%- set href_item = s.item_href if s.item_href is defined else none %}
+        <p class="cartao-item__meta">Item: {% if href_item %}<a href="{{ href_item }}">{% endif %}<span class="trecho-fonte trecho-fonte--titulo">{{ s.item_titulo }}</span>{% if href_item %}</a>{% endif %}
           {%- if s.criado_em %} · <time datetime="{{ s.criado_em.isoformat() }}">{{ s.criado_em|data_hora }}</time>{% endif %}</p>
         {{ citacao_fonte(s.trecho, bloco=true, fonte='trecho citado pela IA') }}
         {%- if pode_alterar %}

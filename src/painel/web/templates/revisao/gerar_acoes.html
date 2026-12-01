@@ -79,7 +79,9 @@
           </div>
           <div class="campo">
             <label class="campo__rotulo" for="{{ p }}-acompanhante">Acompanhante fiscal</label>
-            <select class="campo__controle" id="{{ p }}-acompanhante" name="{{ p }}-acompanhante" required>{{ _opcoes(acompanhantes, _val(f, enviado, p, 'acompanhante', l.acompanhante)|string, 'Selecione') }}</select>
+            {%- set acomp_padrao = l.acompanhante or (ctx.ator if ctx is defined and ctx else none) %}
+            <select class="campo__controle" id="{{ p }}-acompanhante" name="{{ p }}-acompanhante" aria-describedby="{{ p }}-acompanhante-ajuda">{{ _opcoes(acompanhantes, _val(f, enviado, p, 'acompanhante', acomp_padrao)|string, 'Selecione') }}</select>
+            <p class="campo__ajuda" id="{{ p }}-acompanhante-ajuda">Obrigatório para as ações incluídas no plano.</p>
           </div>
           <div class="campo">
             <label class="campo__rotulo" for="{{ p }}-prazo">Prazo</label>

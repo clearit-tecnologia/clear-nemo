@@ -2,11 +2,13 @@
 # Demo do painel web (spec 010, fase A) no PostgreSQL local, só com dados fictícios.
 #
 # Uso: scripts/demo-web.sh [preparar|subir] [--host H] [--porta P]
-#   preparar  cria o banco painel_demo (se não existir), aplica as migrações e roda `referencia semear`
+#   preparar  cria o banco painel_demo (se não existir), aplica as migrações, roda `referencia semear`,
+#             `fontes sincronizar` (se o catálogo estiver vazio) e `demo semear` (dados fictícios, idempotente)
 #   subir     (padrão) faz o preparar e sobe a web com PAINEL_AMBIENTE=demo e o provedor de login de teste
 #
-# As contas ficam em env/web.env (fora do git; ver .env.exemplo). O hash vem de `uv run painel web senha`;
-# ninguém escreve hash nem senha no repositório. O arquivo é lido literalmente (sem expandir `$`).
+# As contas e PAINEL_ARQUIVOS_DIR ficam em env/web.env (fora do git, modo 600; ver .env.exemplo). O hash vem de
+# `uv run painel web senha`; ninguém escreve hash nem senha no repositório. O arquivo é lido literalmente (sem
+# expandir `$`). PAINEL_CONTATO_UA, se ausente, recebe um identificador genérico (nunca e-mail).
 set -euo pipefail
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$RAIZ"
@@ -56,20 +58,29 @@ PAINEL_BANCO_URL="$URL_ADMIN" uv run --quiet painel db migrar
 echo "Semente do Perfil Fiscal e do Mapa (idempotente)"
 PAINEL_AMBIENTE=demo PAINEL_BANCO_URL="$URL_APP" uv run --quiet painel referencia semear
 
-if [ "$ACAO" = "preparar" ]; then
-  echo "Banco $BANCO pronto."
-  exit 0
-fi
-
-if [ ! -f "$ARQ_ENV" ]; then
+ajuda_env() {
   cat >&2 <<EOF
-Falta $ARQ_ENV (fora do git). Crie com, por exemplo:
+Crie $ARQ_ENV (fora do git) com, por exemplo:
   mkdir -p env && chmod 700 env
   uv run painel web senha            # imprime o hash; repita para cada conta
-  printf "PAINEL_LOGIN_TESTE_CONTAS='bianca:administradora:<hash>,katiane:administradora:<hash>'\n" > env/web.env
+  cat > env/web.env <<'FIM'
+PAINEL_LOGIN_TESTE_CONTAS='bianca:administradora:<hash>,katiane:administradora:<hash>'
+PAINEL_ARQUIVOS_DIR=$HOME/.cache/painel-tributario/arquivos
+PAINEL_WEB_URL_PUBLICA=http://127.0.0.1:8000
+PAINEL_WEB_ORIGENS=http://localhost:8000
+FIM
   chmod 600 env/web.env
 EOF
+}
+
+if [ ! -f "$ARQ_ENV" ]; then
+  echo "Falta $ARQ_ENV." >&2
+  ajuda_env
   exit 1
+fi
+MODO_ENV="$(stat -c %a "$ARQ_ENV")"
+if [ "$MODO_ENV" != "600" ]; then
+  echo "AVISO: $ARQ_ENV tem modo $MODO_ENV; deveria ser 600 (tem hash de senha). Corrija com: chmod 600 $ARQ_ENV" >&2
 fi
 
 # Leitura literal de env/web.env: só variáveis PAINEL_*, sem `source` (o hash scrypt tem `$`).
@@ -86,8 +97,41 @@ while IFS= read -r linha || [ -n "$linha" ]; do
   export "$chave=$valor"
 done < "$ARQ_ENV"
 
+if [ -z "${PAINEL_ARQUIVOS_DIR:-}" ]; then
+  echo "env/web.env não define PAINEL_ARQUIVOS_DIR (pasta dos arquivos da demo: evidências e cargas)." >&2
+  ajuda_env
+  exit 1
+fi
+export PAINEL_CONTATO_UA="${PAINEL_CONTATO_UA:-painel-tributario-demo}"
+
+echo "Catálogo de fontes (sincroniza se estiver vazio)"
+QTD_FONTES="$(uv run --quiet python - "$URL_APP" <<'PY'
+import sys
+
+import psycopg
+
+with psycopg.connect(sys.argv[1]) as con:
+    print(con.execute("SELECT count(*) FROM coleta.fonte_vigente").fetchone()[0])
+PY
+)"
+if [ "$QTD_FONTES" = "0" ]; then
+  PAINEL_BANCO_URL="$URL_APP" uv run --quiet painel fontes sincronizar \
+    --ator demo-web --justificativa "Preparação da demo (scripts/demo-web.sh)"
+else
+  echo "  já sincronizado"
+fi
+
+echo "Semente da demonstração (dados fictícios, idempotente)"
+PAINEL_AMBIENTE=demo PAINEL_BANCO_URL="$URL_APP" uv run --quiet painel demo semear
+
+if [ "$ACAO" = "preparar" ]; then
+  echo "Banco $BANCO pronto."
+  exit 0
+fi
+
 if [ -z "${PAINEL_LOGIN_TESTE_CONTAS:-}" ]; then
   echo "env/web.env não define PAINEL_LOGIN_TESTE_CONTAS" >&2
+  ajuda_env
   exit 1
 fi
 

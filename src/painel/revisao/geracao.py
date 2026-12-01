@@ -32,7 +32,7 @@ from painel.revisao import (
     exigir_justificativa,
     prazos,
 )
-from painel.revisao.decisao import ORIGEM_EVENTO
+from painel.revisao.decisao import ORIGEM_EVENTO, _texto_seguro
 
 log = logging.getLogger(__name__)
 
@@ -321,6 +321,8 @@ def criar_acoes(
     administradoras: frozenset[str],
 ) -> list[str]:
     justificativa = exigir_justificativa(justificativa)
+    # sem CPF/CNPJ na justificativa nem na descrição das ações gravadas (privacidade, como na decisão)
+    _texto_seguro(autor, justificativa, *(e.descricao for e in enviadas if e.incluir))
     exigir_administradora(con, autor.ator, f"gerar ações do diagnóstico {diagnostico_id}", lista=administradoras)
     with con.transaction():
         return gravar_acoes(

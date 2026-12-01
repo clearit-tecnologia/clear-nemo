@@ -113,6 +113,35 @@ def test_aprovar_exige_justificativa_e_e_definitivo(semeado):
     assert c.enviar(f"/revisao/{did}/acoes", {**base, "linha-0-acompanhante": "ana"}).status_code == 409
 
 
+def test_gerar_acoes_recusa_cpf_ou_cnpj_e_nao_grava(semeado):  # privacidade, como na decisão
+    did = _diag(semeado, "Resolução CGIBS nº 38")
+    c = cliente(semeado.url_app)
+    r = c.enviar(f"/revisao/{did}/aprovar", {"justificativa": "Análise confere com a resolução."})
+    assert r.status_code == 303
+    base = {
+        "qtd_linhas": "1",
+        "linha-0-origem": "ia",
+        "linha-0-indice": "0",
+        "linha-0-incluir": "true",
+        "linha-0-descricao": "Definir a rotina mensal de conferência",
+        "linha-0-executor_area": "fiscal",
+        "linha-0-acompanhante": "ana",
+        "linha-0-prazo": "2026-12-20",
+        "linha-0-esforco": "medio",
+        "justificativa": "Plano conforme o diagnóstico aprovado.",
+    }
+    cnpj = "11.222.333/0001-81"  # fictício de exemplo, como nos demais testes
+    for campo, valor in (
+        ("linha-0-descricao", "Conferir as notas do CPF 529.982.247-25"),
+        ("linha-0-descricao", f"Conferir as notas do CNPJ {cnpj}"),
+        ("justificativa", f"Plano do cliente de CNPJ {cnpj}"),
+    ):
+        r = c.enviar(f"/revisao/{did}/acoes", {**base, campo: valor})
+        assert r.status_code == 422 and "Reescreva sem o documento" in r.text, campo
+    assert not _q(semeado, "SELECT 1 FROM revisao.acao WHERE diagnostico_id = %s", (did,))
+    assert c.enviar(f"/revisao/{did}/acoes", base).status_code == 303
+
+
 def test_ajuste_recusa_valor_e_cria_versao_humana(semeado):
     did = _diag(semeado, "Resolução CGIBS nº 38")
     c = cliente(semeado.url_app)

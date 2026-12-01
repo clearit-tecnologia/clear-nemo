@@ -7,7 +7,7 @@
 # - `sugestao`: Sugestão da IA (adaptador `fixo`) sobre a ordem de início; a semente confere que ela diverge da
 #   regra exatamente no par E (baixo esforço, +10) × D (alto esforço, +12) do CA006-17.
 versao: 1
-acompanhante: fiscal-demo   # identificador fictício; nunca e-mail
+acompanhante: admin.demo    # identificador fictício; nunca e-mail
 
 casos:
   - id: f_contrato_licitacao

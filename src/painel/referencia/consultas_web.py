@@ -75,10 +75,16 @@ def historico_beneficio(con: psycopg.Connection, codigo: str) -> list[Versao]:
 
 
 def sugestoes_pendentes(con: psycopg.Connection) -> list[dict[str, Any]]:
-    """Sugestões da IA ainda sem decisão (`referencia.sugestao_pendente`), com o título do item citado."""
+    """Sugestões da IA ainda sem decisão (`referencia.sugestao_pendente`), com o título do item citado.
+
+    `item_href` é `/itens/<id>` só quando o item tem avaliação em `relevancia.vigente` (a tela do item dá 404
+    sem ela); senão None, e o template mostra o título sem link.
+    """
     return con.execute(
         """SELECT s.id, s.beneficio_codigo, s.status_sugerido, s.trecho, s.item_id, s.criado_em,
-                  i.titulo AS item_titulo
+                  i.titulo AS item_titulo,
+                  CASE WHEN EXISTS (SELECT 1 FROM relevancia.vigente v WHERE v.item_id = s.item_id)
+                       THEN '/itens/' || s.item_id::text END AS item_href
            FROM referencia.sugestao_pendente s LEFT JOIN coleta.item i ON i.id = s.item_id
            ORDER BY s.criado_em, s.id"""
     ).fetchall()

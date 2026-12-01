@@ -105,7 +105,7 @@ def semear_006(con: psycopg.Connection, hoje: date, *, armazenamento: Any, ator:
         return base + timedelta(seconds=next(passo))
 
     autor = Autor(ator=ator, tipo="sistema", origem="demo")
-    acomp = str(dados.get("acompanhante") or "fiscal-demo").casefold()
+    acomp = str(dados.get("acompanhante") or "admin.demo").casefold()
     diag_por_item: dict[str, str] = {}
     for dec in dados["decisoes"]:
         did = _diagnostico(con, itens[dec["item"]]["titulo"], dec["item"])

@@ -190,6 +190,11 @@ def acompanhantes_em_uso(con: psycopg.Connection) -> list[str]:
     return [r["acompanhante"] for r in con.execute("SELECT DISTINCT acompanhante FROM revisao.acao_vigente ORDER BY 1")]
 
 
+def _lado(x: dict[str, Any]) -> dict[str, Any]:
+    """Ação de um lado da comparação; `em_andamento` esconde o "Começar por esta" de quem já começou."""
+    return {**x, "em_andamento": x["status"] == "em_andamento"}
+
+
 def sugestao_tela(con: psycopg.Connection, abertas_na_ordem: list[dict[str, Any]]) -> dict[str, Any] | None:
     """Contexto `sugestao_ia` de `acoes/_sugestao_ia.html` (None sem sugestão ou sem ações abertas)."""
     s = sugestao.vigente(con)
@@ -203,8 +208,8 @@ def sugestao_tela(con: psycopg.Connection, abertas_na_ordem: list[dict[str, Any]
         "gerada_em": s["gerada_em"],
         "demo": bool(s["demo"]),
         "diverge": c.diverge,
-        "por_prazo": por_id[c.id_regra] if c.diverge else None,
-        "por_esforco": por_id[c.id_ia] if c.diverge else None,
+        "por_prazo": _lado(por_id[c.id_regra]) if c.diverge else None,
+        "por_esforco": _lado(por_id[c.id_ia]) if c.diverge else None,
         "ordem_ia": [{"descricao": por_id[i]["descricao"]} for i in c.ordem_ia],
     }
 

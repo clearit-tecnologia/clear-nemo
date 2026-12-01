@@ -79,6 +79,6 @@ def test_linhas_de_cada_tipo_tem_href_e_atraso():
          "criado_em": datetime(2026, 11, 1, tzinfo=UTC), "demo": True},
         HOJE,
     )  # fmt: skip
-    assert diag.href == "/revisao/diagnosticos/d" and diag.item_href == "/itens/a" and not diag.atrasada and diag.demo
+    assert diag.href == "/revisao/d" and diag.item_href == "/itens/a" and not diag.atrasada and diag.demo
     acao = linha_acao({"acao_id": "x", "prazo": date(2026, 12, 8), "status": "a_fazer", "descricao": "Fazer"}, HOJE)
     assert acao.href == "/acoes/x" and acao.dias_ate_prazo == 7 and acao.tipo_rotulo == "Ação"
