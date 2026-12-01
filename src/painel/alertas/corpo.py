@@ -19,6 +19,13 @@ DIR_MODELOS = Path(__file__).parent / "modelos"
 MODELO_VERSAO = "alerta/v1"
 RODAPE = "Painel Tributário ClearIT · mensagem automática; responda pelo painel."
 _ESTILO = re.compile(r"\sstyle\s*=", re.I)
+# Ids técnicos nos links do painel (UUID canônico, minúsculo). A varredura tolerante da guarda junta letras e dígitos
+# através de `/` e `-` e, por acaso (~0,8% por link), lê "itens/cee40682-8" como CNPJ alfanumérico válido. O id é
+# gerado pelo sistema, não é dado de cliente: só ele sai do texto conferido; o resto do corpo é conferido igual.
+_ID_EM_LINK = re.compile(
+    r"/(?P<rota>itens|acoes|revisao/diagnosticos)/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+    r"(?![0-9A-Za-z])"
+)
 
 _ambiente = Environment(
     loader=FileSystemLoader(DIR_MODELOS),
@@ -66,8 +73,12 @@ class Corpo:
     html: str
 
 
+def _sem_ids_de_link(texto: str) -> str:
+    return _ID_EM_LINK.sub(lambda m: f"/{m['rota']}/[id]", texto)
+
+
 def conferir(texto: str, contexto: str = "alerta") -> None:
-    achados = _guarda.encontrar(texto)
+    achados = _guarda.encontrar(_sem_ids_de_link(texto))
     if achados:
         raise AlertaBloqueado(f"o {contexto} contém {' e '.join(a.upper() for a in achados)}; não foi gravado")
 
