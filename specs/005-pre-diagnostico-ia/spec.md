@@ -268,18 +268,82 @@ Então é marcado `baixa_confianca`, aparece destacado na revisão, não é desc
 
 ## 8. Dúvidas em aberto
 
-- **D005-01** `[PRECISA ESCLARECER]` O SLA de 1 hora em CPU com modelo 7–8B pode estourar em dias de muitos itens (ex.: DOU com várias matérias + nova NT longa). Se a fila acumular, o que vale: aceitar o atraso com alerta, ou usar o adaptador externo como contingência (se autorizado)?
-- **D005-02** `[PRECISA ESCLARECER]` O uso de provedor externo (Anthropic) está autorizado pela ClearIT? Há contrato de retenção zero vigente? — *Documento v1.0 prevê "API corporativa com retenção zero" (RNF11); o acordado para o MVP é adaptador local por padrão.*
-- **D005-03** `[PRECISA ESCLARECER]` Matriz urgência × esforço: quais os cortes (ex.: vigência ≤ 30 dias = urgência alta)?
+- **D005-01** `[RESPONDIDA]` O SLA de 1 hora em CPU com modelo 7–8B pode estourar em dias de muitos itens (ex.: DOU com várias matérias + nova NT longa). Se a fila acumular, o que vale: aceitar o atraso com alerta, ou usar o adaptador externo como contingência (se autorizado)?
+
+  **Resposta proposta:** por padrão, aceitar o atraso com alerta, reduzindo o impacto pela ordem da fila:
+  - **Prioridade na fila:** primeiro itens `alta` da trilha Zona Franca, depois notas técnicas com data de produção, depois os demais `alta` e por fim os `media`.
+  - **Alerta antecipado:** quando a estimativa da fila indicar que algum item vai passar de 1 h, o sistema avisa a equipe ClearAI (D009-07) e mostra o atraso no cartão de pendências (D008-07).
+  - **Contingência externa:** só pode ser usada se a D005-02 for autorizada e, ainda assim, apenas por acionamento manual de uma administradora, nunca automático.
+
+- **D005-02** `[PRECISA ESCLARECER — DECISÃO DA CLEARIT]` O uso de provedor externo (Anthropic) está autorizado pela ClearIT? Há contrato de retenção zero vigente? — *Documento v1.0 prevê "API corporativa com retenção zero" (RNF11); o acordado para o MVP é adaptador local por padrão.*
+
+  **Proposta de encaminhamento:** a decisão cabe à diretoria, com parecer do jurídico e de segurança da informação, porque o diagnóstico envia ao provedor o texto da norma **e** dados do Perfil Fiscal da empresa. Até haver autorização formal e acordo de retenção zero assinado:
+  - o adaptador externo fica implementado, mas desligado por configuração;
+  - quando ligado, o envio passa pelo mesmo mascaramento de CPF e CNPJ da D007-08.
+
+- **D005-03** `[PROPOSTA — AGUARDA VALIDAÇÃO DO FISCAL]` Matriz urgência × esforço: quais os cortes (ex.: vigência ≤ 30 dias = urgência alta)?
+
+  **Resposta proposta:**
+  | Urgência | Corte (dias até a vigência; produção, no caso de NT) |
+  |---|---|
+  | Alta | até 30 dias (alinhado à RN22) |
+  | Média | de 31 a 90 dias (alinhado à faixa da D004-08) |
+  | Baixa | mais de 90 dias ou sem data |
+
+  | Esforço | Critério |
+  |---|---|
+  | Baixo | ajuste de cadastro ou parametrização, feito pelo próprio time fiscal em até 1 dia |
+  | Médio | depende de outra área ou do fornecedor do sistema fiscal, com até 2 semanas de trabalho |
+  | Alto | mudança estrutural: contratos, formação de preço, processos ou mais de 2 semanas |
+
+  Ordem de ataque: urgência alta primeiro; dentro da mesma urgência, menor esforço primeiro (coerente com a D006-13). Cortes parametrizáveis.
+
 - **D005-04** ✅ **Resolvida** (decisão em 29/10/2026): confiança abaixo de 0,6 (RN14, parametrizável) só marca `baixa_confianca` e destaca na revisão; não descarta nem envia ao jurídico. O jurídico segue a regra do §5.9.
-- **D005-05** `[PRECISA ESCLARECER]` Percentual citado literalmente na norma (ex.: "redução de 60%") pode aparecer em `como_afeta`, ou só no `fundamento`?
-- **D005-06** `[PRECISA ESCLARECER]` Quem é o jurídico (interno ou escritório externo)? `requer_juridico` só sinaliza, ou deve gerar algum encaminhamento? — *Mecanismo definido em 29/10/2026 (§5.9 e spec 006 §5.5): a ação obrigatória "Submeter ao jurídico" é concluída com a manifestação anexada. Continua aberto quem é o jurídico.*
+
+- **D005-05** `[RESPONDIDA ]` Percentual citado literalmente na norma (ex.: "redução de 60%") pode aparecer em `como_afeta`, ou só no `fundamento`?
+
+  **Resposta proposta:** pode aparecer em `como_afeta`, desde que:
+  - seja cópia literal da norma, com a mesma marcação de texto citado da D008-06;
+  - o mesmo trecho conste no `fundamento`, que serve de prova.
+
+  Percentuais calculados ou combinados pela IA (ex.: somar reduções ou aplicar percentual sobre valor) continuam proibidos, assim como qualquer "R$".
+
+- **D005-06** `[PRECISA ESCLARECER — DECISÃO DA CLEARIT]` Quem é o jurídico (interno ou escritório externo)? `requer_juridico` só sinaliza, ou deve gerar algum encaminhamento? — *Mecanismo definido em 29/10/2026 (§5.9 e spec 006 §5.5): a ação obrigatória "Submeter ao jurídico" é concluída com a manifestação anexada. Continua aberto quem é o jurídico.*
+
+  **Proposta de encaminhamento:** a definição de quem é o jurídico cabe à ClearIT. Para o sistema não depender disso:
+  - criar um campo configurável "destino do jurídico" (interno ou escritório, com nome e contato), exibido na ação;
+  - no MVP, o sistema não envia nada diretamente ao jurídico: o acompanhante fiscal da ação faz o encaminhamento (coerente com a D006-01) e anexa a manifestação para concluir.
+
 - **D005-07** ✅ **Resolvida** (documento v1.0): RF26 = "listar, para cada nova nota técnica, os campos e regras alterados e os ajustes no emissor", com prazo de homologação e produção; é o briefing. RF29 = parecer em até 1 h; RF30 = fundamento obrigatório. A prioridade não tem ID (DIA-02).
-- **D005-08** `[PRECISA ESCLARECER]` Para item que sobe para `media`/`alta` depois da primeira avaliação (ou pedido humano), o prazo de 1 h conta de quando? Proposta do plano 005: da criação do pedido; na primeira avaliação, da captura.
-- **D005-09** `[PRECISA ESCLARECER]` Itens da linha de base geram diagnóstico automático? Proposta: não (seriam centenas, dias de CPU); só por reclassificação ou pedido.
-- **D005-10** `[PRECISA ESCLARECER]` A RN19 vale também para a primeira versão coletada de uma NT (não só para "nova versão")? Proposta: sim, sempre que houver data de produção.
-- **D005-11** `[PRECISA ESCLARECER]` O briefing ao fornecedor traz dois prazos, homologação e produção (como pede o RF26), em vez de um prazo único? Proposta: sim, preenchidos por código.
-- **D005-12** `[PRECISA ESCLARECER]` Valores possíveis de `area_sugerida`. Proposta: fiscal, fornecedor_sistema, juridico, contratos_e_precos (área do Paulo, citada na ata) e outra.
-- **D005-13** `[PRECISA ESCLARECER]` A tarefa "buscar ato oficial" pode ser encerrada manualmente, ou só quando o ato for coletado? Proposta: só pelo vínculo com o ato.
-- **D005-14** `[PRECISA ESCLARECER]` Uma saída descartada (sem fundamento, com R$ etc.) conta como tentativa e gera nova tentativa? Proposta: sim, até o limite de 3.
-- **D005-15** `[PRECISA ESCLARECER]` Quem mantém a lista de termos que levam ao jurídico (aditivo, reequilíbrio, cisão...)? Proposta: configuração versionada mantida pela equipe ClearAI, com revisão do fiscal.
+
+- **D005-08** `[RESPONDIDA]` Para item que sobe para `media`/`alta` depois da primeira avaliação (ou pedido humano), o prazo de 1 h conta de quando? Proposta do plano 005: da criação do pedido; na primeira avaliação, da captura.
+
+  **Resposta proposta:** sim, seguir a proposta.
+
+- **D005-09** `[RESPONDIDA]` Itens da linha de base geram diagnóstico automático? Proposta: não (seriam centenas, dias de CPU); só por reclassificação ou pedido.
+
+  **Resposta proposta:** sim, seguir a proposta. Para os itens do resumo único da linha de base (D001-14), o resumo traz o botão "pedir diagnóstico", para facilitar o pedido dos mais relevantes.
+
+- **D005-10** `[RESPONDIDA]` A RN19 vale também para a primeira versão coletada de uma NT (não só para "nova versão")? Proposta: sim, sempre que houver data de produção.
+
+  **Resposta proposta:** sim, seguir a proposta.
+
+- **D005-11** `[RESPONDIDA]` O briefing ao fornecedor traz dois prazos, homologação e produção (como pede o RF26), em vez de um prazo único? Proposta: sim, preenchidos por código.
+
+  **Resposta proposta:** sim, seguir a proposta. Se a NT não trouxer uma das datas, o campo mostra "não informado na NT" e o item vai para a fila de revisão; o sistema nunca estima a data.
+
+- **D005-12** `[RESPONDIDA]` Valores possíveis de `area_sugerida`. Proposta: fiscal, fornecedor_sistema, juridico, contratos_e_precos (área do Paulo, citada na ata) e outra.
+
+  **Resposta proposta:** seguir a proposta, acrescentando `comercial` e `ti`, áreas citadas na seção 7 do documento v1.0. Lista final: `fiscal`, `fornecedor_sistema`, `juridico`, `contratos_e_precos`, `comercial`, `ti` e `outra`. O campo é informativo e não gera notificação para a área (D006-01).
+
+- **D005-13** `[RESPONDIDA]` A tarefa "buscar ato oficial" pode ser encerrada manualmente, ou só quando o ato for coletado? Proposta: só pelo vínculo com o ato.
+
+  **Resposta proposta:** seguir a proposta como regra, com uma exceção: uma administradora pode cancelar a tarefa com justificativa obrigatória quando não houver ato correspondente (ex.: notícia equivocada ou medida apenas anunciada). Sem essa saída, tarefas assim ficariam abertas para sempre. O cancelamento é registrado na auditoria.
+
+- **D005-14** `[RESPONDIDA]` Uma saída descartada (sem fundamento, com R$ etc.) conta como tentativa e gera nova tentativa? Proposta: sim, até o limite de 3.
+
+  **Resposta proposta:** sim, seguir a proposta. Cada tentativa fica registrada em `ia_chamada` com o motivo do descarte. Após a terceira falha, o item vai para a fila de revisão com a marca "falha de geração" e aparece no cartão de pendências (D008-07).
+
+- **D005-15** `[RESPONDIDA]` Quem mantém a lista de termos que levam ao jurídico (aditivo, reequilíbrio, cisão...)? Proposta: configuração versionada mantida pela equipe ClearAI, com revisão do fiscal.
+
+  **Resposta proposta:** configuração versionada, com a mesma governança da lista de termos do DOU (D001-15): **o fiscal define o conteúdo** e a equipe ClearAI aplica a alteração. Cada versão registra quem pediu, quem aplicou, quando e por quê.

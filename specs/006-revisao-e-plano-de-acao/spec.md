@@ -187,17 +187,72 @@ Então D aparece antes de E, com o motivo "esforço alto; prazo na mesma janela"
 
 ## 8. Dúvidas em aberto
 
-- **D006-01** `[PRECISA ESCLARECER]` O responsável de uma ação pode ser alguém fora do time fiscal (ex.: TI, comercial)? O prompt diz que TI e diretoria **não** recebem alertas no MVP — se o responsável for de outra área, ele recebe o lembrete? — *Documento v1.0: responsáveis podem ser de fiscal, comercial, jurídico ou TI (seção 7), e o alerta alto vai ao responsável da área (RN21). Isso diverge do acordado para o MVP.* — *Ata de 27/10/2026: TI e diretoria não recebem; o plano de ação apoia a comunicação com o fornecedor externo do sistema fiscal; Paulo (formação de preço e contratos) foi citado como área envolvida.*
-- **D006-02** `[PRECISA ESCLARECER]` Uma aprovação basta, ou alguns casos (ex.: `requer_juridico = true`) exigem aprovação das duas administradoras? — *Desde 29/10/2026, o jurídico é tratado por ação obrigatória (§5.5); a dúvida sobre exigir duas aprovações continua.*
-- **D006-03** `[PRECISA ESCLARECER]` Ação vencida: alerta diário até concluir, ou só entra no resumo diário/semanal? — *Documento v1.0 (RN23): ação vencida é escalada ao gestor da área após 2 dias úteis. Isso diverge do acordado (só o fiscal recebe).*
+- **D006-01** `[PROPOSTA — AGUARDA CONFIRMAÇÃO]` O responsável de uma ação pode ser alguém fora do time fiscal (ex.: TI, comercial)? O prompt diz que TI e diretoria **não** recebem alertas no MVP — se o responsável for de outra área, ele recebe o lembrete? — *Documento v1.0: responsáveis podem ser de fiscal, comercial, jurídico ou TI (seção 7), e o alerta alto vai ao responsável da área (RN21). Isso diverge do acordado para o MVP.* — *Ata de 27/10/2026: TI e diretoria não recebem; o plano de ação apoia a comunicação com o fornecedor externo do sistema fiscal; Paulo (formação de preço e contratos) foi citado como área envolvida.*
+
+  **Resposta proposta:** sim, o responsável pode ser de qualquer área, mas no MVP só o time fiscal recebe notificações. Cada ação passa a ter dois campos:
+  - **Área/responsável executor:** quem faz a ação (fiscal, comercial, jurídico, TI, fornecedor externo, Paulo etc.). Campo informativo: não recebe alertas nem lembretes do sistema.
+  - **Acompanhante fiscal (obrigatório):** pessoa do time fiscal que recebe os lembretes, cobra o executor e registra a evidência.
+
+  **Atenção:** isso altera a RN21 do documento v1.0 para o MVP. A notificação direta a outras áreas fica para versão futura.
+
+- **D006-02** `[PROPOSTA — AGUARDA CONFIRMAÇÃO]` Uma aprovação basta, ou alguns casos (ex.: `requer_juridico = true`) exigem aprovação das duas administradoras? — *Desde 29/10/2026, o jurídico é tratado por ação obrigatória (§5.5); a dúvida sobre exigir duas aprovações continua.*
+
+  **Resposta proposta:** A aplicação funciona exclusivamente com visão e funcionamento do fiscal, a analise do juridico é de decisão presencial com conversas e reuniões e não responsabilidade do sistema. Então, aprovação exclusivamente do fiscal.
+
+- **D006-03** `[RESPONDIDA]` Ação vencida: alerta diário até concluir, ou só entra no resumo diário/semanal? — *Documento v1.0 (RN23): ação vencida é escalada ao gestor da área após 2 dias úteis. Isso diverge do acordado (só o fiscal recebe).*
+
+  **Resposta proposta:**
+  - **No dia do vencimento:** alerta individual ao acompanhante fiscal.
+  - **Depois disso:** a ação aparece em destaque no resumo diário até ser concluída ou cancelada, sem alertas individuais repetidos.
+  - **Após 2 dias úteis vencida:** escalada à outra administradora (Bianca ou Katiane), e não ao gestor da área.
+
+  **Atenção:** isso adapta a RN23 do documento v1.0 ao acordado em ata: mantém a escalada, mas dentro do time fiscal.
+
 - **D006-04** ✅ **Resolvida**: a própria spec já exige justificativa na aprovação (CA006-01, Princípio 3).
-- **D006-05** `[PRECISA ESCLARECER]` Tipos e tamanho máximo de arquivo de evidência; prazo de guarda.
+
+- **D006-05** `[RESPONDIDA]` Tipos e tamanho máximo de arquivo de evidência; prazo de guarda.
+
+  **Resposta proposta:**
+  - **Tipos aceitos:** PDF, PNG, JPG, DOCX, XLSX, CSV, TXT, EML e MSG (e-mails). Não aceitar executáveis, scripts nem arquivos compactados (ZIP, RAR), para evitar conteúdo que não possa ser verificado.
+  - **Tamanho máximo:** 25 MB por arquivo.
+  - **Integridade:** o sistema calcula e guarda o hash SHA-256 de cada arquivo no envio e passa o arquivo por antivírus antes de aceitar.
+  - **Prazo de guarda:** 5 anos, alinhado à D001-09, contados da conclusão ou do cancelamento da ação. Confirmar com o fiscal se o prazo deve seguir o decadencial tributário (contado a partir do exercício seguinte), que pode ser maior.
+
 - **D006-06** ✅ **Resolvida** (documento v1.0): IDs confirmados: RF31, RF32, RF36, RN15, RN23 e RN24.
-- **D006-07** `[PRECISA ESCLARECER]` O ajuste humano pode desmarcar `requer_juridico`? Proposta dos planos 005 e 006: não; o jurídico só é acrescentado, nunca retirado.
-- **D006-08** `[PRECISA ESCLARECER]` Decisão de revisão é definitiva? Ação concluída ou cancelada pode ser reaberta? Pode-se concluir direto de `a_fazer`? Proposta: decisão definitiva (correção = novo diagnóstico); concluída e cancelada são finais; concluir direto de `a_fazer` é permitido.
-- **D006-09** `[PRECISA ESCLARECER]` A ação gerada pela RN19 pode ser removida ou cancelada? A spec 005 manda remover duplicidade, o que poderia apagar a ação da regra. Proposta: não pode ser removida; pode ser cancelada com justificativa.
-- **D006-10** `[PRECISA ESCLARECER]` O esforço deveria ser por ação (hoje vem um valor por diagnóstico), para o desempate da ordem de início funcionar entre ações do mesmo diagnóstico? Exige mudar o schema da spec 005.
-- **D006-11** `[PRECISA ESCLARECER]` Um link sozinho (sem arquivo) vale como evidência? Link não tem hash de conteúdo. Proposta: vale, mas o sistema guarda uma cópia da página quando possível.
-- **D006-12** `[PRECISA ESCLARECER]` Prazo padrão da ação "Submeter ao jurídico". Proposta: 10 dias, editável.
-- **D006-13** `[PRECISA ESCLARECER]` Na ordem de início, uma ação que vence em 1 ou 2 dias pode ficar atrás de outra de maior esforço na mesma janela de 7 dias? Proposta: não; ações que vencem em até 2 dias vêm sempre primeiro.
-- **D006-14** `[PRECISA ESCLARECER]` A ação "Submeter ao jurídico" pode ser cancelada? A spec diz que não pode ser removida, mas o status `cancelada` permitiria contornar. Proposta: cancelar exige justificativa e fica destacado.
+
+- **D006-07** `[RESPONDIDA]` O ajuste humano pode desmarcar `requer_juridico`? Proposta dos planos 005 e 006: não; o jurídico só é acrescentado, nunca retirado.
+
+  **Resposta proposta:** sim, seguir a proposta: o jurídico só é acrescentado, nunca retirado.
+
+- **D006-08** `[RESPONDIDA]` Decisão de revisão é definitiva? Ação concluída ou cancelada pode ser reaberta? Pode-se concluir direto de `a_fazer`? Proposta: decisão definitiva (correção = novo diagnóstico); concluída e cancelada são finais; concluir direto de `a_fazer` é permitido.
+
+  **Resposta proposta:** sim, seguir a proposta. Concluir direto de `a_fazer` exige a mesma evidência e justificativa de uma conclusão normal.
+
+- **D006-09** `[RESPONDIDA]` A ação gerada pela RN19 pode ser removida ou cancelada? A spec 005 manda remover duplicidade, o que poderia apagar a ação da regra. Proposta: não pode ser removida; pode ser cancelada com justificativa.
+
+  **Resposta proposta:** sim, seguir a proposta. Ajuste na spec 005: ao remover duplicidade, a ação da RN19 sempre é a que permanece, e as duplicadas são unidas a ela.
+
+- **D006-10** `[PROPOSTA — AGUARDA DECISÃO TÉCNICA]` O esforço deveria ser por ação (hoje vem um valor por diagnóstico), para o desempate da ordem de início funcionar entre ações do mesmo diagnóstico? Exige mudar o schema da spec 005.
+
+  **Resposta proposta:** sim, o esforço passa a ser por ação, com mudança no schema da spec 005. Até a mudança entrar, cada ação herda o esforço do diagnóstico, e o desempate entre ações do mesmo diagnóstico segue a ordem de criação.
+
+- **D006-11** `[RESPONDIDA]` Um link sozinho (sem arquivo) vale como evidência? Link não tem hash de conteúdo. Proposta: vale, mas o sistema guarda uma cópia da página quando possível.
+
+  **Resposta proposta:** sim, seguir a proposta. O sistema salva uma cópia da página (PDF ou HTML) e guarda o hash dessa cópia. Se a cópia falhar (página com login, removida ou bloqueada), a evidência é aceita com a marca "link sem cópia", visível na revisão.
+
+- **D006-12** `[RESPONDIDA]` Prazo padrão da ação "Submeter ao jurídico". Proposta: 10 dias, editável.
+
+  **Resposta proposta:** 10 dias úteis, editável. Se a vigência da norma vier antes do fim desse prazo, o prazo padrão passa a ser 2 dias úteis antes da vigência.
+
+- **D006-13** `[RESPONDIDA]` Na ordem de início, uma ação que vence em 1 ou 2 dias pode ficar atrás de outra de maior esforço na mesma janela de 7 dias? Proposta: não; ações que vencem em até 2 dias vêm sempre primeiro.
+
+  **Resposta proposta:** Utiliza-se a IA para determinar o nível de urgencia com avaliação entre esforço x tempo. Se em caso da janela que possuir mais dias exigir um tempo e espaço de mais dias exibir as duas atividades mostrando que tem a prioridade de tempo e a prioridade em relação a esforço.
+
+  **Decisão de 30/11/2026:** a avaliação da IA é uma **recomendação**, não uma regra.
+  - A ordem de início continua definida por regra (proposta original: ações que vencem em até 2 dias vêm sempre primeiro; depois, urgência e esforço da D005-03).
+  - A IA acrescenta uma "Sugestão da IA" com a justificativa (esforço × tempo).
+  - Quando a sugestão divergir da ordem da regra, a tela mostra as duas ações lado a lado, indicando qual tem prioridade por prazo e qual tem prioridade por esforço. A pessoa decide (Princípios 2 e 3).
+
+- **D006-14** `[RESPONDIDA]` A ação "Submeter ao jurídico" pode ser cancelada? A spec diz que não pode ser removida, mas o status `cancelada` permitiria contornar. Proposta: cancelar exige justificativa e fica destacado.
+
+  **Resposta proposta:** sim, seguir a proposta, com uma salvaguarda: o cancelamento exige justificativa de uma administradora; **não** exige confirmação da segunda (decisão de 30/11/2026, coerente com a D006-02). A ação cancelada fica destacada no diagnóstico e entra no resumo seguinte.

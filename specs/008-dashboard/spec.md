@@ -169,12 +169,43 @@ Então ela aparece só no Feed Mercado, com o selo "Congresso — ainda não é 
 ## 8. Dúvidas em aberto
 
 - **D008-01** ✅ **Resolvida** (documento v1.0): o dashboard está na seção 9, sem IDs. Relacionados: RNF04, RNF23 e RNF24. Os IDs locais DSH-xx continuam valendo.
-- **D008-02** `[PRECISA ESCLARECER]` "Prioridades da semana": semana corrente (segunda a domingo) ou últimos 7 dias corridos?
+
+- **D008-02** `[PROPOSTA — AGUARDA CONFIRMAÇÃO]` "Prioridades da semana": semana corrente (segunda a domingo) ou últimos 7 dias corridos?
+
+  **Resposta proposta:** nenhuma das duas. Como o bloco trata de prioridades, a janela olha para frente: tudo o que está atrasado mais o que vence nos **próximos 7 dias corridos**, a partir de hoje. A janela móvel evita o bloco quase vazio no domingo e cheio na segunda, e é coerente com a janela de 7 dias da ordem de início (D006-13).
+
 - **D008-03** `[PRECISA ESCLARECER]` Há identidade visual da ClearIT (cores, logo, fonte) a seguir?
-- **D008-04** `[PRECISA ESCLARECER]` Os cartões por tema são fixos (os seis listados) ou seguem todos os temas do Perfil Fiscal?
-- **D008-05** `[PRECISA ESCLARECER]` Como ordenar "Prioridades da semana", que mistura itens, diagnósticos e ações? Proposta do plano 008: atrasadas, depois por prazo, depois por relevância.
-- **D008-06** `[PRECISA ESCLARECER]` Títulos e ementas das fontes podem conter "R$". Eles contam como texto citado (permitido) no teste do CA008-11? Proposta: sim, marcados como texto literal da fonte.
-- **D008-07** `[PRECISA ESCLARECER]` A fila de revisão da spec 002 (vigência não identificada, classificação pendente) e as falhas de processamento aparecem no dashboard? O plano 002 conta com isso, mas a spec 008 não prevê.
-- **D008-08** `[PRECISA ESCLARECER]` Itens da linha de base aparecem nos feeds? Proposta: agrupados e recolhidos.
-- **D008-09** `[PRECISA ESCLARECER]` Itens ainda em avaliação aparecem no Feed Governo? Proposta: sim, com o selo "em avaliação".
-- **D008-10** `[PRECISA ESCLARECER]` Criar o CA008-16 para o RNF04 (dashboard em até 3 s com 12 meses de dados)? O plano já testa assim.
+
+  **Proposta de encaminhamento:** solicitar ao marketing da ClearIT o manual de marca (logo em SVG, cores e fonte). Até a resposta, o desenvolvimento usa um tema neutro, com cores e fontes definidas como variáveis em um único arquivo, para que a troca pela identidade oficial não exija mudar as telas.
+
+- **D008-04** `[PROPOSTA — AGUARDA CONFIRMAÇÃO]` Os cartões por tema são fixos (os seis listados) ou seguem todos os temas do Perfil Fiscal?
+
+  **Resposta proposta:** seguem os temas do Perfil Fiscal, de forma dinâmica. Os seis listados são a ordem padrão de exibição; temas novos entram depois deles. Cartões sem itens no período ficam recolhidos.
+
+- **D008-05** `[PROPOSTA — AGUARDA CONFIRMAÇÃO]` Como ordenar "Prioridades da semana", que mistura itens, diagnósticos e ações? Proposta do plano 008: atrasadas, depois por prazo, depois por relevância.
+
+  **Resposta proposta:** sim, seguir a proposta. Desempate final: data de criação (mais antiga primeiro). Cada linha mostra o tipo (item, diagnóstico ou ação), para a usuária distinguir o que está vendo.
+
+- **D008-06** `[PROPOSTA — AGUARDA CONFIRMAÇÃO]` Títulos e ementas das fontes podem conter "R$". Eles contam como texto citado (permitido) no teste do CA008-11? Proposta: sim, marcados como texto literal da fonte.
+
+  **Resposta proposta:** sim, seguir a proposta. O texto da fonte é exibido com marcação visual de citação, e o teste do CA008-11 verifica a ausência de "R$" apenas no texto gerado pelo sistema, ignorando os trechos marcados como literais.
+
+- **D008-07** `[PROPOSTA — AGUARDA CONFIRMAÇÃO]` A fila de revisão da spec 002 (vigência não identificada, classificação pendente) e as falhas de processamento aparecem no dashboard? O plano 002 conta com isso, mas a spec 008 não prevê.
+
+  **Resposta proposta:** sim. Incluir na spec 008 um cartão "Pendências de processamento", visível só para administradoras (não para o perfil `leitura`), com:
+  - quantidade de itens na fila de revisão, por motivo (vigência não identificada, classificação pendente);
+  - falhas de processamento e de coleta, incluindo os indicadores de saúde do coletor e de silêncio da fonte (D001-16) e os eventos de bloqueio (D001-17).
+
+  Cada contagem leva à lista correspondente. Criar o ID DSH correspondente na spec 008.
+
+- **D008-08** `[PROPOSTA — AGUARDA CONFIRMAÇÃO]` Itens da linha de base aparecem nos feeds? Proposta: agrupados e recolhidos.
+
+  **Resposta proposta:** sim, seguir a proposta, mantendo a mesma regra da fila de revisão (D002-10).
+
+- **D008-09** `[PROPOSTA — AGUARDA CONFIRMAÇÃO]` Itens ainda em avaliação aparecem no Feed Governo? Proposta: sim, com o selo "em avaliação".
+
+  **Resposta proposta:** sim, seguir a proposta. Enquanto estiverem em avaliação, não entram nas contagens por relevância dos cartões.
+
+- **D008-10** `[PROPOSTA — AGUARDA CONFIRMAÇÃO]` Criar o CA008-16 para o RNF04 (dashboard em até 3 s com 12 meses de dados)? O plano já testa assim.
+
+  **Resposta proposta:** sim, criar o CA008-16, especificando as condições do teste: carga de 12 meses de dados em volume de referência, VM dimensionada conforme a D002-16 e meta de até 3 s no carregamento inicial em 95% das medições.

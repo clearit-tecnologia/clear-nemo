@@ -157,17 +157,72 @@ Então há registro na auditoria com usuária, tipo e filtros.
 
 ## 8. Dúvidas em aberto
 
-- **D010-01** `[PRECISA ESCLARECER]` Perfis por **grupos** de segurança ou **app roles** no Entra ID? Quem cria o registro do aplicativo no tenant da ClearIT, e quais os nomes dos grupos?
+- **D010-01** `[PROPOSTA — AGUARDA ADMINISTRADOR DO M365]` Perfis por **grupos** de segurança ou **app roles** no Entra ID? Quem cria o registro do aplicativo no tenant da ClearIT, e quais os nomes dos grupos?
+
+  **Resposta proposta:** app roles, atribuídas a grupos de segurança.
+  - O aplicativo define as app roles `administradora` e `leitura`; o painel lê o papel direto no token, sem consultar grupos.
+  - A atribuição é feita por grupos, para a gestão de acesso ficar com a TI no Entra ID. Nomes sugeridos: `GS-PainelFiscal-Administradora` e `GS-PainelFiscal-Leitura`.
+  - O registro do aplicativo é criado pelo administrador do M365, com os dados técnicos fornecidos pela equipe ClearAI.
+
+  **Confirmar com o administrador do M365:** se a licença do tenant permite atribuir grupos a aplicativos (recurso do Entra ID P1). Se não permitir, a atribuição é feita por usuária.
+
 - **D010-02** ✅ **Resolvida** (ata de 27/10/2026): o acesso aos dados é restrito ao time fiscal; TI e diretoria não têm acesso no MVP.
-- **D010-03** `[PRECISA ESCLARECER]` Política de sessão (expiração, MFA exigida pelo acesso condicional do tenant)? — *Documento v1.0 (RNF06): MFA obrigatório.*
-- **D010-04** `[PRECISA ESCLARECER]` O perfil `leitura` pode ver as tabelas de clientes públicos/fornecedores individualizadas, ou só os resumos? — *Documento v1.0 (RN25): valores por cliente só para fiscal, diretoria e comercial da conta.* — *Ata de 27/10/2026: acesso restrito ao Fiscal; a dúvida só importa se houver usuária `leitura` dentro do time fiscal.*
-- **D010-05** `[PRECISA ESCLARECER]` CSV com `;` e BOM (abre direto no Excel pt-BR) ou `,` padrão?
-- **D010-06** `[PRECISA ESCLARECER]` Prazo de retenção da auditoria. — *Documento v1.0 (RNF14): retenção mínima de 5 anos. O envio por syslog ao SOC saiu do escopo em 29/10/2026 (eventos vão para a equipe ClearAI).*
-- **D010-07** `[PRECISA ESCLARECER]` O painel será acessível só pela rede interna/VPN, ou também pela internet (impacta o celular)?
-- **D010-08** `[PRECISA ESCLARECER]` O aplicativo no Entra ID exigirá "atribuição obrigatória"? Com "Sim", a conta sem papel é barrada no próprio Entra ID e o painel não consegue auditar o caso (o CA010-02 precisaria ser reescrito). Proposta do plano 010: "Não".
-- **D010-09** `[PRECISA ESCLARECER]` Quem tem perfil `leitura` no MVP? Pela ata e pelo Princípio 10, só Bianca e Katiane acessam, ambas `administradora`; o perfil `leitura` existiria sem titular.
-- **D010-10** `[PRECISA ESCLARECER]` O aplicativo usa segredo de cliente ou certificado? Quem guarda e quem faz a rotação (proposta: equipe ClearAI)?
-- **D010-11** `[PRECISA ESCLARECER]` Onde termina o TLS: no próprio painel ou num proxy/balanceador corporativo?
-- **D010-12** `[PRECISA ESCLARECER]` O "Sair" encerra só a sessão do painel ou também a sessão Microsoft?
-- **D010-13** `[PRECISA ESCLARECER]` Frequência da verificação de integridade (proposta: diária, às 03:00 de São Paulo).
-- **D010-14** `[PRECISA ESCLARECER]` Limite de linhas por exportação (proposta: 50 000).
+
+- **D010-03** `[PROPOSTA — AGUARDA ADMINISTRADOR DO M365]` Política de sessão (expiração, MFA exigida pelo acesso condicional do tenant)? — *Documento v1.0 (RNF06): MFA obrigatório.*
+
+  **Resposta proposta:**
+  - **MFA:** exigida por política de acesso condicional do tenant aplicada a este aplicativo. Como defesa adicional, o painel recusa tokens que não indiquem autenticação com MFA.
+  - **Sessão do painel:** expira após 30 minutos sem uso e, no máximo, 8 horas após o login, exigindo nova autenticação.
+
+- **D010-04** `[RESPONDIDA]` O perfil `leitura` pode ver as tabelas de clientes públicos/fornecedores individualizadas, ou só os resumos? — *Documento v1.0 (RN25): valores por cliente só para fiscal, diretoria e comercial da conta.* — *Ata de 27/10/2026: acesso restrito ao Fiscal; a dúvida só importa se houver usuária `leitura` dentro do time fiscal.*
+
+  **Resposta proposta:** só os resumos. Tabelas individualizadas ficam restritas ao perfil `administradora`. No MVP a regra não tem efeito prático (D010-09), mas fica definida para quando houver usuária `leitura`.
+
+- **D010-05** `[RESPONDIDA]` CSV com `;` e BOM (abre direto no Excel pt-BR) ou `,` padrão?
+
+  **Resposta proposta:** padrão `;` com BOM UTF-8, vírgula como separador decimal e datas no formato dd/mm/aaaa, para abrir direto no Excel em português. Para integrações, oferecer a opção "formato técnico": `,`, UTF-8 sem BOM, ponto decimal e datas ISO (aaaa-mm-dd).
+
+- **D010-06** `[RESPONDIDA]` Prazo de retenção da auditoria. — *Documento v1.0 (RNF14): retenção mínima de 5 anos. O envio por syslog ao SOC saiu do escopo em 29/10/2026 (eventos vão para a equipe ClearAI).*
+
+  **Resposta proposta:** 5 anos, alinhado à RNF14 e à D001-09. Os registros de auditoria são imutáveis (só inclusão, sem edição ou exclusão pelo painel), e a integridade é verificada pela rotina da D010-13.
+
+- **D010-07** `[RESPONDIDA]` O painel será acessível só pela rede interna/VPN, ou também pela internet (impacta o celular)?
+
+  **Resposta proposta:** no MVP, só pela rede interna/VPN; pelo celular, o acesso é feito com a VPN corporativa. A publicação na internet fica para depois de uma avaliação de segurança (teste de intrusão e publicação atrás de proxy reverso com WAF), dado que o painel reúne informação fiscal sensível.
+
+- **D010-08** `[RESPONDIDA]` O aplicativo no Entra ID exigirá "atribuição obrigatória"? Com "Sim", a conta sem papel é barrada no próprio Entra ID e o painel não consegue auditar o caso (o CA010-02 precisaria ser reescrito). Proposta do plano 010: "Não".
+
+  **Resposta proposta:** "Sim" (diverge da proposta do plano). Com "Não", qualquer conta do tenant consegue se autenticar no aplicativo, e a única barreira passa a ser o painel. Com "Sim", o acesso é barrado antes, no Entra ID, seguindo o menor privilégio.
+  - As tentativas barradas ficam registradas nos logs de entrada do Entra ID, consultáveis pelo administrador do M365.
+  - O painel mantém, como defesa adicional, a recusa de qualquer token sem papel.
+  - Reescrever o CA010-02 para testar essa recusa no painel (com token de teste sem papel) e indicar os logs do Entra ID como fonte de auditoria das tentativas barradas.
+
+- **D010-09** `[RESPONDIDA]` Quem tem perfil `leitura` no MVP? Pela ata e pelo Princípio 10, só Bianca e Katiane acessam, ambas `administradora`; o perfil `leitura` existiria sem titular.
+
+  **Resposta proposta:** ninguém no MVP. O perfil `leitura` existe no sistema e é testado, mas fica sem titular. Atribuí-lo a alguém exige aprovação das administradoras e respeita a restrição da ata (D010-02).
+
+- **D010-10** `[PROPOSTA — AGUARDA ADMINISTRADOR DO M365]` O aplicativo usa segredo de cliente ou certificado? Quem guarda e quem faz a rotação (proposta: equipe ClearAI)?
+
+  **Resposta proposta:**
+  - **Certificado, não segredo de cliente.** É a opção recomendada pela Microsoft e não fica exposto como texto em arquivos de configuração.
+  - **Guarda:** na VM, com acesso restrito ao serviço do painel, ou em cofre de segredos, se houver.
+  - **Rotação:** equipe ClearAI. Validade de 12 meses e alerta operacional 30 dias antes do vencimento (D009-07).
+  - **Separação:** usar um registro de aplicativo para o login do painel e outro para o envio de e-mail pelo Graph (D009-04), cada um só com a permissão de que precisa.
+
+  **Observação**: Usará certificado autoassinado e não certificadora (por enquanto)
+
+- **D010-11** `[PROPOSTA — AGUARDA INFRAESTRUTURA]` Onde termina o TLS: no próprio painel ou num proxy/balanceador corporativo?
+
+  **Resposta proposta:** se houver proxy ou balanceador corporativo, o TLS termina nele, com certificado gerido pela TI, e o tráfego até o painel segue criptografado na rede interna. Se não houver, termina num proxy reverso na própria VM do painel. Em qualquer caso, só TLS 1.2 ou superior.
+
+- **D010-12** `[RESPONDIDA]` O "Sair" encerra só a sessão do painel ou também a sessão Microsoft?
+
+  **Resposta proposta:** só a sessão do painel. Encerrar a sessão Microsoft desconectaria a usuária também do Outlook e do Teams. O próximo acesso ao painel continua exigindo as regras da D010-03.
+
+- **D010-13** `[RESPONDIDA]` Frequência da verificação de integridade (proposta: diária, às 03:00 de São Paulo).
+
+  **Resposta proposta:** diária, às 03:00 no horário de São Paulo (America/Sao_Paulo), o fuso de todo o sistema (decisão de 30/11/2026, D009-02). Configurar para não coincidir com as coletas nem com backup. Falha na verificação gera alerta operacional à equipe ClearAI (D009-07) e aparece no cartão de pendências do dashboard (D008-07).
+
+- **D010-14** `[RESPONDIDA]` Limite de linhas por exportação (proposta: 50 000).
+
+  **Resposta proposta:** sim, seguir a proposta: 50 000 linhas. Acima disso, o painel pede para refinar os filtros. Cada exportação é registrada na auditoria (usuária, data/hora, filtros e quantidade de linhas).
