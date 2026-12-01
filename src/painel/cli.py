@@ -174,7 +174,6 @@ def _cmd_trabalhador_executar(args: argparse.Namespace) -> int:
 
 def _contexto_trabalho():
     from painel.classificacao.extracao.ocr import verificar_ocr_disponivel
-    from painel.classificacao.extracao.pdf import LimitesPdf
     from painel.nucleo import banco, config, fila
     from painel.nucleo.arquivos import Armazenamento
     from painel.nucleo.ia.configuracao import carregar_config_llm, carregar_tarefas
@@ -187,7 +186,7 @@ def _contexto_trabalho():
     url = cfg.banco_url.get_secret_value()
     relogio = RelogioSistema()
     armazenamento = Armazenamento(cfg.arquivos_dir)
-    limites = LimitesPdf()
+    limites = _limites_pdf(cfg.ambiente)
     verificar_ocr_disponivel(limites)  # D002-03: OCR ligado sem tesseract/por = não sobe (falhar alto)
     servico_ia = ServicoIA(
         criar_adaptador(carregar_config_llm(), cfg.ambiente),
@@ -213,6 +212,26 @@ def _contexto_trabalho():
             "relevancia_config": _config_relevancia(),  # arquivo inválido: ConfiguracaoInvalida, não sobe
         },
     )
+
+
+def _limites_pdf(ambiente: str):
+    """`LimitesPdf` do trabalhador conforme `PAINEL_OCR` (`ligado`, padrão, ou `desligado`).
+
+    `desligado` só vale em dev/demo (VM sem Tesseract): o PDF sem camada de texto vira `texto_nao_extraivel`.
+    Em homologação/produção, ou valor desconhecido, `ConfiguracaoInvalida` (falhar alto).
+    """
+    from painel.classificacao.extracao.pdf import LimitesPdf
+    from painel.nucleo.config import ConfiguracaoInvalida
+
+    valor = os.environ.get("PAINEL_OCR", "ligado").strip().lower() or "ligado"
+    if valor == "ligado":
+        return LimitesPdf()
+    if valor != "desligado":
+        raise ConfiguracaoInvalida(f"PAINEL_OCR inválido ({valor!r}); use 'ligado' ou 'desligado'")
+    if ambiente not in ("dev", "demo"):
+        raise ConfiguracaoInvalida(f"PAINEL_OCR=desligado só é aceito em dev ou demo (ambiente: {ambiente})")
+    log.warning("OCR desligado por PAINEL_OCR; PDF sem camada de texto fica sem texto", extra={"ambiente": ambiente})
+    return LimitesPdf(ocr_ligado=False)
 
 
 def _leitor_perfil(url: str):

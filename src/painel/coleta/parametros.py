@@ -62,6 +62,9 @@ class ParametrosHtml(ParametrosComuns):
     regra_chave: str | None = None
     baixar_anexos: bool = True
     extensoes_anexo: list[str] = [".pdf", ".xml", ".xsd", ".zip"]
+    # Links só do host da fonte; anexos em outro host oficial exigem listá-lo aqui (o host ou um domínio-pai,
+    # ex.: "in.gov.br" aceita "www.in.gov.br"). Links de outros domínios são ignorados sem requisição.
+    dominios_permitidos: list[str] = []
     max_revalidacoes: int = Field(20, ge=0, description="anexos conhecidos reconsultados por execução")
     revalidar_apos_h: float = Field(24, gt=0)
 
@@ -75,6 +78,17 @@ class ParametrosHtml(ParametrosComuns):
         if v is not None and v not in REGRAS:
             raise ValueError(f"regra_chave desconhecida: {v} (opções: {', '.join(sorted(REGRAS))})")
         return v
+
+    @field_validator("dominios_permitidos")
+    @classmethod
+    def _dominios(cls, v: list[str]) -> list[str]:
+        saida = []
+        for d in v:
+            d = d.strip().lower().strip(".")
+            if not d or "/" in d or ":" in d or "*" in d:
+                raise ValueError(f"domínio permitido inválido: {d!r} (use só o host, ex.: www.in.gov.br)")
+            saida.append(d)
+        return saida
 
     @field_validator("ruidos")
     @classmethod
