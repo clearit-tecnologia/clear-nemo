@@ -135,14 +135,22 @@ def _conferir(con: psycopg.Connection, caso: dict[str, Any], diag: dict[str, Any
         raise SementeDemoRecusada(f"caso {caso['id']}: diferente do esperado (esperado, obtido): {divergentes}")
 
 
-def semear_005(con: psycopg.Connection, hoje: date, *, armazenamento: Any, ambiente: str = "demo") -> dict[str, Any]:
+def semear_005(
+    con: psycopg.Connection,
+    hoje: date,
+    *,
+    armazenamento: Any,
+    ambiente: str = "demo",
+    dados: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """`dados`: casos no formato de `005.yaml` (padrão: o próprio arquivo); a etapa 006 acrescenta um caso."""
     from painel.diagnostico import configuracao, persistencia, servico
     from painel.nucleo.ia.adaptadores.fixo import AdaptadorFixo
     from painel.nucleo.ia.configuracao import carregar_tarefas
     from painel.nucleo.ia.privacidade import GuardaPrivacidade
     from painel.nucleo.ia.servico import ServicoIA
 
-    dados = carregar_dados()
+    dados = dados if dados is not None else carregar_dados()
     itens_004 = titulos_004()
     cfg = configuracao.carregar()
     tarefas = carregar_tarefas(Path("config/ia.yaml"))

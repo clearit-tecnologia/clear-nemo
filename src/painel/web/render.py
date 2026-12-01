@@ -42,6 +42,18 @@ MENSAGENS: dict[str, Mensagem] = {
     "carga_recusada": Mensagem("info", "Carga recusada; a tabela vigente não mudou."),
     "reclassificado": Mensagem("sucesso", "Relevância reclassificada; a avaliação anterior continua no histórico."),
     "descarte_confirmado": Mensagem("sucesso", "Descarte confirmado; não volta a ser sinalizado para esta data."),
+    # 006: revisão e plano de ação
+    "diagnostico_aprovado": Mensagem("sucesso", "Diagnóstico aprovado. Agora gere o plano de ação."),
+    "diagnostico_ajustado": Mensagem("sucesso", "Ajuste salvo como nova versão; a versão da IA continua no histórico."),
+    "diagnostico_descartado": Mensagem("info", "Diagnóstico descartado; ele continua no histórico do item."),
+    "acoes_criadas": Mensagem("sucesso", "Plano de ação criado."),
+    "acao_iniciada": Mensagem("sucesso", "Ação em andamento."),
+    "acao_concluida": Mensagem("sucesso", "Ação concluída."),
+    "acao_cancelada": Mensagem("info", "Ação cancelada; o motivo fica no histórico."),
+    "evidencia_anexada": Mensagem("sucesso", "Evidência anexada."),
+    # 009: alertas
+    "alerta_nao_lido": Mensagem("info", "Alerta marcado como não lido."),
+    "alertas_lidos": Mensagem("sucesso", "Alertas marcados como lidos."),
 }
 
 ROTULOS_AMBIENTE: dict[str, str | None] = {

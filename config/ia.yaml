@@ -39,6 +39,13 @@ tarefas:
     # PRESUMIDO(dir-d005-02): provedor externo desligado (PAINEL_LLM_EXTERNO_HABILITADO=false) até autorização
     # formal da diretoria e contrato de retenção zero; sem contingência externa automática (D005-01).
     adaptador_externo: false
+  chat_resposta:               # plano 007 §7.2; interativo (não passa por nucleo.trabalho); regras em config/chatbot.yaml
+    prompt: {nome: chat_resposta, versao: 1}
+    schema: {nome: chat_resposta, versao: 1}
+    max_tokens_entrada: 2600
+    max_tokens_saida: 700
+    timeout_s: 180
+    max_tentativas: 1            # sem nova tentativa: o uso é interativo (plano 007 §7.4)
 fila:
   atraso_limiar_min: 45
   llm_linha_de_base: true      # D002-10 / ADR-23: linha de base também vai ao LLM, com prioridade 90

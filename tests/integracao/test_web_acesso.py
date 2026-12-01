@@ -347,9 +347,9 @@ def test_cabecalhos_de_seguranca(banco):
 
 def test_paginas_em_construcao_e_saude(banco):
     c = cliente(banco.url_app)
-    pagina = c.get("/revisao")
+    pagina = c.get("/auditoria")  # a 006 entregou /revisao; /auditoria (010) segue em construção
     assert pagina.status_code == 200 and "text/html" in pagina.headers["content-type"]
-    assert "Diagnósticos" in pagina.text and "006" in pagina.text
+    assert "Auditoria" in pagina.text and "010" in pagina.text
     assert ClienteWeb(c.app).get("/saude").json() == {"estado": "ok"}
 
 

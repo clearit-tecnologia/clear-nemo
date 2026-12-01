@@ -1,0 +1,102 @@
+# Semente da demo — feature 006 (revisão e plano de ação). DADOS FICTÍCIOS.
+#
+# - `casos`: diagnósticos extras, no formato de `005.yaml`, gerados pela mesma `gerar()` real (adaptador `fixo`).
+# - `decisoes`: por item da 004 (`dados/004.yaml`). Item sem decisão fica aguardando revisão.
+# - `acoes`: linhas do plano, localizadas pelo trecho `contem` da descrição sugerida (ou `origem` da regra).
+#   `prazo_dias` (corridos) ou `prazo_dias_uteis` são relativos ao dia da semente; sem eles, vale o sugerido.
+# - `sugestao`: Sugestão da IA (adaptador `fixo`) sobre a ordem de início; a semente confere que ela diverge da
+#   regra exatamente no par E (baixo esforço, +10) × D (alto esforço, +12) do CA006-17.
+versao: 1
+acompanhante: fiscal-demo   # identificador fictício; nunca e-mail
+
+casos:
+  - id: f_contrato_licitacao
+    item: "15-apuracao-assistida"
+    cenario: "Alta, aguardando revisão, com contorno que envolve licitação (destaque de contrato, sem jurídico)"
+    respostas:
+      - efeito: negativo
+        pendencias_avaliacao: []
+        como_afeta: >-
+          A apuração mensal do IBS passa a partir do débito e do crédito pré-calculados pelo Comitê Gestor, e a
+          ClearIT precisa confirmar ou ajustar a apuração dentro do prazo do mês seguinte.
+        o_que_fazer:
+          - acao: "Definir a rotina mensal de conferência da apuração assistida do IBS"
+            prazo_sugerido_dias_da_vigencia: 15
+            area_sugerida: fiscal
+            esforco: medio
+        como_contornar:
+          - alternativa: "Prever nas próximas propostas de licitação o prazo de faturamento compatível com a apuração assistida"
+            riscos: "Proposta menos competitiva se o prazo de faturamento for maior que o dos concorrentes"
+            envolve: [licitacao]
+        fundamento:
+          - trecho: "O contribuinte deve confirmar ou ajustar a apuração até o dia 20 do mês seguinte."
+        confianca: 0.78
+        requer_juridico: false
+        justificativa_juridico: null
+        briefing_fornecedor_sistema: null
+        beneficios_afetados: []
+    esperado: {juridico: false, descartes: 0}
+
+decisoes:
+  - item: "06-nt-2025-002-v140"
+    decisao: aprovado
+    justificativa: "Análise confere com a NT; o fornecedor do sistema precisa ser acionado."
+  - item: "01-suframa-cas-912"
+    decisao: aprovado
+    justificativa: "Crédito presumido mantido; confirmar os fornecedores da Zona Franca."
+  - item: "05-notas-debito-locacao"
+    decisao: ajustado
+    justificativa: "Texto ajustado para deixar claro o efeito na cobrança de encargos."
+    como_afeta: >-
+      As notas de débito dos contratos de locação de equipamentos passam a referenciar a fatura original e a destacar
+      a CBS e o IBS; a cobrança de encargos e reajustes muda de procedimento.
+  - item: "08-credito-fornecedor-simples"
+    decisao: descartado
+    justificativa: "Volume de compras do Simples é residual; acompanhar só pelo feed."
+
+acoes:
+  - ref: rn19_atrasada
+    item: "06-nt-2025-002-v140"
+    origem: regra_rn19
+    prazo_dias_uteis: -3
+    esforco: medio
+    status: em_andamento
+  - ref: e_baixo
+    item: "06-nt-2025-002-v140"
+    contem: "cadastro de produtos"
+    prazo_dias: 10
+    esforco: baixo
+  - ref: d_alto
+    item: "06-nt-2025-002-v140"
+    contem: "Testar a emissão"
+    prazo_dias: 12
+    esforco: alto
+  - ref: zfm_concluida
+    item: "01-suframa-cas-912"
+    contem: "Zona Franca"
+    prazo_dias: 5
+    esforco: medio
+    status: concluida
+    evidencia: {nome: "confirmacao-fornecedores-zfm.pdf", descricao: "Confirmação fictícia dos fornecedores (demo)."}
+    justificativa: "Fornecedores confirmaram a aprovação dos projetos (documento fictício da demo)."
+  - ref: rn16
+    item: "05-notas-debito-locacao"
+    origem: regra_rn16
+  - ref: modelo
+    item: "05-notas-debito-locacao"
+    contem: "modelo de nota de débito"
+    prazo_dias: 20
+    esforco: medio
+  - ref: clausulas_cancelada
+    item: "05-notas-debito-locacao"
+    contem: "cláusulas"
+    prazo_dias: 25
+    esforco: alto
+    status: cancelada
+    justificativa: "A revisão das cláusulas fica dentro da análise do jurídico."
+
+sugestao:
+  ordem: [rn19_atrasada, d_alto, e_baixo, rn16, modelo]
+  justificativa: >-
+    Sugiro começar pelo teste de emissão em homologação: é o de maior esforço e depende do fornecedor do sistema;
+    a revisão do cadastro é rápida e pode ser feita em paralelo.

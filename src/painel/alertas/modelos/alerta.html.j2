@@ -1,0 +1,31 @@
+{#- Corpo HTML de qualquer alerta (spec 009 §5.2). Autoescape; sem atributo de estilo inline (CSP do painel). -#}
+<div class="alerta-email">
+<h2>{{ d.titulo }}</h2>
+{%- if d.introducao %}
+<p>{{ d.introducao }}</p>
+{%- endif %}
+{%- if d.campos %}
+<dl>
+{%- for rotulo, valor in d.campos %}
+<dt>{{ rotulo }}</dt><dd>{{ valor }}</dd>
+{%- endfor %}
+</dl>
+{%- endif %}
+{%- if d.link %}
+<p><a href="{{ d.link }}">{{ d.link_rotulo or 'Abrir no painel' }}</a></p>
+{%- endif %}
+{%- for s in d.secoes %}
+<h3>{{ s.titulo }}</h3>
+{%- for l in s.linhas %}
+<p>{{ l }}</p>
+{%- endfor %}
+{%- if s.itens %}
+<ul>
+{%- for i in s.itens %}
+<li>{% if i.link %}<a href="{{ i.link }}">{{ i.titulo }}</a>{% else %}{{ i.titulo }}{% endif %}{% if i.detalhe %} ({{ i.detalhe }}){% endif %}</li>
+{%- endfor %}
+</ul>
+{%- endif %}
+{%- endfor %}
+<p><small>{{ d.rodape }}</small></p>
+</div>

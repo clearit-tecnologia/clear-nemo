@@ -1,0 +1,31 @@
+# Revisão e plano de ação (spec 006, plano 006 §7 + adendo de 30/11/2026). Versionado; carregado na subida da web:
+# arquivo fora do formato impede o processo de subir (Princípio 5).
+versao_formato: 1
+
+# PRESUMIDO(fis-d006-13): ordem-v2 — atrasadas (a mais atrasada primeiro); vencendo em até `vence_em_breve_dias`;
+# depois faixa de urgência (até 30, até 90, acima de 90 dias) com o menor esforço primeiro.
+ordem:
+  regra_versao: ordem-v2
+  vence_em_breve_dias: 2
+  faixas_urgencia_dias: [30, 90]
+
+# D006-03: a 006 só classifica; quem avisa é a 009. `escalar` = atrasada há mais de N dias úteis.
+prazos:
+  lembrete_dias: 3
+  escalar_apos_dias_uteis: 2
+
+# D006-12: prazo sugerido da ação "Submeter ao jurídico" (dias úteis), ou N dias úteis antes da vigência se vier antes.
+juridico:
+  prazo_dias_uteis: 10
+  antes_da_vigencia_dias_uteis: 2
+  esforco_padrao: medio
+
+justificativa:
+  minimo_caracteres: 10
+
+# PRESUMIDO(fis-d006-05): tipos e tamanho das evidências; guarda de 5 anos (expurgo fica para depois da demo).
+# PRESUMIDO(ti-antivirus): sem antivírus na demo; cada arquivo é gravado com `antivirus = sem_verificacao`.
+evidencia:
+  extensoes: [pdf, png, jpg, jpeg, docx, xlsx, csv, txt, eml, msg]
+  max_mb: 25
+  guarda_anos: 5

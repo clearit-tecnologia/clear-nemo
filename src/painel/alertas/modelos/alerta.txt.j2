@@ -1,0 +1,33 @@
+{# Corpo em texto de qualquer alerta (spec 009 §5.2). `d`: titulo, introducao, campos, link, link_rotulo, secoes, rodape. #}
+{{ d.titulo }}
+{% if d.introducao %}
+
+{{ d.introducao }}
+{% endif %}
+{% if d.campos %}
+
+{% for rotulo, valor in d.campos %}
+{{ rotulo }}: {{ valor }}
+{% endfor %}
+{% endif %}
+{% if d.link %}
+
+{{ d.link_rotulo or 'Abrir no painel' }}: {{ d.link }}
+{% endif %}
+{% for s in d.secoes %}
+
+{{ s.titulo }}
+{% for l in s.linhas %}
+{{ l }}
+{% endfor %}
+{% for i in s.itens %}
+- {{ i.titulo }}{% if i.detalhe %} ({{ i.detalhe }}){% endif %}
+
+{% if i.link %}
+  {{ i.link }}
+{% endif %}
+{% endfor %}
+{% endfor %}
+
+--
+{{ d.rodape }}

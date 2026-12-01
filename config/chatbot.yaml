@@ -1,0 +1,54 @@
+# Chatbot (spec 007, plano 007 §7.2; versão da demo de 01/12/2026). O SHA-256 deste arquivo vai para
+# chatbot.resposta.config_sha256. Arquivo ausente ou fora do formato: o processo não sobe (Princípio 5).
+versao_formato: 1
+
+fatiador:
+  versao: 1
+  alvo_tokens: 320
+  maximo_tokens: 480
+  sobreposicao_tokens: 48
+  cortes: ['^Art\. ?\d+', '^CAPÍTULO ', '^Seção ', '^§ ?\d+']
+
+busca:
+  k_prompt: 4              # trechos numerados [1]..[k] no prompt
+  max_por_documento: 2
+  candidatos: 30           # por ramo (texto e vetor) antes do RRF
+  rrf_k: 60
+  # Critério de "recuperado" com embeddings `fixo` ou sem embeddings: fração mínima dos lexemas da pergunta
+  # presentes no trecho. Sem lexemas → "não sei", sem chamar a IA.
+  cobertura_minima: 0.5
+  # Lexemas sem conteúdo que escapam da lista de stopwords (a lista do PostgreSQL tem acento; o texto é
+  # comparado sem acento).
+  ignorar_lexemas: [nao, tamb, voc, esta, estao, ja, so, sao, ate, apos, ha, tem, qual, quais, sobr, como, ser]
+
+pergunta:
+  max_caracteres: 1000
+
+# Casamento sem acento e sem caixa. Os trechos que casam são retirados da busca (as regras aparecem mesmo assim).
+pedido_calculo:
+  - 'quanto (vou|vamos|devo|devemos|a clear(it)? vai) (pagar|recolher)'
+  - '\bcalcul(e|ar|o|a)\b'
+  - 'r\$ ?[\d.,]+( ?(mil|milhao|milhoes|bilhao|bilhoes))?'
+  - 'r\$'
+  - 'qual (e )?(o|a) valor'
+  - 'quanto (fica|custa|da)'
+
+# D007-06: CST e cClassTrib ficam fora da base no MVP; a resposta aponta a consulta oficial.
+tabelas_svrs:
+  padrao: '\b(cst|cclasstrib)\b'
+  # PRESUMIDO(fis-d001-12-svrs): link oficial da consulta de CST/cClassTrib ainda não confirmado pelo fiscal.
+  link: 'https://dfe-portal.svrs.rs.gov.br/'
+  presumido: fis-d001-12-svrs
+
+sinais:
+  maximo: 3                # D007-02
+
+mensagens:
+  sem_base: "Não encontrei base nas fontes coletadas para responder."
+  sem_base_oficial: "Não encontrei fonte oficial para responder. Abaixo, só sinais de mercado, que não fundamentam resposta."
+  calculo: "O painel não calcula tributos nem estima valores no MVP. Abaixo, as regras encontradas nas fontes, sem cálculo."
+  calculo_sem_regras: "O painel não calcula tributos nem estima valores no MVP."
+  tabelas_svrs: "O chatbot não consulta as tabelas de CST e cClassTrib do SVRS. Consulte a tabela oficial no portal."
+  privacidade: "CPF ou CNPJ foi mascarado antes da busca e do registro; o número original não foi guardado."
+  independente: "Cada pergunta é respondida isoladamente; o chatbot não lembra perguntas anteriores."
+  erro: "O assistente está indisponível no momento. Tente novamente em instantes."

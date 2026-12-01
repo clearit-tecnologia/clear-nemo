@@ -19,7 +19,11 @@ from painel.web.cabecalhos import CabecalhosSeguranca
 from painel.web.config import ConfigWeb
 from painel.web.render import DIR_TEMPLATES, PREFIXO_ESTATICO, criar_templates
 from painel.web.rotas import acesso, areas, diagnostico, feed, mapa, perfil, referencias, saude
+from painel.web.rotas import acoes as rotas_acoes
+from painel.web.rotas import alertas as rotas_alertas
+from painel.web.rotas import chat as rotas_chat
 from painel.web.rotas import dashboard as rotas_dashboard
+from painel.web.rotas import revisao as rotas_revisao
 
 DIR_ESTATICO = Path(__file__).parent / "estatico"
 
@@ -58,6 +62,10 @@ def criar_app(
     app.include_router(feed.roteador)
     app.include_router(diagnostico.roteador)
     app.include_router(rotas_dashboard.roteador)  # 008: antes do roteador de áreas
+    app.include_router(rotas_revisao.roteador)  # 006: depois de `diagnostico` (`/revisao/diagnosticos/{id}`)
+    app.include_router(rotas_acoes.roteador)  # 006
+    app.include_router(rotas_chat.roteador)  # 007: antes do roteador de áreas
+    app.include_router(rotas_alertas.roteador)  # 009: antes do roteador de áreas
     app.include_router(areas.criar_roteador())
     return app
 

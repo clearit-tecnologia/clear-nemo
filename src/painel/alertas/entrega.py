@@ -1,0 +1,149 @@
+"""Entregador: envia os alertas com entrega vencida (`agendada` ou `falha_temporaria` com `agendada_para <= agora`)
+pelo canal correspondente e grava o resultado como nova linha de `alertas.entrega` (só inserção).
+
+- Destinatários: os ativos da lista do alerta (ou só a pessoa de `para_ator`), lidos na hora do envio; lista vazia
+  → `recusado_lista` (o painel mostra a falha, Princípio 5).
+- O corpo passa de novo pela guarda de privacidade antes de sair (`bloqueado_privacidade`).
+- Falha temporária: novas tentativas em 1, 2 e 4 min; depois `falha_definitiva`.
+"""
+
+from __future__ import annotations
+
+import logging
+from collections import Counter
+from collections.abc import Mapping
+from datetime import datetime, timedelta
+from typing import Any
+
+import psycopg
+
+from painel.alertas import corpo as c
+from painel.alertas.canais.base import Canal, Envio, Mensagem
+
+log = logging.getLogger(__name__)
+
+ESPERAS = (timedelta(minutes=1), timedelta(minutes=2), timedelta(minutes=4))
+DOMINIO_MENSAGEM = "painel-tributario.invalid"
+PREFIXO_ASSUNTO = "[Painel Tributário]"
+
+
+def id_mensagem(alerta_id: str) -> str:
+    return f"<alerta-{alerta_id}@{DOMINIO_MENSAGEM}>"
+
+
+def assunto(alerta: Mapping[str, Any], titulo_pai: str | None) -> str:
+    if titulo_pai:  # continuação: mesmo assunto do alerta pai, para o cliente de e-mail agrupar a conversa
+        return f"Re: {PREFIXO_ASSUNTO} {titulo_pai}"
+    return f"{PREFIXO_ASSUNTO} {alerta['titulo']}"
+
+
+def destinatarios(con: psycopg.Connection, lista: str, para_ator: str | None) -> tuple[str, ...]:
+    linhas = con.execute(
+        """SELECT endereco FROM alertas.destinatario
+            WHERE lista = %s AND ativo AND (%s::text IS NULL OR ator_id = %s) ORDER BY endereco""",
+        (lista, para_ator, para_ator),
+    ).fetchall()
+    return tuple(r["endereco"] for r in linhas)
+
+
+def _pendentes(con: psycopg.Connection, agora: datetime, canal: str, limite: int) -> list[dict[str, Any]]:
+    return con.execute(
+        """SELECT s.id AS entrega_id, s.canal, s.tentativa, s.resultado AS ultimo, a.*,
+                  p.titulo AS titulo_pai, p.id AS pai_id
+             FROM alertas.situacao_entrega s
+             JOIN alertas.alerta a ON a.id = s.alerta_id
+             LEFT JOIN alertas.alerta p ON p.id = a.alerta_pai_id
+            WHERE s.canal = %s AND s.resultado IN ('agendada', 'falha_temporaria') AND s.agendada_para <= %s
+            ORDER BY s.agendada_para, s.id
+            LIMIT %s""",
+        (canal, agora, limite),
+    ).fetchall()
+
+
+def _registrar(
+    con: psycopg.Connection, linha: Mapping[str, Any], envio: Envio, tentativa: int, agora: datetime, id_msg: str | None
+) -> str:
+    resultado: str = envio.resultado
+    agendada = agora
+    if resultado == "falha_temporaria":
+        if tentativa <= len(ESPERAS):
+            agendada = agora + ESPERAS[tentativa - 1]
+        else:
+            resultado = "falha_definitiva"
+    con.execute(
+        """INSERT INTO alertas.entrega (alerta_id, canal, destino, tentativa, agendada_para, resultado, codigo, detalhe,
+                                        id_mensagem)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+        (
+            linha["id"],
+            linha["canal"],
+            envio.destino,
+            tentativa,
+            agendada,
+            resultado,
+            envio.codigo,
+            (envio.detalhe or "")[:2000] or None,
+            id_msg if resultado in ("sucesso", "aceito") else None,
+        ),
+    )
+    return resultado
+
+
+def entregar(con: psycopg.Connection, agora: datetime, canal: Canal, *, limite: int = 200) -> Counter:
+    """Envia o que venceu no `canal`. Cada alerta num savepoint: um envio que falha não impede os demais."""
+    contagem: Counter = Counter()
+    for linha in _pendentes(con, agora, canal.nome, limite):
+        tentativa = linha["tentativa"] + 1
+        try:
+            with con.transaction():
+                dest = destinatarios(con, linha["lista"], linha["para_ator"])
+                if not dest:
+                    envio = Envio("falha_definitiva", linha["lista"], detalhe="Nenhum destinatário ativo na lista.")
+                    con.execute(
+                        """INSERT INTO alertas.entrega (alerta_id, canal, destino, tentativa, agendada_para, resultado,
+                                                        detalhe)
+                           VALUES (%s, %s, %s, %s, %s, 'recusado_lista', %s)""",
+                        (linha["id"], canal.nome, envio.destino, tentativa, agora, envio.detalhe),
+                    )
+                    contagem["recusado_lista"] += 1
+                    continue
+                try:
+                    c.conferir(linha["corpo_texto"])
+                    c.conferir(linha["corpo_html"])
+                except c.AlertaBloqueado as erro:
+                    con.execute(
+                        """INSERT INTO alertas.entrega (alerta_id, canal, destino, tentativa, agendada_para, resultado,
+                                                        detalhe)
+                           VALUES (%s, %s, %s, %s, %s, 'bloqueado_privacidade', %s)""",
+                        (linha["id"], canal.nome, linha["lista"], tentativa, agora, str(erro)),
+                    )
+                    log.error("entrega bloqueada pela guarda de privacidade", extra={"alerta": str(linha["id"])})
+                    contagem["bloqueado_privacidade"] += 1
+                    continue
+                id_msg = id_mensagem(str(linha["id"]))
+                mensagem = Mensagem(
+                    alerta_id=str(linha["id"]),
+                    lista=linha["lista"],
+                    assunto=assunto(linha, linha["titulo_pai"]),
+                    texto=linha["corpo_texto"],
+                    html=linha["corpo_html"],
+                    destinatarios=dest,
+                    criado_em=linha["criado_em"],
+                    id_mensagem=id_msg,
+                    em_resposta_a=id_mensagem(str(linha["pai_id"])) if linha["pai_id"] else None,
+                )
+                try:
+                    envio = canal.enviar(mensagem)
+                except Exception as erro:  # o canal não pode derrubar o entregador; fica registrado e tenta de novo
+                    log.exception("falha no canal de entrega", extra={"alerta": str(linha["id"]), "canal": canal.nome})
+                    envio = Envio("falha_temporaria", linha["lista"], codigo=type(erro).__name__)
+                resultado = _registrar(con, linha, envio, tentativa, agora, id_msg)
+                contagem[resultado] += 1
+                if resultado == "falha_definitiva":
+                    log.error("entrega falhou de vez", extra={"alerta": str(linha["id"]), "canal": canal.nome})
+        except Exception:
+            contagem["erro"] += 1
+            log.exception("falha ao registrar a entrega", extra={"alerta": str(linha["id"]), "canal": canal.nome})
+    if contagem:
+        log.info("entregas processadas", extra={"canal": canal.nome, "resultados": dict(contagem)})
+    return contagem
