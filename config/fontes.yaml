@@ -101,6 +101,8 @@ fontes:
     tipo: html
     papel: oficial
     frequencia: {intervalo: 6h}
+    ativa: true
+    validada_em: 2026-12-01   # T32: validação real em 01/12 (docs/validacao-fontes.md)
     parametros: {seletor_conteudo: "#conteudoDinamico", filtro_link: 'exibirArquivo|\.pdf', regra_chave: nota_tecnica_nfe}
 
   - codigo: nfse-documentacao-tecnica
@@ -146,6 +148,8 @@ fontes:
     papel: oficial
     trilha: zona_franca
     frequencia: {intervalo: 6h}
+    ativa: true
+    validada_em: 2026-12-01   # T32: validação real em 01/12 (docs/validacao-fontes.md)
     parametros: {seletor_conteudo: "#content", baixar_anexos: false, regra_chave: ato, publicacao_esperada: 3d}
 
   - codigo: suframa-estudos
@@ -155,6 +159,8 @@ fontes:
     papel: oficial
     trilha: zona_franca
     frequencia: {intervalo: 6h}
+    ativa: true
+    validada_em: 2026-12-01   # T32: validação real em 01/12 (docs/validacao-fontes.md)
     parametros: {seletor_conteudo: "#content"}
 
   - codigo: suframa-resolucoes-cas
@@ -166,6 +172,8 @@ fontes:
     papel: oficial
     trilha: zona_franca
     frequencia: {intervalo: 6h}
+    ativa: true
+    validada_em: 2026-12-01   # T32: validação real em 01/12 (docs/validacao-fontes.md)
     parametros: {seletor_conteudo: "#content", regra_chave: ato}
 
   - codigo: suframa-decretos
@@ -175,6 +183,8 @@ fontes:
     papel: oficial
     trilha: zona_franca
     frequencia: {intervalo: 6h}
+    ativa: true
+    validada_em: 2026-12-01   # T32: validação real em 01/12 (docs/validacao-fontes.md)
     parametros: {seletor_conteudo: "#content", regra_chave: ato}
 
   - codigo: suframa-leis
@@ -184,6 +194,8 @@ fontes:
     papel: oficial
     trilha: zona_franca
     frequencia: {intervalo: 6h}
+    ativa: true
+    validada_em: 2026-12-01   # T32: validação real em 01/12 (docs/validacao-fontes.md)
     parametros: {seletor_conteudo: "#content", regra_chave: ato}
 
   - codigo: sefaz-am-silt-ultimas
@@ -212,6 +224,8 @@ fontes:
     papel: oficial
     trilha: zona_franca
     frequencia: {intervalo: 6h}
+    ativa: true
+    validada_em: 2026-12-01   # T32: validação real em 01/12 (docs/validacao-fontes.md)
     parametros: {seletor_conteudo: "body", baixar_anexos: false}
 
   # Portal DF-e SVRS (tabelas de CST e cClassTrib): fora do catálogo; a resposta da D001-12 não está
@@ -241,6 +255,8 @@ fontes:
     tipo: rss
     papel: complementar
     frequencia: {intervalo: 6h}
+    ativa: true
+    validada_em: 2026-12-01   # T32: validação real em 01/12 (docs/validacao-fontes.md)
 
   - codigo: camara-proposicoes
     nome: "Câmara dos Deputados — proposições (dados abertos)"
@@ -248,6 +264,8 @@ fontes:
     tipo: api_legislativo
     papel: complementar
     frequencia: {diaria_apos: "07:00"}
+    ativa: true
+    validada_em: 2026-12-01   # T32: validação real em 01/12 (docs/validacao-fontes.md)
     parametros: {casa: camara}
 
   - codigo: senado-materias
@@ -256,4 +274,6 @@ fontes:
     tipo: api_legislativo
     papel: complementar
     frequencia: {diaria_apos: "07:30"}
+    ativa: true
+    validada_em: 2026-12-01   # T32: validação real em 01/12 (docs/validacao-fontes.md)
     parametros: {casa: senado}
