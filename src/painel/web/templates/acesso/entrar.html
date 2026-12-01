@@ -1,0 +1,42 @@
+{#- Login de teste da demo. Variáveis: erro, usuario, destino, csrf_login. -#}
+{%- extends "base_publica.html" -%}
+{%- block titulo %}Entrar{% endblock -%}
+{%- block cabecalho_pagina %}{% endblock -%}
+
+{%- block conteudo %}
+<section class="cartao cartao--estreito entrar" aria-labelledby="entrar-titulo">
+  <h1 id="entrar-titulo" class="entrar__titulo">Entrar no Painel Tributário</h1>
+
+  <div class="aviso-demo" role="note">
+    <p><strong>Login de teste da demonstração.</strong> Use o usuário e a senha fornecidos pelo time do projeto.</p>
+    <p>O acesso com a conta Microsoft da ClearIT será habilitado em uma próxima etapa.</p>
+  </div>
+
+  {%- if erro is defined and erro %}
+  <div class="mensagem mensagem--erro" role="alert" id="entrar-erro">
+    <strong class="mensagem__rotulo">Erro:</strong> {{ erro }}
+  </div>
+  {%- endif %}
+
+  <form class="formulario" method="post" action="/entrar">
+    <input type="hidden" name="csrf_token" value="{{ csrf_login|default('') }}">
+    <input type="hidden" name="destino" value="{{ destino|default('', true) }}">
+
+    <div class="campo">
+      <label class="campo__rotulo" for="usuario">Usuário</label>
+      <input class="campo__controle" id="usuario" name="usuario" type="text" value="{{ usuario|default('', true) }}"
+             autocomplete="username" autocapitalize="none" spellcheck="false" required
+             {%- if erro is defined and erro %} aria-invalid="true" aria-describedby="entrar-erro"{% endif %}>
+    </div>
+
+    <div class="campo">
+      <label class="campo__rotulo" for="senha">Senha</label>
+      <input class="campo__controle" id="senha" name="senha" type="password"
+             autocomplete="current-password" required
+             {%- if erro is defined and erro %} aria-invalid="true" aria-describedby="entrar-erro"{% endif %}>
+    </div>
+
+    <button type="submit" class="botao botao--primario botao--largo">Entrar</button>
+  </form>
+</section>
+{%- endblock %}

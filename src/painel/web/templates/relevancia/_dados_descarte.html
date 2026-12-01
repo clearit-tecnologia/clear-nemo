@@ -1,0 +1,13 @@
+{#- Dados do descarte (motivo, camada, regra, termo, trecho, data). Usa a variável `d`. -#}
+{%- from "componentes/relevancia.html" import ROTULOS_CAMADA -%}
+{%- from "componentes/citacao.html" import citacao_fonte -%}
+<dl class="lista-dados">
+  <div><dt>Motivo do descarte</dt><dd>{{ d.motivo_texto or d.motivo }}{% if d.motivo and d.motivo_texto %} <code>{{ d.motivo }}</code>{% endif %}</dd></div>
+  <div><dt>Camada</dt><dd>{{ ROTULOS_CAMADA.get(d.camada, d.camada) }}</dd></div>
+  {%- if d.regra %}<div><dt>Regra</dt><dd><code>{{ d.regra }}</code></dd></div>{% endif %}
+  {%- if d.termo %}<div><dt>Termo que disparou</dt><dd>{{ citacao_fonte(d.termo) }}</dd></div>{% endif %}
+  {%- if d.avaliado_em %}<div><dt>Avaliado em</dt><dd><time datetime="{{ d.avaliado_em.isoformat() }}">{{ d.avaliado_em|data_hora }}</time></dd></div>{% endif %}
+</dl>
+{%- if d.trecho %}
+{{ citacao_fonte(d.trecho, bloco=true, fonte='trecho que motivou o descarte') }}
+{%- endif %}

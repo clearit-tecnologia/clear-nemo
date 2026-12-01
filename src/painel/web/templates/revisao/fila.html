@@ -1,0 +1,46 @@
+{#-
+  GET /revisao?estado=  (spec 006 §5.1, §5.5)
+  Contexto: filtros, valores, diagnosticos = [{id, titulo, relevancia, efeito, nivel, estado, destaques:[{codigo, texto}], criado_em}].
+-#}
+{%- extends "base.html" -%}
+{%- from "componentes/filtros.html" import filtros as bloco_filtros -%}
+{%- from "componentes/relevancia.html" import selo_relevancia -%}
+{%- from "componentes/plano.html" import selo_estado_diag, selo_efeito, selo_destaque, NIVEIS -%}
+
+{%- block titulo %}Diagnósticos{% endblock -%}
+{%- block cabecalho_pagina %}<h1>Diagnósticos</h1>{% endblock -%}
+
+{%- block conteudo %}
+<p class="introducao">Pré-diagnósticos gerados pela IA aguardando a revisão do time fiscal. Os destaques indicam o que pede mais atenção.</p>
+{%- if filtros is defined and filtros %}
+{{ bloco_filtros(filtros, valores if valores is defined else {}, '/revisao', prefixo='fila') }}
+{%- endif %}
+
+<div class="tabela-rolagem" role="region" aria-label="Fila de revisão" tabindex="0">
+  <table class="tabela fila-revisao">
+    <caption class="tabela__legenda">Fila de revisão</caption>
+    <thead><tr>
+      <th scope="col">Diagnóstico</th><th scope="col">Relevância</th><th scope="col">Efeito</th>
+      <th scope="col">Prioridade</th><th scope="col">Estado</th><th scope="col">Destaques</th>
+      <th scope="col" class="tabela__cel--data_hora">Criado em</th>
+    </tr></thead>
+    <tbody>
+      {%- for d in diagnosticos %}
+      <tr>
+        <td class="tabela__cel--link"><a href="/revisao/{{ d.id|urlencode }}"><span class="trecho-fonte trecho-fonte--titulo">{{ d.titulo }}</span></a></td>
+        <td class="tabela__cel--selo">{{ selo_relevancia(d.relevancia) if d.relevancia else '—' }}</td>
+        <td class="tabela__cel--selo">{{ selo_efeito(d.efeito) if d.efeito else '—' }}</td>
+        <td>{{ NIVEIS.get(d.nivel, d.nivel) if d.nivel else '—' }}</td>
+        <td class="tabela__cel--selo">{{ selo_estado_diag(d.estado) }}</td>
+        <td class="fila-revisao__destaques">
+          {%- for x in d.destaques or [] %}{{ selo_destaque(x.codigo, x.texto) }} {% else %}<span aria-hidden="true">—</span><span class="sr-only">sem destaques</span>{% endfor -%}
+        </td>
+        <td class="tabela__cel--data_hora">{% if d.criado_em %}<time datetime="{{ d.criado_em.isoformat() }}">{{ d.criado_em|data_hora }}</time>{% endif %}</td>
+      </tr>
+      {%- else %}
+      <tr><td class="tabela__vazio" colspan="7">Nenhum diagnóstico com estes filtros.</td></tr>
+      {%- endfor %}
+    </tbody>
+  </table>
+</div>
+{%- endblock %}

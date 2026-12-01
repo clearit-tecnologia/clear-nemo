@@ -1,0 +1,56 @@
+{#-
+  Importe COM contexto, pois as macros leem `csrf_token` da página:
+    {% from "componentes/formularios.html" import campo_csrf, botao_exportar with context %}
+
+  campo_csrf()
+  botao_exportar(conjunto, filtros, rotulo="Exportar CSV")
+  resumo_erros(erros, titulo="Não foi possível salvar:")   erros: list[str]; use uma vez por página
+  campo_justificativa(id, valor="", obrigatoria=true, minimo=10, maximo=1000, rotulo="Justificativa",
+                      ajuda=none, linhas=3, nome="justificativa")
+-#}
+{%- macro campo_csrf() -%}
+<input type="hidden" name="csrf_token" value="{{ csrf_token|default('') }}">
+{%- endmacro -%}
+
+{%- macro botao_exportar(conjunto, filtros, rotulo="Exportar CSV") -%}
+<form class="form-exportar" method="post" action="/exportar/{{ conjunto|urlencode }}">
+  {{ campo_csrf() }}
+  {%- if filtros %}
+  {%- for nome, valor in (filtros.multi_items() if filtros.multi_items is defined else filtros.items()) %}
+  {%- if valor is not none and valor != '' %}
+  {%- if valor is iterable and valor is not string and valor is not mapping %}
+  {%- for v in valor %}
+  <input type="hidden" name="{{ nome }}" value="{{ v }}">
+  {%- endfor %}
+  {%- else %}
+  <input type="hidden" name="{{ nome }}" value="{{ valor }}">
+  {%- endif %}
+  {%- endif %}
+  {%- endfor %}
+  {%- endif %}
+  <button type="submit" class="botao botao--secundario">
+    <svg class="botao__icone" aria-hidden="true" focusable="false" viewBox="0 0 16 16" width="16" height="16"><path fill="currentColor" d="M7.25 1.5h1.5v7.19l2.22-2.22 1.06 1.06L8 11.56 3.97 7.53l1.06-1.06 2.22 2.22V1.5ZM2 12.5h1.5V14h9v-1.5H14V15.5H2v-3Z"/></svg>
+    {{ rotulo }}
+  </button>
+</form>
+{%- endmacro -%}
+
+
+{%- macro resumo_erros(erros, titulo="Não foi possível salvar:") -%}
+{%- if erros %}
+<div class="mensagem mensagem--erro resumo-erros" role="alert" id="resumo-erros" tabindex="-1">
+  <strong class="mensagem__rotulo">{{ titulo }}</strong>
+  <ul class="resumo-erros__lista">{% for e in erros %}<li>{{ e }}</li>{% endfor %}</ul>
+</div>
+{%- endif %}
+{%- endmacro -%}
+
+{%- macro campo_justificativa(id, valor="", obrigatoria=true, minimo=10, maximo=1000, rotulo="Justificativa", ajuda=none, linhas=3, nome="justificativa") -%}
+<div class="campo">
+  <label class="campo__rotulo" for="{{ id }}">{{ rotulo }}{% if not obrigatoria %} <span class="campo__opcional">(opcional)</span>{% endif %}</label>
+  <textarea class="campo__controle" id="{{ id }}" name="{{ nome }}" rows="{{ linhas }}"
+            {%- if obrigatoria %} required{% endif %}{% if obrigatoria and minimo %} minlength="{{ minimo }}"{% endif %} maxlength="{{ maximo }}"
+            aria-describedby="{{ id }}-ajuda">{{ valor or '' }}</textarea>
+  <p class="campo__ajuda" id="{{ id }}-ajuda">{{ ajuda if ajuda else ('Obrigatória, de ' ~ minimo ~ ' a ' ~ (maximo|numero_br) ~ ' caracteres.' if obrigatoria else 'Até ' ~ (maximo|numero_br) ~ ' caracteres.') }}</p>
+</div>
+{%- endmacro -%}

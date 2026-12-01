@@ -173,7 +173,7 @@ def test_criar_fonte_exige_ambiente_valido_e_https_fora_de_dev(monkeypatch):
 def test_ambiente_so_pelo_config_validado(monkeypatch):
     from painel.nucleo import config
 
-    for valor in ("dev", "homologacao", "producao"):
+    for valor in ("dev", "demo", "homologacao", "producao"):
         monkeypatch.setenv("PAINEL_AMBIENTE", valor)
         assert config.carregar_ambiente() == valor
     for valor in ("", "Producao", "prod"):

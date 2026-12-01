@@ -1,0 +1,29 @@
+{#-
+  Descartado com sinalização de prazo (§5.4). Incluir dentro de um laço com a variável `descartado`
+  (dict de `sinalizados`) e, na página, `voltar`, `pode_reclassificar` e `opcoes_relevancia` (opcional).
+-#}
+{%- from "componentes/relevancia.html" import aviso_sinalizacao -%}
+{%- from "componentes/citacao.html" import citacao_fonte -%}
+{%- from "relevancia/_form_confirmar.html" import form_confirmar with context -%}
+{%- from "relevancia/_form_reclassificar.html" import form_reclassificar with context -%}
+{%- set d = descartado %}
+<article class="sinalizacao" aria-labelledby="sinal-{{ d.item_id }}-titulo">
+  <h3 class="sinalizacao__titulo" id="sinal-{{ d.item_id }}-titulo">
+    <a href="/itens/{{ d.item_id|urlencode }}"><span class="trecho-fonte trecho-fonte--titulo">{{ d.titulo }}</span></a>
+  </h3>
+  {{ aviso_sinalizacao(d.sinalizacao) }}
+  {% include "relevancia/_dados_descarte.html" %}
+
+  {%- if pode_reclassificar %}
+  {%- set com_erro = erros is defined and erros and erros_item_id is defined and erros_item_id is not none and erros_item_id|string == d.item_id|string %}
+  <details class="decisao"{% if com_erro %} open{% endif %}>
+    <summary class="decisao__alternar">Decidir: confirmar o descarte ou reclassificar</summary>
+    <div class="decisao__formularios">
+      {{ form_confirmar(d.item_id, d.avaliacao_id, voltar) }}
+      {{ form_reclassificar(d.item_id, d.numero if d.numero is defined else none, voltar, opcoes_relevancia if opcoes_relevancia is defined else none, 'nao_se_aplica') }}
+    </div>
+  </details>
+  {%- else %}
+  <p class="sinalizacao__nota">A decisão sobre este item cabe a uma administradora.</p>
+  {%- endif %}
+</article>

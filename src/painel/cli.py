@@ -609,6 +609,39 @@ def _cmd_fontes_saude(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_web_executar(args: argparse.Namespace) -> int:
+    """Processo web (spec 010, fase A): uvicorn com 1 worker (o limite de tentativas de entrada fica em memória)."""
+    import uvicorn
+
+    from painel.web import config as config_web
+    from painel.web.app import criar_app
+
+    app = criar_app(config_web.carregar())  # configuração inválida: ConfiguracaoInvalida, não sobe
+    log.info("web iniciando", extra={"host": args.host, "porta": args.porta})
+    # log_config=None: o uvicorn usa o log JSON já configurado (com filtro de segredos)
+    uvicorn.run(
+        app, host=args.host, port=args.porta, workers=1, log_config=None, server_header=False, proxy_headers=False
+    )
+    return 0
+
+
+def _cmd_web_senha(args: argparse.Namespace) -> int:
+    """Gera o hash de uma senha para PAINEL_LOGIN_TESTE_CONTAS. A senha é lida sem eco e nunca é exibida."""
+    import getpass
+
+    from painel.acesso import senha
+
+    primeira = getpass.getpass("Senha: ")
+    if len(primeira) < 12:
+        print("erro: use ao menos 12 caracteres", file=sys.stderr)
+        return 2
+    if getpass.getpass("Repita a senha: ") != primeira:
+        print("erro: as senhas não conferem", file=sys.stderr)
+        return 2
+    print(senha.gerar(primeira))
+    return 0
+
+
 def construir_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="painel", description="Painel Tributário ClearIT")
     sub = p.add_subparsers(dest="comando", required=True)
@@ -761,6 +794,15 @@ def construir_parser() -> argparse.ArgumentParser:
     dc.add_argument("--substituido-por", dest="substituido_por", help="substituto (sugestão de 'substituido')")
     dc.add_argument("--base-legal", dest="base_legal")
     dc.set_defaults(func=_cmd_mapa_decidir)
+
+    web = sub.add_parser("web", help="painel web (spec 010, fase A)").add_subparsers(dest="acao", required=True)
+    wex = web.add_parser("executar", help="sobe o processo web (uvicorn, 1 worker)")
+    wex.add_argument("--host", default="127.0.0.1")
+    wex.add_argument("--porta", type=int, default=8000)
+    wex.set_defaults(func=_cmd_web_executar)
+    web.add_parser("senha", help="lê uma senha (sem eco) e imprime o hash para PAINEL_LOGIN_TESTE_CONTAS").set_defaults(
+        func=_cmd_web_senha
+    )
 
     saude = sub.add_parser("saude", help="saúde").add_subparsers(dest="acao", required=True)
     bat = saude.add_parser("batimento", help="confere o batimento de um processo (healthcheck)")

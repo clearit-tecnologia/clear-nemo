@@ -1,0 +1,35 @@
+{#-
+  Cartão de um ItemFeed. Incluir dentro de um laço com a variável `item`; `nivel_titulo` (padrão 3) opcional.
+  A Sugestão da IA fica em bloco separado e nunca altera relevância nem ordem (D004-13).
+-#}
+{%- from "componentes/relevancia.html" import selo_relevancia, selo_marca, data_referencia, sugestao_ia, ROTULOS_PAPEL -%}
+{%- from "componentes/presumidos.html" import selo_presumido -%}
+{%- set h = nivel_titulo if nivel_titulo is defined and nivel_titulo else 3 %}
+{%- set rel = (item.relevancia.value if item.relevancia.value is defined else item.relevancia) %}
+{%- set papel = (item.papel.value if item.papel.value is defined else item.papel) %}
+<article class="cartao cartao-item cartao-item--{{ rel }}{% if papel == 'complementar' %} cartao-item--complementar{% endif %}" aria-labelledby="item-{{ item.item_id }}-titulo">
+  <div class="cartao-item__selos">
+    {{ selo_relevancia(rel) }}
+    {%- for m in item.marcas or [] %} {{ selo_marca(m) }}{% endfor %}
+    {%- for p in item.presumidos or [] %} {{ selo_presumido(p) }}{% endfor %}
+  </div>
+  <h{{ h }} class="cartao-item__titulo" id="item-{{ item.item_id }}-titulo">
+    <a href="/itens/{{ item.item_id|urlencode }}"><span class="trecho-fonte trecho-fonte--titulo">{{ item.titulo }}</span></a>
+  </h{{ h }}>
+  <p class="cartao-item__meta">
+    <span>{{ item.fonte_nome }}</span>
+    <span aria-hidden="true">·</span>
+    <span>{{ ROTULOS_PAPEL.get(papel, papel) }}</span>
+    {%- if item.publicado_em %}
+    <span aria-hidden="true">·</span>
+    <span>Publicado em <time datetime="{{ item.publicado_em.isoformat() }}">{{ item.publicado_em|data }}</time></span>
+    {%- endif %}
+  </p>
+  {%- if item.motivo_texto %}
+  <p class="cartao-item__motivo"><span class="rotulo">Por que:</span> {{ item.motivo_texto }}</p>
+  {%- endif %}
+  <p class="cartao-item__data">{{ data_referencia(item.data_referencia, item.tipo_data, item.dias_ate_data) }}</p>
+  {%- if item.sugestao_ia %}
+  {{ sugestao_ia(item.sugestao_ia) }}
+  {%- endif %}
+</article>

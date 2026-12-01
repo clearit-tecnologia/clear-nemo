@@ -1,0 +1,27 @@
+{#-
+  GET /revisao/diagnosticos/{id}  (spec 005) — área ativa "revisao".
+  Contexto: diag (ver diagnostico/_conteudo.html e _briefing.html).
+-#}
+{%- extends "base.html" -%}
+{%- from "componentes/historico.html" import historico_versoes -%}
+
+{%- block titulo %}Pré-diagnóstico · {{ diag.item_titulo|truncate(60) }}{% endblock -%}
+{%- block scripts_extra %}<script src="{{ url_estatico('js/copiar.js') }}" defer></script>{% endblock -%}
+{%- block cabecalho_pagina %}
+<h1>Pré-diagnóstico</h1>
+<p class="diag__item">Item: <a href="/itens/{{ diag.item_id|urlencode }}"><span class="trecho-fonte trecho-fonte--titulo">{{ diag.item_titulo }}</span></a></p>
+{%- endblock -%}
+{%- block acoes_pagina %}<a class="botao botao--discreto" href="/revisao"><span aria-hidden="true">← </span>Voltar para Diagnósticos</a>{% endblock -%}
+
+{%- block conteudo %}
+{%- set nivel_diag = 2 %}
+{% include "diagnostico/_conteudo.html" %}
+{% include "diagnostico/_briefing.html" %}
+
+{%- set versoes = [] %}
+{%- for h in diag.historico or [] %}
+{%- set _ = versoes.append({'numero': h.numero, 'criado_em': h.criado_em, 'autor': h.autor, 'origem': h.origem,
+                            'justificativa': h.justificativa, 'vigente': h.numero == diag.versao.numero}) %}
+{%- endfor %}
+{{ historico_versoes(versoes) }}
+{%- endblock %}

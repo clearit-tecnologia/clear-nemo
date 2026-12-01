@@ -1,0 +1,72 @@
+{#-
+  tabela(colunas, linhas, legenda, vazio="Nenhum registro encontrado.")
+  colunas: Coluna(chave, rotulo, tipo, href_chave); tipos texto|data|data_hora|numero|selo|link
+           (extra opcional: "fonte" = texto literal de fonte oficial, com a classe trecho-fonte).
+  linhas:  dicts. Para tipo "selo", o valor pode ser texto (variante neutro), um par (texto, variante)
+           ou um dict {"texto": ..., "variante": ...}.
+           Opcional: linha["_presumidos"] = {chave_da_coluna: id_presumido} acrescenta o selo de presumido.
+  A tabela rola na horizontal dentro do próprio contêiner em telas estreitas.
+-#}
+{%- from "componentes/selos.html" import selo -%}
+{%- from "componentes/presumidos.html" import selo_presumido -%}
+
+{%- macro _nao_informado() -%}
+<span aria-hidden="true">—</span><span class="sr-only">não informado</span>
+{%- endmacro -%}
+
+{%- macro _valor(coluna, linha) -%}
+{%- set v = linha[coluna.chave] -%}
+{%- set tipo = coluna.tipo.value if coluna.tipo.value is defined else coluna.tipo -%}
+{%- if v is undefined or v is none or v == '' -%}
+  {{ _nao_informado() }}
+{%- elif tipo == 'data' -%}
+  <time datetime="{{ v.isoformat() if v.isoformat is defined else v }}">{{ v|data }}</time>
+{%- elif tipo == 'data_hora' -%}
+  <time datetime="{{ v.isoformat() if v.isoformat is defined else v }}">{{ v|data_hora }}</time>
+{%- elif tipo == 'numero' -%}
+  {{ v|numero_br }}
+{%- elif tipo == 'selo' -%}
+  {%- if v is mapping -%}{{ selo(v.texto, v.variante|default('neutro', true)) }}
+  {%- elif v is string -%}{{ selo(v, 'neutro') }}
+  {%- elif v is iterable -%}{{ selo(v[0], v[1]) }}
+  {%- else -%}{{ selo(v, 'neutro') }}{%- endif -%}
+{%- elif tipo == 'link' -%}
+  {%- set href = linha[coluna.href_chave] if coluna.href_chave else none -%}
+  {%- if href %}<a href="{{ href }}">{{ v }}</a>{% else %}{{ v }}{% endif -%}
+{%- elif tipo == 'fonte' -%}
+  <q class="trecho-fonte">{{ v }}</q>
+{%- else -%}
+  {{ v }}
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro tabela(colunas, linhas, legenda, vazio="Nenhum registro encontrado.") -%}
+<div class="tabela-rolagem" role="region" aria-label="{{ legenda }}" tabindex="0">
+  <table class="tabela">
+    <caption class="tabela__legenda">{{ legenda }}</caption>
+    <thead>
+      <tr>
+        {%- for c in colunas %}
+        {%- set tipo = c.tipo.value if c.tipo.value is defined else c.tipo %}
+        <th scope="col" class="tabela__cel--{{ tipo }}">{{ c.rotulo }}</th>
+        {%- endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {%- for linha in linhas %}
+      {%- set presumidos_linha = linha['_presumidos'] if linha['_presumidos'] is defined and linha['_presumidos'] else {} %}
+      <tr>
+        {%- for c in colunas %}
+        {%- set tipo = c.tipo.value if c.tipo.value is defined else c.tipo %}
+        <td class="tabela__cel--{{ tipo }}">{{ _valor(c, linha) }}{% if presumidos_linha[c.chave] is defined %} {{ selo_presumido(presumidos_linha[c.chave]) }}{% endif %}</td>
+        {%- endfor %}
+      </tr>
+      {%- else %}
+      <tr>
+        <td class="tabela__vazio" colspan="{{ colunas|length }}">{{ vazio }}</td>
+      </tr>
+      {%- endfor %}
+    </tbody>
+  </table>
+</div>
+{%- endmacro -%}

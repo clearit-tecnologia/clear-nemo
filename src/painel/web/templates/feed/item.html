@@ -1,0 +1,188 @@
+{#-
+  GET /itens/{id}  (spec 004 §5.1–5.4)
+  Contexto: item (ItemFeed), avaliacao, motivos, trechos_ia, classificacao, historico, sinalizacao,
+            sugestao_ia, pode_reclassificar, opcoes_relevancia.
+  Opcionais: erros, valores_form, voltar_para, item.url_fonte (link para a fonte original, DSH-08).
+  Separa visualmente o que veio de regra (camada 1 / elevações) do que veio da IA (camada 2).
+-#}
+{%- extends "base.html" -%}
+{%- from "componentes/relevancia.html" import selo_relevancia, selo_marca, data_referencia, sugestao_ia as bloco_sugestao,
+     aviso_sinalizacao, ROTULOS_RELEVANCIA, ROTULOS_ORIGEM, ROTULOS_PAPEL, ROTULOS_CAMADA, ROTULOS_TIPO_DATA -%}
+{%- from "componentes/presumidos.html" import selo_presumido -%}
+{%- from "componentes/selos.html" import selo, bloco_ia -%}
+{%- from "componentes/citacao.html" import citacao_fonte -%}
+{%- from "componentes/tabela.html" import tabela -%}
+{%- from "relevancia/_form_reclassificar.html" import form_reclassificar with context -%}
+{%- set av = avaliacao if avaliacao is defined and avaliacao else none -%}
+{%- set voltar = voltar_para if voltar_para is defined and voltar_para
+     else ((request.url.path) if request is defined and request and request.url is defined else '/itens/' ~ item.item_id) -%}
+
+{%- macro _v(x) -%}{{ x.value if x.value is defined else x }}{%- endmacro -%}
+
+{%- block titulo %}{{ item.titulo|truncate(70) }}{% endblock -%}
+{%- block cabecalho_pagina %}
+<p class="item__selos">
+  {{ selo_relevancia(item.relevancia) }}
+  {%- for m in item.marcas or [] %} {{ selo_marca(m) }}{% endfor %}
+  {%- for p in item.presumidos or [] %} {{ selo_presumido(p) }}{% endfor %}
+</p>
+<h1 class="item__titulo"><span class="trecho-fonte trecho-fonte--titulo">{{ item.titulo }}</span></h1>
+{%- endblock -%}
+{%- block acoes_pagina %}
+{%- if item.url_fonte is defined and item.url_fonte %}<a class="botao botao--secundario" href="{{ item.url_fonte }}" rel="noopener noreferrer">Abrir fonte original</a>{% endif %}
+<a class="botao botao--discreto" href="/feed?aba={{ 'mercado' if _v(item.papel)|trim == 'complementar' else 'governo' }}">Voltar ao feed</a>
+{%- endblock -%}
+
+{%- block conteudo %}
+<dl class="lista-dados lista-dados--item">
+  <div><dt>Fonte</dt><dd>{{ item.fonte_nome }}</dd></div>
+  <div><dt>Papel</dt><dd>{{ ROTULOS_PAPEL.get(_v(item.papel)|trim, item.papel) }}</dd></div>
+  {%- if item.trilha %}<div><dt>Trilha</dt><dd>{{ 'Zona Franca' if _v(item.trilha)|trim == 'zona_franca' else item.trilha }}</dd></div>{% endif %}
+  {%- if item.publicado_em %}<div><dt>Publicado em</dt><dd><time datetime="{{ item.publicado_em.isoformat() }}">{{ item.publicado_em|data }}</time></dd></div>{% endif %}
+  <div><dt>Data de referência</dt><dd>{{ data_referencia(item.data_referencia, item.tipo_data, item.dias_ate_data) }}</dd></div>
+</dl>
+
+{%- if sinalizacao is defined and sinalizacao %}
+<section class="sinalizacao secao" aria-label="Sinalização de prazo">
+  {{ aviso_sinalizacao(sinalizacao) }}
+</section>
+{%- endif %}
+
+{#- ---------------- Avaliação vigente ---------------- #}
+{%- if av %}
+{%- set origem = _v(av.origem)|trim %}
+<section class="secao cartao" aria-labelledby="avaliacao-titulo">
+  <h2 id="avaliacao-titulo">Avaliação de relevância</h2>
+  <div class="avaliacao__resumo">
+    <p class="avaliacao__final"><span class="rotulo">Relevância final:</span> {{ selo_relevancia(av.relevancia_final) }}</p>
+    <p><span class="rotulo">Decidida por:</span>
+      {{ selo(ROTULOS_ORIGEM.get(origem, origem), 'ia' if origem == 'ia' else 'neutro') }}</p>
+  </div>
+  <dl class="lista-dados">
+    <div><dt>Versão da avaliação</dt><dd>{{ av.numero }}</dd></div>
+    {%- if av.camada %}<div><dt>Camada</dt><dd>{{ ROTULOS_CAMADA.get(av.camada, av.camada) }}</dd></div>{% endif %}
+    {%- if av.relevancia_camada %}<div><dt>Relevância da camada</dt><dd>{{ ROTULOS_RELEVANCIA.get(_v(av.relevancia_camada)|trim, av.relevancia_camada) }}</dd></div>{% endif %}
+    {%- if av.gatilho %}<div><dt>Regra de elevação</dt><dd><code>{{ av.gatilho }}</code></dd></div>{% endif %}
+    {%- if av.avaliado_em %}<div><dt>Avaliado em</dt><dd><time datetime="{{ av.avaliado_em.isoformat() }}">{{ av.avaliado_em|data_hora }}</time></dd></div>{% endif %}
+  </dl>
+  {%- if av.relevancia_camada and _v(av.relevancia_camada)|trim != _v(av.relevancia_final)|trim %}
+  <p class="avaliacao__elevacao">A camada indicou <strong>{{ ROTULOS_RELEVANCIA.get(_v(av.relevancia_camada)|trim)|lower }}</strong>;
+    a regra de prazo elevou para <strong>{{ ROTULOS_RELEVANCIA.get(_v(av.relevancia_final)|trim)|lower }}</strong>. Elevação nunca rebaixa.</p>
+  {%- endif %}
+  {%- if av.justificativa %}
+  {%- if origem == 'ia' %}
+  {%- call bloco_ia('Justificativa da IA', nota='Gerada na camada 2; pode ser reclassificada por uma administradora.') %}<p>{{ av.justificativa }}</p>{% endcall %}
+  {%- else %}
+  <p class="avaliacao__justificativa"><span class="rotulo">Justificativa:</span> {{ av.justificativa }}</p>
+  {%- endif %}
+  {%- endif %}
+  {%- if av.versoes %}
+  <details class="detalhes-tecnicos">
+    <summary>Versões usadas na avaliação</summary>
+    <dl class="lista-dados lista-dados--compacta">
+      {%- for chave, valor in av.versoes.items() %}<div><dt>{{ chave }}</dt><dd><code>{{ valor }}</code></dd></div>{% endfor %}
+    </dl>
+  </details>
+  {%- endif %}
+</section>
+{%- endif %}
+
+{#- ---------------- Regra × IA ---------------- #}
+<div class="comparacao">
+  <section class="secao comparacao__regra" aria-labelledby="regras-titulo">
+    <h2 id="regras-titulo">Regras aplicadas</h2>
+    <p class="secao__nota">Decisões determinísticas (camada 1 e regras de prazo), com o termo e o trecho que as dispararam.</p>
+    {%- if motivos %}
+    <ol class="lista-motivos">
+      {%- for m in motivos %}
+      <li class="motivo">
+        <p class="motivo__cabecalho"><strong>{{ m.texto or m.codigo }}</strong>{% if m.codigo %} <code>{{ m.codigo }}</code>{% endif %}</p>
+        <dl class="lista-dados lista-dados--compacta">
+          {%- if m.regra %}<div><dt>Regra</dt><dd><code>{{ m.regra }}</code></dd></div>{% endif %}
+          {%- if m.termo %}<div><dt>Termo</dt><dd>{{ citacao_fonte(m.termo) }}</dd></div>{% endif %}
+          {%- if m.data %}<div><dt>Data</dt><dd><time datetime="{{ m.data.isoformat() if m.data.isoformat is defined else m.data }}">{{ m.data|data }}</time></dd></div>{% endif %}
+        </dl>
+        {%- if m.trecho %}{{ citacao_fonte(m.trecho, bloco=true, fonte=('página ' ~ m.pagina) if m.pagina else none) }}{% endif %}
+      </li>
+      {%- endfor %}
+    </ol>
+    {%- else %}
+    <p class="estado-vazio__texto">Nenhuma regra determinística se aplicou a este item.</p>
+    {%- endif %}
+  </section>
+
+  <section class="secao comparacao__ia" aria-labelledby="ia-titulo">
+    <h2 id="ia-titulo">Trechos citados pela IA</h2>
+    <p class="secao__nota">Trechos literais do item usados pela camada 2. Cada trecho é conferido contra o texto original.</p>
+    {%- if trechos_ia %}
+    {%- call bloco_ia('Camada 2 · IA', nota='Trechos conferidos literalmente; a decisão final pode ser revista por pessoa.') %}
+    <ul class="lista-trechos">{% for t in trechos_ia %}<li>{{ citacao_fonte(t, bloco=true) }}</li>{% endfor %}</ul>
+    {%- endcall %}
+    {%- else %}
+    <p class="estado-vazio__texto">A IA não participou desta avaliação.</p>
+    {%- endif %}
+  </section>
+</div>
+
+{%- if sugestao_ia is defined and sugestao_ia %}
+<section class="secao" aria-label="Sugestão da IA sobre a atenção ao item">
+  {{ bloco_sugestao(sugestao_ia) }}
+</section>
+{%- endif %}
+
+{#- ---------------- Classificação (spec 002) ---------------- #}
+{%- if classificacao is defined and classificacao %}
+<section class="secao" aria-labelledby="classificacao-titulo">
+  <h2 id="classificacao-titulo">Classificação</h2>
+  <dl class="lista-dados">
+    {%- if classificacao.tipo %}<div><dt>Tipo</dt><dd>{{ classificacao.tipo }}</dd></div>{% endif %}
+    <div><dt>Tributos</dt><dd>{{ classificacao.tributos|join(', ') if classificacao.tributos else 'Nenhum identificado' }}</dd></div>
+    <div><dt>Temas</dt><dd>{{ classificacao.temas|join(', ') if classificacao.temas else 'Nenhum identificado' }}</dd></div>
+  </dl>
+  {%- if classificacao.datas %}
+  {%- set linhas_datas = [] %}
+  {%- for d in classificacao.datas %}
+  {%- set _ = linhas_datas.append({'tipo': ROTULOS_TIPO_DATA.get(_v(d.tipo)|trim, d.tipo), 'data': d.data, 'trecho': d.trecho}) %}
+  {%- endfor %}
+  {{ tabela([
+      {'chave': 'tipo', 'rotulo': 'Tipo de data', 'tipo': 'texto', 'href_chave': none},
+      {'chave': 'data', 'rotulo': 'Data', 'tipo': 'data', 'href_chave': none},
+      {'chave': 'trecho', 'rotulo': 'Trecho de origem', 'tipo': 'fonte', 'href_chave': none},
+    ], linhas_datas, 'Datas identificadas no item') }}
+  {%- endif %}
+</section>
+{%- endif %}
+
+{#- ---------------- Histórico de reclassificações ---------------- #}
+<section class="secao historico" aria-labelledby="historico-titulo">
+  <h2 id="historico-titulo" class="historico__titulo">Histórico da avaliação</h2>
+  {%- if historico %}
+  <ol class="historico__lista">
+    {%- for v in historico %}
+    {%- set o = _v(v.origem)|trim %}
+    {%- set vigente = av and v.numero == av.numero %}
+    <li class="historico__item{% if vigente %} historico__item--vigente{% endif %}">
+      <div class="historico__cabecalho">
+        <strong class="historico__numero">Versão {{ v.numero }}</strong>
+        {{ selo_relevancia(v.relevancia_final) }}
+        {%- if vigente %} {{ selo('Vigente', 'ok') }}{% endif %}
+        {{ selo(ROTULOS_ORIGEM.get(o, o), 'ia' if o == 'ia' else 'neutro') }}
+      </div>
+      <p class="historico__meta">
+        <time datetime="{{ v.criado_em.isoformat() }}">{{ v.criado_em|data_hora }}</time>{% if v.ator %} · {{ v.ator }}{% endif %}
+      </p>
+      {%- if v.justificativa %}<p class="historico__justificativa"><span class="historico__rotulo">Justificativa:</span> {{ v.justificativa }}</p>{% endif %}
+    </li>
+    {%- endfor %}
+  </ol>
+  {%- else %}
+  <p class="estado-vazio__texto">Nenhuma reclassificação registrada.</p>
+  {%- endif %}
+</section>
+
+{%- if pode_reclassificar %}
+<section class="secao cartao" aria-label="Reclassificação">
+  {{ form_reclassificar(item.item_id, av.numero if av else none, voltar, opcoes_relevancia if opcoes_relevancia is defined else none, _v(item.relevancia)|trim, prefixo='reclassificar') }}
+</section>
+{%- endif %}
+{%- endblock %}

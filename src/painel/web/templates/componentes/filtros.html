@@ -1,0 +1,42 @@
+{#-
+  filtros(campos, valores, acao, prefixo="filtro", ocultos=none)
+  campos: CampoFiltro(nome, rotulo, tipo, opcoes). Tipos: texto | busca | data | selecao (ou "select").
+          opcoes: pares (valor, rótulo); a seleção ganha a opção vazia "Todos".
+  valores: dict (ou QueryParams) com os valores atuais. Formulário GET, funciona sem JS.
+  ocultos: dict de campos hidden preservados no GET (ex.: {"aba": "governo"}).
+  prefixo: só é preciso mudar se houver dois formulários de filtro na mesma página (ids únicos).
+-#}
+{%- macro filtros(campos, valores, acao, prefixo="filtro", ocultos=none) -%}
+{%- set vals = valores if valores else {} %}
+<form class="filtros" method="get" action="{{ acao }}" role="search" aria-label="Filtros">
+  {%- for nome, valor in (ocultos or {}).items() %}{% if valor is not none and valor != '' %}
+  <input type="hidden" name="{{ nome }}" value="{{ valor }}">
+  {%- endif %}{% endfor %}
+  <div class="filtros__campos">
+    {%- for campo in campos %}
+    {%- set tipo = campo.tipo.value if campo.tipo.value is defined else campo.tipo %}
+    {%- set id_campo = prefixo ~ '-' ~ campo.nome %}
+    {%- set atual = vals.get(campo.nome) %}
+    <div class="campo">
+      <label class="campo__rotulo" for="{{ id_campo }}">{{ campo.rotulo }}</label>
+      {%- if tipo in ('selecao', 'select') %}
+      <select class="campo__controle" id="{{ id_campo }}" name="{{ campo.nome }}">
+        <option value="">Todos</option>
+        {%- for valor, rotulo in campo.opcoes %}
+        <option value="{{ valor }}"{% if atual is not none and atual|string == valor|string %} selected{% endif %}>{{ rotulo }}</option>
+        {%- endfor %}
+      </select>
+      {%- elif tipo == 'data' %}
+      <input class="campo__controle" type="date" id="{{ id_campo }}" name="{{ campo.nome }}" value="{{ (atual.isoformat()[:10] if atual.isoformat is defined else atual) if atual else '' }}">
+      {%- else %}
+      <input class="campo__controle" type="{{ 'search' if tipo == 'busca' else 'text' }}" id="{{ id_campo }}" name="{{ campo.nome }}" value="{{ atual if atual is not none else '' }}">
+      {%- endif %}
+    </div>
+    {%- endfor %}
+  </div>
+  <div class="filtros__acoes">
+    <button type="submit" class="botao botao--primario">Filtrar</button>
+    <a class="botao botao--discreto" href="{{ acao }}{% if ocultos %}?{{ ocultos|urlencode }}{% endif %}">Limpar filtros</a>
+  </div>
+</form>
+{%- endmacro -%}

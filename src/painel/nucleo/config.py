@@ -14,7 +14,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from painel.nucleo import logs
 
-Ambiente = Literal["dev", "homologacao", "producao"]
+# `demo`: ambiente de demonstração com dados fictícios (spec 010, fase A); aceita o provedor de login de teste.
+Ambiente = Literal["dev", "demo", "homologacao", "producao"]
 AMBIENTES: tuple[str, ...] = get_args(Ambiente)
 
 

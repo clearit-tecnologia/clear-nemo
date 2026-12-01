@@ -1,0 +1,26 @@
+{#-
+  Base das páginas de erro. Estende base.html quando há sessão (ctx), senão base_publica.html.
+  Variáveis: mensagem (opcional; substitui o texto padrão), id_requisicao (opcional).
+-#}
+{%- extends "base.html" if (ctx is defined and ctx) else "base_publica.html" -%}
+{%- block titulo %}{% block titulo_erro %}{% endblock %}{% endblock -%}
+{%- block cabecalho_pagina %}{% endblock -%}
+
+{%- block conteudo %}
+<section class="cartao cartao--estreito erro-pagina" aria-labelledby="erro-titulo">
+  <p class="erro-pagina__codigo">{% block codigo %}{% endblock %}</p>
+  <h1 id="erro-titulo" class="erro-pagina__titulo">{{ self.titulo_erro() }}</h1>
+  <p class="erro-pagina__texto">{% if mensagem is defined and mensagem %}{{ mensagem }}{% else %}{% block texto_padrao %}{% endblock %}{% endif %}</p>
+  {% block orientacao %}{% endblock %}
+  {%- if id_requisicao is defined and id_requisicao %}
+  <p class="erro-pagina__suporte">Código para o suporte: <code>{{ id_requisicao }}</code></p>
+  {%- endif %}
+  <p class="erro-pagina__acoes">
+    {%- if ctx is defined and ctx %}
+    <a class="botao botao--primario" href="/">Voltar ao início</a>
+    {%- else %}
+    <a class="botao botao--primario" href="/entrar">Ir para a página de entrada</a>
+    {%- endif %}
+  </p>
+</section>
+{%- endblock %}

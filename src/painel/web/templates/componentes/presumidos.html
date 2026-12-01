@@ -1,0 +1,21 @@
+{#-
+  selo_presumido(id): marca um valor presumido (aguardando validação fiscal).
+  lista_presumidos(presumidos): lista de Presumido(id, descricao), usada no rodapé da base.
+-#}
+{%- macro selo_presumido(id) -%}
+<span class="selo selo--presumido" data-presumido="{{ id }}">Presumido · aguardando validação fiscal</span>
+{%- endmacro -%}
+
+{%- macro lista_presumidos(presumidos) -%}
+{%- if presumidos %}
+<section class="presumidos" aria-labelledby="presumidos-titulo">
+  <h2 id="presumidos-titulo" class="presumidos__titulo">Valores presumidos nesta página</h2>
+  <p class="presumidos__nota">Os valores abaixo foram adotados provisoriamente e aguardam validação do time fiscal.</p>
+  <ul class="presumidos__lista">
+    {%- for p in presumidos %}
+    <li id="presumido-{{ p.id }}"><span class="selo selo--presumido">Presumido</span> {{ p.descricao }} <code class="presumidos__id">{{ p.id }}</code></li>
+    {%- endfor %}
+  </ul>
+</section>
+{%- endif %}
+{%- endmacro -%}
