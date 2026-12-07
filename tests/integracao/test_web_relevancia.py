@@ -89,7 +89,7 @@ def test_descartados_e_detalhe(semeado):  # CA004-09, CA004-16
     assert r.text.index("nº 12/2026") < r.text.index("Portaria RFB nº 9/2026")
     assert "exclusao:combustiveis" in r.text and "Confirmar descarte" in r.text
     d = c.get(f"/itens/{_id('06')}")
-    assert d.status_code == 200 and "alteracao_vigencia_90d" in d.text and "Abrir fonte original" in d.text
+    assert d.status_code == 200 and "alteracao_vigencia_90d" in d.text and "Abrir original" in d.text
     assert c.get("/itens/nao-e-uuid").status_code == 404
     assert c.get("/itens/00000000-0000-0000-0000-000000000000").status_code == 404
 

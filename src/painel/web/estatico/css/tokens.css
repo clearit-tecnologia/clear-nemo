@@ -63,13 +63,13 @@
 :root[data-tema="claro"] {
   color-scheme: light;
 
-  --cor-fundo: #f4f4f6;
+  --cor-fundo: #f7f7f9;
   --cor-superficie: #ffffff;
-  --cor-superficie-2: #f0f0f4;
-  --cor-superficie-realce: #e6e5ef;
+  --cor-superficie-2: #f6f6f9;
+  --cor-superficie-realce: #ececf3;
   --cor-texto: #1f1d3a;
   --cor-texto-suave: #575584;
-  --cor-borda: #d9d9e0;
+  --cor-borda: #e3e3ea;
   --cor-borda-forte: #757575;
 
   --cor-primaria: #292658;
@@ -78,7 +78,7 @@
   --cor-link: #0b6690;
   --cor-link-visitado: #4f4796;
   --cor-foco: #0b6690;
-  --cor-nav-ativa-fundo: #e3f3fb;
+  --cor-nav-ativa-fundo: #ecebf5;
   --cor-nav-ativa-texto: #292658;
 
   /* Relevância */
@@ -91,7 +91,7 @@
   --cor-sucesso-texto: #1f5f3a; --cor-sucesso-fundo: #e6f2ea; --cor-sucesso-borda: #5e9c76;
   --cor-aviso-texto: #7a4a04;   --cor-aviso-fundo: #fbf1dc;   --cor-aviso-borda: #b7791f;
   --cor-erro-texto: #9b1c1c;    --cor-erro-fundo: #fbe9e9;    --cor-erro-borda: #c0392b;
-  --cor-info-texto: #0b5f86;    --cor-info-fundo: #e3f3fb;    --cor-info-borda: #30aee5;
+  --cor-info-texto: #0b5f86;    --cor-info-fundo: #eef7fc;    --cor-info-borda: #30aee5;
   --cor-neutro-texto: #3d3b5c;  --cor-neutro-fundo: #f0f0f4;  --cor-neutro-borda: #b9b8cc;
 
   /* IA (sugestão não decidida por pessoa) e presumido (aguardando validação fiscal) */
@@ -128,7 +128,7 @@
     --cor-superficie-realce: #2b2950;
     --cor-texto: #e9e8f2;
     --cor-texto-suave: #b3b1d4;
-    --cor-borda: #35335a;
+    --cor-borda: #2e2c4f;
     --cor-borda-forte: #807ea8;
 
     --cor-primaria: #30aee5;
@@ -137,7 +137,7 @@
     --cor-link: #6cc6ee;
     --cor-link-visitado: #b9b5f0;
     --cor-foco: #6cc6ee;
-    --cor-nav-ativa-fundo: #1c2f48;
+    --cor-nav-ativa-fundo: #26244a;
     --cor-nav-ativa-texto: #e3f3fb;
 
     --cor-alta-texto: #ffb3b3;    --cor-alta-fundo: #3b1c22;    --cor-alta-borda: #e06b6b;
@@ -173,7 +173,7 @@
   --cor-superficie-realce: #2b2950;
   --cor-texto: #e9e8f2;
   --cor-texto-suave: #b3b1d4;
-  --cor-borda: #35335a;
+  --cor-borda: #2e2c4f;
   --cor-borda-forte: #807ea8;
 
   --cor-primaria: #30aee5;
@@ -182,7 +182,7 @@
   --cor-link: #6cc6ee;
   --cor-link-visitado: #b9b5f0;
   --cor-foco: #6cc6ee;
-  --cor-nav-ativa-fundo: #1c2f48;
+  --cor-nav-ativa-fundo: #26244a;
   --cor-nav-ativa-texto: #e3f3fb;
 
   --cor-alta-texto: #ffb3b3;    --cor-alta-fundo: #3b1c22;    --cor-alta-borda: #e06b6b;

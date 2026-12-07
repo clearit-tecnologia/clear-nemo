@@ -29,6 +29,9 @@ class LinhaPrioridade:
     acompanhante: str | None = None
     em_avaliacao: bool = False
     demo: bool = False
+    razoes: list[str] = field(default_factory=list)  # 1 a 2 frases por código ("você precisa ver isso porque…")
+    trecho: str | None = None  # citação literal do item que sustenta a avaliação
+    origem_acao: str | None = None  # ação: ia | regra_rn16 | regra_rn19 | humano
 
     @property
     def tipo_rotulo(self) -> str:

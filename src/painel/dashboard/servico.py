@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import replace
 from datetime import date, timedelta
 from typing import Any
 from urllib.parse import urlencode
@@ -38,7 +39,9 @@ from painel.dashboard.modelos import (
     Temas,
     UltimoItem,
 )
-from painel.relevancia.consultas import texto_do_motivo
+from painel.nucleo import tempo
+from painel.relevancia import razoes as rrazoes
+from painel.relevancia.consultas import ItemFeed, itens_por_id, texto_do_motivo
 from painel.web import presumidos
 
 log = logging.getLogger(__name__)
@@ -219,7 +222,34 @@ def linha_acao(r: Mapping[str, Any], hoje: date) -> LinhaPrioridade:
         motivo="Ação atrasada" if atrasada else "Prazo da ação na semana",
         status=r.get("status"),
         acompanhante=r.get("acompanhante"),
+        origem_acao=r.get("origem"),
     )
+
+
+MAX_RAZOES_LINHA = 2
+ROTULO_ORIGEM_ACAO = {
+    "ia": "Sugestão da IA",
+    "regra_rn16": "Regra RN16 · jurídico",
+    "regra_rn19": "Regra RN19 · fornecedor do sistema",
+    "humano": "Incluída por pessoa",
+}  # mesmos rótulos de `revisao.consultas.ROTULO_ORIGEM` (sem importar a 006 no Dashboard)
+
+
+def completar_razoes(linha: LinhaPrioridade, item: ItemFeed | None, hoje: date) -> LinhaPrioridade:
+    """Razões (até 2) e trecho de uma linha das Prioridades, por código. `item`: o item do feed (pode faltar)."""
+    do_item = list(item.razoes) if item else []
+    if linha.tipo == "diagnostico":
+        espera = (hoje - tempo.hoje_local_de(linha.criado_em)).days if linha.criado_em else 0
+        razoes = [rrazoes.razao_diagnostico(espera), *do_item[:1]]
+    elif linha.tipo == "acao":
+        razoes = [rrazoes.razao_acao(linha.dias_ate_prazo)] if linha.dias_ate_prazo is not None else []
+        if linha.origem_acao:
+            razoes.append(f"Origem: {ROTULO_ORIGEM_ACAO.get(linha.origem_acao, linha.origem_acao)}")
+        razoes += do_item[:1]
+    else:
+        razoes = do_item or ([linha.motivo] if linha.motivo else [])
+    trecho = item.trechos[0] if item and item.trechos else None
+    return replace(linha, razoes=razoes[:MAX_RAZOES_LINHA], trecho=trecho)
 
 
 # ---- blocos ---------------------------------------------------------------------------------------------
@@ -238,12 +268,19 @@ def _acoes(con: psycopg.Connection, hoje: date, ate: date) -> tuple[list[LinhaPr
     return [linha_acao(r, hoje) for r in linhas], None
 
 
+def _com_razoes(con: psycopg.Connection, linhas: list[LinhaPrioridade], hoje: date) -> list[LinhaPrioridade]:
+    """Só das linhas exibidas, numa consulta agregada (sem N+1)."""
+    itens = itens_por_id(con, sorted({ln.item_id for ln in linhas if ln.item_id}))
+    return [completar_razoes(ln, itens.get(ln.item_id or ""), hoje) for ln in linhas]
+
+
 def prioridades(con: psycopg.Connection, hoje: date) -> Prioridades:
     ate = hoje + timedelta(days=JANELA_DIAS)
     itens = [linha_item(r, hoje) for r in consultas.itens_alta_na_janela(con, hoje, ate)]
     diags = [linha_diagnostico(r, hoje) for r in consultas.diagnosticos_pendentes(con)]
     acoes, aviso = _acoes(con, hoje, ate)
     linhas, total = juntar_prioridades(itens, diags, acoes)
+    linhas = _com_razoes(con, linhas, hoje)
     return Prioridades(linhas, total, LIMITE_PRIORIDADES, JANELA_DIAS, aviso)
 
 

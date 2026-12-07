@@ -12,6 +12,8 @@ from typing import Any
 import psycopg
 
 from painel.diagnostico import consulta as dconsulta
+from painel.nucleo import tempo
+from painel.relevancia import razoes as rrazoes
 from painel.revisao import TERMINAIS, config, ordem, prazos, sugestao
 from painel.web.componentes import Versao
 
@@ -47,14 +49,58 @@ def _destaques(r: dict[str, Any]) -> list[dict[str, str]]:
     return d
 
 
-def fila(con: psycopg.Connection, *, estado: str | None = None, relevancia: str | None = None) -> list[dict[str, Any]]:
-    """Diagnósticos vigentes para a fila; os aguardando revisão primeiro (depois a ordem da 005)."""
+def razoes_fila(r: dict[str, Any], hoje: date, confianca: float | None = None) -> list[str]:
+    """Até 3 frases, por código, do porquê de olhar este diagnóstico (a mais forte primeiro)."""
+    saida = []
+    if r.get("requer_juridico"):
+        saida.append("Exige manifestação do jurídico")
+    if r.get("rn19_prazo_esgotado"):
+        saida.append("Prazo já esgotado pela RN19")
+    if r.get("baixa_confianca"):
+        saida.append(
+            f"Confiança baixa ({confianca:.2f})".replace(".", ",") if confianca is not None else "Confiança baixa"
+        )
+    dref = r.get("data_referencia")
+    if dref is not None:
+        dias = (dref - hoje).days
+        saida.append(rrazoes.frase_prazo_vencido(dref) if dias < 0 else rrazoes.frase_prazo(dias, dref, None))
+    elif r.get("vigencia_pendente"):
+        saida.append("Vigência ainda não identificada")
+    if r.get("destaque_contrato"):
+        saida.append("Cita contrato ou licitação")
+    if r.get("efeito") == "a_avaliar":
+        saida.append("Efeito a avaliar: há pendências")
+    return saida[: rrazoes.MAX_RAZOES]
+
+
+def _confiancas(con: psycopg.Connection, ids: list[str]) -> dict[str, float]:
+    if not ids:
+        return {}
+    return {
+        str(r["diagnostico_id"]): float(r["confianca"])
+        for r in con.execute(
+            "SELECT diagnostico_id, confianca FROM diagnostico.vigente WHERE diagnostico_id = ANY(%s::uuid[])", (ids,)
+        ).fetchall()
+    }
+
+
+def fila(
+    con: psycopg.Connection,
+    *,
+    estado: str | None = None,
+    relevancia: str | None = None,
+    hoje: date | None = None,
+) -> list[dict[str, Any]]:
+    """Diagnósticos vigentes para a fila; os aguardando revisão primeiro (depois a ordem da 005). `hoje` (São Paulo)
+    só entra nas razões; sem ele, vale o relógio do sistema."""
+    hoje = hoje or tempo.hoje_local(tempo.RelogioSistema())
     filtros: dict[str, Any] = {}
     if estado in ESTADOS_FILA:
         filtros["estado_revisao"] = estado
     if relevancia in ("alta", "media"):
         filtros["relevancia"] = relevancia
     linhas = dconsulta.listar(con, filtros)
+    confiancas = _confiancas(con, [r["id"] for r in linhas if r.get("baixa_confianca")])
     saida = [
         {
             "id": r["id"],
@@ -65,6 +111,7 @@ def fila(con: psycopg.Connection, *, estado: str | None = None, relevancia: str 
             "nivel": r["nivel"],
             "estado": r["estado_revisao"] or "aguardando_revisao",
             "destaques": _destaques(r),
+            "razoes": razoes_fila(r, hoje, confiancas.get(r["id"])),
             "criado_em": r["criado_em"],
         }
         for r in linhas

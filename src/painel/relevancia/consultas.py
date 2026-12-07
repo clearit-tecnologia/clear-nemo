@@ -10,13 +10,18 @@ código de tema do perfil (filtra pela classificação vigente). `baixa` fica re
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+import logging
+import uuid
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from typing import Any
 
 import psycopg
 
 from painel.relevancia import config as rconfig
+from painel.relevancia import razoes as rrazoes
+
+log = logging.getLogger(__name__)
 
 ABAS = ("todos", "oficiais", "complementares", "zona_franca", "governo", "mercado")  # governo/mercado: abas da tela
 MARCAS = ("trilha_zona_franca", "sinal_buscar_ato", "prazo_vencido", "reavaliacao_diaria", "em_avaliacao")
@@ -68,6 +73,13 @@ class ItemFeed:
     marcas: list[str] = field(default_factory=list)
     presumidos: list[str] = field(default_factory=list)
     sugestao_ia: SugestaoIA | None = None
+    # "Você precisa ver isso porque…": montados por código (`razoes.py`), nunca pela IA
+    razoes: list[str] = field(default_factory=list)  # 1 a 3 frases, a principal primeiro
+    trechos: list[str] = field(default_factory=list)  # até 2 citações literais da fonte
+    fonte_orgao: str | None = None  # nome curto da fonte ("Receita RTC — Legislação" → "Receita RTC")
+    capturado_em: datetime | None = None  # primeira ocorrência do item
+    diagnostico_id: uuid.UUID | None = None
+    diagnostico_estado: str | None = None  # aguardando_revisao | aprovado | ajustado | descartado
 
 
 @dataclass(frozen=True)
@@ -211,7 +223,106 @@ def _item(linha: dict[str, Any], cfg: rconfig.ConfigRelevancia) -> ItemFeed:
         marcas=marcas,
         presumidos=presumidos,
         sugestao_ia=_sugestao(linha),
+        fonte_orgao=fonte_curta(linha["fonte_nome"]),
     )
+
+
+def fonte_curta(nome: str | None) -> str | None:
+    """Nome curto da fonte: o que vem antes do travessão do catálogo ("Receita RTC — Legislação" → "Receita RTC")."""
+    if not nome:
+        return None
+    return nome.split(" — ", 1)[0].strip() or nome
+
+
+def _nomes_perfil(con: psycopg.Connection) -> tuple[dict[str, str], dict[str, str]]:
+    """Nomes dos temas e das exclusões do Perfil vigente; sem Perfil legível, as razões saem sem o tema."""
+    from painel.referencia.perfil import LeitorPerfil, PerfilAusente, PerfilCorrompido
+
+    try:
+        p = LeitorPerfil().vigente(con)
+    except (PerfilAusente, PerfilCorrompido) as erro:
+        log.warning("razões do feed sem nomes do Perfil", extra={"erro": type(erro).__name__})
+        return {}, {}
+    return {c: t.nome for c, t in p.temas.items()}, {c: x.nome for c, x in p.exclusoes.items()}
+
+
+def _complementos(con: psycopg.Connection, linhas: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Motivos, trechos da IA, captura e diagnóstico de uma página inteira: uma consulta por fonte (`= ANY`),
+    sem N+1. Chave: `item_id` em texto."""
+    if not linhas:
+        return {}
+    itens = [r["item_id"] for r in linhas]
+    avaliacoes = [r["avaliacao_id"] for r in linhas]
+    por_av = {r["avaliacao_id"]: str(r["item_id"]) for r in linhas}
+    saida: dict[str, dict[str, Any]] = {str(i): {"motivos": [], "trechos_ia": []} for i in itens}
+    for m in con.execute(
+        """SELECT avaliacao_id, codigo, detalhe, termo, trecho, data FROM relevancia.motivo
+            WHERE avaliacao_id = ANY(%s) ORDER BY avaliacao_id, ordem""",
+        (avaliacoes,),
+    ).fetchall():
+        saida[por_av[m["avaliacao_id"]]]["motivos"].append(dict(m))
+    for t in con.execute(
+        "SELECT avaliacao_id, trecho FROM relevancia.trecho_ia WHERE avaliacao_id = ANY(%s) ORDER BY avaliacao_id, id",
+        (avaliacoes,),
+    ).fetchall():
+        saida[por_av[t["avaliacao_id"]]]["trechos_ia"].append(t["trecho"])
+    for o in con.execute(
+        """SELECT DISTINCT ON (item_id) item_id, capturado_em FROM coleta.ocorrencia
+            WHERE item_id = ANY(%s) ORDER BY item_id, id""",
+        (itens,),
+    ).fetchall():
+        saida[str(o["item_id"])]["capturado_em"] = o["capturado_em"]
+    # `diagnostico.situacao` já traz o estado redefinido pela 006 (decisão da revisão) quando a 0017 existe.
+    for d in con.execute(
+        """SELECT v.item_id, v.diagnostico_id, s.estado_revisao
+             FROM diagnostico.vigente v LEFT JOIN diagnostico.situacao s ON s.pedido_id = v.pedido_id
+            WHERE v.item_id = ANY(%s)""",
+        (itens,),
+    ).fetchall():
+        saida[str(d["item_id"])]["diagnostico_id"] = d["diagnostico_id"]
+        saida[str(d["item_id"])]["diagnostico_estado"] = d["estado_revisao"] or "aguardando_revisao"
+    return saida
+
+
+def _completar(
+    item: ItemFeed,
+    linha: dict[str, Any],
+    extra: dict[str, Any],
+    nomes_temas: dict[str, str],
+    nomes_exclusoes: dict[str, str],
+) -> ItemFeed:
+    motivos = extra.get("motivos", [])
+    return replace(
+        item,
+        razoes=rrazoes.montar_razoes(
+            motivos,
+            motivo_principal=linha["motivo_principal"],
+            marcas=item.marcas,
+            data_referencia=linha["data_referencia"],
+            tipo_data=linha["tipo_data"],
+            dias=linha["dias_ate_data"],
+            temas=list(linha["temas"] or []),
+            tributos=list(linha["tributos"] or []),
+            nomes_temas=nomes_temas,
+            nomes_exclusoes=nomes_exclusoes,
+            relevancia=linha["relevancia"],
+            fallback=item.motivo_texto,
+        ),
+        trechos=rrazoes.montar_trechos(
+            motivos, extra.get("trechos_ia", []), linha["trecho_data"], motivo_principal=linha["motivo_principal"]
+        ),
+        capturado_em=extra.get("capturado_em"),
+        diagnostico_id=extra.get("diagnostico_id"),
+        diagnostico_estado=extra.get("diagnostico_estado"),
+    )
+
+
+def _itens(con: psycopg.Connection, linhas: list[dict[str, Any]], cfg: rconfig.ConfigRelevancia) -> list[ItemFeed]:
+    if not linhas:
+        return []
+    extras = _complementos(con, linhas)
+    temas, exclusoes = _nomes_perfil(con)
+    return [_completar(_item(r, cfg), r, extras[str(r["item_id"])], temas, exclusoes) for r in linhas]
 
 
 _SELECT_FEED = """
@@ -276,11 +387,22 @@ def feed(
         params | {"limite": cfg.feed.baixa_maximo},
     ).fetchall()
     return Feed(
-        principais=[_item(r, cfg) for r in principais],
-        baixa=[_item(r, cfg) for r in baixa],
+        principais=_itens(con, principais, cfg),
+        baixa=_itens(con, baixa, cfg),
         contagens=contagens,
         paginacao=Paginacao(pagina, por_pagina, contagens["alta"] + contagens["media"]),
     )
+
+
+def itens_por_id(
+    con: psycopg.Connection, item_ids: list[str], *, cfg: rconfig.ConfigRelevancia | None = None
+) -> dict[str, ItemFeed]:
+    """Itens do feed (com razões e trechos) para uma lista de ids, numa consulta agregada (Dashboard, revisão)."""
+    if not item_ids:
+        return {}
+    cfg = cfg or rconfig.carregar()
+    linhas = con.execute(f"{_SELECT_FEED} WHERE f.item_id = ANY(%s::uuid[])", (list(item_ids),)).fetchall()
+    return {i.item_id: i for i in _itens(con, linhas, cfg)}
 
 
 def _descartado(r: dict[str, Any]) -> ItemDescartado:
@@ -350,7 +472,7 @@ def detalhe_item(
     linha = con.execute(f"{_SELECT_FEED} WHERE f.item_id = %s", (item_id,)).fetchone()
     if linha is None:
         return None
-    item = _item(linha, cfg)
+    item = _itens(con, [linha], cfg)[0]
     av = dict(con.execute("SELECT * FROM relevancia.vigente WHERE item_id = %s", (item_id,)).fetchone())
     av["avaliado_em"] = av["criado_em"]
     av["versoes"] = {

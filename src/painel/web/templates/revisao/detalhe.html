@@ -8,6 +8,7 @@
 {%- from "componentes/historico.html" import historico_versoes -%}
 {%- from "componentes/presumidos.html" import selo_presumido -%}
 {%- from "componentes/plano.html" import selo_estado_diag -%}
+{%- from "componentes/decisao.html" import resumo_diag, marca_relevancia -%}
 {%- set f = form if form is defined and form else {} -%}
 {%- set lista_erros = erros if erros is defined and erros else [] -%}
 {%- set nb = numero_base if numero_base is defined else none -%}
@@ -15,7 +16,7 @@
 {%- block titulo %}Revisão · {{ d.item_titulo|truncate(60) }}{% endblock -%}
 {%- block scripts_extra %}<script src="{{ url_estatico('js/copiar.js') }}" defer></script>{% endblock -%}
 {%- block cabecalho_pagina %}
-<h1>Revisão do pré-diagnóstico</h1>
+<div class="cartao-decisao__topo cartao-decisao__topo--pagina">{{ marca_relevancia(d.relevancia) }}<h1>Revisão do pré-diagnóstico</h1></div>
 <p class="diag__item">Item: <a href="/itens/{{ d.item_id|urlencode }}"><span class="trecho-fonte trecho-fonte--titulo">{{ d.item_titulo }}</span></a></p>
 {%- endblock -%}
 {%- block acoes_pagina %}<a class="botao botao--discreto" href="/revisao"><span aria-hidden="true">← </span>Voltar para Diagnósticos</a>{% endblock -%}
@@ -23,31 +24,10 @@
 {%- block conteudo %}
 <div class="revisao-situacao">
   <p>{{ selo_estado_diag(decisao.decisao if decisao else d.estado_revisao) }}
-    {%- if not decisao and pode_decidir %} <a class="botao botao--primario" href="#decisao">Revisar e decidir</a>{% endif %}</p>
+    {%- if not decisao and pode_decidir %} <a class="botao botao--primario" href="#decisao">Ir para a decisão</a>{% endif %}</p>
 </div>
 
-{%- if juridico is defined and juridico and juridico.requer %}
-<section class="aviso-juridico secao" aria-labelledby="rev-juridico">
-  <h2 id="rev-juridico" class="aviso-juridico__titulo">
-    <svg class="aviso-juridico__icone" aria-hidden="true" focusable="false" viewBox="0 0 16 16" width="18" height="18"><path fill="currentColor" d="M8 1 15.5 14.5H.5L8 1Zm-.75 5v4h1.5V6h-1.5Zm0 5.25v1.5h1.5v-1.5h-1.5Z"/></svg>
-    Exige manifestação do jurídico
-  </h2>
-  <p>Ao gerar o plano, entra a ação obrigatória "Submeter ao jurídico", que não pode ser removida. Até ela ser concluída, estes contornos ficam aguardando jurídico:</p>
-  <ul>
-    {%- for c in juridico.contornos or [] %}
-    <li>{{ c.alternativa if c.alternativa is defined else c }} {{ '' }}<span class="selo selo--aviso">Aguardando jurídico</span></li>
-    {%- endfor %}
-  </ul>
-</section>
-{%- endif %}
-
-<section class="secao" aria-labelledby="rev-diag">
-  <h2 id="rev-diag">Pré-diagnóstico</h2>
-  {%- with diag=d, nivel_diag=3 %}
-  {% include "diagnostico/_conteudo.html" %}
-  {% include "diagnostico/_briefing.html" %}
-  {%- endwith %}
-</section>
+{{ resumo_diag(d) }}
 
 <section class="secao cartao revisao-decisao" id="decisao" aria-labelledby="rev-decisao" tabindex="-1">
   <h2 id="rev-decisao">Decisão</h2>
@@ -85,6 +65,29 @@
   {%- else %}
   <p>Aguardando a revisão de uma administradora.</p>
   {%- endif %}
+</section>
+
+{%- if juridico is defined and juridico and juridico.requer %}
+<section class="aviso-juridico secao" aria-labelledby="rev-juridico">
+  <h2 id="rev-juridico" class="aviso-juridico__titulo">
+    <svg class="aviso-juridico__icone" aria-hidden="true" focusable="false" viewBox="0 0 16 16" width="18" height="18"><path fill="currentColor" d="M8 1 15.5 14.5H.5L8 1Zm-.75 5v4h1.5V6h-1.5Zm0 5.25v1.5h1.5v-1.5h-1.5Z"/></svg>
+    Exige manifestação do jurídico
+  </h2>
+  <p>Ao gerar o plano, entra a ação obrigatória "Submeter ao jurídico", que não pode ser removida. Até ela ser concluída, estes contornos ficam aguardando jurídico:</p>
+  <ul>
+    {%- for c in juridico.contornos or [] %}
+    <li>{{ c.alternativa if c.alternativa is defined else c }} {{ '' }}<span class="selo selo--aviso">Aguardando jurídico</span></li>
+    {%- endfor %}
+  </ul>
+</section>
+{%- endif %}
+
+<section class="secao" aria-labelledby="rev-diag">
+  <h2 id="rev-diag">Pré-diagnóstico completo</h2>
+  {%- with diag=d, nivel_diag=3 %}
+  {% include "diagnostico/_conteudo.html" %}
+  {% include "diagnostico/_briefing.html" %}
+  {%- endwith %}
 </section>
 
 {{ historico_versoes(versoes if versoes is defined and versoes else []) }}

@@ -13,6 +13,7 @@
 {%- from "componentes/citacao.html" import citacao_fonte -%}
 {%- from "componentes/tabela.html" import tabela -%}
 {%- from "relevancia/_form_reclassificar.html" import form_reclassificar with context -%}
+{%- from "componentes/decisao.html" import marca_relevancia, texto_prazo, razoes_lista, linha_fonte, trechos_lista, o_que_fazer_item -%}
 {%- set av = avaliacao if avaliacao is defined and avaliacao else none -%}
 {%- set voltar = voltar_para if voltar_para is defined and voltar_para
      else ((request.url.path) if request is defined and request and request.url is defined else '/itens/' ~ item.item_id) -%}
@@ -21,19 +22,43 @@
 
 {%- block titulo %}{{ item.titulo|truncate(70) }}{% endblock -%}
 {%- block cabecalho_pagina %}
-<p class="item__selos">
-  {{ selo_relevancia(item.relevancia) }}
-  {%- for m in item.marcas or [] %} {{ selo_marca(m) }}{% endfor %}
-  {%- for p in item.presumidos or [] %} {{ selo_presumido(p) }}{% endfor %}
-</p>
-<h1 class="item__titulo"><span class="trecho-fonte trecho-fonte--titulo">{{ item.titulo }}</span></h1>
+<div class="cartao-decisao__topo cartao-decisao__topo--pagina">
+  {{ marca_relevancia(item.relevancia) }}
+  <h1 class="item__titulo"><span class="trecho-fonte trecho-fonte--titulo">{{ item.titulo }}</span></h1>
+  <p class="cartao-decisao__prazo">{{ texto_prazo(item.data_referencia, item.tipo_data, item.dias_ate_data) }}</p>
+</div>
 {%- endblock -%}
 {%- block acoes_pagina %}
-{%- if item.url_fonte is defined and item.url_fonte %}<a class="botao botao--secundario" href="{{ item.url_fonte }}" rel="noopener noreferrer">Abrir fonte original</a>{% endif %}
 <a class="botao botao--discreto" href="/feed?aba={{ 'mercado' if _v(item.papel)|trim == 'complementar' else 'governo' }}">Voltar ao feed</a>
 {%- endblock -%}
 
 {%- block conteudo %}
+{%- set razoes = item.razoes if item.razoes is defined and item.razoes else ([item.motivo_texto] if item.motivo_texto else []) %}
+{%- set trechos_motivos = (motivos if motivos is defined and motivos else [])|selectattr('trecho')|map(attribute='trecho')|list %}
+{%- set trechos = (item.trechos if item.trechos is defined and item.trechos else trechos_motivos)[:2] %}
+{%- set orgao = item.fonte_orgao if item.fonte_orgao is defined and item.fonte_orgao else item.fonte_nome %}
+<section class="cartao-decisao cartao-decisao--pagina cartao-decisao--{{ _v(item.relevancia)|trim }}" aria-label="Resumo para decisão">
+  {{ razoes_lista(razoes) }}
+  {{ o_que_fazer_item(item, no_detalhe=true) }}
+  {{ linha_fonte(orgao, item.publicado_em, item.capturado_em if item.capturado_em is defined else none, item.url_fonte if item.url_fonte is defined else none) }}
+  {{ trechos_lista(trechos, 'Trechos mais importantes') }}
+  {%- if sugestao_ia is defined and sugestao_ia %}
+  {%- set at = sugestao_ia.atencao.value if sugestao_ia.atencao.value is defined else sugestao_ia.atencao %}
+  <p class="cartao-decisao__rodape"><span class="cartao-decisao__ia">Sugestão da IA: atenção {{ 'prioritária' if at == 'prioritaria' else 'normal' }} — recomendação{% if sugestao_ia.demo %} (demo){% endif %}.
+    {%- if sugestao_ia.justificativa %} {{ sugestao_ia.justificativa }}{% endif %}</span></p>
+  {%- endif %}
+  {%- if item.presumidos %}<p class="cartao-decisao__rodape">{% for p in item.presumidos %}{{ selo_presumido(p) }} {% endfor %}</p>{% endif %}
+</section>
+
+{%- if sinalizacao is defined and sinalizacao %}
+<section class="sinalizacao secao" aria-label="Sinalização de prazo">
+  {{ aviso_sinalizacao(sinalizacao) }}
+</section>
+{%- endif %}
+
+<details class="detalhe-tecnico">
+  <summary class="detalhe-tecnico__resumo">Como a relevância foi decidida (regras, IA e avaliação)</summary>
+  <div class="detalhe-tecnico__corpo">
 <dl class="lista-dados lista-dados--item">
   <div><dt>Fonte</dt><dd>{{ item.fonte_nome }}</dd></div>
   <div><dt>Papel</dt><dd>{{ ROTULOS_PAPEL.get(_v(item.papel)|trim, item.papel) }}</dd></div>
@@ -42,11 +67,7 @@
   <div><dt>Data de referência</dt><dd>{{ data_referencia(item.data_referencia, item.tipo_data, item.dias_ate_data) }}</dd></div>
 </dl>
 
-{%- if sinalizacao is defined and sinalizacao %}
-<section class="sinalizacao secao" aria-label="Sinalização de prazo">
-  {{ aviso_sinalizacao(sinalizacao) }}
-</section>
-{%- endif %}
+
 
 {#- ---------------- Avaliação vigente ---------------- #}
 {%- if av %}
@@ -124,11 +145,14 @@
   </section>
 </div>
 
-{%- if sugestao_ia is defined and sugestao_ia %}
-<section class="secao" aria-label="Sugestão da IA sobre a atenção ao item">
-  {{ bloco_sugestao(sugestao_ia) }}
-</section>
-{%- endif %}
+
+  </div>
+</details>
+
+<details class="detalhe-tecnico">
+  <summary class="detalhe-tecnico__resumo">Classificação e histórico</summary>
+  <div class="detalhe-tecnico__corpo">
+
 
 {#- ---------------- Classificação (spec 002) ---------------- #}
 {%- if classificacao is defined and classificacao %}
@@ -179,6 +203,10 @@
   <p class="estado-vazio__texto">Nenhuma reclassificação registrada.</p>
   {%- endif %}
 </section>
+
+
+  </div>
+</details>
 
 {%- if pode_reclassificar %}
 <section class="secao cartao" aria-label="Reclassificação">

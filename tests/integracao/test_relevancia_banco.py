@@ -242,3 +242,35 @@ def test_semente_no_dia_da_demo_eleva_pela_reavaliacao(banco, tmp_path, monkeypa
         ).fetchone()
         assert ev["payload"]["relevancia_anterior"] == "media"
         assert ev["chave_agrupamento"] == "relevancia:reavaliacao:2026-12-01:2026-12-31"
+
+
+def test_razoes_e_trechos_dos_15_itens(semeado):  # "você precisa ver isso porque…", por código
+    from painel.demo import etapa_004
+
+    banco, _, _, _ = semeado
+    ids = [str(demo.id_demo("004", y.id)) for y in etapa_004.carregar_dados().itens]
+    assert len(ids) == 15
+    with _con(banco) as con:
+        f = consultas.feed(con, "todos")
+        for i in f.principais + f.baixa:
+            assert 1 <= len(i.razoes) <= 3 and len(i.trechos) <= 2
+            assert i.capturado_em is not None and i.fonte_orgao
+        por_id = consultas.itens_por_id(con, ids)
+        assert set(por_id) == set(ids)
+        for item_id in ids:
+            det = consultas.detalhe_item(con, item_id)
+            item = det.item
+            assert item == por_id[item_id]
+            assert 1 <= len(item.razoes) <= 3, item.titulo
+            assert all("R$" not in s for s in item.razoes)
+            # oficial avaliado como relevante: há citação da fonte (motivo, IA ou data). Descartes como "sem termos
+            # da reforma" não têm o que citar.
+            if item.papel == "oficial" and det.motivos and item.relevancia != "nao_se_aplica":
+                assert item.trechos, item.titulo
+            assert item.diagnostico_id is None and item.diagnostico_estado is None  # a 004 não gera diagnóstico
+        zf = consultas.detalhe_item(con, _id("06"))
+        assert zf.item.trechos and zf.item.razoes[0].startswith(("Alteração estrutural", "Prazo vencido"))
+        descartados_ia = [
+            i for i in por_id.values() if i.relevancia == "nao_se_aplica" and i.motivo_codigo == "camada2"
+        ]
+        assert descartados_ia and all(i.razoes[0].startswith("Fora do interesse") for i in descartados_ia)

@@ -4,6 +4,7 @@
 -#}
 {%- extends "base.html" -%}
 {%- from "componentes/historico.html" import historico_versoes -%}
+{%- from "componentes/decisao.html" import resumo_diag -%}
 
 {%- block titulo %}Pré-diagnóstico · {{ diag.item_titulo|truncate(60) }}{% endblock -%}
 {%- block scripts_extra %}<script src="{{ url_estatico('js/copiar.js') }}" defer></script>{% endblock -%}
@@ -14,6 +15,7 @@
 {%- block acoes_pagina %}<a class="botao botao--discreto" href="/revisao"><span aria-hidden="true">← </span>Voltar para Diagnósticos</a>{% endblock -%}
 
 {%- block conteudo %}
+{{ resumo_diag(d=diag, titulo_razoes='Por que este diagnóstico importa') }}
 {%- set nivel_diag = 2 %}
 {% include "diagnostico/_conteudo.html" %}
 {% include "diagnostico/_briefing.html" %}
