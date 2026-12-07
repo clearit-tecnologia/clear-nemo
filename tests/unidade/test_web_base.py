@@ -10,8 +10,9 @@ from decimal import Decimal
 import pytest
 
 from painel.acesso import csrf, senha
+from painel.acesso import limite as limite_mod
 from painel.acesso.contexto import ContextoAcesso
-from painel.acesso.limite import LimiteTentativas
+from painel.acesso.limite import LimiteRecusasCsrf, LimiteTentativas
 from painel.acesso.perfis import MATRIZ, Perfil, Permissao, pode
 from painel.acesso.provedores import LoginRecusado, criar_provedor
 from painel.acesso.provedores.teste import ProvedorTeste
@@ -243,6 +244,73 @@ def test_limite_de_tentativas():
     assert [limite.registrar_falha("leo", None) for _ in range(4)] == [False] * 4
     limite.limpar("leo", None)
     assert not limite.bloqueado("leo", None)
+
+
+def test_limite_por_ip_com_muitos_usuarios():
+    relogio = RelogioFalso(datetime(2026, 12, 1, tzinfo=UTC))
+    limite = LimiteTentativas(relogio)
+    ip = "1.1.1.1"
+    # cada usuário fica abaixo do limite do par, mas o IP soma as falhas de todos
+    disparos = [limite.registrar_falha(f"conta{i}", ip) for i in range(limite_mod.MAX_FALHAS_IP)]
+    assert disparos == [False] * (limite_mod.MAX_FALHAS_IP - 1) + [True]
+    assert limite.bloqueado("outra-conta", ip)  # qualquer usuário, deste IP
+    assert not limite.bloqueado("outra-conta", "2.2.2.2") and not limite.bloqueado("conta0", "2.2.2.2")
+    relogio.avancar(limite_mod.BLOQUEIO)
+    assert not limite.bloqueado("outra-conta", ip)
+
+
+def test_limite_por_usuario_de_muitos_ips():
+    relogio = RelogioFalso(datetime(2026, 12, 1, tzinfo=UTC))
+    limite = LimiteTentativas(relogio)
+    n = limite_mod.MAX_FALHAS_USUARIO
+    assert n > limite_mod.MAX_FALHAS and limite_mod.MAX_FALHAS_IP > limite_mod.MAX_FALHAS
+    disparos = [limite.registrar_falha("Ana", f"10.0.0.{i}") for i in range(n)]
+    assert disparos == [False] * (n - 1) + [True]
+    assert limite.bloqueado("ana", "10.9.9.9")  # de qualquer IP
+    assert not limite.bloqueado("leo", "10.0.0.1")  # os IPs não ficaram bloqueados para outras contas
+    limite.limpar("ana", "10.9.9.9")  # sucesso num par não zera o limite por usuário
+    assert limite.bloqueado("ana", "10.9.9.9")
+
+
+def test_limite_evicao_preserva_bloqueio():
+    relogio = RelogioFalso(datetime(2026, 12, 1, tzinfo=UTC))
+    limite = LimiteTentativas(relogio, max_chaves=60)
+    for i in range(10):  # vencem antes da enxurrada
+        limite.registrar_falha(f"velha{i}", f"8.8.8.{i}")
+    relogio.avancar(limite_mod.JANELA + timedelta(seconds=1))
+    for _ in range(limite_mod.MAX_FALHAS):
+        limite.registrar_falha("alvo", "7.7.7.7")  # bloqueado e, daqui em diante, a entrada mais antiga
+    assert limite.bloqueado("alvo", "7.7.7.7")
+    for i in range(200):  # muitas chaves novas, uma por segundo
+        relogio.avancar(timedelta(seconds=1))
+        limite.registrar_falha(f"u{i}", f"5.5.{i // 250}.{i % 250}")
+        assert len(limite._estados) <= 60
+    assert limite.bloqueado("alvo", "7.7.7.7")  # bloqueio ativo nunca é descartado
+    assert ("par", "alvo", "7.7.7.7") in limite._estados
+    assert ("usuario", "alvo") not in limite._estados  # a mais antiga não bloqueada saiu
+    assert not any(c[1].startswith("velha") for c in limite._estados if c[0] != "ip")
+
+
+def test_limite_evicao_descarta_vencidas_antes_das_ativas():
+    relogio = RelogioFalso(datetime(2026, 12, 1, tzinfo=UTC))
+    limite = LimiteTentativas(relogio, max_chaves=30)
+    for i in range(5):
+        limite.registrar_falha(f"velha{i}", None)  # 2 chaves cada (sem IP não há limite por IP)
+    relogio.avancar(limite_mod.JANELA + timedelta(seconds=1))
+    for i in range(10):
+        limite.registrar_falha(f"nova{i}", f"3.3.3.{i}")  # 3 chaves cada
+    nomes = {c[1] for c in limite._estados if c[0] == "usuario"}
+    assert not any(n.startswith("velha") for n in nomes)
+    assert {f"nova{i}" for i in range(10)} <= nomes  # só as vencidas saíram
+
+
+def test_recusas_csrf_por_ip_na_janela():
+    relogio = RelogioFalso(datetime(2026, 12, 1, tzinfo=UTC))
+    recusas = LimiteRecusasCsrf(relogio)
+    assert [recusas.registrar("1.1.1.1") for _ in range(3)] == [1, 2, 3]
+    assert recusas.registrar("2.2.2.2") == 1
+    relogio.avancar(limite_mod.JANELA_CSRF + timedelta(seconds=1))
+    assert recusas.registrar("1.1.1.1") == 1  # janela nova
 
 
 # ---- filtros Jinja ------------------------------------------------------------------------------------------

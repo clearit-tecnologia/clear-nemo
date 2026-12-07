@@ -31,6 +31,7 @@ from painel.acesso.autorizacao import (
     nome_cookie_sessao,
 )
 from painel.acesso.contexto import ContextoAcesso
+from painel.acesso.limite import MAX_RECUSAS_CSRF
 from painel.acesso.perfis import Permissao
 from painel.acesso.provedores import LoginRecusado
 from painel.web.banco import conexao
@@ -126,7 +127,8 @@ def autenticar(
     request: Request, con: psycopg.Connection, *, usuario: str, senha: str, csrf_enviado: str | None
 ) -> ResultadoEntrada:
     """Regra única da entrada (formulário e API): confere `Origin`/`Referer` e o CSRF de pré-sessão, o bloqueio
-    por tentativas e a credencial no provedor; audita recusa e sucesso; no sucesso cria a sessão (token novo).
+    por tentativas e a credencial no provedor; audita recusa e sucesso; no sucesso encerra a sessão ativa do
+    cookie, se houver, e cria a sessão nova (token novo).
     Quem chama monta a resposta e os cookies (`definir_sessao_nova`). `usuario` já vem aparado
     (`aparar_usuario`)."""
     app = request.app
@@ -138,7 +140,15 @@ def autenticar(
         request.headers.get("origin"), request.headers.get("referer"), cfg.origens_permitidas
     )
     if not (origem_ok and cookie_pre and csrf.conferir_token(csrf_enviado, csrf.token_de_pre_sessao(cookie_pre))):
-        auditoria_web.login_recusado(con, usuario_conhecido=None, motivo="csrf", ip=ip, provedor=provedor.nome)
+        # Auditada até `MAX_RECUSAS_CSRF` por IP na janela; a seguinte vira uma linha agregada e as demais da janela
+        # não são gravadas. A resposta é sempre a mesma.
+        recusas = app.state.recusas_csrf.registrar(ip)
+        if recusas <= MAX_RECUSAS_CSRF:
+            auditoria_web.login_recusado(con, usuario_conhecido=None, motivo="csrf", ip=ip, provedor=provedor.nome)
+        elif recusas == MAX_RECUSAS_CSRF + 1:
+            auditoria_web.login_recusado(
+                con, usuario_conhecido=None, motivo="csrf_em_excesso", ip=ip, provedor=provedor.nome
+            )
         return ResultadoEntrada(status=403, motivo="csrf", mensagem=MENSAGEM_CSRF)
 
     conhecido = usuario.lower() if provedor.conhece(usuario) else None
@@ -160,7 +170,13 @@ def autenticar(
         return ResultadoEntrada(status=401, motivo="credencial", mensagem=ERRO_CREDENCIAL)
 
     limite.limpar(usuario, ip)
+    token_atual = request.cookies.get(nome_cookie_sessao(cfg.https))
     with con.transaction():
+        # Entrada com uma sessão ativa: encerra a atual antes de criar a nova (o token antigo deixa de valer). O
+        # banco só aceita os motivos de `sessao.MotivoEncerramento` (não há "relogin"); "logout" é o equivalente.
+        atual = sessao.carregar(con, token_atual, ip=ip, relogio=app.state.relogio, inatividade=app.state.inatividade)
+        if atual is not None:
+            sessao.encerrar(con, atual.sessao_id, "logout", relogio=app.state.relogio)
         token, ctx = sessao.criar(
             con,
             identidade,

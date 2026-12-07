@@ -74,7 +74,8 @@ def logout(con: psycopg.Connection, ctx: ContextoAcesso) -> None:
 def login_recusado(
     con: psycopg.Connection, *, usuario_conhecido: str | None, motivo: str, ip: str | None, provedor: str
 ) -> None:
-    """`motivo` é código fechado (`senha_incorreta`, `conta_inexistente`, `bloqueado`, `csrf`).
+    """`motivo` é código fechado (`senha_incorreta`, `conta_inexistente`, `bloqueado`, `csrf`,
+    `csrf_em_excesso`: linha única que agrega as recusas por CSRF de um IP acima do limite da janela).
     `usuario_conhecido`: o usuário, só se for uma conta existente; senão None ("desconhecido")."""
     ator = _ator_recusado(usuario_conhecido)
     with con.transaction():

@@ -9,7 +9,9 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
+from painel.acesso import csrf
 from painel.acesso.autorizacao import MENSAGEM_CSRF
+from painel.acesso.limite import JANELA_CSRF, MAX_RECUSAS_CSRF
 from painel.nucleo.tempo import RelogioFalso
 from painel.web.rotas.acesso import ERRO_BLOQUEIO, ERRO_CREDENCIAL
 from tests.apoio.web import INICIO, IP_CLIENTE, SENHA, URL_BASE, ClienteWeb, app_de_teste, cliente
@@ -195,6 +197,48 @@ def test_origem_errada_ou_ausente_403(banco, origem):
     assert r.status_code == 403 and r.json()["erro"] == "csrf"
     assert c.token_sessao is None
     assert [a["depois"]["motivo"] for a in _auditoria(banco, "login_recusado")] == ["csrf"]
+
+
+def test_recusas_csrf_em_excesso_param_de_auditar_na_janela(banco):
+    relogio = RelogioFalso(INICIO)
+    c = ClienteWeb(app_de_teste(banco.url_app, relogio))
+    _entrada(c)
+    respostas = [_entrar_api(c, csrf="token-inventado") for _ in range(MAX_RECUSAS_CSRF + 10)]
+    assert {r.status_code for r in respostas} == {403}
+    assert {tuple(r.json().items()) for r in respostas} == {(("erro", "csrf"), ("mensagem", MENSAGEM_CSRF))}
+    motivos = [a["depois"]["motivo"] for a in _auditoria(banco, "login_recusado")]
+    assert motivos == ["csrf"] * MAX_RECUSAS_CSRF + ["csrf_em_excesso"]  # uma linha agregada, e só
+    # o limite das recusas por CSRF não bloqueia a entrada legítima do mesmo IP
+    assert _entrar_api(c).status_code == 200
+    relogio.avancar(JANELA_CSRF + timedelta(seconds=1))  # janela nova: volta a auditar cada recusa
+    assert _entrar_api(c, csrf="token-inventado").status_code == 403
+    assert [a["depois"]["motivo"] for a in _auditoria(banco, "login_recusado")][-1] == "csrf"
+
+
+@pytest.mark.parametrize("pela_api", [True, False])
+def test_entrar_com_sessao_ativa_encerra_a_anterior(banco, pela_api):
+    c = ClienteWeb(app_de_teste(banco.url_app))
+    assert _entrar_api(c).status_code == 200
+    antigo = c.token_sessao
+    assert c.get("/api/sessao").status_code == 200
+    # com sessão, `GET /api/sessao/entrada` não dá pré-sessão: ela vem de outra aba aberta antes da entrada
+    c.cookies.set("painel_login", "pre-sessao-de-outra-aba")
+    token_pre = csrf.token_de_pre_sessao("pre-sessao-de-outra-aba")
+    if pela_api:
+        r = _entrar_api(c, "leo", csrf=token_pre)
+    else:
+        dados = {"usuario": "leo", "senha": SENHA, "destino": "/", "csrf_token": token_pre}
+        r = c.post("/entrar", data=dados, headers={"Origin": URL_BASE})
+    assert r.status_code == (200 if pela_api else 303), r.text
+    assert c.token_sessao and c.token_sessao != antigo
+    assert c.get("/api/sessao").json()["nome"]  # a sessão nova vale
+    velho = ClienteWeb(c.app)
+    velho.cookies.set("painel_sessao", antigo)
+    assert velho.get("/api/sessao").status_code == 401  # o token antigo deixou de valer
+    anterior, nova = _sessoes(banco)
+    assert anterior["ator"] == "ana" and anterior["encerrada_em"] is not None
+    assert anterior["motivo_encerramento"] == "logout"
+    assert nova["ator"] == "leo" and nova["encerrada_em"] is None
 
 
 @pytest.mark.parametrize(

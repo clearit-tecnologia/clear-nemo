@@ -9,7 +9,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from painel.acesso.limite import LimiteTentativas
+from painel.acesso.limite import LimiteRecusasCsrf, LimiteTentativas
 from painel.acesso.provedores import ProvedorLogin, criar_provedor
 from painel.nucleo.arquivos import Armazenamento
 from painel.nucleo.tempo import Relogio, RelogioSistema
@@ -48,6 +48,7 @@ def criar_app(
     app.state.relogio = relogio or RelogioSistema()
     app.state.provedor = provedor or criar_provedor(cfg)
     app.state.limite = LimiteTentativas(app.state.relogio)
+    app.state.recusas_csrf = LimiteRecusasCsrf(app.state.relogio)
     app.state.inatividade = timedelta(minutes=cfg.sessao_inatividade_min)
     app.state.maxima = timedelta(hours=cfg.sessao_maxima_h)
     app.state.templates = criar_templates(dir_templates)
