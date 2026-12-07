@@ -10,6 +10,9 @@ CSP = (
     "frame-ancestors 'none'; base-uri 'none'"
 )
 HSTS = "max-age=31536000"
+# Assets do build do Vite (`web/`): o nome traz o hash do conteúdo, então podem ficar em cache por um ano.
+PREFIXO_ASSETS_APP = "/estatico/app/assets/"
+CACHE_IMUTAVEL = "public, max-age=31536000, immutable"
 
 
 def cabecalhos_seguranca(*, https: bool, estatico: bool) -> dict[str, str]:
@@ -37,12 +40,15 @@ class CabecalhosSeguranca:
             await self.app(scope, receive, send)
             return
         extras = cabecalhos_seguranca(https=self.https, estatico=scope["path"].startswith(self.prefixo_estatico))
+        asset_imutavel = scope["path"].startswith(PREFIXO_ASSETS_APP)
 
         async def enviar(mensagem: Message) -> None:
             if mensagem["type"] == "http.response.start":
                 cabecalhos = MutableHeaders(scope=mensagem)
                 for nome, valor in extras.items():
                     cabecalhos[nome] = valor
+                if asset_imutavel and mensagem["status"] in (200, 304):  # um 404 não fica um ano no cache
+                    cabecalhos["Cache-Control"] = CACHE_IMUTAVEL
             await send(mensagem)
 
         await self.app(scope, receive, enviar)

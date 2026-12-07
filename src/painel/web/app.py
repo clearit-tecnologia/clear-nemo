@@ -22,11 +22,13 @@ from painel.web.render import DIR_TEMPLATES, PREFIXO_ESTATICO, criar_templates
 from painel.web.rotas import acesso, areas, diagnostico, feed, mapa, perfil, referencias, saude
 from painel.web.rotas import acoes as rotas_acoes
 from painel.web.rotas import alertas as rotas_alertas
+from painel.web.rotas import app_react as rotas_app_react
 from painel.web.rotas import chat as rotas_chat
 from painel.web.rotas import dashboard as rotas_dashboard
 from painel.web.rotas import revisao as rotas_revisao
 
 DIR_ESTATICO = Path(__file__).parent / "estatico"
+DIR_APP_REACT = DIR_ESTATICO / "app"  # build do Vite (`web/`): `index.html` + `assets/` com hash
 
 
 def criar_app(
@@ -37,6 +39,7 @@ def criar_app(
     dir_templates: Path = DIR_TEMPLATES,
     armazenamento: Armazenamento | None = None,
     fonte: FonteReferencia | None = None,
+    dir_app_react: Path = DIR_APP_REACT,
 ) -> FastAPI:
     """Configuração inválida (provedor, contas de teste, fonte de referência) levanta `ConfiguracaoInvalida`
     aqui: não sobe. Sem `PAINEL_ARQUIVOS_DIR`, as telas que gravam arquivo (carga, evidência) respondem 503."""
@@ -50,6 +53,7 @@ def criar_app(
     app.state.templates = criar_templates(dir_templates)
     app.state.armazenamento = armazenamento or _armazenamento_do_ambiente()
     app.state.fonte = fonte or criar_fonte(ambiente=cfg.ambiente)
+    app.state.dir_app_react = dir_app_react
 
     app.add_middleware(LimiteCorpo)  # 64 KB; cargas e evidências têm limite próprio na rota
     app.add_middleware(CabecalhosSeguranca, https=cfg.https, prefixo_estatico=PREFIXO_ESTATICO + "/")  # externo
@@ -69,6 +73,7 @@ def criar_app(
     app.include_router(rotas_acoes.roteador)  # 006
     app.include_router(rotas_chat.roteador)  # 007: antes do roteador de áreas
     app.include_router(rotas_alertas.roteador)  # 009: antes do roteador de áreas
+    app.include_router(rotas_app_react.roteador)  # SPA em `/app`: antes do roteador de áreas
     app.include_router(areas.criar_roteador())
     return app
 
