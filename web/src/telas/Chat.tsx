@@ -8,6 +8,7 @@ import { dataCurta, dataHora } from "../util/formato";
 import { pode, usarSessao } from "../util/sessao";
 import { usarTituloDocumento } from "../util/titulo";
 import { usarRecurso } from "../util/usarRecurso";
+import { urlExterna } from "../util/url";
 
 const MAX = 1000;
 
@@ -53,9 +54,9 @@ function Resposta({ r, n }: { r: ResultadoPergunta; n: number }) {
             ))}
           </div>
         ) : null}
-        {resp.link_svrs && /^https:\/\//i.test(resp.link_svrs) ? (
+        {urlExterna(resp.link_svrs) ? (
           <p>
-            <a href={resp.link_svrs} rel="noopener noreferrer" className="link-externo">
+            <a href={urlExterna(resp.link_svrs) ?? undefined} rel="noopener noreferrer" className="link-externo">
               Abrir a tabela do SVRS<span className="sr-only"> (site externo)</span>
             </a>
           </p>
@@ -95,8 +96,8 @@ function Resposta({ r, n }: { r: ResultadoPergunta; n: number }) {
           <ul className="lista-simples divulgacao__corpo">
             {resp.sinais.map((s, i) => (
               <li key={i}>
-                {s.url && /^https:\/\//i.test(s.url) ? (
-                  <a href={s.url} rel="noopener noreferrer" className="link-externo">
+                {urlExterna(s.url) ? (
+                  <a href={urlExterna(s.url) ?? undefined} rel="noopener noreferrer" className="link-externo">
                     <span className="trecho-fonte">{s.titulo}</span>
                   </a>
                 ) : (

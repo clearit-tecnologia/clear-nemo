@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { destino } from "../util/rotas";
+import { urlExterna } from "../util/url";
 
 type Props = { href: string; className?: string; children: ReactNode; "aria-describedby"?: string };
 
@@ -16,7 +17,7 @@ export function LinkPainel({ href, className, children, ...resto }: Props) {
   }
   if (d.tipo === "externo") {
     // Só http(s): qualquer outro esquema (javascript:, data:…) vira texto, nunca link.
-    if (!/^https?:\/\//i.test(d.href)) return <span className={className}>{children}</span>;
+    if (!urlExterna(d.href, true)) return <span className={className}>{children}</span>;
     return (
       <a href={d.href} className={className} rel="noopener noreferrer" {...resto}>
         {children}

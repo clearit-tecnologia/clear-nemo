@@ -37,6 +37,7 @@ import type {
   ResultadoEntrada,
   ResultadoSaida,
 } from "./modelos";
+import { caminhoInterno } from "../util/url";
 
 export class ErroApi extends Error {
   readonly status: number;
@@ -71,11 +72,8 @@ export function definirCsrf(token: string): void {
   tokenCsrf = token;
 }
 
-/** Só aceita caminho relativo do próprio site ("/entrar..."), nunca "//outro" ou "https://outro". */
-export function caminhoSeguro(url: string | null | undefined): string | null {
-  if (!url || !url.startsWith("/") || url.startsWith("//") || url.startsWith("/\\")) return null;
-  return url;
-}
+/** Só aceita caminho interno do próprio site (regra única em util/url.ts). */
+export const caminhoSeguro = caminhoInterno;
 
 /** Tela de entrada da SPA, com o destino de volta (só caminho interno). */
 export const ENTRAR = "/app/entrar";

@@ -2,6 +2,8 @@
 // Todas as telas já têm versão React: o href vira rota da SPA (basename /app). O que não tem tela
 // (download de evidência, por exemplo) continua como link comum do servidor.
 
+import { caminhoInterno, urlExterna } from "./url";
+
 export type Destino = { tipo: "spa"; para: string } | { tipo: "pagina"; href: string } | { tipo: "externo"; href: string };
 
 const ROTAS_SPA: ReadonlyArray<[RegExp, (m: RegExpExecArray) => string]> = [
@@ -20,7 +22,7 @@ const ROTAS_SPA: ReadonlyArray<[RegExp, (m: RegExpExecArray) => string]> = [
 ];
 
 export function destino(href: string): Destino {
-  if (!href.startsWith("/") || href.startsWith("//") || href.startsWith("/\\")) return { tipo: "externo", href };
+  if (!caminhoInterno(href)) return { tipo: "externo", href };
   const url = new URL(href, "http://painel.local");
   if (url.pathname === "/app" || url.pathname.startsWith("/app/")) {
     return { tipo: "spa", para: url.pathname.slice(4) + url.search || "/" };
@@ -35,8 +37,5 @@ export function destino(href: string): Destino {
 
 /** Link vindo de conteúdo (blocos de alerta): só caminho do painel (`/...`) ou `https://`. */
 export function hrefSeguro(href: string | null | undefined): string | null {
-  if (!href) return null;
-  if (href.startsWith("/") && !href.startsWith("//") && !href.startsWith("/\\")) return href;
-  if (/^https:\/\/[^\s/]/i.test(href)) return href;
-  return null;
+  return caminhoInterno(href) ?? urlExterna(href);
 }
