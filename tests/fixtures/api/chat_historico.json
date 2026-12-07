@@ -1,0 +1,46 @@
+{
+  "linhas": [
+    {
+      "criado_em": "2026-12-07T19:00:00Z",
+      "ator_nome": "leo",
+      "perfil": "leitura",
+      "pergunta": "O cliente [CPF] entra no split payment?",
+      "resultado": "respondida",
+      "n_citacoes": 1
+    },
+    {
+      "criado_em": "2026-12-07T19:00:00Z",
+      "ator_nome": "leo",
+      "perfil": "leitura",
+      "pergunta": "O split payment do IBS começa quando?",
+      "resultado": "respondida",
+      "n_citacoes": 2
+    },
+    {
+      "criado_em": "2026-12-07T15:28:13.863075Z",
+      "ator_nome": "Semente da demo",
+      "perfil": "administradora",
+      "pergunta": "Quais são as regras do IPVA?",
+      "resultado": "sem_base_limiar",
+      "n_citacoes": 0
+    },
+    {
+      "criado_em": "2026-12-07T15:28:13.857822Z",
+      "ator_nome": "Semente da demo",
+      "perfil": "administradora",
+      "pergunta": "Quanto vou pagar de CBS sobre R$ 50 mil?",
+      "resultado": "respondida",
+      "n_citacoes": 2
+    },
+    {
+      "criado_em": "2026-12-07T15:28:13.844940Z",
+      "ator_nome": "Semente da demo",
+      "perfil": "administradora",
+      "pergunta": "Como funciona o split payment nas compras públicas?",
+      "resultado": "respondida",
+      "n_citacoes": 1
+    }
+  ],
+  "pagina": 1,
+  "tem_proxima": false
+}

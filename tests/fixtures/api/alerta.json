@@ -1,0 +1,60 @@
+{
+  "alerta": {
+    "id": "3092e960-861e-4a1d-b14d-4a2cffbee8d1",
+    "tipo": "relevancia_alta",
+    "tipo_rotulo": "Relevância alta",
+    "categoria": "Conteúdo",
+    "prioridade": "alta",
+    "marcas": [
+      "reavaliacao_diaria",
+      "agrupado"
+    ],
+    "titulo": "1 item elevado para relevância alta na reavaliação diária",
+    "resumo": "Itens que passaram a ter vigência próxima (data de referência 06/01/2027).",
+    "criado_em": "2026-12-07T15:28:12.876021Z",
+    "lido": true,
+    "para_nome": null,
+    "qtd_itens": 1,
+    "continuacao_de": null,
+    "entregas": [
+      {
+        "canal": "arquivo",
+        "resultado": "sucesso",
+        "canal_rotulo": "E-mail (arquivo .eml)",
+        "resultado_rotulo": "gerado"
+      }
+    ],
+    "link": "/feed",
+    "link_rotulo": "Abrir o item",
+    "previa": false,
+    "href": "/alertas/3092e960-861e-4a1d-b14d-4a2cffbee8d1"
+  },
+  "itens": [],
+  "continuacoes": [],
+  "corpo_blocos": {
+    "titulo": "1 item elevado para relevância alta na reavaliação diária",
+    "paragrafos": [
+      "Itens que passaram a ter vigência próxima (data de referência 06/01/2027)."
+    ],
+    "campos": [],
+    "link": {
+      "rotulo": "Abrir o feed",
+      "href": "/feed"
+    },
+    "secoes": [
+      {
+        "titulo": "Itens",
+        "paragrafos": [],
+        "itens": [
+          {
+            "texto": "Ato Conjunto RFB/CGIBS nº 7/2026 — notas de débito nas faturas de locação de equipamentos",
+            "href": "/itens/f62b1df4-e647-5230-9593-bfdaa7d2dbfb",
+            "detalhe": "vigência 06/01/2027"
+          }
+        ]
+      }
+    ],
+    "rodape": "Painel Tributário ClearIT · mensagem automática; responda pelo painel."
+  },
+  "corpo_html": "<div class=\"alerta-email\">\n<h2>1 item elevado para relevância alta na reavaliação diária</h2><p>Itens que passaram a ter vigência próxima (data de referência 06/01/2027).</p><p><a href=\"/feed\">Abrir o feed</a></p><h3>Itens</h3><ul><li><a href=\"/itens/f62b1df4-e647-5230-9593-bfdaa7d2dbfb\">Ato Conjunto RFB/CGIBS nº 7/2026 — notas de débito nas faturas de locação de equipamentos</a> (vigência 06/01/2027)</li></ul><p><small>Painel Tributário ClearIT · mensagem automática; responda pelo painel.</small></p>\n</div>\n"
+}

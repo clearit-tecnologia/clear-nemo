@@ -32,6 +32,29 @@ MODELOS: dict[str, type[BaseModel]] = {
     "erro_conflito.json": esquemas.Erro,
     "corpo_reclassificar.json": esquemas.Reclassificar,
     "corpo_confirmar_descarte.json": esquemas.ConfirmarDescarte,
+    # F2: revisão, plano de ação, alertas e chatbot
+    "revisao_fila.json": esquemas.ListaRevisao,
+    "revisao_detalhe.json": esquemas.DetalheRevisao,
+    "revisao_detalhe_leitura.json": esquemas.DetalheRevisao,
+    "revisao_resultado.json": esquemas.ResultadoRevisao,
+    "revisao_proposta_acoes.json": esquemas.PropostaAcoes,
+    "revisao_resultado_geracao.json": esquemas.ResultadoGeracao,
+    "acoes.json": esquemas.ListaAcoes,
+    "acao.json": esquemas.DetalheAcao,
+    "acao_resultado_evidencia.json": esquemas.ResultadoAcao,
+    "alertas.json": esquemas.ListaAlertas,
+    "alerta.json": esquemas.DetalheAlerta,
+    "alertas_marcacao.json": esquemas.ResultadoMarcacao,
+    "chat_resposta.json": esquemas.ResultadoPergunta,
+    "chat_resposta_mascarada.json": esquemas.ResultadoPergunta,
+    "chat_historico.json": esquemas.HistoricoChat,
+    "corpo_decidir_revisao.json": esquemas.DecidirRevisao,
+    "corpo_ajustar_revisao.json": esquemas.AjustarRevisao,
+    "corpo_gerar_acoes.json": esquemas.GerarAcoes,
+    "corpo_mudar_status.json": esquemas.MudarStatus,
+    "corpo_encerrar_acao.json": esquemas.EncerrarAcao,
+    "corpo_marcar_lidos.json": esquemas.MarcarLidos,
+    "corpo_pergunta.json": esquemas.Pergunta,
 }
 
 
@@ -53,6 +76,27 @@ def test_fixtures_de_leitura_e_do_resumo():
     resumo = json.loads((FIXTURES / "resumo_do_dia.json").read_text(encoding="utf-8"))
     assert 1 <= len(resumo["frases"]) <= 7 and resumo["presumidos"][0]["id"] == "prod-resumo-janela"
     assert all("R$" not in f["texto"] for f in resumo["frases"])
+    assert set(resumo["contagens"]) == set(esquemas.ContagensResumo.model_fields)
+
+
+def test_fixtures_da_f2():
+    def ler(nome: str) -> dict:
+        return json.loads((FIXTURES / nome).read_text(encoding="utf-8"))
+
+    leitura = ler("revisao_detalhe_leitura.json")
+    assert leitura["pode_decidir"] is False and leitura["pode_gerar"] is False
+    assert ler("revisao_detalhe.json")["pode_decidir"] is True
+    alerta = ler("alerta.json")
+    assert alerta["corpo_blocos"]["titulo"] and "<" not in json.dumps(alerta["corpo_blocos"], ensure_ascii=False)
+    assert ler("chat_resposta_mascarada.json")["pergunta"].count("[CPF]") == 1
+    hrefs = [a["href"] for a in ler("acoes.json")["acoes"]] + [a["href"] for a in ler("alertas.json")["alertas"]]
+    assert hrefs and all(h.startswith(("/acoes/", "/alertas/")) for h in hrefs)  # telas atuais; a SPA mapeia
+    assert all(e["href"].startswith("/acoes/") for e in ler("acao.json")["evidencias"])
+
+
+def test_corpo_html_documentado_como_so_previa():
+    descricao = esquemas.DetalheAlerta.model_fields["corpo_html"].description or ""
+    assert "SÓ PARA A PRÉVIA" in descricao and "corpo_blocos" in descricao
 
 
 def test_contrato_versionado_em_dia():
@@ -65,7 +109,17 @@ def test_contrato_so_tem_a_api_e_erros_no_formato_do_painel():
     assert c["paths"] and all(p.startswith("/api/") for p in c["paths"])
     assert {"/api/sessao", "/api/estado", "/api/dashboard", "/api/feed", "/api/itens/{item_id}",
             "/api/relevancia/descartados", "/api/itens/{item_id}/reclassificar",
-            "/api/itens/{item_id}/confirmar-descarte", "/api/resumo-do-dia"} == set(c["paths"])  # fmt: skip
+            "/api/itens/{item_id}/confirmar-descarte", "/api/resumo-do-dia",
+            # F2
+            "/api/revisao", "/api/revisao/{diagnostico_id}", "/api/revisao/{diagnostico_id}/aprovar",
+            "/api/revisao/{diagnostico_id}/descartar", "/api/revisao/{diagnostico_id}/ajustar",
+            "/api/revisao/{diagnostico_id}/gerar-acoes", "/api/revisao/{diagnostico_id}/acoes",
+            "/api/acoes", "/api/acoes/{acao_id}", "/api/acoes/{acao_id}/status", "/api/acoes/{acao_id}/concluir",
+            "/api/acoes/{acao_id}/cancelar", "/api/acoes/{acao_id}/evidencias",
+            "/api/alertas", "/api/alertas/{alerta_id}", "/api/alertas/{alerta_id}/nao-lido",
+            "/api/alertas/marcar-lidos", "/api/chat/perguntas", "/api/chat/historico"} == set(c["paths"])  # fmt: skip
+    multipart = c["paths"]["/api/acoes/{acao_id}/evidencias"]["post"]["requestBody"]["content"]
+    assert set(multipart) == {"multipart/form-data"}
     assert "HTTPValidationError" not in json.dumps(c)
     for operacoes in c["paths"].values():
         for op in operacoes.values():

@@ -46,3 +46,43 @@ def test_cnpj_real_continua_bloqueado_mesmo_ao_lado_de_link():
     for texto in (f"/itens/{ID_QUE_COLIDE} {valor}", f"/itens/{valor}", f"/acoes/{valor}"):
         with pytest.raises(c.AlertaBloqueado):
             c.conferir(texto)
+
+
+def test_blocos_sao_o_caminho_de_volta_do_html():
+    d = c.Dados(
+        titulo="<script>x</script> Título",
+        introducao="Introdução",
+        campos=(("Fonte", "CGIBS"),),
+        link="/itens/1",
+        link_rotulo="Abrir o item",
+        secoes=(
+            c.Secao("Itens", ("Uma linha",), (c.ItemCorpo("Com link", "/itens/2", "vigência 06/01/2027"),
+                                              c.ItemCorpo("Sem link"), c.ItemCorpo("Perigoso", "javascript:alert(1)"))),
+        ),
+    )  # fmt: skip
+    b = c.blocos(c.renderizar(d).html)
+    assert b["titulo"] == "<script>x</script> Título"  # texto puro (o front escapa ao exibir)
+    assert b["paragrafos"] == ["Introdução"] and b["campos"] == [{"rotulo": "Fonte", "valor": "CGIBS"}]
+    assert b["link"] == {"rotulo": "Abrir o item", "href": "/itens/1"} and b["rodape"] == c.RODAPE
+    assert b["secoes"] == [
+        {
+            "titulo": "Itens",
+            "paragrafos": ["Uma linha"],
+            "itens": [
+                {"texto": "Com link", "href": "/itens/2", "detalhe": "vigência 06/01/2027"},
+                {"texto": "Sem link", "href": None, "detalhe": None},
+                {"texto": "Perigoso", "href": None, "detalhe": None},
+            ],
+        }
+    ]
+    assert c.blocos("") is None and c.blocos(None) is None
+
+
+@pytest.mark.parametrize(
+    ("href", "esperado"),
+    [("/itens/1", "/itens/1"), ("https://www.gov.br/x", "https://www.gov.br/x"), ("//mal.example/x", None),
+     ("javascript:alert(1)", None), ("http://x.invalid", None), ("/a\\b", None), ("data:text/html,x", None),
+     (None, None)],
+)  # fmt: skip
+def test_href_seguro(href, esperado):
+    assert c.href_seguro(href) == esperado

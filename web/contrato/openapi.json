@@ -19,6 +19,188 @@
         "title": "AcaoFrase",
         "type": "object"
       },
+      "AjustarRevisao": {
+        "additionalProperties": false,
+        "description": "Corpo de `POST /api/revisao/{id}/ajustar`: nova versão humana + decisão `ajustado`.",
+        "properties": {
+          "como_afeta": {
+            "description": "Até 5000 caracteres; sem valor monetário",
+            "title": "Como Afeta",
+            "type": "string"
+          },
+          "como_contornar": {
+            "default": "",
+            "description": "Uma alternativa por linha (até 5000 caracteres no total)",
+            "title": "Como Contornar",
+            "type": "string"
+          },
+          "justificativa": {
+            "title": "Justificativa",
+            "type": "string"
+          },
+          "numero_base": {
+            "maximum": 999999.0,
+            "minimum": 1.0,
+            "title": "Numero Base",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "como_afeta",
+          "justificativa",
+          "numero_base"
+        ],
+        "title": "AjustarRevisao",
+        "type": "object"
+      },
+      "Alerta": {
+        "properties": {
+          "categoria": {
+            "title": "Categoria",
+            "type": "string"
+          },
+          "continuacao_de": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefAlerta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "criado_em": {
+            "format": "date-time",
+            "title": "Criado Em",
+            "type": "string"
+          },
+          "entregas": {
+            "items": {
+              "$ref": "#/components/schemas/EntregaAlerta"
+            },
+            "title": "Entregas",
+            "type": "array"
+          },
+          "href": {
+            "description": "Tela atual do alerta (`/alertas/{id}`)",
+            "title": "Href",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "lido": {
+            "title": "Lido",
+            "type": "boolean"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Tela atual (`/itens/...`, `/revisao/...`, `/acoes/...`)",
+            "title": "Link"
+          },
+          "link_rotulo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link Rotulo"
+          },
+          "marcas": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Marcas",
+            "type": "array"
+          },
+          "para_nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Para Nome"
+          },
+          "previa": {
+            "title": "Previa",
+            "type": "boolean"
+          },
+          "prioridade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prioridade"
+          },
+          "qtd_itens": {
+            "title": "Qtd Itens",
+            "type": "integer"
+          },
+          "resumo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resumo"
+          },
+          "tipo": {
+            "title": "Tipo",
+            "type": "string"
+          },
+          "tipo_rotulo": {
+            "title": "Tipo Rotulo",
+            "type": "string"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tipo",
+          "tipo_rotulo",
+          "categoria",
+          "prioridade",
+          "marcas",
+          "titulo",
+          "resumo",
+          "criado_em",
+          "lido",
+          "para_nome",
+          "qtd_itens",
+          "continuacao_de",
+          "entregas",
+          "link",
+          "link_rotulo",
+          "previa",
+          "href"
+        ],
+        "title": "Alerta",
+        "type": "object"
+      },
       "Atualizacao": {
         "properties": {
           "atualizado_em": {
@@ -191,6 +373,24 @@
         "title": "Avaliacao",
         "type": "object"
       },
+      "CampoBloco": {
+        "properties": {
+          "rotulo": {
+            "title": "Rotulo",
+            "type": "string"
+          },
+          "valor": {
+            "title": "Valor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rotulo",
+          "valor"
+        ],
+        "title": "CampoBloco",
+        "type": "object"
+      },
       "CartaoTema": {
         "properties": {
           "codigo": {
@@ -238,6 +438,64 @@
           "href_lista"
         ],
         "title": "CartaoTema",
+        "type": "object"
+      },
+      "CitacaoChat": {
+        "properties": {
+          "capturado_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capturado Em"
+          },
+          "fonte_nome": {
+            "title": "Fonte Nome",
+            "type": "string"
+          },
+          "item_href": {
+            "title": "Item Href",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "pagina": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pagina"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          },
+          "trecho": {
+            "title": "Trecho",
+            "type": "string"
+          }
+        },
+        "required": [
+          "n",
+          "fonte_nome",
+          "titulo",
+          "item_href",
+          "capturado_em",
+          "pagina",
+          "trecho"
+        ],
+        "title": "CitacaoChat",
         "type": "object"
       },
       "Classificacao": {
@@ -354,6 +612,24 @@
         "title": "ConfirmarDescarte",
         "type": "object"
       },
+      "ContagemAlertas": {
+        "properties": {
+          "nao_lidos": {
+            "title": "Nao Lidos",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "nao_lidos",
+          "total"
+        ],
+        "title": "ContagemAlertas",
+        "type": "object"
+      },
       "ContagensFeed": {
         "properties": {
           "alta": {
@@ -392,6 +668,45 @@
         "title": "ContagensFeed",
         "type": "object"
       },
+      "ContagensResumo": {
+        "description": "Contadas por consulta (não pelas frases), no mesmo retrato do resumo: \"2 revisões · 12 alertas\".",
+        "properties": {
+          "acoes_atrasadas": {
+            "description": "Ações abertas com prazo antes de hoje",
+            "title": "Acoes Atrasadas",
+            "type": "integer"
+          },
+          "acoes_vencendo_7d": {
+            "description": "Ações abertas com prazo de hoje até hoje + 7 dias",
+            "title": "Acoes Vencendo 7D",
+            "type": "integer"
+          },
+          "alertas_nao_lidos": {
+            "description": "Alertas não lidos pela pessoa (sem os resumos diário e semanal)",
+            "title": "Alertas Nao Lidos",
+            "type": "integer"
+          },
+          "normas_alta_novas": {
+            "description": "Itens de relevância alta avaliados desde `desde`, fora da linha de base",
+            "title": "Normas Alta Novas",
+            "type": "integer"
+          },
+          "revisoes_pendentes": {
+            "description": "Pré-diagnósticos aguardando revisão",
+            "title": "Revisoes Pendentes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revisoes_pendentes",
+          "acoes_atrasadas",
+          "acoes_vencendo_7d",
+          "alertas_nao_lidos",
+          "normas_alta_novas"
+        ],
+        "title": "ContagensResumo",
+        "type": "object"
+      },
       "ContagensResumoFeed": {
         "properties": {
           "alta": {
@@ -418,6 +733,96 @@
           "em_avaliacao"
         ],
         "title": "ContagensResumoFeed",
+        "type": "object"
+      },
+      "Continuacao": {
+        "properties": {
+          "criado_em": {
+            "format": "date-time",
+            "title": "Criado Em",
+            "type": "string"
+          },
+          "href": {
+            "title": "Href",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "titulo",
+          "criado_em",
+          "href"
+        ],
+        "title": "Continuacao",
+        "type": "object"
+      },
+      "CorpoBlocos": {
+        "description": "O corpo do e-mail em blocos de texto puro, para o front exibir sem injetar HTML.",
+        "properties": {
+          "campos": {
+            "items": {
+              "$ref": "#/components/schemas/CampoBloco"
+            },
+            "title": "Campos",
+            "type": "array"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkBloco"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "paragrafos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Paragrafos",
+            "type": "array"
+          },
+          "rodape": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rodape"
+          },
+          "secoes": {
+            "items": {
+              "$ref": "#/components/schemas/SecaoBloco"
+            },
+            "title": "Secoes",
+            "type": "array"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "titulo",
+          "paragrafos",
+          "campos",
+          "link",
+          "secoes",
+          "rodape"
+        ],
+        "title": "CorpoBlocos",
         "type": "object"
       },
       "Dashboard": {
@@ -517,6 +922,70 @@
         "title": "DataClassificacao",
         "type": "object"
       },
+      "DecidirRevisao": {
+        "additionalProperties": false,
+        "description": "Corpo de `POST /api/revisao/{id}/aprovar` e `/descartar`.",
+        "properties": {
+          "justificativa": {
+            "description": "Mínimo configurado em `config/revisao.yaml` (10) e até 1000 caracteres",
+            "title": "Justificativa",
+            "type": "string"
+          },
+          "numero_base": {
+            "description": "`numero_base` exibido (controle de conflito)",
+            "maximum": 999999.0,
+            "minimum": 1.0,
+            "title": "Numero Base",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "justificativa",
+          "numero_base"
+        ],
+        "title": "DecidirRevisao",
+        "type": "object"
+      },
+      "DecisaoRevisao": {
+        "properties": {
+          "ator": {
+            "title": "Ator",
+            "type": "string"
+          },
+          "decidido_em": {
+            "format": "date-time",
+            "title": "Decidido Em",
+            "type": "string"
+          },
+          "decisao": {
+            "enum": [
+              "aprovado",
+              "ajustado",
+              "descartado"
+            ],
+            "title": "Decisao",
+            "type": "string"
+          },
+          "justificativa": {
+            "title": "Justificativa",
+            "type": "string"
+          },
+          "versao_decidida_id": {
+            "format": "uuid",
+            "title": "Versao Decidida Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decisao",
+          "justificativa",
+          "ator",
+          "decidido_em",
+          "versao_decidida_id"
+        ],
+        "title": "DecisaoRevisao",
+        "type": "object"
+      },
       "Descartados": {
         "properties": {
           "descartados": {
@@ -543,6 +1012,129 @@
           "paginacao"
         ],
         "title": "Descartados",
+        "type": "object"
+      },
+      "Destaque": {
+        "properties": {
+          "codigo": {
+            "description": "baixa_confianca | a_avaliar | contrato_licitacao | requer_juridico | rn19 | vigencia",
+            "title": "Codigo",
+            "type": "string"
+          },
+          "texto": {
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "codigo",
+          "texto"
+        ],
+        "title": "Destaque",
+        "type": "object"
+      },
+      "DetalheAcao": {
+        "properties": {
+          "acao": {
+            "$ref": "#/components/schemas/LinhaAcao"
+          },
+          "evidencias": {
+            "items": {
+              "$ref": "#/components/schemas/Evidencia"
+            },
+            "title": "Evidencias",
+            "type": "array"
+          },
+          "limites": {
+            "$ref": "#/components/schemas/LimitesEvidencia"
+          },
+          "pode_gerir": {
+            "title": "Pode Gerir",
+            "type": "boolean"
+          },
+          "transicoes": {
+            "items": {
+              "enum": [
+                "iniciar",
+                "concluir",
+                "cancelar"
+              ],
+              "type": "string"
+            },
+            "title": "Transicoes",
+            "type": "array"
+          },
+          "versoes": {
+            "items": {
+              "$ref": "#/components/schemas/VersaoHistorico"
+            },
+            "title": "Versoes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "acao",
+          "versoes",
+          "evidencias",
+          "transicoes",
+          "limites",
+          "pode_gerir"
+        ],
+        "title": "DetalheAcao",
+        "type": "object"
+      },
+      "DetalheAlerta": {
+        "properties": {
+          "alerta": {
+            "$ref": "#/components/schemas/Alerta"
+          },
+          "continuacoes": {
+            "items": {
+              "$ref": "#/components/schemas/Continuacao"
+            },
+            "title": "Continuacoes",
+            "type": "array"
+          },
+          "corpo_blocos": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CorpoBlocos"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Use este para exibir o corpo"
+          },
+          "corpo_html": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "SÓ PARA A PRÉVIA do e-mail, como o e-mail sai. Gerado pelo servidor com autoescape e sem `style`, mas o front NÃO deve injetá-lo no DOM do app (`dangerouslySetInnerHTML`): exiba `corpo_blocos`; se precisar da prévia fiel, use um `<iframe sandbox>` sem `allow-scripts` com `srcdoc`.",
+            "title": "Corpo Html"
+          },
+          "itens": {
+            "description": "Itens agrupados (só quando o alerta junta mais de um)",
+            "items": {
+              "$ref": "#/components/schemas/ItemAlerta"
+            },
+            "title": "Itens",
+            "type": "array"
+          }
+        },
+        "required": [
+          "alerta",
+          "itens",
+          "continuacoes",
+          "corpo_blocos",
+          "corpo_html"
+        ],
+        "title": "DetalheAlerta",
         "type": "object"
       },
       "DetalheItem": {
@@ -611,6 +1203,837 @@
         "title": "DetalheItem",
         "type": "object"
       },
+      "DetalheRevisao": {
+        "properties": {
+          "aguardando_juridico": {
+            "description": "CA006-14: contornos aguardam o jurídico (ação RN16 não concluída)",
+            "title": "Aguardando Juridico",
+            "type": "boolean"
+          },
+          "decisao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecisaoRevisao"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null enquanto aguarda revisão"
+          },
+          "destaques": {
+            "items": {
+              "$ref": "#/components/schemas/Destaque"
+            },
+            "title": "Destaques",
+            "type": "array"
+          },
+          "diag": {
+            "$ref": "#/components/schemas/Diagnostico"
+          },
+          "href": {
+            "title": "Href",
+            "type": "string"
+          },
+          "numero_base": {
+            "description": "Enviar nas decisões (controle de conflito): versão vigente do diagnóstico",
+            "title": "Numero Base",
+            "type": "integer"
+          },
+          "pode_decidir": {
+            "description": "Sem decisão e a sessão tem `revisar_diagnostico`",
+            "title": "Pode Decidir",
+            "type": "boolean"
+          },
+          "pode_gerar": {
+            "description": "A sessão tem `gerir_acoes` e o plano ainda não foi gerado",
+            "title": "Pode Gerar",
+            "type": "boolean"
+          },
+          "razoes": {
+            "description": "\"Por que revisar\": as mesmas frases da fila",
+            "items": {
+              "type": "string"
+            },
+            "title": "Razoes",
+            "type": "array"
+          },
+          "versoes": {
+            "items": {
+              "$ref": "#/components/schemas/VersaoHistorico"
+            },
+            "title": "Versoes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "diag",
+          "decisao",
+          "versoes",
+          "aguardando_juridico",
+          "pode_decidir",
+          "pode_gerar",
+          "numero_base",
+          "razoes",
+          "destaques",
+          "href"
+        ],
+        "title": "DetalheRevisao",
+        "type": "object"
+      },
+      "DiagAcao": {
+        "properties": {
+          "acao": {
+            "title": "Acao",
+            "type": "string"
+          },
+          "area_rotulo": {
+            "title": "Area Rotulo",
+            "type": "string"
+          },
+          "area_sugerida": {
+            "title": "Area Sugerida",
+            "type": "string"
+          },
+          "esforco": {
+            "title": "Esforco",
+            "type": "string"
+          },
+          "indice": {
+            "title": "Indice",
+            "type": "integer"
+          },
+          "origem": {
+            "title": "Origem",
+            "type": "string"
+          },
+          "prazo_data": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prazo Data"
+          },
+          "prazo_dias": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prazo Dias"
+          },
+          "prazo_esgotado": {
+            "title": "Prazo Esgotado",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "indice",
+          "acao",
+          "area_sugerida",
+          "area_rotulo",
+          "esforco",
+          "prazo_data",
+          "prazo_dias",
+          "origem",
+          "prazo_esgotado"
+        ],
+        "title": "DiagAcao",
+        "type": "object"
+      },
+      "DiagBriefing": {
+        "properties": {
+          "campos_afetados": {
+            "items": {
+              "$ref": "#/components/schemas/DiagCampoAfetado"
+            },
+            "title": "Campos Afetados",
+            "type": "array"
+          },
+          "campos_origem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campos Origem"
+          },
+          "homologacao": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null = não informado na NT",
+            "title": "Homologacao"
+          },
+          "o_que_mudou": {
+            "title": "O Que Mudou",
+            "type": "string"
+          },
+          "prazo_pendente": {
+            "title": "Prazo Pendente",
+            "type": "boolean"
+          },
+          "producao": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null = não informado na NT",
+            "title": "Producao"
+          },
+          "texto_pronto": {
+            "title": "Texto Pronto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "o_que_mudou",
+          "campos_afetados",
+          "campos_origem",
+          "homologacao",
+          "producao",
+          "prazo_pendente",
+          "texto_pronto"
+        ],
+        "title": "DiagBriefing",
+        "type": "object"
+      },
+      "DiagCampoAfetado": {
+        "properties": {
+          "antes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Antes"
+          },
+          "chave": {
+            "title": "Chave",
+            "type": "string"
+          },
+          "depois": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Depois"
+          },
+          "operacao": {
+            "title": "Operacao",
+            "type": "string"
+          }
+        },
+        "required": [
+          "chave",
+          "operacao",
+          "antes",
+          "depois"
+        ],
+        "title": "DiagCampoAfetado",
+        "type": "object"
+      },
+      "DiagContorno": {
+        "properties": {
+          "alternativa": {
+            "title": "Alternativa",
+            "type": "string"
+          },
+          "envolve": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Envolve",
+            "type": "array"
+          },
+          "riscos": {
+            "title": "Riscos",
+            "type": "string"
+          }
+        },
+        "required": [
+          "alternativa",
+          "riscos",
+          "envolve"
+        ],
+        "title": "DiagContorno",
+        "type": "object"
+      },
+      "DiagFundamento": {
+        "properties": {
+          "capturado_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capturado Em"
+          },
+          "fonte_nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fonte Nome"
+          },
+          "item_titulo": {
+            "title": "Item Titulo",
+            "type": "string"
+          },
+          "ordem": {
+            "title": "Ordem",
+            "type": "integer"
+          },
+          "pagina": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pagina"
+          },
+          "trecho": {
+            "title": "Trecho",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "versao_documento": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "Número da versão do documento ou `texto do item`",
+            "title": "Versao Documento"
+          }
+        },
+        "required": [
+          "ordem",
+          "trecho",
+          "fonte_nome",
+          "item_titulo",
+          "versao_documento",
+          "capturado_em",
+          "pagina",
+          "url"
+        ],
+        "title": "DiagFundamento",
+        "type": "object"
+      },
+      "DiagHistorico": {
+        "properties": {
+          "autor": {
+            "title": "Autor",
+            "type": "string"
+          },
+          "criado_em": {
+            "format": "date-time",
+            "title": "Criado Em",
+            "type": "string"
+          },
+          "justificativa": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Justificativa"
+          },
+          "numero": {
+            "title": "Numero",
+            "type": "integer"
+          },
+          "origem": {
+            "title": "Origem",
+            "type": "string"
+          }
+        },
+        "required": [
+          "numero",
+          "origem",
+          "autor",
+          "criado_em",
+          "justificativa"
+        ],
+        "title": "DiagHistorico",
+        "type": "object"
+      },
+      "DiagJuridico": {
+        "properties": {
+          "destino": {
+            "title": "Destino",
+            "type": "string"
+          },
+          "destino_presumido_id": {
+            "title": "Destino Presumido Id",
+            "type": "string"
+          },
+          "motivos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Motivos",
+            "type": "array"
+          },
+          "origem": {
+            "anyOf": [
+              {
+                "enum": [
+                  "categoria",
+                  "termo",
+                  "ia"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origem"
+          },
+          "presumido_id": {
+            "title": "Presumido Id",
+            "type": "string"
+          },
+          "requer": {
+            "title": "Requer",
+            "type": "boolean"
+          },
+          "termos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Termos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "requer",
+          "origem",
+          "motivos",
+          "termos",
+          "destino",
+          "presumido_id",
+          "destino_presumido_id"
+        ],
+        "title": "DiagJuridico",
+        "type": "object"
+      },
+      "DiagPrioridade": {
+        "properties": {
+          "data_referencia": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Referencia"
+          },
+          "data_referencia_tipo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Referencia Tipo"
+          },
+          "esforco": {
+            "title": "Esforco",
+            "type": "string"
+          },
+          "justificativa": {
+            "title": "Justificativa",
+            "type": "string"
+          },
+          "nivel": {
+            "title": "Nivel",
+            "type": "string"
+          },
+          "presumido_id": {
+            "title": "Presumido Id",
+            "type": "string"
+          },
+          "urgencia": {
+            "title": "Urgencia",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nivel",
+          "urgencia",
+          "esforco",
+          "justificativa",
+          "data_referencia",
+          "data_referencia_tipo",
+          "presumido_id"
+        ],
+        "title": "DiagPrioridade",
+        "type": "object"
+      },
+      "DiagVersao": {
+        "properties": {
+          "adaptador": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adaptador"
+          },
+          "criado_em": {
+            "format": "date-time",
+            "title": "Criado Em",
+            "type": "string"
+          },
+          "demo": {
+            "title": "Demo",
+            "type": "boolean"
+          },
+          "modelo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelo"
+          },
+          "numero": {
+            "title": "Numero",
+            "type": "integer"
+          },
+          "origem": {
+            "title": "Origem",
+            "type": "string"
+          },
+          "perfil_versao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Perfil Versao"
+          },
+          "prompt_versao": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Versao"
+          },
+          "regras_versao": {
+            "title": "Regras Versao",
+            "type": "string"
+          },
+          "schema_versao": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schema Versao"
+          },
+          "tentativas": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tentativas"
+          }
+        },
+        "required": [
+          "numero",
+          "origem",
+          "criado_em",
+          "adaptador",
+          "modelo",
+          "prompt_versao",
+          "schema_versao",
+          "perfil_versao",
+          "regras_versao",
+          "tentativas",
+          "demo"
+        ],
+        "title": "DiagVersao",
+        "type": "object"
+      },
+      "Diagnostico": {
+        "description": "O `diag` da 005 (`painel.diagnostico.consulta.detalhe`), o mesmo das telas Jinja.",
+        "properties": {
+          "acoes": {
+            "items": {
+              "$ref": "#/components/schemas/DiagAcao"
+            },
+            "title": "Acoes",
+            "type": "array"
+          },
+          "baixa_confianca": {
+            "title": "Baixa Confianca",
+            "type": "boolean"
+          },
+          "briefing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DiagBriefing"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "como_afeta": {
+            "title": "Como Afeta",
+            "type": "string"
+          },
+          "confianca": {
+            "title": "Confianca",
+            "type": "number"
+          },
+          "contornos": {
+            "items": {
+              "$ref": "#/components/schemas/DiagContorno"
+            },
+            "title": "Contornos",
+            "type": "array"
+          },
+          "destaque_contrato": {
+            "title": "Destaque Contrato",
+            "type": "boolean"
+          },
+          "efeito": {
+            "title": "Efeito",
+            "type": "string"
+          },
+          "efeito_rotulo": {
+            "title": "Efeito Rotulo",
+            "type": "string"
+          },
+          "estado_revisao": {
+            "enum": [
+              "aguardando_revisao",
+              "aprovado",
+              "ajustado",
+              "descartado"
+            ],
+            "title": "Estado Revisao",
+            "type": "string"
+          },
+          "fundamentos": {
+            "items": {
+              "$ref": "#/components/schemas/DiagFundamento"
+            },
+            "title": "Fundamentos",
+            "type": "array"
+          },
+          "historico": {
+            "items": {
+              "$ref": "#/components/schemas/DiagHistorico"
+            },
+            "title": "Historico",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "item_id": {
+            "title": "Item Id",
+            "type": "string"
+          },
+          "item_titulo": {
+            "title": "Item Titulo",
+            "type": "string"
+          },
+          "juridico": {
+            "$ref": "#/components/schemas/DiagJuridico"
+          },
+          "pendencias_avaliacao": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Pendencias Avaliacao",
+            "type": "array"
+          },
+          "prioridade": {
+            "$ref": "#/components/schemas/DiagPrioridade"
+          },
+          "relevancia": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relevancia"
+          },
+          "versao": {
+            "$ref": "#/components/schemas/DiagVersao"
+          },
+          "vigencia_pendente": {
+            "title": "Vigencia Pendente",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "item_id",
+          "item_titulo",
+          "relevancia",
+          "estado_revisao",
+          "versao",
+          "efeito",
+          "efeito_rotulo",
+          "pendencias_avaliacao",
+          "como_afeta",
+          "prioridade",
+          "acoes",
+          "contornos",
+          "juridico",
+          "confianca",
+          "baixa_confianca",
+          "destaque_contrato",
+          "vigencia_pendente",
+          "fundamentos",
+          "briefing",
+          "historico"
+        ],
+        "title": "Diagnostico",
+        "type": "object"
+      },
+      "EncerrarAcao": {
+        "additionalProperties": false,
+        "description": "Corpo de `POST /api/acoes/{id}/concluir` e `/cancelar`.",
+        "properties": {
+          "justificativa": {
+            "title": "Justificativa",
+            "type": "string"
+          },
+          "numero_base": {
+            "maximum": 999999.0,
+            "minimum": 1.0,
+            "title": "Numero Base",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "justificativa",
+          "numero_base"
+        ],
+        "title": "EncerrarAcao",
+        "type": "object"
+      },
+      "EntregaAlerta": {
+        "properties": {
+          "canal": {
+            "title": "Canal",
+            "type": "string"
+          },
+          "canal_rotulo": {
+            "title": "Canal Rotulo",
+            "type": "string"
+          },
+          "resultado": {
+            "title": "Resultado",
+            "type": "string"
+          },
+          "resultado_rotulo": {
+            "title": "Resultado Rotulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "canal",
+          "resultado",
+          "canal_rotulo",
+          "resultado_rotulo"
+        ],
+        "title": "EntregaAlerta",
+        "type": "object"
+      },
       "Erro": {
         "description": "Corpo de todo erro da API.",
         "properties": {
@@ -672,6 +2095,96 @@
           "saude"
         ],
         "title": "Estado",
+        "type": "object"
+      },
+      "Evidencia": {
+        "properties": {
+          "anexada_em": {
+            "format": "date-time",
+            "title": "Anexada Em",
+            "type": "string"
+          },
+          "autor": {
+            "title": "Autor",
+            "type": "string"
+          },
+          "descricao": {
+            "title": "Descricao",
+            "type": "string"
+          },
+          "href": {
+            "description": "Download pela rota atual (`/acoes/{id}/evidencias/{ev}`); link → 303",
+            "title": "Href",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "nome_original": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nome Original"
+          },
+          "sem_antivirus": {
+            "title": "Sem Antivirus",
+            "type": "boolean"
+          },
+          "sem_copia": {
+            "title": "Sem Copia",
+            "type": "boolean"
+          },
+          "sha256_curto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256 Curto"
+          },
+          "tipo": {
+            "enum": [
+              "arquivo",
+              "link"
+            ],
+            "title": "Tipo",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "id",
+          "tipo",
+          "nome_original",
+          "url",
+          "descricao",
+          "autor",
+          "anexada_em",
+          "sha256_curto",
+          "sem_antivirus",
+          "sem_copia",
+          "href"
+        ],
+        "title": "Evidencia",
         "type": "object"
       },
       "Feed": {
@@ -773,6 +2286,25 @@
           "tipo_outro"
         ],
         "title": "FilaRevisao",
+        "type": "object"
+      },
+      "FiltrosAlertas": {
+        "additionalProperties": false,
+        "properties": {
+          "tipo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Um dos `tipos` da lista",
+            "title": "Tipo"
+          }
+        },
+        "title": "FiltrosAlertas",
         "type": "object"
       },
       "FonteFrase": {
@@ -1004,6 +2536,158 @@
           "urgencia"
         ],
         "title": "Frase",
+        "type": "object"
+      },
+      "FraseChat": {
+        "properties": {
+          "citacoes": {
+            "description": "`n` das citações",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Citacoes",
+            "type": "array"
+          },
+          "texto": {
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "texto",
+          "citacoes"
+        ],
+        "title": "FraseChat",
+        "type": "object"
+      },
+      "GerarAcoes": {
+        "additionalProperties": false,
+        "description": "Corpo de `POST /api/revisao/{id}/acoes`: as linhas propostas, editadas (as obrigatórias com `incluir`).",
+        "properties": {
+          "justificativa": {
+            "title": "Justificativa",
+            "type": "string"
+          },
+          "linhas": {
+            "items": {
+              "$ref": "#/components/schemas/LinhaEnviada"
+            },
+            "maxItems": 50,
+            "title": "Linhas",
+            "type": "array"
+          }
+        },
+        "required": [
+          "justificativa",
+          "linhas"
+        ],
+        "title": "GerarAcoes",
+        "type": "object"
+      },
+      "HistoricoChat": {
+        "properties": {
+          "linhas": {
+            "items": {
+              "$ref": "#/components/schemas/LinhaHistoricoChat"
+            },
+            "title": "Linhas",
+            "type": "array"
+          },
+          "pagina": {
+            "title": "Pagina",
+            "type": "integer"
+          },
+          "tem_proxima": {
+            "title": "Tem Proxima",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "linhas",
+          "pagina",
+          "tem_proxima"
+        ],
+        "title": "HistoricoChat",
+        "type": "object"
+      },
+      "ItemAlerta": {
+        "properties": {
+          "data_referencia": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Referencia"
+          },
+          "link": {
+            "title": "Link",
+            "type": "string"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          },
+          "trilha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trilha"
+          }
+        },
+        "required": [
+          "titulo",
+          "link",
+          "data_referencia",
+          "trilha"
+        ],
+        "title": "ItemAlerta",
+        "type": "object"
+      },
+      "ItemBloco": {
+        "properties": {
+          "detalhe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detalhe"
+          },
+          "href": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Href"
+          },
+          "texto": {
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "texto",
+          "href",
+          "detalhe"
+        ],
+        "title": "ItemBloco",
         "type": "object"
       },
       "ItemDescartado": {
@@ -1440,6 +3124,522 @@
         "title": "ItemResumo",
         "type": "object"
       },
+      "LadoSugestao": {
+        "properties": {
+          "acompanhante": {
+            "title": "Acompanhante",
+            "type": "string"
+          },
+          "comece_por_aqui": {
+            "title": "Comece Por Aqui",
+            "type": "boolean"
+          },
+          "criada_em": {
+            "format": "date-time",
+            "title": "Criada Em",
+            "type": "string"
+          },
+          "descricao": {
+            "title": "Descricao",
+            "type": "string"
+          },
+          "destaque": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "\"Jurídico cancelado\" (RN16 cancelada, D006-14)",
+            "title": "Destaque"
+          },
+          "diagnostico_href": {
+            "title": "Diagnostico Href",
+            "type": "string"
+          },
+          "diagnostico_id": {
+            "title": "Diagnostico Id",
+            "type": "string"
+          },
+          "em_andamento": {
+            "title": "Em Andamento",
+            "type": "boolean"
+          },
+          "esforco": {
+            "title": "Esforco",
+            "type": "string"
+          },
+          "executor": {
+            "title": "Executor",
+            "type": "string"
+          },
+          "exige_anexo": {
+            "title": "Exige Anexo",
+            "type": "boolean"
+          },
+          "href": {
+            "title": "Href",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "item_href": {
+            "title": "Item Href",
+            "type": "string"
+          },
+          "item_id": {
+            "title": "Item Id",
+            "type": "string"
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Motivo da posição, em pt-BR",
+            "title": "Motivo"
+          },
+          "numero_base": {
+            "description": "Versão vigente da ação: enviar nas mudanças (controle de conflito)",
+            "title": "Numero Base",
+            "type": "integer"
+          },
+          "origem": {
+            "title": "Origem",
+            "type": "string"
+          },
+          "origem_rotulo": {
+            "title": "Origem Rotulo",
+            "type": "string"
+          },
+          "posicao": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Posição na ordem da regra (só abertas)",
+            "title": "Posicao"
+          },
+          "prazo": {
+            "format": "date",
+            "title": "Prazo",
+            "type": "string"
+          },
+          "qtd_evidencias": {
+            "title": "Qtd Evidencias",
+            "type": "integer"
+          },
+          "situacao_prazo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "no_prazo | lembrete_d3 | vence_hoje | atrasada | escalar",
+            "title": "Situacao Prazo"
+          },
+          "status": {
+            "enum": [
+              "a_fazer",
+              "em_andamento",
+              "concluida",
+              "cancelada"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "diagnostico_id",
+          "item_id",
+          "origem",
+          "origem_rotulo",
+          "descricao",
+          "executor",
+          "acompanhante",
+          "prazo",
+          "esforco",
+          "status",
+          "situacao_prazo",
+          "destaque",
+          "exige_anexo",
+          "qtd_evidencias",
+          "numero_base",
+          "criada_em",
+          "posicao",
+          "comece_por_aqui",
+          "motivo",
+          "href",
+          "item_href",
+          "diagnostico_href",
+          "em_andamento"
+        ],
+        "title": "LadoSugestao",
+        "type": "object"
+      },
+      "LimitesEvidencia": {
+        "properties": {
+          "aceita": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Aceita",
+            "type": "array"
+          },
+          "max_mb": {
+            "title": "Max Mb",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "aceita",
+          "max_mb"
+        ],
+        "title": "LimitesEvidencia",
+        "type": "object"
+      },
+      "LinhaAcao": {
+        "properties": {
+          "acompanhante": {
+            "title": "Acompanhante",
+            "type": "string"
+          },
+          "comece_por_aqui": {
+            "title": "Comece Por Aqui",
+            "type": "boolean"
+          },
+          "criada_em": {
+            "format": "date-time",
+            "title": "Criada Em",
+            "type": "string"
+          },
+          "descricao": {
+            "title": "Descricao",
+            "type": "string"
+          },
+          "destaque": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "\"Jurídico cancelado\" (RN16 cancelada, D006-14)",
+            "title": "Destaque"
+          },
+          "diagnostico_href": {
+            "title": "Diagnostico Href",
+            "type": "string"
+          },
+          "diagnostico_id": {
+            "title": "Diagnostico Id",
+            "type": "string"
+          },
+          "esforco": {
+            "title": "Esforco",
+            "type": "string"
+          },
+          "executor": {
+            "title": "Executor",
+            "type": "string"
+          },
+          "exige_anexo": {
+            "title": "Exige Anexo",
+            "type": "boolean"
+          },
+          "href": {
+            "title": "Href",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "item_href": {
+            "title": "Item Href",
+            "type": "string"
+          },
+          "item_id": {
+            "title": "Item Id",
+            "type": "string"
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Motivo da posição, em pt-BR",
+            "title": "Motivo"
+          },
+          "numero_base": {
+            "description": "Versão vigente da ação: enviar nas mudanças (controle de conflito)",
+            "title": "Numero Base",
+            "type": "integer"
+          },
+          "origem": {
+            "title": "Origem",
+            "type": "string"
+          },
+          "origem_rotulo": {
+            "title": "Origem Rotulo",
+            "type": "string"
+          },
+          "posicao": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Posição na ordem da regra (só abertas)",
+            "title": "Posicao"
+          },
+          "prazo": {
+            "format": "date",
+            "title": "Prazo",
+            "type": "string"
+          },
+          "qtd_evidencias": {
+            "title": "Qtd Evidencias",
+            "type": "integer"
+          },
+          "situacao_prazo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "no_prazo | lembrete_d3 | vence_hoje | atrasada | escalar",
+            "title": "Situacao Prazo"
+          },
+          "status": {
+            "enum": [
+              "a_fazer",
+              "em_andamento",
+              "concluida",
+              "cancelada"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "diagnostico_id",
+          "item_id",
+          "origem",
+          "origem_rotulo",
+          "descricao",
+          "executor",
+          "acompanhante",
+          "prazo",
+          "esforco",
+          "status",
+          "situacao_prazo",
+          "destaque",
+          "exige_anexo",
+          "qtd_evidencias",
+          "numero_base",
+          "criada_em",
+          "posicao",
+          "comece_por_aqui",
+          "motivo",
+          "href",
+          "item_href",
+          "diagnostico_href"
+        ],
+        "title": "LinhaAcao",
+        "type": "object"
+      },
+      "LinhaEnviada": {
+        "additionalProperties": false,
+        "properties": {
+          "acompanhante": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acompanhante"
+          },
+          "descricao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descricao"
+          },
+          "esforco": {
+            "anyOf": [
+              {
+                "enum": [
+                  "baixo",
+                  "medio",
+                  "alto"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Esforco"
+          },
+          "executor_area": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executor Area"
+          },
+          "executor_nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executor Nome"
+          },
+          "incluir": {
+            "default": true,
+            "title": "Incluir",
+            "type": "boolean"
+          },
+          "indice": {
+            "anyOf": [
+              {
+                "maximum": 9999.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Indice"
+          },
+          "origem": {
+            "enum": [
+              "ia",
+              "regra_rn16",
+              "regra_rn19"
+            ],
+            "title": "Origem",
+            "type": "string"
+          },
+          "prazo": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prazo"
+          }
+        },
+        "required": [
+          "origem"
+        ],
+        "title": "LinhaEnviada",
+        "type": "object"
+      },
+      "LinhaHistoricoChat": {
+        "properties": {
+          "ator_nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ator Nome"
+          },
+          "criado_em": {
+            "format": "date-time",
+            "title": "Criado Em",
+            "type": "string"
+          },
+          "n_citacoes": {
+            "title": "N Citacoes",
+            "type": "integer"
+          },
+          "perfil": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Perfil"
+          },
+          "pergunta": {
+            "title": "Pergunta",
+            "type": "string"
+          },
+          "resultado": {
+            "title": "Resultado",
+            "type": "string"
+          }
+        },
+        "required": [
+          "criado_em",
+          "ator_nome",
+          "perfil",
+          "pergunta",
+          "resultado",
+          "n_citacoes"
+        ],
+        "title": "LinhaHistoricoChat",
+        "type": "object"
+      },
       "LinhaPrioridade": {
         "properties": {
           "acompanhante": {
@@ -1640,6 +3840,401 @@
         "title": "LinhaPrioridade",
         "type": "object"
       },
+      "LinhaProposta": {
+        "description": "Linha pré-preenchida do plano (`painel.revisao.geracao.Linha`).",
+        "properties": {
+          "acompanhante": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acompanhante"
+          },
+          "descricao": {
+            "title": "Descricao",
+            "type": "string"
+          },
+          "esforco": {
+            "title": "Esforco",
+            "type": "string"
+          },
+          "executor_area": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executor Area"
+          },
+          "executor_nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executor Nome"
+          },
+          "i": {
+            "title": "I",
+            "type": "integer"
+          },
+          "indice": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Devolver como veio (identifica a linha sugerida)",
+            "title": "Indice"
+          },
+          "motivo_obrigatoria": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo Obrigatoria"
+          },
+          "obrigatoria": {
+            "description": "RN16/RN19: não pode ser desmarcada",
+            "title": "Obrigatoria",
+            "type": "boolean"
+          },
+          "origem": {
+            "enum": [
+              "ia",
+              "regra_rn16",
+              "regra_rn19"
+            ],
+            "title": "Origem",
+            "type": "string"
+          },
+          "prazo": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prazo"
+          }
+        },
+        "required": [
+          "i",
+          "origem",
+          "indice",
+          "descricao",
+          "executor_area",
+          "executor_nome",
+          "acompanhante",
+          "prazo",
+          "esforco",
+          "obrigatoria",
+          "motivo_obrigatoria"
+        ],
+        "title": "LinhaProposta",
+        "type": "object"
+      },
+      "LinhaRevisao": {
+        "properties": {
+          "criado_em": {
+            "format": "date-time",
+            "title": "Criado Em",
+            "type": "string"
+          },
+          "destaques": {
+            "items": {
+              "$ref": "#/components/schemas/Destaque"
+            },
+            "title": "Destaques",
+            "type": "array"
+          },
+          "efeito": {
+            "title": "Efeito",
+            "type": "string"
+          },
+          "estado": {
+            "enum": [
+              "aguardando_revisao",
+              "aprovado",
+              "ajustado",
+              "descartado"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "href": {
+            "description": "Tela atual da revisão (`/revisao/{id}`)",
+            "title": "Href",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "item_id": {
+            "title": "Item Id",
+            "type": "string"
+          },
+          "nivel": {
+            "title": "Nivel",
+            "type": "string"
+          },
+          "razoes": {
+            "description": "Até 3 frases, por código, do porquê de olhar este diagnóstico",
+            "items": {
+              "type": "string"
+            },
+            "title": "Razoes",
+            "type": "array"
+          },
+          "relevancia": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relevancia"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "item_id",
+          "titulo",
+          "relevancia",
+          "efeito",
+          "nivel",
+          "estado",
+          "destaques",
+          "razoes",
+          "criado_em",
+          "href"
+        ],
+        "title": "LinhaRevisao",
+        "type": "object"
+      },
+      "LinkBloco": {
+        "properties": {
+          "href": {
+            "description": "Só caminho do painel (`/...`) ou https://",
+            "title": "Href",
+            "type": "string"
+          },
+          "rotulo": {
+            "title": "Rotulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rotulo",
+          "href"
+        ],
+        "title": "LinkBloco",
+        "type": "object"
+      },
+      "ListaAcoes": {
+        "properties": {
+          "acoes": {
+            "description": "Abertas na ordem da regra, depois as encerradas",
+            "items": {
+              "$ref": "#/components/schemas/LinhaAcao"
+            },
+            "title": "Acoes",
+            "type": "array"
+          },
+          "acompanhantes": {
+            "description": "Acompanhantes em uso (opções do filtro)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Acompanhantes",
+            "type": "array"
+          },
+          "estados": {
+            "items": {
+              "$ref": "#/components/schemas/Opcao"
+            },
+            "title": "Estados",
+            "type": "array"
+          },
+          "hoje": {
+            "format": "date",
+            "title": "Hoje",
+            "type": "string"
+          },
+          "pode_gerir": {
+            "title": "Pode Gerir",
+            "type": "boolean"
+          },
+          "presumidos": {
+            "items": {
+              "$ref": "#/components/schemas/Presumido"
+            },
+            "title": "Presumidos",
+            "type": "array"
+          },
+          "sugestao_ia": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SugestaoOrdem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "acoes",
+          "sugestao_ia",
+          "acompanhantes",
+          "estados",
+          "pode_gerir",
+          "hoje",
+          "presumidos"
+        ],
+        "title": "ListaAcoes",
+        "type": "object"
+      },
+      "ListaAlertas": {
+        "properties": {
+          "alertas": {
+            "items": {
+              "$ref": "#/components/schemas/Alerta"
+            },
+            "title": "Alertas",
+            "type": "array"
+          },
+          "contagem": {
+            "$ref": "#/components/schemas/ContagemAlertas"
+          },
+          "pagina": {
+            "title": "Pagina",
+            "type": "integer"
+          },
+          "presumidos": {
+            "items": {
+              "$ref": "#/components/schemas/Presumido"
+            },
+            "title": "Presumidos",
+            "type": "array"
+          },
+          "resumos": {
+            "description": "Prévias dos resumos diário e semanal (as 6 mais recentes)",
+            "items": {
+              "$ref": "#/components/schemas/ResumoAlerta"
+            },
+            "title": "Resumos",
+            "type": "array"
+          },
+          "tem_proxima": {
+            "title": "Tem Proxima",
+            "type": "boolean"
+          },
+          "tipos": {
+            "items": {
+              "$ref": "#/components/schemas/Opcao"
+            },
+            "title": "Tipos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "alertas",
+          "contagem",
+          "resumos",
+          "tipos",
+          "pagina",
+          "tem_proxima",
+          "presumidos"
+        ],
+        "title": "ListaAlertas",
+        "type": "object"
+      },
+      "ListaRevisao": {
+        "properties": {
+          "diagnosticos": {
+            "items": {
+              "$ref": "#/components/schemas/LinhaRevisao"
+            },
+            "title": "Diagnosticos",
+            "type": "array"
+          },
+          "estados": {
+            "items": {
+              "$ref": "#/components/schemas/Opcao"
+            },
+            "title": "Estados",
+            "type": "array"
+          }
+        },
+        "required": [
+          "diagnosticos",
+          "estados"
+        ],
+        "title": "ListaRevisao",
+        "type": "object"
+      },
+      "MarcarLidos": {
+        "additionalProperties": false,
+        "description": "Corpo de `POST /api/alertas/marcar-lidos`: `ids` OU `filtros`; sem os dois, marca todos os não lidos.",
+        "properties": {
+          "filtros": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FiltrosAlertas"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ids"
+          }
+        },
+        "title": "MarcarLidos",
+        "type": "object"
+      },
       "Motivo": {
         "properties": {
           "codigo": {
@@ -1729,6 +4324,88 @@
           "data"
         ],
         "title": "Motivo",
+        "type": "object"
+      },
+      "MudarStatus": {
+        "additionalProperties": false,
+        "description": "Corpo de `POST /api/acoes/{id}/status`: só `em_andamento` (Iniciar ou \"Começar por esta\").",
+        "properties": {
+          "escolha": {
+            "anyOf": [
+              {
+                "enum": [
+                  "regra",
+                  "ia",
+                  "lista"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "De onde veio o início",
+            "title": "Escolha"
+          },
+          "justificativa": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Justificativa"
+          },
+          "numero_base": {
+            "maximum": 999999.0,
+            "minimum": 1.0,
+            "title": "Numero Base",
+            "type": "integer"
+          },
+          "status": {
+            "const": "em_andamento",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "numero_base"
+        ],
+        "title": "MudarStatus",
+        "type": "object"
+      },
+      "Opcao": {
+        "properties": {
+          "rotulo": {
+            "title": "Rotulo",
+            "type": "string"
+          },
+          "valor": {
+            "title": "Valor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "valor",
+          "rotulo"
+        ],
+        "title": "Opcao",
+        "type": "object"
+      },
+      "OrdemIA": {
+        "properties": {
+          "descricao": {
+            "title": "Descricao",
+            "type": "string"
+          }
+        },
+        "required": [
+          "descricao"
+        ],
+        "title": "OrdemIA",
         "type": "object"
       },
       "Paginacao": {
@@ -1821,6 +4498,22 @@
         "title": "Pendencias",
         "type": "object"
       },
+      "Pergunta": {
+        "additionalProperties": false,
+        "description": "Corpo de `POST /api/chat/perguntas`. CPF/CNPJ são mascarados antes de buscar e de gravar (D007-08).",
+        "properties": {
+          "pergunta": {
+            "description": "Até 1000 caracteres (validado pelo serviço)",
+            "title": "Pergunta",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pergunta"
+        ],
+        "title": "Pergunta",
+        "type": "object"
+      },
       "Presumido": {
         "properties": {
           "descricao": {
@@ -1882,6 +4575,65 @@
         "title": "Prioridades",
         "type": "object"
       },
+      "PropostaAcoes": {
+        "properties": {
+          "acompanhantes": {
+            "description": "Administradoras (PRESUMIDO fis-d006-01)",
+            "items": {
+              "$ref": "#/components/schemas/Opcao"
+            },
+            "title": "Acompanhantes",
+            "type": "array"
+          },
+          "areas": {
+            "items": {
+              "$ref": "#/components/schemas/Opcao"
+            },
+            "title": "Areas",
+            "type": "array"
+          },
+          "diagnostico_id": {
+            "title": "Diagnostico Id",
+            "type": "string"
+          },
+          "esforcos": {
+            "items": {
+              "$ref": "#/components/schemas/Opcao"
+            },
+            "title": "Esforcos",
+            "type": "array"
+          },
+          "item_titulo": {
+            "title": "Item Titulo",
+            "type": "string"
+          },
+          "linhas": {
+            "items": {
+              "$ref": "#/components/schemas/LinhaProposta"
+            },
+            "title": "Linhas",
+            "type": "array"
+          },
+          "presumidos": {
+            "items": {
+              "$ref": "#/components/schemas/Presumido"
+            },
+            "title": "Presumidos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "diagnostico_id",
+          "item_titulo",
+          "linhas",
+          "acompanhantes",
+          "areas",
+          "esforcos",
+          "presumidos"
+        ],
+        "title": "PropostaAcoes",
+        "type": "object"
+      },
       "Reclassificar": {
         "additionalProperties": false,
         "description": "Corpo de `POST /api/itens/{id}/reclassificar`.",
@@ -1917,6 +4669,104 @@
         "title": "Reclassificar",
         "type": "object"
       },
+      "RefAlerta": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "titulo"
+        ],
+        "title": "RefAlerta",
+        "type": "object"
+      },
+      "RespostaChat": {
+        "properties": {
+          "citacoes": {
+            "items": {
+              "$ref": "#/components/schemas/CitacaoChat"
+            },
+            "title": "Citacoes",
+            "type": "array"
+          },
+          "frases": {
+            "items": {
+              "$ref": "#/components/schemas/FraseChat"
+            },
+            "title": "Frases",
+            "type": "array"
+          },
+          "link_svrs": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link Svrs"
+          },
+          "mensagens_fixas": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Mensagens Fixas",
+            "type": "array"
+          },
+          "resultado": {
+            "description": "respondida | sem_base_limiar | sem_base_oficial | tabela_svrs | ...",
+            "title": "Resultado",
+            "type": "string"
+          },
+          "sinais": {
+            "items": {
+              "$ref": "#/components/schemas/SinalChat"
+            },
+            "title": "Sinais",
+            "type": "array"
+          },
+          "total_ms": {
+            "title": "Total Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "resultado",
+          "mensagens_fixas",
+          "link_svrs",
+          "frases",
+          "citacoes",
+          "sinais",
+          "total_ms"
+        ],
+        "title": "RespostaChat",
+        "type": "object"
+      },
+      "ResultadoAcao": {
+        "properties": {
+          "acao": {
+            "$ref": "#/components/schemas/DetalheAcao"
+          },
+          "mensagem": {
+            "title": "Mensagem",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mensagem",
+          "acao"
+        ],
+        "title": "ResultadoAcao",
+        "type": "object"
+      },
       "ResultadoDecisao": {
         "properties": {
           "item": {
@@ -1941,8 +4791,146 @@
         "title": "ResultadoDecisao",
         "type": "object"
       },
+      "ResultadoGeracao": {
+        "properties": {
+          "acao_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Acao Ids",
+            "type": "array"
+          },
+          "href": {
+            "description": "Tela atual do plano (`/acoes`)",
+            "title": "Href",
+            "type": "string"
+          },
+          "mensagem": {
+            "title": "Mensagem",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mensagem",
+          "acao_ids",
+          "href"
+        ],
+        "title": "ResultadoGeracao",
+        "type": "object"
+      },
+      "ResultadoMarcacao": {
+        "properties": {
+          "marcados": {
+            "title": "Marcados",
+            "type": "integer"
+          },
+          "mensagem": {
+            "title": "Mensagem",
+            "type": "string"
+          },
+          "nao_lidos": {
+            "title": "Nao Lidos",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mensagem",
+          "marcados",
+          "nao_lidos"
+        ],
+        "title": "ResultadoMarcacao",
+        "type": "object"
+      },
+      "ResultadoPergunta": {
+        "properties": {
+          "aviso_independente": {
+            "title": "Aviso Independente",
+            "type": "string"
+          },
+          "modo_demo": {
+            "description": "Gerador extrativo: resposta montada dos trechos, sem IA generativa",
+            "title": "Modo Demo",
+            "type": "boolean"
+          },
+          "pergunta": {
+            "description": "A pergunta já mascarada (CPF/CNPJ), como foi gravada",
+            "title": "Pergunta",
+            "type": "string"
+          },
+          "resposta": {
+            "$ref": "#/components/schemas/RespostaChat"
+          }
+        },
+        "required": [
+          "pergunta",
+          "resposta",
+          "modo_demo",
+          "aviso_independente"
+        ],
+        "title": "ResultadoPergunta",
+        "type": "object"
+      },
+      "ResultadoRevisao": {
+        "properties": {
+          "mensagem": {
+            "title": "Mensagem",
+            "type": "string"
+          },
+          "revisao": {
+            "$ref": "#/components/schemas/DetalheRevisao"
+          }
+        },
+        "required": [
+          "mensagem",
+          "revisao"
+        ],
+        "title": "ResultadoRevisao",
+        "type": "object"
+      },
+      "ResumoAlerta": {
+        "properties": {
+          "criado_em": {
+            "format": "date-time",
+            "title": "Criado Em",
+            "type": "string"
+          },
+          "href": {
+            "title": "Href",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "previa": {
+            "title": "Previa",
+            "type": "boolean"
+          },
+          "tipo_rotulo": {
+            "title": "Tipo Rotulo",
+            "type": "string"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tipo_rotulo",
+          "titulo",
+          "criado_em",
+          "previa",
+          "href"
+        ],
+        "title": "ResumoAlerta",
+        "type": "object"
+      },
       "ResumoDia": {
         "properties": {
+          "contagens": {
+            "$ref": "#/components/schemas/ContagensResumo"
+          },
           "desde": {
             "format": "date-time",
             "title": "Desde",
@@ -2010,7 +4998,8 @@
           "ha_mais",
           "total_frases",
           "vazio_texto",
-          "presumidos"
+          "presumidos",
+          "contagens"
         ],
         "title": "ResumoDia",
         "type": "object"
@@ -2085,6 +5074,35 @@
         "title": "Saude",
         "type": "object"
       },
+      "SecaoBloco": {
+        "properties": {
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/ItemBloco"
+            },
+            "title": "Itens",
+            "type": "array"
+          },
+          "paragrafos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Paragrafos",
+            "type": "array"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "titulo",
+          "paragrafos",
+          "itens"
+        ],
+        "title": "SecaoBloco",
+        "type": "object"
+      },
       "Sessao": {
         "properties": {
           "ambiente": {
@@ -2135,6 +5153,56 @@
           "demo"
         ],
         "title": "Sessao",
+        "type": "object"
+      },
+      "SinalChat": {
+        "properties": {
+          "fonte_nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fonte Nome"
+          },
+          "publicado_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publicado Em"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "titulo",
+          "fonte_nome",
+          "publicado_em",
+          "url"
+        ],
+        "title": "SinalChat",
         "type": "object"
       },
       "Sinalizacao": {
@@ -2285,6 +5353,68 @@
         "title": "SugestaoIA",
         "type": "object"
       },
+      "SugestaoOrdem": {
+        "description": "Recomendação da IA sobre a ordem de início; nunca muda a ordem da lista (D006-13).",
+        "properties": {
+          "demo": {
+            "title": "Demo",
+            "type": "boolean"
+          },
+          "diverge": {
+            "title": "Diverge",
+            "type": "boolean"
+          },
+          "gerada_em": {
+            "format": "date-time",
+            "title": "Gerada Em",
+            "type": "string"
+          },
+          "justificativa": {
+            "title": "Justificativa",
+            "type": "string"
+          },
+          "ordem_ia": {
+            "items": {
+              "$ref": "#/components/schemas/OrdemIA"
+            },
+            "title": "Ordem Ia",
+            "type": "array"
+          },
+          "por_esforco": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LadoSugestao"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ação da IA, quando diverge (lado a lado)"
+          },
+          "por_prazo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LadoSugestao"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ação da regra, quando diverge (lado a lado)"
+          }
+        },
+        "required": [
+          "justificativa",
+          "gerada_em",
+          "demo",
+          "diverge",
+          "por_prazo",
+          "por_esforco",
+          "ordem_ia"
+        ],
+        "title": "SugestaoOrdem",
+        "type": "object"
+      },
       "Tema": {
         "properties": {
           "codigo": {
@@ -2429,6 +5559,53 @@
         ],
         "title": "VersaoAvaliacao",
         "type": "object"
+      },
+      "VersaoHistorico": {
+        "description": "Linha do histórico de versões (correção = nova versão); a mais recente primeiro.",
+        "properties": {
+          "autor": {
+            "title": "Autor",
+            "type": "string"
+          },
+          "criado_em": {
+            "format": "date-time",
+            "title": "Criado Em",
+            "type": "string"
+          },
+          "justificativa": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Justificativa"
+          },
+          "numero": {
+            "title": "Numero",
+            "type": "integer"
+          },
+          "origem": {
+            "title": "Origem",
+            "type": "string"
+          },
+          "vigente": {
+            "title": "Vigente",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "numero",
+          "criado_em",
+          "autor",
+          "origem",
+          "justificativa",
+          "vigente"
+        ],
+        "title": "VersaoHistorico",
+        "type": "object"
       }
     }
   },
@@ -2438,6 +5615,1177 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/acoes": {
+      "get": {
+        "operationId": "lista_api_acoes_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "estado",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "abertas",
+                    "a_fazer",
+                    "em_andamento",
+                    "concluida",
+                    "cancelada"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Estado"
+            }
+          },
+          {
+            "in": "query",
+            "name": "acompanhante",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Acompanhante"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaAcoes"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Lista",
+        "tags": [
+          "plano de ação"
+        ]
+      }
+    },
+    "/api/acoes/{acao_id}": {
+      "get": {
+        "operationId": "detalhe_api_acoes__acao_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "acao_id",
+            "required": true,
+            "schema": {
+              "title": "Acao Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetalheAcao"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Detalhe",
+        "tags": [
+          "plano de ação"
+        ]
+      }
+    },
+    "/api/acoes/{acao_id}/cancelar": {
+      "post": {
+        "operationId": "cancelar_api_acoes__acao_id__cancelar_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "acao_id",
+            "required": true,
+            "schema": {
+              "title": "Acao Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EncerrarAcao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoAcao"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Ação inexistente"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "A ação mudou desde que foi aberta, ou já está encerrada"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Cancelar",
+        "tags": [
+          "plano de ação"
+        ]
+      }
+    },
+    "/api/acoes/{acao_id}/concluir": {
+      "post": {
+        "operationId": "concluir_api_acoes__acao_id__concluir_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "acao_id",
+            "required": true,
+            "schema": {
+              "title": "Acao Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EncerrarAcao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoAcao"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Ação inexistente"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "A ação mudou desde que foi aberta, ou já está encerrada"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Concluir",
+        "tags": [
+          "plano de ação"
+        ]
+      }
+    },
+    "/api/acoes/{acao_id}/evidencias": {
+      "post": {
+        "operationId": "anexar_api_acoes__acao_id__evidencias_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "acao_id",
+            "required": true,
+            "schema": {
+              "title": "Acao Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "description": "`multipart/form-data` de `POST /api/acoes/{id}/evidencias` (CSRF no cabeçalho, nunca no corpo).",
+                "properties": {
+                  "arquivo": {
+                    "anyOf": [
+                      {
+                        "format": "binary",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Quando `tipo=arquivo`",
+                    "format": "binary",
+                    "title": "Arquivo"
+                  },
+                  "descricao": {
+                    "description": "O que a evidência comprova (até 1000 caracteres)",
+                    "title": "Descricao",
+                    "type": "string"
+                  },
+                  "tipo": {
+                    "enum": [
+                      "arquivo",
+                      "link"
+                    ],
+                    "title": "Tipo",
+                    "type": "string"
+                  },
+                  "url": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Quando `tipo=link`: https://, até 2000 caracteres",
+                    "title": "Url"
+                  }
+                },
+                "required": [
+                  "tipo",
+                  "descricao"
+                ],
+                "title": "CorpoEvidencia",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoAcao"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Ação inexistente"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "A ação mudou desde que foi aberta, ou já está encerrada"
+          },
+          "411": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem Content-Length"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Acima do limite (26 MB no corpo; 25 MB no arquivo)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Armazenamento de arquivos não configurado"
+          }
+        },
+        "summary": "Anexar",
+        "tags": [
+          "plano de ação"
+        ]
+      }
+    },
+    "/api/acoes/{acao_id}/status": {
+      "post": {
+        "description": "Só `em_andamento` (Iniciar ou \"Começar por esta\"); concluir e cancelar têm rotas próprias.",
+        "operationId": "status_api_acoes__acao_id__status_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "acao_id",
+            "required": true,
+            "schema": {
+              "title": "Acao Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MudarStatus"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoAcao"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Ação inexistente"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "A ação mudou desde que foi aberta, ou já está encerrada"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Status",
+        "tags": [
+          "plano de ação"
+        ]
+      }
+    },
+    "/api/alertas": {
+      "get": {
+        "operationId": "lista_api_alertas_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "estado",
+            "required": false,
+            "schema": {
+              "default": "todos",
+              "enum": [
+                "nao_lidos",
+                "lidos",
+                "todos"
+              ],
+              "title": "Estado",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tipo",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tipo"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pagina",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 999999,
+              "minimum": 1,
+              "title": "Pagina",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaAlertas"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Lista",
+        "tags": [
+          "alertas"
+        ]
+      }
+    },
+    "/api/alertas/marcar-lidos": {
+      "post": {
+        "description": "`ids`: só estes (os de fora da lista do painel são ignorados); `filtros.tipo`: todos os não lidos do tipo;\nsem os dois: todos os não lidos (como o botão da tela).",
+        "operationId": "marcar_lidos_api_alertas_marcar_lidos_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarcarLidos"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoMarcacao"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Marcar Lidos",
+        "tags": [
+          "alertas"
+        ]
+      }
+    },
+    "/api/alertas/{alerta_id}": {
+      "get": {
+        "description": "Abrir marca como lido para quem abriu (como a tela).",
+        "operationId": "detalhe_api_alertas__alerta_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "alerta_id",
+            "required": true,
+            "schema": {
+              "title": "Alerta Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetalheAlerta"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Detalhe",
+        "tags": [
+          "alertas"
+        ]
+      }
+    },
+    "/api/alertas/{alerta_id}/nao-lido": {
+      "post": {
+        "operationId": "nao_lido_api_alertas__alerta_id__nao_lido_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "alerta_id",
+            "required": true,
+            "schema": {
+              "title": "Alerta Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoMarcacao"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Nao Lido",
+        "tags": [
+          "alertas"
+        ]
+      }
+    },
+    "/api/chat/historico": {
+      "get": {
+        "operationId": "historico_api_chat_historico_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "pagina",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 999999,
+              "minimum": 1,
+              "title": "Pagina",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoricoChat"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Historico",
+        "tags": [
+          "chatbot"
+        ]
+      }
+    },
+    "/api/chat/perguntas": {
+      "post": {
+        "operationId": "perguntar_api_chat_perguntas_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Pergunta"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoPergunta"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Armazenamento de arquivos não configurado"
+          }
+        },
+        "summary": "Perguntar",
+        "tags": [
+          "chatbot"
+        ]
+      }
+    },
     "/api/dashboard": {
       "get": {
         "operationId": "dashboard_api_dashboard_get",
@@ -3030,6 +7378,20 @@
     "/api/resumo-do-dia": {
       "get": {
         "operationId": "resumo_do_dia_api_resumo_do_dia_get",
+        "parameters": [
+          {
+            "description": "Todas as frases, sem o limite de 7 (o “Ver tudo”)",
+            "in": "query",
+            "name": "todas",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Todas as frases, sem o limite de 7 (o “Ver tudo”)",
+              "title": "Todas",
+              "type": "boolean"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -3085,6 +7447,693 @@
         "summary": "Resumo Do Dia",
         "tags": [
           "resumo do dia"
+        ]
+      }
+    },
+    "/api/revisao": {
+      "get": {
+        "operationId": "fila_api_revisao_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "estado",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "aguardando_revisao",
+                    "aprovado",
+                    "ajustado",
+                    "descartado"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Estado"
+            }
+          },
+          {
+            "in": "query",
+            "name": "relevancia",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "alta",
+                    "media"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Relevancia"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaRevisao"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Fila",
+        "tags": [
+          "revisão"
+        ]
+      }
+    },
+    "/api/revisao/{diagnostico_id}": {
+      "get": {
+        "operationId": "detalhe_api_revisao__diagnostico_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "diagnostico_id",
+            "required": true,
+            "schema": {
+              "title": "Diagnostico Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetalheRevisao"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Detalhe",
+        "tags": [
+          "revisão"
+        ]
+      }
+    },
+    "/api/revisao/{diagnostico_id}/acoes": {
+      "post": {
+        "operationId": "gerar_api_revisao__diagnostico_id__acoes_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "diagnostico_id",
+            "required": true,
+            "schema": {
+              "title": "Diagnostico Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GerarAcoes"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoGeracao"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem aprovação, ou o plano já foi gerado (inclusive em corrida)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Gerar",
+        "tags": [
+          "revisão"
+        ]
+      }
+    },
+    "/api/revisao/{diagnostico_id}/ajustar": {
+      "post": {
+        "operationId": "ajustar_api_revisao__diagnostico_id__ajustar_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "diagnostico_id",
+            "required": true,
+            "schema": {
+              "title": "Diagnostico Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AjustarRevisao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoRevisao"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Pré-diagnóstico inexistente"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Já decidido, ou o diagnóstico mudou desde que foi aberto"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Ajustar",
+        "tags": [
+          "revisão"
+        ]
+      }
+    },
+    "/api/revisao/{diagnostico_id}/aprovar": {
+      "post": {
+        "operationId": "aprovar_api_revisao__diagnostico_id__aprovar_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "diagnostico_id",
+            "required": true,
+            "schema": {
+              "title": "Diagnostico Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecidirRevisao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoRevisao"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Pré-diagnóstico inexistente"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Já decidido, ou o diagnóstico mudou desde que foi aberto"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Aprovar",
+        "tags": [
+          "revisão"
+        ]
+      }
+    },
+    "/api/revisao/{diagnostico_id}/descartar": {
+      "post": {
+        "operationId": "descartar_api_revisao__diagnostico_id__descartar_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "diagnostico_id",
+            "required": true,
+            "schema": {
+              "title": "Diagnostico Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecidirRevisao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoRevisao"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Pré-diagnóstico inexistente"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Já decidido, ou o diagnóstico mudou desde que foi aberto"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Descartar",
+        "tags": [
+          "revisão"
+        ]
+      }
+    },
+    "/api/revisao/{diagnostico_id}/gerar-acoes": {
+      "get": {
+        "operationId": "proposta_api_revisao__diagnostico_id__gerar_acoes_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "diagnostico_id",
+            "required": true,
+            "schema": {
+              "title": "Diagnostico Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropostaAcoes"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem aprovação, ou o plano já foi gerado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Proposta",
+        "tags": [
+          "revisão"
         ]
       }
     },

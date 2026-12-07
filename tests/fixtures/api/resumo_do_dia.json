@@ -181,5 +181,12 @@
       "id": "prod-resumo-janela",
       "descricao": "Resumo do dia: conta o que mudou desde o último uso da sessão anterior da mesma pessoa; sem sessão anterior, as últimas 24 horas."
     }
-  ]
+  ],
+  "contagens": {
+    "revisoes_pendentes": 2,
+    "acoes_atrasadas": 1,
+    "acoes_vencendo_7d": 0,
+    "alertas_nao_lidos": 12,
+    "normas_alta_novas": 6
+  }
 }

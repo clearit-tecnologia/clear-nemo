@@ -1,0 +1,16 @@
+{
+  "justificativa": "Plano conforme o diagnóstico aprovado.",
+  "linhas": [
+    {
+      "origem": "ia",
+      "indice": 0,
+      "incluir": true,
+      "descricao": "Definir a rotina mensal de conferência da apuração assistida do IBS",
+      "executor_area": "fiscal",
+      "executor_nome": null,
+      "acompanhante": "ana",
+      "prazo": "2026-12-15",
+      "esforco": "medio"
+    }
+  ]
+}

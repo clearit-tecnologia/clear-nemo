@@ -1,0 +1,418 @@
+{
+  "alertas": [
+    {
+      "id": "3092e960-861e-4a1d-b14d-4a2cffbee8d1",
+      "tipo": "relevancia_alta",
+      "tipo_rotulo": "Relevância alta",
+      "categoria": "Conteúdo",
+      "prioridade": "alta",
+      "marcas": [
+        "reavaliacao_diaria",
+        "agrupado"
+      ],
+      "titulo": "1 item elevado para relevância alta na reavaliação diária",
+      "resumo": "Itens que passaram a ter vigência próxima (data de referência 06/01/2027).",
+      "criado_em": "2026-12-07T15:28:12.876021Z",
+      "lido": false,
+      "para_nome": null,
+      "qtd_itens": 1,
+      "continuacao_de": null,
+      "entregas": [
+        {
+          "canal": "arquivo",
+          "resultado": "sucesso",
+          "canal_rotulo": "E-mail (arquivo .eml)",
+          "resultado_rotulo": "gerado"
+        }
+      ],
+      "link": "/feed",
+      "link_rotulo": "Abrir o item",
+      "previa": false,
+      "href": "/alertas/3092e960-861e-4a1d-b14d-4a2cffbee8d1"
+    },
+    {
+      "id": "39c95e8a-95f7-4000-9562-460944a30e19",
+      "tipo": "relevancia_alta",
+      "tipo_rotulo": "Relevância alta",
+      "categoria": "Conteúdo",
+      "prioridade": "alta",
+      "marcas": [
+        "sinal_mercado"
+      ],
+      "titulo": "Governo estuda crédito presumido de IBS na ZFM",
+      "resumo": "Trilha Zona Franca. Vigência: não identificada.",
+      "criado_em": "2026-12-07T15:28:12.876021Z",
+      "lido": false,
+      "para_nome": null,
+      "qtd_itens": 1,
+      "continuacao_de": null,
+      "entregas": [
+        {
+          "canal": "arquivo",
+          "resultado": "sucesso",
+          "canal_rotulo": "E-mail (arquivo .eml)",
+          "resultado_rotulo": "gerado"
+        }
+      ],
+      "link": "/itens/71800bbd-b6b7-5f03-860e-df66b365479a",
+      "link_rotulo": "Abrir o item",
+      "previa": false,
+      "href": "/alertas/39c95e8a-95f7-4000-9562-460944a30e19"
+    },
+    {
+      "id": "3f2c0d1f-0809-4c90-bffc-a5b2bef122b9",
+      "tipo": "relevancia_alta",
+      "tipo_rotulo": "Relevância alta",
+      "categoria": "Conteúdo",
+      "prioridade": "alta",
+      "marcas": [],
+      "titulo": "Resolução CGIBS nº 47/2026 — recolhimento segregado do IBS nos contratos de locação de equipamentos",
+      "resumo": "Vigência em até 30 dias (RN22). Vigência: 10/12/2026.",
+      "criado_em": "2026-12-07T15:28:12.876021Z",
+      "lido": false,
+      "para_nome": null,
+      "qtd_itens": 1,
+      "continuacao_de": null,
+      "entregas": [
+        {
+          "canal": "arquivo",
+          "resultado": "sucesso",
+          "canal_rotulo": "E-mail (arquivo .eml)",
+          "resultado_rotulo": "gerado"
+        }
+      ],
+      "link": "/itens/e643200d-f4c0-57cb-912c-c5658f8b7780",
+      "link_rotulo": "Abrir o item",
+      "previa": false,
+      "href": "/alertas/3f2c0d1f-0809-4c90-bffc-a5b2bef122b9"
+    },
+    {
+      "id": "5e4ff62d-6940-4dd5-8248-06a8ca6ceaf2",
+      "tipo": "continuacao_diagnostico",
+      "tipo_rotulo": "Pré-diagnóstico",
+      "categoria": "Conteúdo",
+      "prioridade": "alta",
+      "marcas": [],
+      "titulo": "Pré-diagnóstico pronto para revisão",
+      "resumo": null,
+      "criado_em": "2026-12-07T15:28:12.876021Z",
+      "lido": false,
+      "para_nome": null,
+      "qtd_itens": 0,
+      "continuacao_de": {
+        "id": "c6af2abc-b236-4737-a5c9-4fd3b08ee53e",
+        "titulo": "Resolução CAS/Suframa nº 912/2026 — bens de informática produzidos na Zona Franca de Manaus"
+      },
+      "entregas": [
+        {
+          "canal": "arquivo",
+          "resultado": "sucesso",
+          "canal_rotulo": "E-mail (arquivo .eml)",
+          "resultado_rotulo": "gerado"
+        }
+      ],
+      "link": "/revisao/diagnosticos/b998c99e-85c5-4e98-b5fa-9dae92bcf2f4",
+      "link_rotulo": "Abrir a revisão",
+      "previa": false,
+      "href": "/alertas/5e4ff62d-6940-4dd5-8248-06a8ca6ceaf2"
+    },
+    {
+      "id": "5eea0a76-31f2-4806-bc2d-0c766053dc08",
+      "tipo": "relevancia_alta",
+      "tipo_rotulo": "Relevância alta",
+      "categoria": "Conteúdo",
+      "prioridade": "alta",
+      "marcas": [],
+      "titulo": "Resolução CGIBS nº 38/2026 — apuração assistida do IBS",
+      "resumo": "Vigência em até 30 dias (RN22). Vigência: 30/11/2026.",
+      "criado_em": "2026-12-07T15:28:12.876021Z",
+      "lido": false,
+      "para_nome": null,
+      "qtd_itens": 1,
+      "continuacao_de": null,
+      "entregas": [
+        {
+          "canal": "arquivo",
+          "resultado": "sucesso",
+          "canal_rotulo": "E-mail (arquivo .eml)",
+          "resultado_rotulo": "gerado"
+        }
+      ],
+      "link": "/itens/ceacefe1-0d20-516c-adfd-ad386e85a6f2",
+      "link_rotulo": "Abrir o item",
+      "previa": false,
+      "href": "/alertas/5eea0a76-31f2-4806-bc2d-0c766053dc08"
+    },
+    {
+      "id": "80ebf7e5-42f7-42e6-a036-6485808c080f",
+      "tipo": "continuacao_diagnostico",
+      "tipo_rotulo": "Pré-diagnóstico",
+      "categoria": "Conteúdo",
+      "prioridade": "alta",
+      "marcas": [],
+      "titulo": "Pré-diagnóstico pronto para revisão",
+      "resumo": null,
+      "criado_em": "2026-12-07T15:28:12.876021Z",
+      "lido": false,
+      "para_nome": null,
+      "qtd_itens": 0,
+      "continuacao_de": {
+        "id": "9dbff836-cd39-466c-b6d0-b424579785fa",
+        "titulo": "NT 2025.002 v1.40 — NF-e: grupo IBS/CBS e cClassTrib"
+      },
+      "entregas": [
+        {
+          "canal": "arquivo",
+          "resultado": "sucesso",
+          "canal_rotulo": "E-mail (arquivo .eml)",
+          "resultado_rotulo": "gerado"
+        }
+      ],
+      "link": "/revisao/diagnosticos/abd310a9-9260-44d9-9a3b-25b8d1f5acec",
+      "link_rotulo": "Abrir a revisão",
+      "previa": false,
+      "href": "/alertas/80ebf7e5-42f7-42e6-a036-6485808c080f"
+    },
+    {
+      "id": "9b99b0c2-e099-484f-b693-31d50429a142",
+      "tipo": "lembrete_acao",
+      "tipo_rotulo": "Lembrete de ação",
+      "categoria": "Conteúdo",
+      "prioridade": "urgente",
+      "marcas": [
+        "prazo_vencido"
+      ],
+      "titulo": "Ação atrasada há 3 dias úteis: Confirmar com o fornecedor do sistema fiscal a adequação à NT 2025.002 versão 1.40",
+      "resumo": "Prazo 02/12/2026.",
+      "criado_em": "2026-12-07T15:28:12.876021Z",
+      "lido": false,
+      "para_nome": "Leitura da demonstração",
+      "qtd_itens": 0,
+      "continuacao_de": null,
+      "entregas": [
+        {
+          "canal": "arquivo",
+          "resultado": "sucesso",
+          "canal_rotulo": "E-mail (arquivo .eml)",
+          "resultado_rotulo": "gerado"
+        }
+      ],
+      "link": "/acoes/edd7b07d-94b1-4c31-bd7d-6259cbbbbfcb",
+      "link_rotulo": "Abrir a ação",
+      "previa": false,
+      "href": "/alertas/9b99b0c2-e099-484f-b693-31d50429a142"
+    },
+    {
+      "id": "9dbff836-cd39-466c-b6d0-b424579785fa",
+      "tipo": "relevancia_alta",
+      "tipo_rotulo": "Relevância alta",
+      "categoria": "Conteúdo",
+      "prioridade": "alta",
+      "marcas": [],
+      "titulo": "NT 2025.002 v1.40 — NF-e: grupo IBS/CBS e cClassTrib",
+      "resumo": "Alteração estrutural com vigência em até 90 dias (RN10). Vigência: 20/02/2027.",
+      "criado_em": "2026-12-07T15:28:12.876021Z",
+      "lido": false,
+      "para_nome": null,
+      "qtd_itens": 1,
+      "continuacao_de": null,
+      "entregas": [
+        {
+          "canal": "arquivo",
+          "resultado": "sucesso",
+          "canal_rotulo": "E-mail (arquivo .eml)",
+          "resultado_rotulo": "gerado"
+        }
+      ],
+      "link": "/itens/54fdfd26-4256-5895-8d6c-a42afde81748",
+      "link_rotulo": "Abrir o item",
+      "previa": false,
+      "href": "/alertas/9dbff836-cd39-466c-b6d0-b424579785fa"
+    },
+    {
+      "id": "b69e7fa6-edf4-49ed-adb9-9c0f81f23959",
+      "tipo": "continuacao_diagnostico",
+      "tipo_rotulo": "Pré-diagnóstico",
+      "categoria": "Conteúdo",
+      "prioridade": "alta",
+      "marcas": [],
+      "titulo": "Pré-diagnóstico pronto para revisão",
+      "resumo": null,
+      "criado_em": "2026-12-07T15:28:12.876021Z",
+      "lido": false,
+      "para_nome": null,
+      "qtd_itens": 0,
+      "continuacao_de": {
+        "id": "5eea0a76-31f2-4806-bc2d-0c766053dc08",
+        "titulo": "Resolução CGIBS nº 38/2026 — apuração assistida do IBS"
+      },
+      "entregas": [
+        {
+          "canal": "arquivo",
+          "resultado": "sucesso",
+          "canal_rotulo": "E-mail (arquivo .eml)",
+          "resultado_rotulo": "gerado"
+        }
+      ],
+      "link": "/revisao/diagnosticos/705d8dad-084e-4f2f-89c7-3d1d857958c0",
+      "link_rotulo": "Abrir a revisão",
+      "previa": false,
+      "href": "/alertas/b69e7fa6-edf4-49ed-adb9-9c0f81f23959"
+    },
+    {
+      "id": "c14421d8-f6fe-4f09-9279-f9e280b2466a",
+      "tipo": "falha_coleta",
+      "tipo_rotulo": "Falha de coleta",
+      "categoria": "Operacional",
+      "prioridade": "urgente",
+      "marcas": [],
+      "titulo": "Falha de coleta: CGIBS — Resoluções sem coleta bem-sucedida há mais de 24 horas",
+      "resumo": null,
+      "criado_em": "2026-12-07T15:28:12.876021Z",
+      "lido": false,
+      "para_nome": null,
+      "qtd_itens": 0,
+      "continuacao_de": null,
+      "entregas": [
+        {
+          "canal": "arquivo",
+          "resultado": "sucesso",
+          "canal_rotulo": "E-mail (arquivo .eml)",
+          "resultado_rotulo": "gerado"
+        }
+      ],
+      "link": "/",
+      "link_rotulo": null,
+      "previa": false,
+      "href": "/alertas/c14421d8-f6fe-4f09-9279-f9e280b2466a"
+    },
+    {
+      "id": "c6af2abc-b236-4737-a5c9-4fd3b08ee53e",
+      "tipo": "relevancia_alta",
+      "tipo_rotulo": "Relevância alta",
+      "categoria": "Conteúdo",
+      "prioridade": "alta",
+      "marcas": [
+        "trilha_zona_franca"
+      ],
+      "titulo": "Resolução CAS/Suframa nº 912/2026 — bens de informática produzidos na Zona Franca de Manaus",
+      "resumo": "Trilha Zona Franca. Vigência: 21/01/2027.",
+      "criado_em": "2026-12-07T15:28:12.876021Z",
+      "lido": false,
+      "para_nome": null,
+      "qtd_itens": 1,
+      "continuacao_de": null,
+      "entregas": [
+        {
+          "canal": "arquivo",
+          "resultado": "sucesso",
+          "canal_rotulo": "E-mail (arquivo .eml)",
+          "resultado_rotulo": "gerado"
+        }
+      ],
+      "link": "/itens/7654ec9a-d65b-5fbe-a229-98f783d850ae",
+      "link_rotulo": "Abrir o item",
+      "previa": false,
+      "href": "/alertas/c6af2abc-b236-4737-a5c9-4fd3b08ee53e"
+    },
+    {
+      "id": "e751bbd4-901c-4cbc-806c-6fa5215ccffa",
+      "tipo": "relevancia_alta",
+      "tipo_rotulo": "Relevância alta",
+      "categoria": "Conteúdo",
+      "prioridade": "alta",
+      "marcas": [],
+      "titulo": "Ato Conjunto RFB/CGIBS nº 31/2026 — combustíveis nas Áreas de Livre Comércio",
+      "resumo": "Trilha Zona Franca. Vigência: 05/02/2027.",
+      "criado_em": "2026-12-07T15:28:12.876021Z",
+      "lido": false,
+      "para_nome": null,
+      "qtd_itens": 1,
+      "continuacao_de": null,
+      "entregas": [
+        {
+          "canal": "arquivo",
+          "resultado": "sucesso",
+          "canal_rotulo": "E-mail (arquivo .eml)",
+          "resultado_rotulo": "gerado"
+        }
+      ],
+      "link": "/itens/f086e66b-16eb-5206-b07e-d9909af844f7",
+      "link_rotulo": "Abrir o item",
+      "previa": false,
+      "href": "/alertas/e751bbd4-901c-4cbc-806c-6fa5215ccffa"
+    }
+  ],
+  "contagem": {
+    "nao_lidos": 12,
+    "total": 12
+  },
+  "resumos": [
+    {
+      "id": "2b2c889a-949f-47f0-9a06-ff1c8927ef38",
+      "tipo_rotulo": "Resumo semanal",
+      "titulo": "Resumo semanal · semana 50/2026",
+      "criado_em": "2026-12-07T15:28:12.876021Z",
+      "previa": true,
+      "href": "/alertas/2b2c889a-949f-47f0-9a06-ff1c8927ef38"
+    },
+    {
+      "id": "d0063893-dc89-458f-83ea-6cd4d0d49a3f",
+      "tipo_rotulo": "Resumo diário",
+      "titulo": "Resumo diário de 07/12/2026",
+      "criado_em": "2026-12-07T15:28:12.876021Z",
+      "previa": true,
+      "href": "/alertas/d0063893-dc89-458f-83ea-6cd4d0d49a3f"
+    }
+  ],
+  "tipos": [
+    {
+      "valor": "relevancia_alta",
+      "rotulo": "Relevância alta"
+    },
+    {
+      "valor": "continuacao_diagnostico",
+      "rotulo": "Pré-diagnóstico"
+    },
+    {
+      "valor": "falha_coleta",
+      "rotulo": "Falha de coleta"
+    },
+    {
+      "valor": "normalizacao",
+      "rotulo": "Fonte normalizada"
+    },
+    {
+      "valor": "seguranca",
+      "rotulo": "Segurança"
+    },
+    {
+      "valor": "falha_processamento",
+      "rotulo": "Falha de processamento"
+    },
+    {
+      "valor": "lembrete_acao",
+      "rotulo": "Lembrete de ação"
+    }
+  ],
+  "pagina": 1,
+  "tem_proxima": false,
+  "presumidos": [
+    {
+      "id": "m365-teams",
+      "descricao": "Teams (Workflows ou bot) aguarda o administrador do M365: na demonstração os alertas ficam só no painel."
+    },
+    {
+      "id": "m365-email",
+      "descricao": "E-mail pelo Microsoft Graph aguarda o administrador do M365: na demonstração o e-mail vira arquivo .eml."
+    },
+    {
+      "id": "m365-clearai",
+      "descricao": "Destinos da equipe ClearAI (e-mail e canal do Teams, D009-07) aguardam definição; alertas dela só em arquivo."
+    },
+    {
+      "id": "c4-horario-clearai",
+      "descricao": "Alertas operacionais da equipe ClearAI fora de 8h–20h em dia útil saem às 8h do próximo dia útil; segurança sai sempre na hora (C4)."
+    }
+  ]
+}

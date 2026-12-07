@@ -43,6 +43,17 @@ ESTADOS_FALHA_FONTE = ("com_falha", "suspensa")
 
 
 @dataclass(frozen=True)
+class Contagens:
+    """Números do resumo contados por consulta (não pelas frases), para o "2 revisões · 12 alertas" do front."""
+
+    revisoes_pendentes: int
+    acoes_atrasadas: int
+    acoes_vencendo_7d: int
+    alertas_nao_lidos: int
+    normas_alta_novas: int
+
+
+@dataclass(frozen=True)
 class ResumoDia:
     saudacao: str
     nome: str
@@ -54,6 +65,7 @@ class ResumoDia:
     total_frases: int
     vazio_texto: str | None
     presumidos: list[Presumido]
+    contagens: Contagens
 
 
 # ---- janela -------------------------------------------------------------------------------------------------
@@ -167,6 +179,34 @@ def _acoes_pendentes(con: psycopg.Connection, hoje: date) -> list[fr.AcaoPendent
     ]
 
 
+def contagens(con: psycopg.Connection, ctx: ContextoAcesso, *, hoje: date, desde: datetime) -> Contagens:
+    """Mesmos critérios das frases (itens novos, revisão, ações e alertas), sem o corte de `LIMITE_LINHAS`."""
+    normas = con.execute(
+        """SELECT count(*) AS n FROM relevancia.feed f
+            WHERE f.relevancia = 'alta' AND NOT f.linha_de_base AND f.avaliado_em >= %s""",
+        (desde,),
+    ).fetchone()["n"]
+    acoes = _acoes(
+        con,
+        """SELECT count(*) FILTER (WHERE a.prazo < %(hoje)s) AS atrasadas,
+                  count(*) FILTER (WHERE a.prazo BETWEEN %(hoje)s AND %(ate)s) AS vencendo
+             FROM revisao.acao_vigente a
+            WHERE a.status = ANY(%(abertas)s::text[])""",
+        {
+            "hoje": hoje,
+            "ate": hoje + timedelta(days=fr.JANELA_PRAZO_DIAS),
+            "abertas": dashboard_consultas.ESTADOS_ACAO_ABERTA,
+        },
+    )
+    return Contagens(
+        revisoes_pendentes=len(dashboard_consultas.diagnosticos_pendentes(con)),
+        acoes_atrasadas=acoes[0]["atrasadas"] if acoes else 0,
+        acoes_vencendo_7d=acoes[0]["vencendo"] if acoes else 0,
+        alertas_nao_lidos=sum(alertas_consultas.nao_lidos_por_tipo(con, ctx.ator_id).values()),
+        normas_alta_novas=normas,
+    )
+
+
 # ---- conversões ---------------------------------------------------------------------------------------------
 
 
@@ -243,14 +283,18 @@ def frases_do_banco(con: psycopg.Connection, ctx: ContextoAcesso, *, hoje: date,
     return [f for f in saida if f is not None]
 
 
-def montar(con: psycopg.Connection, ctx: ContextoAcesso, *, relogio: Relogio) -> ResumoDia:
-    """A conexão chega em autocommit e parada (fora de transação)."""
+def montar(con: psycopg.Connection, ctx: ContextoAcesso, *, relogio: Relogio, todas: bool = False) -> ResumoDia:
+    """A conexão chega em autocommit e parada (fora de transação). `todas`: sem o corte de `frases.MAX_FRASES`
+    (o "Ver tudo")."""
     agora = relogio.agora()
     hoje = tempo.hoje_local_de(agora)
     with con.transaction():
         con.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
         desde, da_sessao = inicio_janela(con, ctx, agora)
-        exibidas, ha_mais, total = fr.organizar(frases_do_banco(con, ctx, hoje=hoje, desde=desde))
+        exibidas, ha_mais, total = fr.organizar(
+            frases_do_banco(con, ctx, hoje=hoje, desde=desde), None if todas else fr.MAX_FRASES
+        )
+        numeros = contagens(con, ctx, hoje=hoje, desde=desde)
     return ResumoDia(
         saudacao=fr.saudacao(tempo.para_local(agora)),
         nome=fr.primeiro_nome(ctx.nome, ctx.ator),
@@ -262,4 +306,5 @@ def montar(con: psycopg.Connection, ctx: ContextoAcesso, *, relogio: Relogio) ->
         total_frases=total,
         vazio_texto=None if exibidas else fr.VAZIO_TEXTO,
         presumidos=[presumidos.PRESUMIDOS[PRESUMIDO_JANELA]],
+        contagens=numeros,
     )

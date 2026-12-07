@@ -1,0 +1,72 @@
+{
+  "acao": {
+    "id": "7583f3a2-6783-4b6e-a71b-a51030312fdf",
+    "diagnostico_id": "c07ce2cf-7fcb-4992-a683-22938449d0bb",
+    "item_id": "f62b1df4-e647-5230-9593-bfdaa7d2dbfb",
+    "origem": "regra_rn16",
+    "origem_rotulo": "Regra RN16 · jurídico",
+    "descricao": "Submeter ao jurídico: Negociar com os clientes públicos o reequilíbrio dos contratos de locação afetados",
+    "executor": "Jurídico",
+    "acompanhante": "admin.demo",
+    "prazo": "2026-12-21",
+    "esforco": "medio",
+    "status": "a_fazer",
+    "situacao_prazo": "no_prazo",
+    "destaque": null,
+    "exige_anexo": true,
+    "qtd_evidencias": 1,
+    "numero_base": 1,
+    "criada_em": "2026-12-07T15:28:20.693476Z",
+    "posicao": null,
+    "comece_por_aqui": false,
+    "motivo": null,
+    "href": "/acoes/7583f3a2-6783-4b6e-a71b-a51030312fdf",
+    "item_href": "/itens/f62b1df4-e647-5230-9593-bfdaa7d2dbfb",
+    "diagnostico_href": "/revisao/c07ce2cf-7fcb-4992-a683-22938449d0bb"
+  },
+  "versoes": [
+    {
+      "numero": 1,
+      "criado_em": "2026-12-07T15:28:20.693476Z",
+      "autor": "semente-demo",
+      "origem": "humano",
+      "justificativa": "[a fazer] Plano de ação da demonstração (dados fictícios).",
+      "vigente": true
+    }
+  ],
+  "evidencias": [
+    {
+      "id": "a0bce469-53f6-4697-a643-ff5285a9121c",
+      "tipo": "arquivo",
+      "nome_original": "parecer.pdf",
+      "url": null,
+      "descricao": "Parecer do jurídico (fictício)",
+      "autor": "ana",
+      "anexada_em": "2026-12-07T19:00:00Z",
+      "sha256_curto": "a35e5be70d84",
+      "sem_antivirus": true,
+      "sem_copia": false,
+      "href": "/acoes/7583f3a2-6783-4b6e-a71b-a51030312fdf/evidencias/a0bce469-53f6-4697-a643-ff5285a9121c"
+    }
+  ],
+  "transicoes": [
+    "iniciar",
+    "concluir",
+    "cancelar"
+  ],
+  "limites": {
+    "aceita": [
+      "pdf",
+      "png",
+      "jpg",
+      "docx",
+      "xlsx",
+      "csv",
+      "txt",
+      "eml",
+      "msg"
+    ],
+    "max_mb": 25
+  },
+  "pode_gerir": true
+}

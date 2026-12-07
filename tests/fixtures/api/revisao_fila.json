@@ -1,0 +1,140 @@
+{
+  "diagnosticos": [
+    {
+      "id": "705d8dad-084e-4f2f-89c7-3d1d857958c0",
+      "item_id": "ceacefe1-0d20-516c-adfd-ad386e85a6f2",
+      "titulo": "Resolução CGIBS nº 38/2026 — apuração assistida do IBS",
+      "relevancia": "alta",
+      "efeito": "negativo",
+      "nivel": "alta",
+      "estado": "aguardando_revisao",
+      "destaques": [
+        {
+          "codigo": "contrato_licitacao",
+          "texto": "Contorno com contrato ou licitação"
+        }
+      ],
+      "razoes": [
+        "Prazo vencido em 30/11; rebaixar exige revisão",
+        "Cita contrato ou licitação"
+      ],
+      "criado_em": "2026-12-07T15:28:13.651437Z",
+      "href": "/revisao/705d8dad-084e-4f2f-89c7-3d1d857958c0"
+    },
+    {
+      "id": "5e4e525a-f05b-4ec0-8b73-6c3002ccae5a",
+      "item_id": "253623de-fbdf-5282-a6d2-281bd147096c",
+      "titulo": "Resolução CGIBS nº 41/2026 — split payment nas compras públicas",
+      "relevancia": "media",
+      "efeito": "negativo",
+      "nivel": "baixa",
+      "estado": "aguardando_revisao",
+      "destaques": [
+        {
+          "codigo": "baixa_confianca",
+          "texto": "Baixa confiança"
+        }
+      ],
+      "razoes": [
+        "Confiança baixa (0,55)",
+        "Vigência em 211 dias (06/07/2027)"
+      ],
+      "criado_em": "2026-12-07T15:28:13.497388Z",
+      "href": "/revisao/5e4e525a-f05b-4ec0-8b73-6c3002ccae5a"
+    },
+    {
+      "id": "c07ce2cf-7fcb-4992-a683-22938449d0bb",
+      "item_id": "f62b1df4-e647-5230-9593-bfdaa7d2dbfb",
+      "titulo": "Ato Conjunto RFB/CGIBS nº 7/2026 — notas de débito nas faturas de locação de equipamentos",
+      "relevancia": "alta",
+      "efeito": "misto",
+      "nivel": "alta",
+      "estado": "ajustado",
+      "destaques": [
+        {
+          "codigo": "requer_juridico",
+          "texto": "Exige manifestação do jurídico"
+        }
+      ],
+      "razoes": [
+        "Exige manifestação do jurídico",
+        "Vigência em 30 dias (06/01/2027)"
+      ],
+      "criado_em": "2026-12-07T15:28:16.693476Z",
+      "href": "/revisao/c07ce2cf-7fcb-4992-a683-22938449d0bb"
+    },
+    {
+      "id": "abd310a9-9260-44d9-9a3b-25b8d1f5acec",
+      "item_id": "54fdfd26-4256-5895-8d6c-a42afde81748",
+      "titulo": "NT 2025.002 v1.40 — NF-e: grupo IBS/CBS e cClassTrib",
+      "relevancia": "alta",
+      "efeito": "negativo",
+      "nivel": "alta",
+      "estado": "aprovado",
+      "destaques": [],
+      "razoes": [
+        "Vigência em 75 dias (20/02/2027)"
+      ],
+      "criado_em": "2026-12-07T15:28:13.470904Z",
+      "href": "/revisao/abd310a9-9260-44d9-9a3b-25b8d1f5acec"
+    },
+    {
+      "id": "b998c99e-85c5-4e98-b5fa-9dae92bcf2f4",
+      "item_id": "7654ec9a-d65b-5fbe-a229-98f783d850ae",
+      "titulo": "Resolução CAS/Suframa nº 912/2026 — bens de informática produzidos na Zona Franca de Manaus",
+      "relevancia": "alta",
+      "efeito": "positivo",
+      "nivel": "media",
+      "estado": "aprovado",
+      "destaques": [],
+      "razoes": [
+        "Vigência em 45 dias (21/01/2027)"
+      ],
+      "criado_em": "2026-12-07T15:28:13.556622Z",
+      "href": "/revisao/b998c99e-85c5-4e98-b5fa-9dae92bcf2f4"
+    },
+    {
+      "id": "3cf8eac3-246c-4242-b0f2-79c6f1505fe0",
+      "item_id": "80e356ec-6a5e-5dfd-a6da-2612e04ed586",
+      "titulo": "Esclarecimento RFB nº 3/2026 — crédito de CBS na aquisição de fornecedor do Simples Nacional",
+      "relevancia": "media",
+      "efeito": "a_avaliar",
+      "nivel": "baixa",
+      "estado": "descartado",
+      "destaques": [
+        {
+          "codigo": "a_avaliar",
+          "texto": "A avaliar: há pendências"
+        },
+        {
+          "codigo": "vigencia",
+          "texto": "Vigência pendente"
+        }
+      ],
+      "razoes": [
+        "Vigência ainda não identificada",
+        "Efeito a avaliar: há pendências"
+      ],
+      "criado_em": "2026-12-07T15:28:13.580154Z",
+      "href": "/revisao/3cf8eac3-246c-4242-b0f2-79c6f1505fe0"
+    }
+  ],
+  "estados": [
+    {
+      "valor": "aguardando_revisao",
+      "rotulo": "Aguardando revisão"
+    },
+    {
+      "valor": "aprovado",
+      "rotulo": "Aprovado"
+    },
+    {
+      "valor": "ajustado",
+      "rotulo": "Ajustado"
+    },
+    {
+      "valor": "descartado",
+      "rotulo": "Descartado"
+    }
+  ]
+}

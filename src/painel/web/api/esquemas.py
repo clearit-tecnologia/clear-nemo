@@ -423,6 +423,18 @@ class Presumido(Modelo):
     descricao: str
 
 
+class ContagensResumo(Modelo):
+    """Contadas por consulta (não pelas frases), no mesmo retrato do resumo: "2 revisões · 12 alertas"."""
+
+    revisoes_pendentes: int = Field(description="Pré-diagnósticos aguardando revisão")
+    acoes_atrasadas: int = Field(description="Ações abertas com prazo antes de hoje")
+    acoes_vencendo_7d: int = Field(description="Ações abertas com prazo de hoje até hoje + 7 dias")
+    alertas_nao_lidos: int = Field(description="Alertas não lidos pela pessoa (sem os resumos diário e semanal)")
+    normas_alta_novas: int = Field(
+        description="Itens de relevância alta avaliados desde `desde`, fora da linha de base"
+    )
+
+
 class ResumoDia(Modelo):
     saudacao: str
     nome: str
@@ -434,3 +446,590 @@ class ResumoDia(Modelo):
     total_frases: int
     vazio_texto: str | None
     presumidos: list[Presumido]
+    contagens: ContagensResumo
+
+
+# ---- comuns da F2 -------------------------------------------------------------------------------------------
+
+
+class VersaoHistorico(Modelo):
+    """Linha do histórico de versões (correção = nova versão); a mais recente primeiro."""
+
+    numero: int
+    criado_em: datetime
+    autor: str
+    origem: str
+    justificativa: str | None
+    vigente: bool
+
+
+class Opcao(Modelo):
+    valor: str
+    rotulo: str
+
+
+class Destaque(Modelo):
+    codigo: str = Field(
+        description="baixa_confianca | a_avaliar | contrato_licitacao | requer_juridico | rn19 | vigencia"
+    )
+    texto: str
+
+
+# ---- revisão (006) ------------------------------------------------------------------------------------------
+
+EstadoRevisao = Literal["aguardando_revisao", "aprovado", "ajustado", "descartado"]
+
+
+class LinhaRevisao(Modelo):
+    id: str
+    item_id: str
+    titulo: str
+    relevancia: str | None
+    efeito: str
+    nivel: str
+    estado: EstadoRevisao
+    destaques: list[Destaque]
+    razoes: list[str] = Field(description="Até 3 frases, por código, do porquê de olhar este diagnóstico")
+    criado_em: datetime
+    href: str = Field(description="Tela atual da revisão (`/revisao/{id}`)")
+
+
+class ListaRevisao(Modelo):
+    diagnosticos: list[LinhaRevisao]
+    estados: list[Opcao]
+
+
+class DiagVersao(Modelo):
+    numero: int
+    origem: str
+    criado_em: datetime
+    adaptador: str | None
+    modelo: str | None
+    prompt_versao: int | None
+    schema_versao: int | None
+    perfil_versao: str | None
+    regras_versao: str
+    tentativas: int | None
+    demo: bool
+
+
+class DiagPrioridade(Modelo):
+    nivel: str
+    urgencia: str
+    esforco: str
+    justificativa: str
+    data_referencia: date | None
+    data_referencia_tipo: str | None
+    presumido_id: str
+
+
+class DiagAcao(Modelo):
+    indice: int
+    acao: str
+    area_sugerida: str
+    area_rotulo: str
+    esforco: str
+    prazo_data: date | None
+    prazo_dias: int | None
+    origem: str
+    prazo_esgotado: bool
+
+
+class DiagContorno(Modelo):
+    alternativa: str
+    riscos: str
+    envolve: list[str]
+
+
+class DiagJuridico(Modelo):
+    requer: bool
+    origem: Literal["categoria", "termo", "ia"] | None
+    motivos: list[str]
+    termos: list[str]
+    destino: str
+    presumido_id: str
+    destino_presumido_id: str
+
+
+class DiagFundamento(Modelo):
+    ordem: int
+    trecho: str
+    fonte_nome: str | None
+    item_titulo: str
+    versao_documento: int | str = Field(description="Número da versão do documento ou `texto do item`")
+    capturado_em: datetime | None
+    pagina: int | None
+    url: str | None
+
+
+class DiagCampoAfetado(Modelo):
+    chave: str
+    operacao: str
+    antes: str | None
+    depois: str | None
+
+
+class DiagBriefing(Modelo):
+    o_que_mudou: str
+    campos_afetados: list[DiagCampoAfetado]
+    campos_origem: str | None
+    homologacao: date | None = Field(description="null = não informado na NT")
+    producao: date | None = Field(description="null = não informado na NT")
+    prazo_pendente: bool
+    texto_pronto: str
+
+
+class DiagHistorico(Modelo):
+    numero: int
+    origem: str
+    autor: str
+    criado_em: datetime
+    justificativa: str | None
+
+
+class Diagnostico(Modelo):
+    """O `diag` da 005 (`painel.diagnostico.consulta.detalhe`), o mesmo das telas Jinja."""
+
+    id: str
+    item_id: str
+    item_titulo: str
+    relevancia: str | None
+    estado_revisao: EstadoRevisao
+    versao: DiagVersao
+    efeito: str
+    efeito_rotulo: str
+    pendencias_avaliacao: list[str]
+    como_afeta: str
+    prioridade: DiagPrioridade
+    acoes: list[DiagAcao]
+    contornos: list[DiagContorno]
+    juridico: DiagJuridico
+    confianca: float
+    baixa_confianca: bool
+    destaque_contrato: bool
+    vigencia_pendente: bool
+    fundamentos: list[DiagFundamento]
+    briefing: DiagBriefing | None
+    historico: list[DiagHistorico]
+
+
+class DecisaoRevisao(Modelo):
+    decisao: Literal["aprovado", "ajustado", "descartado"]
+    justificativa: str
+    ator: str
+    decidido_em: datetime
+    versao_decidida_id: uuid.UUID
+
+
+class DetalheRevisao(Modelo):
+    diag: Diagnostico
+    decisao: DecisaoRevisao | None = Field(description="null enquanto aguarda revisão")
+    versoes: list[VersaoHistorico]
+    aguardando_juridico: bool = Field(description="CA006-14: contornos aguardam o jurídico (ação RN16 não concluída)")
+    pode_decidir: bool = Field(description="Sem decisão e a sessão tem `revisar_diagnostico`")
+    pode_gerar: bool = Field(description="A sessão tem `gerir_acoes` e o plano ainda não foi gerado")
+    numero_base: int = Field(description="Enviar nas decisões (controle de conflito): versão vigente do diagnóstico")
+    razoes: list[str] = Field(description='"Por que revisar": as mesmas frases da fila')
+    destaques: list[Destaque]
+    href: str
+
+
+class DecidirRevisao(BaseModel):
+    """Corpo de `POST /api/revisao/{id}/aprovar` e `/descartar`."""
+
+    model_config = ConfigDict(extra="forbid")
+    justificativa: str = Field(description="Mínimo configurado em `config/revisao.yaml` (10) e até 1000 caracteres")
+    numero_base: int = Field(ge=1, le=999_999, description="`numero_base` exibido (controle de conflito)")
+
+
+class AjustarRevisao(BaseModel):
+    """Corpo de `POST /api/revisao/{id}/ajustar`: nova versão humana + decisão `ajustado`."""
+
+    model_config = ConfigDict(extra="forbid")
+    como_afeta: str = Field(description="Até 5000 caracteres; sem valor monetário")
+    como_contornar: str = Field("", description="Uma alternativa por linha (até 5000 caracteres no total)")
+    justificativa: str
+    numero_base: int = Field(ge=1, le=999_999)
+
+
+class ResultadoRevisao(Modelo):
+    mensagem: str
+    revisao: DetalheRevisao
+
+
+class LinhaProposta(Modelo):
+    """Linha pré-preenchida do plano (`painel.revisao.geracao.Linha`)."""
+
+    i: int
+    origem: Literal["ia", "regra_rn16", "regra_rn19"]
+    indice: int | None = Field(description="Devolver como veio (identifica a linha sugerida)")
+    descricao: str
+    executor_area: str | None
+    executor_nome: str | None
+    acompanhante: str | None
+    prazo: date | None
+    esforco: str
+    obrigatoria: bool = Field(description="RN16/RN19: não pode ser desmarcada")
+    motivo_obrigatoria: str | None
+
+
+class PropostaAcoes(Modelo):
+    diagnostico_id: str
+    item_titulo: str
+    linhas: list[LinhaProposta]
+    acompanhantes: list[Opcao] = Field(description="Administradoras (PRESUMIDO fis-d006-01)")
+    areas: list[Opcao]
+    esforcos: list[Opcao]
+    presumidos: list[Presumido]
+
+
+class LinhaEnviada(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    origem: Literal["ia", "regra_rn16", "regra_rn19"]
+    indice: int | None = Field(None, ge=0, le=9999)
+    incluir: bool = True
+    descricao: str | None = None
+    executor_area: str | None = None
+    executor_nome: str | None = None
+    acompanhante: str | None = None
+    prazo: date | None = None
+    esforco: Literal["baixo", "medio", "alto"] | None = None
+
+
+class GerarAcoes(BaseModel):
+    """Corpo de `POST /api/revisao/{id}/acoes`: as linhas propostas, editadas (as obrigatórias com `incluir`)."""
+
+    model_config = ConfigDict(extra="forbid")
+    justificativa: str
+    linhas: list[LinhaEnviada] = Field(max_length=50)
+
+
+class ResultadoGeracao(Modelo):
+    mensagem: str
+    acao_ids: list[str]
+    href: str = Field(description="Tela atual do plano (`/acoes`)")
+
+
+# ---- plano de ação (006) ------------------------------------------------------------------------------------
+
+StatusAcao = Literal["a_fazer", "em_andamento", "concluida", "cancelada"]
+
+
+class LinhaAcao(Modelo):
+    id: str
+    diagnostico_id: str
+    item_id: str
+    origem: str
+    origem_rotulo: str
+    descricao: str
+    executor: str
+    acompanhante: str
+    prazo: date
+    esforco: str
+    status: StatusAcao
+    situacao_prazo: str | None = Field(description="no_prazo | lembrete_d3 | vence_hoje | atrasada | escalar")
+    destaque: str | None = Field(description='"Jurídico cancelado" (RN16 cancelada, D006-14)')
+    exige_anexo: bool
+    qtd_evidencias: int
+    numero_base: int = Field(description="Versão vigente da ação: enviar nas mudanças (controle de conflito)")
+    criada_em: datetime
+    posicao: int | None = Field(description="Posição na ordem da regra (só abertas)")
+    comece_por_aqui: bool
+    motivo: str | None = Field(description="Motivo da posição, em pt-BR")
+    href: str
+    item_href: str
+    diagnostico_href: str
+
+
+class LadoSugestao(LinhaAcao):
+    em_andamento: bool
+
+
+class OrdemIA(Modelo):
+    descricao: str
+
+
+class SugestaoOrdem(Modelo):
+    """Recomendação da IA sobre a ordem de início; nunca muda a ordem da lista (D006-13)."""
+
+    justificativa: str
+    gerada_em: datetime
+    demo: bool
+    diverge: bool
+    por_prazo: LadoSugestao | None = Field(description="Ação da regra, quando diverge (lado a lado)")
+    por_esforco: LadoSugestao | None = Field(description="Ação da IA, quando diverge (lado a lado)")
+    ordem_ia: list[OrdemIA]
+
+
+class ListaAcoes(Modelo):
+    acoes: list[LinhaAcao] = Field(description="Abertas na ordem da regra, depois as encerradas")
+    sugestao_ia: SugestaoOrdem | None
+    acompanhantes: list[str] = Field(description="Acompanhantes em uso (opções do filtro)")
+    estados: list[Opcao]
+    pode_gerir: bool
+    hoje: date
+    presumidos: list[Presumido]
+
+
+class Evidencia(Modelo):
+    id: str
+    tipo: Literal["arquivo", "link"]
+    nome_original: str | None
+    url: str | None
+    descricao: str
+    autor: str
+    anexada_em: datetime
+    sha256_curto: str | None
+    sem_antivirus: bool
+    sem_copia: bool
+    href: str = Field(description="Download pela rota atual (`/acoes/{id}/evidencias/{ev}`); link → 303")
+
+
+class LimitesEvidencia(Modelo):
+    aceita: list[str]
+    max_mb: int
+
+
+class DetalheAcao(Modelo):
+    acao: LinhaAcao
+    versoes: list[VersaoHistorico]
+    evidencias: list[Evidencia]
+    transicoes: list[Literal["iniciar", "concluir", "cancelar"]]
+    limites: LimitesEvidencia
+    pode_gerir: bool
+
+
+class MudarStatus(BaseModel):
+    """Corpo de `POST /api/acoes/{id}/status`: só `em_andamento` (Iniciar ou "Começar por esta")."""
+
+    model_config = ConfigDict(extra="forbid")
+    status: Literal["em_andamento"]
+    escolha: Literal["regra", "ia", "lista"] | None = Field(None, description="De onde veio o início")
+    justificativa: str | None = None
+    numero_base: int = Field(ge=1, le=999_999)
+
+
+class EncerrarAcao(BaseModel):
+    """Corpo de `POST /api/acoes/{id}/concluir` e `/cancelar`."""
+
+    model_config = ConfigDict(extra="forbid")
+    justificativa: str
+    numero_base: int = Field(ge=1, le=999_999)
+
+
+class CorpoEvidencia(BaseModel):
+    """`multipart/form-data` de `POST /api/acoes/{id}/evidencias` (CSRF no cabeçalho, nunca no corpo)."""
+
+    tipo: Literal["arquivo", "link"]
+    arquivo: bytes | None = Field(None, json_schema_extra={"format": "binary"}, description="Quando `tipo=arquivo`")
+    url: str | None = Field(None, description="Quando `tipo=link`: https://, até 2000 caracteres")
+    descricao: str = Field(description="O que a evidência comprova (até 1000 caracteres)")
+
+
+class ResultadoAcao(Modelo):
+    mensagem: str
+    acao: DetalheAcao
+
+
+# ---- alertas (009) ------------------------------------------------------------------------------------------
+
+
+class EntregaAlerta(Modelo):
+    canal: str
+    resultado: str
+    canal_rotulo: str
+    resultado_rotulo: str
+
+
+class RefAlerta(Modelo):
+    id: str
+    titulo: str
+
+
+class Alerta(Modelo):
+    id: str
+    tipo: str
+    tipo_rotulo: str
+    categoria: str
+    prioridade: str | None
+    marcas: list[str]
+    titulo: str
+    resumo: str | None
+    criado_em: datetime
+    lido: bool
+    para_nome: str | None
+    qtd_itens: int
+    continuacao_de: RefAlerta | None
+    entregas: list[EntregaAlerta]
+    link: str | None = Field(description="Tela atual (`/itens/...`, `/revisao/...`, `/acoes/...`)")
+    link_rotulo: str | None
+    previa: bool
+    href: str = Field(description="Tela atual do alerta (`/alertas/{id}`)")
+
+
+class ResumoAlerta(Modelo):
+    id: str
+    tipo_rotulo: str
+    titulo: str
+    criado_em: datetime
+    previa: bool
+    href: str
+
+
+class ContagemAlertas(Modelo):
+    nao_lidos: int
+    total: int
+
+
+class ListaAlertas(Modelo):
+    alertas: list[Alerta]
+    contagem: ContagemAlertas
+    resumos: list[ResumoAlerta] = Field(description="Prévias dos resumos diário e semanal (as 6 mais recentes)")
+    tipos: list[Opcao]
+    pagina: int
+    tem_proxima: bool
+    presumidos: list[Presumido]
+
+
+class ItemAlerta(Modelo):
+    titulo: str
+    link: str
+    data_referencia: date | None
+    trilha: str | None
+
+
+class Continuacao(Modelo):
+    id: str
+    titulo: str
+    criado_em: datetime
+    href: str
+
+
+class LinkBloco(Modelo):
+    rotulo: str
+    href: str = Field(description="Só caminho do painel (`/...`) ou https://")
+
+
+class ItemBloco(Modelo):
+    texto: str
+    href: str | None
+    detalhe: str | None
+
+
+class CampoBloco(Modelo):
+    rotulo: str
+    valor: str
+
+
+class SecaoBloco(Modelo):
+    titulo: str
+    paragrafos: list[str]
+    itens: list[ItemBloco]
+
+
+class CorpoBlocos(Modelo):
+    """O corpo do e-mail em blocos de texto puro, para o front exibir sem injetar HTML."""
+
+    titulo: str
+    paragrafos: list[str]
+    campos: list[CampoBloco]
+    link: LinkBloco | None
+    secoes: list[SecaoBloco]
+    rodape: str | None
+
+
+class DetalheAlerta(Modelo):
+    alerta: Alerta
+    itens: list[ItemAlerta] = Field(description="Itens agrupados (só quando o alerta junta mais de um)")
+    continuacoes: list[Continuacao]
+    corpo_blocos: CorpoBlocos | None = Field(description="Use este para exibir o corpo")
+    corpo_html: str | None = Field(
+        description=(
+            "SÓ PARA A PRÉVIA do e-mail, como o e-mail sai. Gerado pelo servidor com autoescape e sem `style`, mas "
+            "o front NÃO deve injetá-lo no DOM do app (`dangerouslySetInnerHTML`): exiba `corpo_blocos`; se precisar "
+            "da prévia fiel, use um `<iframe sandbox>` sem `allow-scripts` com `srcdoc`."
+        )
+    )
+
+
+class FiltrosAlertas(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    tipo: str | None = Field(None, description="Um dos `tipos` da lista")
+
+
+class MarcarLidos(BaseModel):
+    """Corpo de `POST /api/alertas/marcar-lidos`: `ids` OU `filtros`; sem os dois, marca todos os não lidos."""
+
+    model_config = ConfigDict(extra="forbid")
+    ids: list[uuid.UUID] | None = Field(None, max_length=200)
+    filtros: FiltrosAlertas | None = None
+
+
+class ResultadoMarcacao(Modelo):
+    mensagem: str
+    marcados: int
+    nao_lidos: int
+
+
+# ---- chatbot (007) ------------------------------------------------------------------------------------------
+
+
+class Pergunta(BaseModel):
+    """Corpo de `POST /api/chat/perguntas`. CPF/CNPJ são mascarados antes de buscar e de gravar (D007-08)."""
+
+    model_config = ConfigDict(extra="forbid")
+    pergunta: str = Field(description="Até 1000 caracteres (validado pelo serviço)")
+
+
+class FraseChat(Modelo):
+    texto: str
+    citacoes: list[int] = Field(description="`n` das citações")
+
+
+class CitacaoChat(Modelo):
+    n: int
+    fonte_nome: str
+    titulo: str
+    item_href: str
+    capturado_em: datetime | None
+    pagina: int | None
+    trecho: str
+
+
+class SinalChat(Modelo):
+    titulo: str
+    fonte_nome: str | None
+    publicado_em: datetime | None
+    url: str | None
+
+
+class RespostaChat(Modelo):
+    resultado: str = Field(description="respondida | sem_base_limiar | sem_base_oficial | tabela_svrs | ...")
+    mensagens_fixas: list[str]
+    link_svrs: str | None
+    frases: list[FraseChat]
+    citacoes: list[CitacaoChat]
+    sinais: list[SinalChat]
+    total_ms: int
+
+
+class ResultadoPergunta(Modelo):
+    pergunta: str = Field(description="A pergunta já mascarada (CPF/CNPJ), como foi gravada")
+    resposta: RespostaChat
+    modo_demo: bool = Field(description="Gerador extrativo: resposta montada dos trechos, sem IA generativa")
+    aviso_independente: str
+
+
+class LinhaHistoricoChat(Modelo):
+    criado_em: datetime
+    ator_nome: str | None
+    perfil: str | None
+    pergunta: str
+    resultado: str
+    n_citacoes: int
+
+
+class HistoricoChat(Modelo):
+    linhas: list[LinhaHistoricoChat]
+    pagina: int
+    tem_proxima: bool

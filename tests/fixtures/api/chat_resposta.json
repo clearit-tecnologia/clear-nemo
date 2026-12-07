@@ -1,0 +1,46 @@
+{
+  "pergunta": "O split payment do IBS começa quando?",
+  "resposta": {
+    "resultado": "respondida",
+    "mensagens_fixas": [],
+    "link_svrs": null,
+    "frases": [
+      {
+        "texto": "Disciplina o recolhimento na liquidação financeira (split payment) do IBS nas compras governamentais.",
+        "citacoes": [
+          1
+        ]
+      },
+      {
+        "texto": "Esta Nota Técnica altera o leiaute da NF-e para o grupo de tributação do IBS e da CBS.",
+        "citacoes": [
+          2
+        ]
+      }
+    ],
+    "citacoes": [
+      {
+        "n": 1,
+        "fonte_nome": "CGIBS — Resoluções",
+        "titulo": "Resolução CGIBS nº 41/2026 — split payment nas compras públicas",
+        "item_href": "/itens/253623de-fbdf-5282-a6d2-281bd147096c",
+        "capturado_em": "2026-12-07T15:28:12.980873Z",
+        "pagina": 1,
+        "trecho": "Disciplina o recolhimento na liquidação financeira (split payment) do IBS nas compras governamentais. O fornecedor de órgão público passa a apropriar o crédito de IBS somente após a confirmação do recolhimento segregado. Esta Resolução entra em vigor em 06/07/2027."
+      },
+      {
+        "n": 2,
+        "fonte_nome": "Portal Nacional da NF-e — Notas Técnicas",
+        "titulo": "NT 2025.002 v1.40 — NF-e: grupo IBS/CBS e cClassTrib",
+        "item_href": "/itens/54fdfd26-4256-5895-8d6c-a42afde81748",
+        "capturado_em": "2026-12-07T15:28:12.980873Z",
+        "pagina": 1,
+        "trecho": "Esta Nota Técnica altera o leiaute da NF-e para o grupo de tributação do IBS e da CBS. O campo cClassTrib passa a ser obrigatório em todos os itens da nota. O ambiente de homologação estará disponível em 06/01/2027. A obrigatoriedade em produção começa em 20/02/2027."
+      }
+    ],
+    "sinais": [],
+    "total_ms": 21
+  },
+  "modo_demo": true,
+  "aviso_independente": "Cada pergunta é respondida isoladamente; o chatbot não lembra perguntas anteriores."
+}

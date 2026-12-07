@@ -417,7 +417,10 @@ def juntar(frases: Sequence[Frase]) -> list[Frase]:
     return resultado
 
 
-def organizar(frases: Iterable[Frase | None], limite: int = MAX_FRASES) -> tuple[list[Frase], bool, int]:
-    """Junta por item, ordena e corta. Devolve (frases exibidas, há mais, total antes do corte)."""
+def organizar(frases: Iterable[Frase | None], limite: int | None = MAX_FRASES) -> tuple[list[Frase], bool, int]:
+    """Junta por item, ordena e corta (`limite=None`: todas). Devolve (frases exibidas, há mais, total antes do
+    corte)."""
     juntas = sorted(juntar([f for f in frases if f is not None]), key=chave)  # `sorted` é estável
+    if limite is None:
+        return juntas, False, len(juntas)
     return juntas[:limite], len(juntas) > limite, len(juntas)

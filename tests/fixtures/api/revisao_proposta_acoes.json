@@ -1,0 +1,75 @@
+{
+  "diagnostico_id": "705d8dad-084e-4f2f-89c7-3d1d857958c0",
+  "item_titulo": "Resolução CGIBS nº 38/2026 — apuração assistida do IBS",
+  "linhas": [
+    {
+      "i": 0,
+      "origem": "ia",
+      "indice": 0,
+      "descricao": "Definir a rotina mensal de conferência da apuração assistida do IBS",
+      "executor_area": "fiscal",
+      "executor_nome": null,
+      "acompanhante": null,
+      "prazo": "2026-12-15",
+      "esforco": "medio",
+      "obrigatoria": false,
+      "motivo_obrigatoria": null
+    }
+  ],
+  "acompanhantes": [
+    {
+      "valor": "ana",
+      "rotulo": "ana"
+    }
+  ],
+  "areas": [
+    {
+      "valor": "fiscal",
+      "rotulo": "Fiscal"
+    },
+    {
+      "valor": "fornecedor_sistema",
+      "rotulo": "Fornecedor do sistema fiscal"
+    },
+    {
+      "valor": "juridico",
+      "rotulo": "Jurídico"
+    },
+    {
+      "valor": "contratos_e_precos",
+      "rotulo": "Contratos e preços"
+    },
+    {
+      "valor": "comercial",
+      "rotulo": "Comercial"
+    },
+    {
+      "valor": "ti",
+      "rotulo": "TI"
+    },
+    {
+      "valor": "outra",
+      "rotulo": "Outra"
+    }
+  ],
+  "esforcos": [
+    {
+      "valor": "baixo",
+      "rotulo": "Baixo"
+    },
+    {
+      "valor": "medio",
+      "rotulo": "Médio"
+    },
+    {
+      "valor": "alto",
+      "rotulo": "Alto"
+    }
+  ],
+  "presumidos": [
+    {
+      "id": "fis-d006-01",
+      "descricao": "Executor de qualquer área; acompanhante fiscal obrigatório, escolhido entre as administradoras."
+    }
+  ]
+}

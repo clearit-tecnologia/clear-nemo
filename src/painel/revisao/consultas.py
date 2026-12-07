@@ -119,6 +119,19 @@ def fila(
     return sorted(saida, key=lambda x: x["estado"] != "aguardando_revisao")  # estável: mantém a ordem da 005
 
 
+def por_que_revisar(con: psycopg.Connection, diagnostico_id: str, hoje: date) -> dict[str, Any]:
+    """As mesmas `razoes` e `destaques` da fila, para o detalhe (versão vigente). Sem versão vigente: listas vazias."""
+    r = con.execute(
+        """SELECT efeito, data_referencia, requer_juridico, baixa_confianca, destaque_contrato, vigencia_pendente,
+                  rn19_prazo_esgotado, confianca
+             FROM diagnostico.vigente WHERE diagnostico_id = %s""",
+        (diagnostico_id,),
+    ).fetchone()
+    if r is None:
+        return {"razoes": [], "destaques": []}
+    return {"razoes": razoes_fila(r, hoje, float(r["confianca"])), "destaques": _destaques(r)}
+
+
 def decisao(con: psycopg.Connection, diagnostico_id: str) -> dict[str, Any] | None:
     return con.execute(
         "SELECT decisao, justificativa, ator, decidido_em, versao_decidida_id FROM revisao.decisao "

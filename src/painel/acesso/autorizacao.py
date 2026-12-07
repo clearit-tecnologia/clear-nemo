@@ -22,6 +22,7 @@ from painel.web.banco import conexao
 
 METODOS_SEGUROS = frozenset({"GET", "HEAD", "OPTIONS"})
 TIPOS_FORMULARIO = ("application/x-www-form-urlencoded", "multipart/form-data")
+PREFIXO_API = "/api/"  # mesmo de `painel.web.api.erros` (importá-lo aqui seria circular)
 MENSAGEM_PERFIL = "O seu perfil não tem permissão para esta ação."
 MENSAGEM_CSRF = "A página expirou ou a requisição não veio do painel. Recarregue a página e tente de novo."
 
@@ -77,12 +78,15 @@ def sessao_atual(request: Request, ctx: Annotated[ContextoAcesso | None, Depends
 
 async def _token_enviado(request: Request) -> str | None:
     """Token CSRF enviado (cabeçalho ou campo do formulário). Só lê o corpo depois de a sessão ser válida:
-    `exige` declara `sessao_atual` antes desta dependência."""
+    `exige` declara `sessao_atual` antes desta dependência. Na API (`/api/*`) vale só o cabeçalho, inclusive no
+    multipart das evidências: o corpo nem é lido aqui."""
     if request.method in METODOS_SEGUROS:
         return None
     cabecalho = request.headers.get(csrf.CABECALHO)
     if cabecalho:
         return cabecalho
+    if request.url.path.startswith(PREFIXO_API):
+        return None
     if request.headers.get("content-type", "").startswith(TIPOS_FORMULARIO):
         valor = (await request.form()).get(csrf.CAMPO_FORMULARIO)
         return valor if isinstance(valor, str) else None

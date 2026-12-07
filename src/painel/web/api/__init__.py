@@ -6,6 +6,8 @@
 - Erros em JSON pt-BR (`erros`): 401 sem sessão (com a URL de entrada), 403 `perfil`/`csrf`, 404, 409, 413, 422,
   500 e 503.
 - Cada área reaproveita os serviços e consultas que as telas já usam; nada de regra duplicada aqui.
+- F2: revisão (006), plano de ação (006), alertas (009) e chatbot (007). Os `href` devolvidos apontam para as telas
+  atuais (`/revisao/...`, `/acoes/...`, `/alertas/...`); a SPA mapeia para `/app/...` quando tiver a tela.
 """
 
 from __future__ import annotations
@@ -16,7 +18,7 @@ PREFIXO = "/api"
 
 
 def criar_roteador() -> APIRouter:
-    from painel.web.api import dashboard, esquemas, feed, resumo, sessao
+    from painel.web.api import acoes, alertas, chat, dashboard, esquemas, feed, resumo, revisao, sessao
 
     erro = {"model": esquemas.Erro}
     roteador = APIRouter(
@@ -28,6 +30,6 @@ def criar_roteador() -> APIRouter:
             500: erro | {"description": "Erro interno (com código para o suporte)"},
         },
     )
-    for modulo in (sessao, dashboard, feed, resumo):
+    for modulo in (sessao, dashboard, feed, resumo, revisao, acoes, alertas, chat):
         roteador.include_router(modulo.roteador)
     return roteador
