@@ -18,6 +18,13 @@ CONTRATO = RAIZ / contrato.ARQUIVO_PADRAO
 
 MODELOS: dict[str, type[BaseModel]] = {
     "sessao.json": esquemas.Sessao,
+    "entrada.json": esquemas.Entrada,
+    "entrada_ja_autenticado.json": esquemas.Entrada,
+    "corpo_entrar.json": esquemas.Entrar,
+    "entrada_resultado.json": esquemas.ResultadoEntrada,
+    "saida_resultado.json": esquemas.ResultadoSaida,
+    "erro_credencial.json": esquemas.Erro,
+    "erro_bloqueio.json": esquemas.Erro,
     "estado.json": esquemas.Estado,
     "dashboard_leitura.json": esquemas.Dashboard,
     "feed_governo.json": esquemas.Feed,
@@ -64,10 +71,22 @@ def test_toda_fixture_tem_modelo():
 
 @pytest.mark.parametrize("nome", sorted(MODELOS))
 def test_fixture_valida_contra_o_modelo(nome):
-    """Ida e volta sem perda: nenhum campo a mais nem a menos que o contrato."""
+    """Ida e volta sem perda: nenhum campo a mais nem a menos que o contrato (erros e entrada omitem os nulos)."""
     dados = json.loads((FIXTURES / nome).read_text(encoding="utf-8"))
     modelo = MODELOS[nome].model_validate(dados)
-    assert modelo.model_dump(mode="json", exclude_none=nome.startswith("erro_")) == dados
+    assert modelo.model_dump(mode="json", exclude_none=nome.startswith(("erro_", "entrada"))) == dados
+
+
+def test_limites_do_corpo_de_entrada_iguais_aos_do_formulario():
+    from painel.web.rotas import acesso
+
+    limites = {nome: campo.metadata[0].max_length for nome, campo in esquemas.Entrar.model_fields.items()}
+    assert limites == {
+        "usuario": acesso.LIMITE_USUARIO,
+        "senha": acesso.LIMITE_SENHA,
+        "destino": acesso.LIMITE_DESTINO * 2,
+    }
+    assert erros_api.ENTRAR_SPA == acesso.ENTRAR_SPA
 
 
 def test_fixtures_de_leitura_e_do_resumo():
@@ -107,7 +126,8 @@ def test_contrato_versionado_em_dia():
 def test_contrato_so_tem_a_api_e_erros_no_formato_do_painel():
     c = contrato.gerar()
     assert c["paths"] and all(p.startswith("/api/") for p in c["paths"])
-    assert {"/api/sessao", "/api/estado", "/api/dashboard", "/api/feed", "/api/itens/{item_id}",
+    assert {"/api/sessao", "/api/sessao/entrada", "/api/sessao/sair",
+            "/api/estado", "/api/dashboard", "/api/feed", "/api/itens/{item_id}",
             "/api/relevancia/descartados", "/api/itens/{item_id}/reclassificar",
             "/api/itens/{item_id}/confirmar-descarte", "/api/resumo-do-dia",
             # F2

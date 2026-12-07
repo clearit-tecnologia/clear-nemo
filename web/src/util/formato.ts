@@ -90,3 +90,29 @@ export function textoPrazo(data: string | null | undefined, tipo: string | null 
   if (dias != null && dias <= 30) return { texto: `${T} em ${plural(dias, "dia", "dias")} (${dataCurta(data)})`, tom: "proximo" };
   return { texto: `${T} em ${dataCurta(data)}`, tom: "normal" };
 }
+
+export const ROTULO_ESTADO_REVISAO: Record<string, string> = {
+  aguardando_revisao: "Aguardando revisão",
+  aprovado: "Aprovado",
+  ajustado: "Ajustado",
+  descartado: "Descartado",
+};
+
+export const ROTULO_STATUS_ACAO: Record<string, string> = {
+  a_fazer: "A fazer",
+  em_andamento: "Em andamento",
+  concluida: "Concluída",
+  cancelada: "Cancelada",
+};
+
+export const ROTULO_SITUACAO_PRAZO: Record<string, string> = {
+  no_prazo: "No prazo",
+  lembrete_d3: "Vence em até 3 dias",
+  vence_hoje: "Vence hoje",
+  atrasada: "Atrasada",
+  escalar: "Atrasada · escalar",
+};
+
+export const ROTULO_ESFORCO: Record<string, string> = { baixo: "Baixo", medio: "Médio", alto: "Alto" };
+
+export const ROTULO_NIVEL: Record<string, string> = { alta: "Alta", media: "Média", baixa: "Baixa" };

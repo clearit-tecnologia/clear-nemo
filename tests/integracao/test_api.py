@@ -65,14 +65,23 @@ def _textos(frases: list[dict]) -> str:
 # ---- cobertura e contrato -----------------------------------------------------------------------------
 
 
+PUBLICAS_API = {("GET", "/api/sessao/entrada"), ("POST", "/api/sessao")}  # só a entrada (sem sessão ainda)
+
+
 def test_toda_rota_da_api_exige_permissao(banco):
     app = app_de_teste(banco.url_app)
     api = [(c, r) for c, r in rotas_com_caminho(app.routes) if c.startswith("/api/")]
     assert {c for c, _ in api} >= {"/api/sessao", "/api/resumo-do-dia", "/api/itens/{item_id}/reclassificar"}
+    publicas = set()
     for caminho, rota in api:
         assert isinstance(rota, APIRoute), f"rota fora do padrão: {caminho}"
-        assert permissoes_da_rota(rota), f"{sorted(rota.methods)} {caminho} não declara permissão (exige)"
         assert rota.include_in_schema, f"{caminho} fora do contrato"
+        if {(m, caminho) for m in rota.methods} <= PUBLICAS_API:
+            publicas.add(caminho)
+            assert not permissoes_da_rota(rota), caminho
+            continue
+        assert permissoes_da_rota(rota), f"{sorted(rota.methods)} {caminho} não declara permissão (exige)"
+    assert publicas == {"/api/sessao/entrada", "/api/sessao"}
 
 
 def test_openapi_nao_exposto(banco):
@@ -90,12 +99,12 @@ def test_sem_sessao_401_json_com_destino_na_spa(banco):
     assert r.status_code == 401 and r.headers["content-type"].startswith("application/json")
     corpo = r.json()
     assert corpo["erro"] == "sem_sessao" and corpo["mensagem"]
-    assert corpo["entrar"].startswith("/entrar?destino=/app/feed")
+    assert corpo["entrar"].startswith("/app/entrar?destino=/app/feed")
     assert parse_qs(urlsplit(corpo["entrar"]).query)["destino"] == ["/app/feed?aba=mercado"]
     # Referer de fora ou fora da SPA: volta para a raiz da SPA
     for referer in ("https://mal.example/app/x", f"{URL_BASE}/feed", f"{URL_BASE}//app"):
         corpo = c.get("/api/sessao", headers={"Referer": referer}).json()
-        assert corpo["entrar"] == "/entrar?destino=/app", referer
+        assert corpo["entrar"] == "/app/entrar?destino=/app", referer
     assert c.post("/api/itens/x/reclassificar", json={}, headers={"Origin": URL_BASE}).status_code == 401
 
 
@@ -263,16 +272,18 @@ def test_resumo_do_dia_com_a_semente(semeado, usuario):
 
 
 def test_resumo_janela_desde_a_sessao_anterior(semeado):
-    relogio = RelogioFalso(AGORA)
+    # a semente grava no horário real: a janela tem de começar depois dela, seja qual for a hora da execução
+    inicio = max(AGORA, datetime.now(UTC) + timedelta(minutes=1))
+    relogio = RelogioFalso(inicio)
     primeira = _cliente(semeado, "ana", relogio)
     assert _resumo(primeira)["desde_ultima_visita"] is False
     relogio.avancar(timedelta(minutes=5))
-    assert primeira.get("/api/sessao").status_code == 200  # toca a sessão: ultimo_uso_em = AGORA + 5 min
+    assert primeira.get("/api/sessao").status_code == 200  # toca a sessão: ultimo_uso_em = inicio + 5 min
     relogio.avancar(timedelta(hours=3))
     segunda = _cliente(semeado, "ana", relogio)
     corpo = _resumo(segunda)
     assert corpo["desde_ultima_visita"] is True
-    assert datetime.fromisoformat(corpo["desde"]) == AGORA + timedelta(minutes=5)
+    assert datetime.fromisoformat(corpo["desde"]) == inicio + timedelta(minutes=5)
     # nada de novo desde a última visita (a semente é de antes): só o que é prazo, ação, revisão e alerta
     assert not any("item_novo" in f["tipos"] for f in corpo["frases"])
     # a leitura não herda a janela da administradora

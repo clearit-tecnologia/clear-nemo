@@ -1,6 +1,7 @@
 """Páginas de erro em pt-BR (403, 404 e 500) e redirecionamento de quem está sem sessão.
 
-Em `/api/*` as respostas são JSON (`painel.web.api.erros`): sem sessão é 401 com a URL de entrada, e não 303.
+Sem sessão, as telas redirecionam para a entrada da SPA (`/app/entrar?destino=...`). Em `/api/*` as respostas são
+JSON (`painel.web.api.erros`): sem sessão é 401 com a URL de entrada, e não 303.
 
 Os tratadores rodam depois que a conexão da requisição já foi fechada; para mostrar o menu e a última
 atualização a quem tem sessão, abrem uma conexão própria, curta.
@@ -11,7 +12,6 @@ from __future__ import annotations
 import logging
 import uuid
 from http import HTTPStatus
-from urllib.parse import urlencode
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -24,6 +24,7 @@ from painel.nucleo import banco
 from painel.web.api import erros as erros_api
 from painel.web.cabecalhos import cabecalhos_seguranca
 from painel.web.render import _renderizar
+from painel.web.rotas import acesso
 
 log = logging.getLogger(__name__)
 
@@ -69,13 +70,8 @@ def _sem_sessao(request: Request, exc: SemSessao) -> Response:
                 nome_cookie_sessao(cfg.https), path="/", secure=cfg.https, httponly=True, samesite="lax"
             )
         return resposta
-    parametros: dict[str, str] = {}
-    if exc.destino:
-        parametros["destino"] = exc.destino
-    if getattr(request.state, "sessao_vencida", False):
-        parametros["msg"] = "sessao_expirada"
-    url = "/entrar" + (f"?{urlencode(parametros)}" if parametros else "")
-    resposta = RedirectResponse(url, status_code=303)
+    msg = "sessao_expirada" if getattr(request.state, "sessao_vencida", False) else None
+    resposta = RedirectResponse(acesso.url_entrar(exc.destino, msg), status_code=303)
     if getattr(request.state, "sessao_vencida", False):
         cfg = request.app.state.cfg
         resposta.delete_cookie(nome_cookie_sessao(cfg.https), path="/", secure=cfg.https, httponly=True, samesite="lax")

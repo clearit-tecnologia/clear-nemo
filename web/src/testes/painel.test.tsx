@@ -37,7 +37,7 @@ describe("Painel (dashboard)", () => {
       "0fontes coletando normalmente",
     ]);
     expect(links[0]!.getAttribute("href")).toBe("#bloco-prioridades");
-    expect(links[2]!.getAttribute("href")).toBe("/revisao");
+    expect(links[2]!.getAttribute("href")).toBe("/app/revisao");
     expect(links[3]!.getAttribute("href")).toBe("/app/feed?aba=governo");
   });
 
@@ -51,7 +51,7 @@ describe("Painel (dashboard)", () => {
     expect(primeiro.getByText("Pré-diagnóstico aguardando sua revisão desde hoje").classList.contains("razao-principal")).toBe(true);
     expect(primeiro.getByText("Esta Resolução entra em vigor em 30/11/2026.").classList.contains("trecho-fonte")).toBe(true);
     expect(primeiro.getByRole("link", { name: /Resolução CGIBS nº 38/ }).getAttribute("href")).toBe(
-      "/revisao/5a0487e4-5ffb-4e54-9893-2f07089cff99",
+      "/app/revisao/5a0487e4-5ffb-4e54-9893-2f07089cff99",
     );
     expect(primeiro.getByRole("link", { name: "Ver o item" }).getAttribute("href")).toBe(
       "/app/itens/ceacefe1-0d20-516c-adfd-ad386e85a6f2",

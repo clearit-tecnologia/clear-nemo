@@ -1,6 +1,25 @@
 // Cliente da API do painel: fetch same-origin, X-CSRF-Token nos POST, 401 leva à tela de entrada
 // e todo erro vira `ErroApi` com o corpo `Erro` do contrato.
 import type {
+  AjustarRevisao,
+  DecidirRevisao,
+  DetalheAcao,
+  DetalheAlerta,
+  DetalheRevisao,
+  EncerrarAcao,
+  GerarAcoes,
+  HistoricoChat,
+  ListaAcoes,
+  ListaAlertas,
+  ListaRevisao,
+  MarcarLidos,
+  MudarStatus,
+  PropostaAcoes,
+  ResultadoAcao,
+  ResultadoGeracao,
+  ResultadoMarcacao,
+  ResultadoPergunta,
+  ResultadoRevisao,
   ConfirmarDescarte,
   CorpoErro,
   Dashboard,
@@ -13,6 +32,10 @@ import type {
   ResultadoDecisao,
   ResumoDia,
   Sessao,
+  Entrada,
+  Entrar,
+  ResultadoEntrada,
+  ResultadoSaida,
 } from "./modelos";
 
 export class ErroApi extends Error {
@@ -54,17 +77,31 @@ export function caminhoSeguro(url: string | null | undefined): string | null {
   return url;
 }
 
+/** Tela de entrada da SPA, com o destino de volta (só caminho interno). */
+export const ENTRAR = "/app/entrar";
+
 function destinoEntrar(corpo: CorpoErro): string {
   const atual = window.location.pathname + window.location.search;
-  return caminhoSeguro(corpo.entrar) ?? `/entrar?destino=${encodeURIComponent(atual)}`;
+  return caminhoSeguro(corpo.entrar) ?? `${ENTRAR}?destino=${encodeURIComponent(atual)}`;
 }
+
+type Opcoes = {
+  sinal?: AbortSignal;
+  /** CSRF específico (o de pré-sessão, na entrada); senão vale o da sessão. */
+  csrf?: string;
+  /** Na entrada, o 401 é "usuário ou senha inválidos": mostra o erro e não redireciona. */
+  semRedirecionar?: boolean;
+};
 
 const MENSAGENS_PADRAO: Record<number, string> = {
   401: "Entre no painel para continuar.",
   403: "O seu perfil não tem permissão para esta ação.",
   404: "Não encontramos o que você procurava.",
   409: "O registro mudou desde que você o abriu; recarregue e tente de novo.",
+  411: "O envio chegou sem o tamanho declarado; tente de novo.",
+  413: "O arquivo passa do limite permitido.",
   422: "Há campos inválidos.",
+  503: "O serviço está indisponível no momento; tente mais tarde.",
 };
 
 async function lerErro(resposta: Response): Promise<CorpoErro> {
@@ -82,10 +119,14 @@ async function lerErro(resposta: Response): Promise<CorpoErro> {
   };
 }
 
-async function requisitar<T>(metodo: "GET" | "POST", caminho: string, corpo?: unknown, sinal?: AbortSignal): Promise<T> {
+async function requisitar<T>(metodo: "GET" | "POST", caminho: string, corpo?: unknown, sinalOuOpcoes?: AbortSignal | Opcoes): Promise<T> {
+  const op: Opcoes = sinalOuOpcoes instanceof AbortSignal ? { sinal: sinalOuOpcoes } : (sinalOuOpcoes ?? {});
+  const sinal = op.sinal;
+  const multipart = corpo instanceof FormData;
   const cabecalhos: Record<string, string> = { Accept: "application/json" };
-  if (corpo !== undefined) cabecalhos["Content-Type"] = "application/json";
-  if (metodo !== "GET") cabecalhos["X-CSRF-Token"] = tokenCsrf;
+  // Multipart: o navegador define o Content-Type com o boundary. O CSRF vai sempre no cabeçalho, nunca no corpo.
+  if (corpo !== undefined && !multipart) cabecalhos["Content-Type"] = "application/json";
+  if (metodo !== "GET") cabecalhos["X-CSRF-Token"] = op.csrf ?? tokenCsrf;
 
   let resposta: Response;
   try {
@@ -93,7 +134,7 @@ async function requisitar<T>(metodo: "GET" | "POST", caminho: string, corpo?: un
       method: metodo,
       credentials: "same-origin",
       headers: cabecalhos,
-      body: corpo === undefined ? undefined : JSON.stringify(corpo),
+      body: corpo === undefined ? undefined : multipart ? corpo : JSON.stringify(corpo),
       signal: sinal,
     });
   } catch (e) {
@@ -104,14 +145,24 @@ async function requisitar<T>(metodo: "GET" | "POST", caminho: string, corpo?: un
   if (resposta.ok) return (await resposta.json()) as T;
 
   const erro = await lerErro(resposta);
-  if (resposta.status === 401) navegador.ir(destinoEntrar(erro));
+  if (resposta.status === 401 && !op.semRedirecionar) navegador.ir(destinoEntrar(erro));
   throw new ErroApi(resposta.status, erro);
 }
 
 export const api = {
   sessao: (s?: AbortSignal) => requisitar<Sessao>("GET", "/api/sessao", undefined, s),
+  // ---- Entrada e saída (a entrada é pública: o 401 dela não redireciona) ----
+  entrada: (destino: string | null, s?: AbortSignal) =>
+    requisitar<Entrada>("GET", `/api/sessao/entrada${destino ? `?${new URLSearchParams({ destino }).toString()}` : ""}`, undefined, {
+      sinal: s,
+      semRedirecionar: true,
+    }),
+  entrar: (corpo: Entrar, csrf: string) =>
+    requisitar<ResultadoEntrada>("POST", "/api/sessao", corpo, { csrf, semRedirecionar: true }),
+  sair: () => requisitar<ResultadoSaida>("POST", "/api/sessao/sair"),
   estado: (s?: AbortSignal) => requisitar<Estado>("GET", "/api/estado", undefined, s),
-  resumoDoDia: (s?: AbortSignal) => requisitar<ResumoDia>("GET", "/api/resumo-do-dia", undefined, s),
+  resumoDoDia: (s?: AbortSignal, todas = false) =>
+    requisitar<ResumoDia>("GET", `/api/resumo-do-dia${todas ? "?todas=1" : ""}`, undefined, s),
   feed: (p: { aba: Aba; tema?: string | null; pagina?: number }, s?: AbortSignal) => {
     const q = new URLSearchParams({ aba: p.aba });
     if (p.tema) q.set("tema", p.tema);
@@ -127,4 +178,56 @@ export const api = {
     requisitar<ResultadoDecisao>("POST", `/api/itens/${encodeURIComponent(id)}/reclassificar`, corpo),
   confirmarDescarte: (id: string, corpo: ConfirmarDescarte) =>
     requisitar<ResultadoDecisao>("POST", `/api/itens/${encodeURIComponent(id)}/confirmar-descarte`, corpo),
+
+  // ---- Diagnósticos (revisão) ----
+  revisao: (p: { estado?: string | null; relevancia?: string | null }, s?: AbortSignal) =>
+    requisitar<ListaRevisao>("GET", `/api/revisao${consulta(p)}`, undefined, s),
+  revisaoDetalhe: (id: string, s?: AbortSignal) =>
+    requisitar<DetalheRevisao>("GET", `/api/revisao/${encodeURIComponent(id)}`, undefined, s),
+  aprovar: (id: string, corpo: DecidirRevisao) =>
+    requisitar<ResultadoRevisao>("POST", `/api/revisao/${encodeURIComponent(id)}/aprovar`, corpo),
+  descartar: (id: string, corpo: DecidirRevisao) =>
+    requisitar<ResultadoRevisao>("POST", `/api/revisao/${encodeURIComponent(id)}/descartar`, corpo),
+  ajustar: (id: string, corpo: AjustarRevisao) =>
+    requisitar<ResultadoRevisao>("POST", `/api/revisao/${encodeURIComponent(id)}/ajustar`, corpo),
+  propostaAcoes: (id: string, s?: AbortSignal) =>
+    requisitar<PropostaAcoes>("GET", `/api/revisao/${encodeURIComponent(id)}/gerar-acoes`, undefined, s),
+  gerarAcoes: (id: string, corpo: GerarAcoes) =>
+    requisitar<ResultadoGeracao>("POST", `/api/revisao/${encodeURIComponent(id)}/acoes`, corpo),
+
+  // ---- Plano de ação ----
+  acoes: (p: { estado?: string | null; acompanhante?: string | null }, s?: AbortSignal) =>
+    requisitar<ListaAcoes>("GET", `/api/acoes${consulta(p)}`, undefined, s),
+  acao: (id: string, s?: AbortSignal) => requisitar<DetalheAcao>("GET", `/api/acoes/${encodeURIComponent(id)}`, undefined, s),
+  mudarStatus: (id: string, corpo: MudarStatus) =>
+    requisitar<ResultadoAcao>("POST", `/api/acoes/${encodeURIComponent(id)}/status`, corpo),
+  concluir: (id: string, corpo: EncerrarAcao) =>
+    requisitar<ResultadoAcao>("POST", `/api/acoes/${encodeURIComponent(id)}/concluir`, corpo),
+  cancelar: (id: string, corpo: EncerrarAcao) =>
+    requisitar<ResultadoAcao>("POST", `/api/acoes/${encodeURIComponent(id)}/cancelar`, corpo),
+  /** multipart/form-data: tipo, descricao, arquivo | url. CSRF no cabeçalho. */
+  anexarEvidencia: (id: string, corpo: FormData) =>
+    requisitar<ResultadoAcao>("POST", `/api/acoes/${encodeURIComponent(id)}/evidencias`, corpo),
+
+  // ---- Alertas ----
+  alertas: (p: { estado?: string | null; tipo?: string | null; pagina?: number }, s?: AbortSignal) =>
+    requisitar<ListaAlertas>("GET", `/api/alertas${consulta({ ...p, pagina: p.pagina && p.pagina > 1 ? String(p.pagina) : null })}`, undefined, s),
+  alerta: (id: string, s?: AbortSignal) =>
+    requisitar<DetalheAlerta>("GET", `/api/alertas/${encodeURIComponent(id)}`, undefined, s),
+  marcarLidos: (corpo: MarcarLidos) => requisitar<ResultadoMarcacao>("POST", "/api/alertas/marcar-lidos", corpo),
+  marcarNaoLido: (id: string) =>
+    requisitar<ResultadoMarcacao>("POST", `/api/alertas/${encodeURIComponent(id)}/nao-lido`),
+
+  // ---- Chatbot ----
+  perguntar: (pergunta: string) => requisitar<ResultadoPergunta>("POST", "/api/chat/perguntas", { pergunta }),
+  historicoChat: (pagina = 1, s?: AbortSignal) =>
+    requisitar<HistoricoChat>("GET", `/api/chat/historico${pagina > 1 ? `?pagina=${pagina}` : ""}`, undefined, s),
 };
+
+/** Monta a query string só com os valores preenchidos. */
+function consulta(p: Record<string, string | number | null | undefined>): string {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(p)) if (v !== null && v !== undefined && v !== "") q.set(k, String(v));
+  const t = q.toString();
+  return t ? `?${t}` : "";
+}

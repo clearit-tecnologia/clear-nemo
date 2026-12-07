@@ -25,14 +25,14 @@ describe("cliente da API", () => {
     instalarApi({ "GET /api/resumo-do-dia": { status: 401, corpo: fixture("erro_sem_sessao") } });
     const ir = vi.spyOn(navegador, "ir").mockImplementation(() => undefined);
     await expect(api.resumoDoDia()).rejects.toBeInstanceOf(ErroApi);
-    expect(ir).toHaveBeenCalledWith("/entrar?destino=/app");
+    expect(ir).toHaveBeenCalledWith("/app/entrar?destino=/app");
   });
 
   it("401 com `entrar` de outro site cai na entrada local", async () => {
     instalarApi({ "GET /api/estado": { status: 401, corpo: { erro: "sem_sessao", mensagem: "x", entrar: "//mal.example/entrar" } } });
     const ir = vi.spyOn(navegador, "ir").mockImplementation(() => undefined);
     await expect(api.estado()).rejects.toBeInstanceOf(ErroApi);
-    expect(ir.mock.calls[0]?.[0]).toMatch(/^\/entrar\?destino=/);
+    expect(ir.mock.calls[0]?.[0]).toMatch(/^\/app\/entrar\?destino=/);
   });
 
   it("devolve erros tipados (409, 422 com campos, 403)", async () => {

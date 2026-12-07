@@ -28,6 +28,15 @@ export function rotasPadrao(): Record<string, Rota> {
     "GET /api/itens/:id": { corpo: fixture("item") },
     "GET /api/dashboard": { corpo: fixture("dashboard_leitura") },
     "GET /api/relevancia/descartados": { corpo: fixture("descartados") },
+    "GET /api/revisao": { corpo: fixture("revisao_fila") },
+    "GET /api/revisao/:id": { corpo: fixture("revisao_detalhe") },
+    "GET /api/revisao/:id/gerar-acoes": { corpo: fixture("revisao_proposta_acoes") },
+    "GET /api/acoes": { corpo: fixture("acoes") },
+    "GET /api/acoes/:id": { corpo: fixture("acao") },
+    "GET /api/alertas": { corpo: fixture("alertas") },
+    "GET /api/alertas/:id": { corpo: fixture("alerta") },
+    "GET /api/chat/historico": { corpo: fixture("chat_historico") },
+    "GET /api/sessao/entrada": { corpo: fixture("entrada") },
   };
 }
 
@@ -38,12 +47,17 @@ export function instalarApi(extra: Record<string, Rota> = {}) {
     const url = String(entrada);
     const metodo = (init?.method ?? "GET").toUpperCase();
     const cabecalhos = { ...((init?.headers as Record<string, string>) ?? {}) };
-    const corpo = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
+    const corpo =
+      typeof init?.body === "string"
+        ? JSON.parse(init.body)
+        : init?.body instanceof FormData
+          ? Object.fromEntries(init.body.entries())
+          : undefined;
     const c: Chamada = { metodo, url, cabecalhos, corpo };
     chamadas.push(c);
     const caminho = url.split("?")[0] ?? url;
     const chave = `${metodo} ${caminho}`;
-    const generica = `${metodo} ${caminho.replace(/^\/api\/itens\/[^/]+$/, "/api/itens/:id")}`;
+    const generica = `${metodo} ${caminho.replace(/^\/api\/(itens|revisao|acoes|alertas)\/[^/]+/, "/api/$1/:id")}`;
     const rota = rotas[chave] ?? rotas[generica];
     if (!rota) return new Response(JSON.stringify({ erro: "nao_encontrado", mensagem: "Sem mock." }), { status: 404 });
     const r = typeof rota === "function" ? rota(c) : rota;

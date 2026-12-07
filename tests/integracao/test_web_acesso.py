@@ -30,7 +30,9 @@ from tests.apoio.web import (
 )
 from tests.integracao.coleta_aux import consulta
 
-PUBLICAS = {"/saude", "/entrar"}
+PUBLICAS = {"/saude", "/entrar", "/app/entrar", "/app/entrar/"}
+# Na API só a entrada é pública (antes do login não há sessão); o resto, inclusive `GET /api/sessao`, exige.
+PUBLICAS_API = {("GET", "/api/sessao/entrada"), ("POST", "/api/sessao")}
 
 
 def _auditoria(banco, operacao: str) -> list[dict]:
@@ -143,7 +145,7 @@ def test_entrada_sem_csrf_ou_de_outra_origem_e_recusada(banco):
 def test_sair_encerra_a_sessao_e_audita(banco):
     c = cliente(banco.url_app)
     resposta = c.enviar("/sair")
-    assert resposta.status_code == 303 and resposta.headers["location"] == "/entrar?msg=saiu"
+    assert resposta.status_code == 303 and resposta.headers["location"] == "/app/entrar?msg=saiu"
     [s] = _sessoes(banco)
     assert s["motivo_encerramento"] == "logout" and s["encerrada_em"] is not None
     [aud] = _auditoria(banco, "logout")
@@ -173,9 +175,9 @@ def test_sem_sessao_redireciona_para_entrar_com_destino(banco):
     c = ClienteWeb(app_de_teste(banco.url_app))
     resposta = c.get("/mapa", params={"a": "1"})
     assert resposta.status_code == 303
-    assert resposta.headers["location"] == "/entrar?destino=%2Fmapa%3Fa%3D1"
+    assert resposta.headers["location"] == "/app/entrar?destino=%2Fmapa%3Fa%3D1"
     assert consulta(banco, "SELECT count(*) AS n FROM nucleo.auditoria") == [{"n": 0}]  # anônimo não audita
-    assert c.post("/sair").headers["location"] == "/entrar"
+    assert c.post("/sair").headers["location"] == "/app/entrar"
 
 
 def test_sessao_expira_por_inatividade(banco):
@@ -186,7 +188,7 @@ def test_sessao_expira_por_inatividade(banco):
     relogio.avancar(timedelta(minutes=30))
     resposta = c.get("/")
     assert resposta.status_code == 303
-    assert resposta.headers["location"] == "/entrar?destino=%2F&msg=sessao_expirada"
+    assert resposta.headers["location"] == "/app/entrar?destino=%2F&msg=sessao_expirada"
     [s] = _sessoes(banco)
     assert s["motivo_encerramento"] == "inatividade"
 
@@ -235,7 +237,7 @@ def test_leitura_nao_ve_auditoria_e_a_negacao_e_auditada(banco):
 
 
 def test_toda_rota_declara_permissao(banco):
-    """Toda rota (inclusive toda `/api/*`, que nunca é pública) declara a permissão com `exige()`."""
+    """Toda rota declara a permissão com `exige()`, salvo as públicas (na API, só a entrada)."""
     app = app_de_teste(banco.url_app)
     caminhos = set()
     for caminho, rota in rotas_com_caminho(app.routes):
@@ -245,6 +247,8 @@ def test_toda_rota_declara_permissao(banco):
         assert isinstance(rota, APIRoute), f"rota fora do padrão: {rota!r}"
         caminhos.add(caminho)
         if caminho in PUBLICAS and not caminho.startswith("/api"):
+            continue
+        if {(m, caminho) for m in rota.methods} <= PUBLICAS_API:
             continue
         assert permissoes_da_rota(rota), f"{sorted(rota.methods)} {caminho} não declara permissão (exige)"
     assert {"/", "/mapa", "/auditoria", "/sair", "/entrar", "/saude"} <= caminhos

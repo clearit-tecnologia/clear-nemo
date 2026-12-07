@@ -43,7 +43,7 @@ def criar_app(
 ) -> FastAPI:
     """Configuração inválida (provedor, contas de teste, fonte de referência) levanta `ConfiguracaoInvalida`
     aqui: não sobe. Sem `PAINEL_ARQUIVOS_DIR`, as telas que gravam arquivo (carga, evidência) respondem 503."""
-    app = FastAPI(title="Painel Tributário", docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(title="Nemo", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.cfg = cfg
     app.state.relogio = relogio or RelogioSistema()
     app.state.provedor = provedor or criar_provedor(cfg)

@@ -89,6 +89,8 @@
   --cor-abertura-de: #ebeaf5;
   --cor-abertura-ate: #f3f2fc;
   --cor-abertura-curva: #e1dff3;
+  --cor-mar-onda-frente: #d8eef9;
+  --cor-mar-bolha: #a9dcf3;
   --cor-chip-fundo: #ffffff;
   --cor-chip-borda: #d4d2ea;
   --cor-alta-fundo: #fcebec;
@@ -150,6 +152,8 @@
     --cor-abertura-de: #1c1a40;
     --cor-abertura-ate: #27245a;
     --cor-abertura-curva: #2c2963;
+    --cor-mar-onda-frente: #1f3a5e;
+    --cor-mar-bolha: #3b5f8f;
     --cor-chip-fundo: #1d1c3a;
     --cor-chip-borda: #3a3770;
     --cor-alta-fundo: #3b1c26;
@@ -211,6 +215,8 @@
   --cor-abertura-de: #1c1a40;
   --cor-abertura-ate: #27245a;
   --cor-abertura-curva: #2c2963;
+  --cor-mar-onda-frente: #1f3a5e;
+  --cor-mar-bolha: #3b5f8f;
   --cor-chip-fundo: #1d1c3a;
   --cor-chip-borda: #3a3770;
   --cor-alta-fundo: #3b1c26;

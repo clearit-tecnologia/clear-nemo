@@ -6,6 +6,7 @@ Contas fictícias: `ana` (administradora) e `leo` (leitura), com a mesma senha d
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
@@ -23,6 +24,9 @@ SENHA = "senha-de-teste-ficticia"
 HASH = senha.gerar(SENHA)
 CONTAS = f"ana:administradora:{HASH},leo:leitura:{HASH}"
 INICIO = datetime(2026, 12, 1, 13, 0, tzinfo=UTC)
+# Por padrão os testes sobem sem o build da SPA (o `GET /entrar` mostra o formulário Jinja, sem depender do build
+# versionado); os testes da SPA apontam `dir_app_react` para um build falso.
+SEM_BUILD = Path(__file__).resolve().parent / "sem_build_spa"
 
 
 def config(banco_url: str, **extra) -> ConfigWeb:
@@ -37,8 +41,10 @@ def config(banco_url: str, **extra) -> ConfigWeb:
     return ConfigWeb(**valores)
 
 
-def app_de_teste(banco_url: str, relogio: RelogioFalso | None = None, **extra) -> FastAPI:
-    return criar_app(config(banco_url, **extra), relogio or RelogioFalso(INICIO))
+def app_de_teste(
+    banco_url: str, relogio: RelogioFalso | None = None, *, dir_app_react: Path = SEM_BUILD, **extra
+) -> FastAPI:
+    return criar_app(config(banco_url, **extra), relogio or RelogioFalso(INICIO), dir_app_react=dir_app_react)
 
 
 class ClienteWeb(TestClient):
@@ -65,9 +71,11 @@ class ClienteWeb(TestClient):
         return csrf.token_de_sessao(token)
 
     def entrar(self, usuario: str = "ana", senha_: str = SENHA, *, destino: str = "/"):
-        self.get("/entrar")
+        # A pré-sessão vem da API (vale com ou sem o build da SPA, que faz o `GET /entrar` redirecionar); a entrada
+        # é pelo `POST /entrar` do formulário, mantido por compatibilidade.
+        self.get("/api/sessao/entrada")
         pre = self.cookies.get(nome_cookie_pre_sessao(self.https))
-        assert pre, "GET /entrar não definiu o cookie de pré-sessão"
+        assert pre, "GET /api/sessao/entrada não definiu o cookie de pré-sessão"
         return self.post(
             "/entrar",
             data={"usuario": usuario, "senha": senha_, "destino": destino, "csrf_token": csrf.token_de_pre_sessao(pre)},

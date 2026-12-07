@@ -209,8 +209,8 @@
 .logo__nome {
   font-family: var(--fonte-titulo);
   font-weight: 700;
-  font-size: 1.1875rem;
-  letter-spacing: 0.005em;
+  font-size: 1.375rem;
+  letter-spacing: 0.01em;
 }
 
 .logo__assinatura {
@@ -220,20 +220,21 @@
 
 .logo--navy { color: #ffffff; }
 .logo--navy .logo__assinatura { color: var(--cor-cabecalho-suave); }
-.logo--navy .logo__folha { fill: #ffffff; }
-.logo--navy .logo__linha { fill: #8f8ae0; }
-.logo--navy .logo__sinal-anel { fill: var(--cor-cabecalho-fundo); }
-.logo--navy .logo__check { stroke: #292658; }
+.logo--navy .logo__corpo { fill: #30aee5; }
+.logo--navy .logo__cauda,
+.logo--navy .logo__barbatana { fill: #8f8ae0; }
+.logo--navy .logo__olho { fill: #292658; }
+.logo--navy .logo__sonar { stroke: #8f8ae0; }
+.logo--navy .logo__onda { stroke: #30aee5; }
 
 .logo--claro { color: var(--cor-texto); }
 .logo--claro .logo__assinatura { color: var(--cor-texto-suave); }
-.logo--claro .logo__folha { fill: #292658; }
-.logo--claro .logo__linha { fill: #8f8ae0; }
-.logo--claro .logo__sinal-anel { fill: var(--cor-fundo); }
-.logo--claro .logo__check { stroke: #292658; }
-
-.logo__linha-destaque,
-.logo__sinal { fill: #30aee5; }
+.logo--claro .logo__corpo { fill: var(--cor-texto); }
+.logo--claro .logo__cauda,
+.logo--claro .logo__barbatana { fill: #8f8ae0; }
+.logo--claro .logo__olho { fill: #30aee5; }
+.logo--claro .logo__sonar { stroke: #7670d0; }
+.logo--claro .logo__onda { stroke: #30aee5; }
 
 /* ---------- Página ---------- */
 .pagina--leitura {
@@ -247,6 +248,10 @@
 .titulo-pagina {
   font-size: 1.75rem;
   margin-bottom: var(--espaco-2);
+}
+h2.bloco__rotulo {
+  font-family: inherit;
+  line-height: inherit;
 }
 
 .pagina__sub {
@@ -338,6 +343,68 @@
 
 .abertura .fonte {
   margin: 0;
+}
+
+/* ---------- Mar de dados (decoração da marca Nemo: ondas, sonar e bolhas; sempre atrás do texto) ---------- */
+.mar {
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.mar--abertura,
+.mar--entrada {
+  inset: 0 0 0 auto;
+  width: 60%;
+  height: 100%;
+}
+
+.mar__onda { fill: var(--cor-abertura-curva); }
+.mar__onda--frente { fill: var(--cor-mar-onda-frente); }
+.mar__sonar {
+  fill: none;
+  stroke: var(--cor-abertura-curva);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.mar__bolha {
+  fill: none;
+  stroke: var(--cor-mar-bolha);
+  stroke-width: 2;
+}
+
+.estado--vazio {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.mar--vazio {
+  right: var(--espaco-3);
+  bottom: 0;
+  width: 7.5rem;
+  height: 3.75rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mar__bolha {
+    animation: bolha-sobe 7s ease-in-out infinite alternate;
+  }
+  .mar__bolha--2 { animation-delay: -2.3s; }
+  .mar__bolha--3 { animation-delay: -4.6s; }
+}
+
+@keyframes bolha-sobe {
+  from { transform: translateY(0); }
+  to { transform: translateY(-6px); }
+}
+
+@media (max-width: 40rem) {
+  .mar--abertura,
+  .mar--entrada {
+    width: 90%;
+    opacity: 0.7;
+  }
 }
 
 /* ---------- Pílulas (relevância e urgência), chips e etiquetas ---------- */
@@ -1208,6 +1275,320 @@ select {
   margin-top: calc(-1 * var(--espaco-3));
 }
 
+/* ---------- Diagnósticos, Plano de ação, Alertas e Chatbot ---------- */
+.filtro__campo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espaco-2);
+}
+
+.chip--link {
+  color: var(--cor-texto);
+  text-decoration: none;
+  transition: box-shadow var(--transicao), border-color var(--transicao);
+}
+
+.chip--link:hover {
+  border-color: var(--cor-secundario-borda);
+  box-shadow: var(--sombra-cartao);
+}
+
+.etiqueta--destaque {
+  color: var(--cor-secundario-texto);
+  border-color: var(--cor-secundario-borda);
+  font-weight: 600;
+}
+
+.cartao--nao-lido {
+  border-color: var(--cor-media-marca);
+}
+
+.barra-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-3);
+  margin: 0 0 var(--espaco-5);
+}
+
+.cartao-acao {
+  display: flex;
+  gap: var(--espaco-4);
+  align-items: flex-start;
+}
+
+.cartao-acao__corpo {
+  flex: 1;
+  min-width: 0;
+}
+
+.posicao {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--cor-fundo-suave);
+  color: var(--cor-texto);
+  font-family: var(--fonte-titulo);
+  font-weight: 700;
+}
+
+.ponto-ia {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--cor-ia-marca);
+  margin-right: var(--espaco-2);
+  vertical-align: middle;
+}
+
+.sugestao-ordem {
+  margin: 0 0 var(--espaco-6);
+  padding: var(--espaco-5);
+  border-radius: var(--raio-cartao);
+  background: var(--cor-ia-fundo);
+}
+
+.sugestao-ordem__titulo {
+  font-size: 1.125rem;
+  color: var(--cor-ia-texto);
+}
+
+.lado-a-lado {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--espaco-4);
+  margin: var(--espaco-4) 0;
+}
+
+.lado {
+  background: var(--cor-superficie);
+}
+
+.lado--ia {
+  border-color: var(--cor-ia-marca);
+}
+
+.opcao--caixa {
+  border: 0;
+  padding: var(--espaco-1) 0;
+  font-size: var(--texto-p);
+}
+
+.opcao--caixa:has(input:checked) {
+  background: transparent;
+  box-shadow: none;
+}
+
+.linha-plano {
+  margin: 0;
+  min-width: 0;
+}
+
+.linha-plano__legenda {
+  font-family: var(--fonte-titulo);
+  font-weight: 600;
+  display: inline-flex;
+  gap: var(--espaco-2);
+  align-items: center;
+  padding: 0 var(--espaco-1);
+}
+
+.campos-linha {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0 var(--espaco-4);
+}
+
+.campos-linha select,
+.campos-linha input {
+  width: 100%;
+}
+
+input[type="date"],
+input[type="url"],
+input[type="password"],
+input[type="file"] {
+  font: inherit;
+  color: var(--cor-texto);
+  background: var(--cor-fundo);
+  border: 1px solid var(--cor-borda-controle);
+  border-radius: var(--raio-controle);
+  padding: var(--espaco-2) var(--espaco-3);
+  min-height: 2.5rem;
+  max-width: 100%;
+}
+
+input[type="url"] {
+  width: 100%;
+}
+
+.corpo-alerta h2 {
+  font-size: 1.25rem;
+}
+
+.corpo-alerta h3 {
+  font-size: var(--texto-g);
+  margin-top: var(--espaco-5);
+}
+
+.resposta-chat__pergunta {
+  font-size: var(--texto-g);
+  font-weight: 500;
+}
+
+.resposta-chat__ia {
+  margin-top: var(--espaco-4);
+  padding: var(--espaco-4) var(--espaco-5);
+  border-radius: var(--raio-cartao-p);
+  background: var(--cor-ia-fundo);
+}
+
+.resposta-chat__rotulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaco-2);
+  color: var(--cor-ia-texto);
+  font-weight: 600;
+}
+
+.ref-citacao {
+  font-size: var(--texto-pp);
+  margin-left: 0.2em;
+  vertical-align: super;
+  text-decoration: none;
+}
+
+.lista-citacoes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lista-citacoes > li + li {
+  margin-top: var(--espaco-4);
+}
+
+.lista-citacoes__titulo {
+  margin-bottom: var(--espaco-1);
+}
+
+.lista-citacoes__n {
+  font-weight: 600;
+  color: var(--cor-texto-suave);
+}
+
+/* ---------- Entrada (/app/entrar): marca Nemo, cartão arredondado e mar de dados no topo ---------- */
+.entrada {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espaco-4);
+  padding: var(--espaco-6) var(--espaco-4);
+  background: var(--cor-fundo);
+}
+
+.entrada__cartao {
+  width: 100%;
+  max-width: 26rem;
+  background: var(--cor-superficie);
+  border-radius: var(--raio-abertura);
+  box-shadow: var(--sombra-cartao);
+  overflow: hidden;
+}
+
+.entrada__topo {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: var(--espaco-6) var(--espaco-6) var(--espaco-5);
+  background: linear-gradient(135deg, var(--cor-abertura-de) 0%, var(--cor-abertura-ate) 100%);
+}
+
+.entrada__titulo {
+  font-size: 1.75rem;
+  margin: var(--espaco-4) 0 var(--espaco-1);
+}
+
+.entrada__sub {
+  margin: 0;
+  color: var(--cor-texto-suave);
+}
+
+.entrada__corpo {
+  padding: var(--espaco-5) var(--espaco-6) var(--espaco-6);
+}
+
+.entrada__corpo .formulario {
+  margin-top: 0;
+}
+
+.entrada__corpo input[type="text"],
+.entrada__corpo input[type="password"] {
+  width: 100%;
+}
+
+.entrada__demo {
+  font-size: var(--texto-p);
+  color: var(--cor-texto-suave);
+  border-left: 3px solid var(--cor-demo-linha);
+  padding-left: var(--espaco-3);
+  margin: 0 0 var(--espaco-4);
+}
+
+.entrada__botao {
+  width: 100%;
+  justify-content: center;
+}
+
+.entrada__rodape {
+  margin: 0;
+  font-size: var(--texto-p);
+  color: var(--cor-texto-suave);
+}
+
+.logo--grande .logo__simbolo {
+  width: 3rem;
+  height: 3rem;
+}
+
+.logo--grande .logo__nome {
+  font-size: 2rem;
+}
+
+p.logo {
+  margin: 0;
+}
+
+.cabecalho__sair {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espaco-2);
+}
+
+.cabecalho__erro {
+  font-size: var(--texto-p);
+  color: var(--cor-cabecalho-texto);
+}
+
+.cabecalho__erro:empty {
+  display: none;
+}
+
+@media (max-width: 40rem) {
+  .entrada__topo,
+  .entrada__corpo {
+    padding-left: var(--espaco-4);
+    padding-right: var(--espaco-4);
+  }
+}
+
 /* ---------- Formulário ---------- */
 .formulario {
   margin-top: var(--espaco-4);
@@ -1341,8 +1722,7 @@ textarea[aria-invalid="true"] {
     padding: 0 var(--espaco-4);
   }
 
-  .logo__nome-resto,
-  .logo__assinatura {
+  .cabecalho .logo__assinatura {
     position: absolute;
     width: 1px;
     height: 1px;

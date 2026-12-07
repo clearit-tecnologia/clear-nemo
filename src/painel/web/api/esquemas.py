@@ -27,7 +27,7 @@ class Erro(Modelo):
 
     erro: str = Field(description="sem_sessao | perfil | csrf | conflito | validacao | nao_encontrado | ...")
     mensagem: str
-    entrar: str | None = Field(None, description="Só no 401: URL da entrada com o destino na SPA")
+    entrar: str | None = Field(None, description="Só no 401 `sem_sessao`: URL da entrada (`/app/entrar`) com o destino")
     campos: dict[str, str] | None = Field(None, description="Só no 422: campo → mensagem (`geral` = formulário)")
 
 
@@ -42,6 +42,33 @@ class Sessao(Modelo):
     csrf_token: str = Field(description="Enviar no cabeçalho X-CSRF-Token em todo POST")
     ambiente: str
     demo: bool = Field(description="Ambiente com dados fictícios (dev ou demo)")
+
+
+class Entrada(Modelo):
+    """`GET /api/sessao/entrada`: dados da tela de entrada. Com sessão, só `ja_autenticado` e `destino`."""
+
+    ja_autenticado: bool
+    destino: str = Field(description="Destino já saneado (só caminho interno); ir para ele depois de entrar")
+    csrf: str | None = Field(None, description="Token CSRF de pré-sessão: enviar no X-CSRF-Token do POST /api/sessao")
+    provedor: str | None = Field(None, description="Provedor de login (`teste` na fase A)")
+    modo: Literal["usuario_senha"] | None = Field(None, description="Como entrar: formulário de usuário e senha")
+
+
+class Entrar(BaseModel):
+    """Corpo de `POST /api/sessao` (mesmos limites do formulário `POST /entrar`)."""
+
+    model_config = ConfigDict(extra="forbid")
+    usuario: str = Field("", max_length=200)
+    senha: str = Field("", max_length=1024)
+    destino: str = Field("/app", max_length=1024, description="Saneado no servidor (só caminho interno)")
+
+
+class ResultadoEntrada(Modelo):
+    destino: str = Field(description="Destino saneado: navegar para ele")
+
+
+class ResultadoSaida(Modelo):
+    entrar: str = Field(description="Tela de entrada, com o aviso de saída")
 
 
 class Atualizacao(Modelo):

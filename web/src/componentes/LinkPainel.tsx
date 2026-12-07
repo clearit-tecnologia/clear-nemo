@@ -15,6 +15,8 @@ export function LinkPainel({ href, className, children, ...resto }: Props) {
     );
   }
   if (d.tipo === "externo") {
+    // Só http(s): qualquer outro esquema (javascript:, data:…) vira texto, nunca link.
+    if (!/^https?:\/\//i.test(d.href)) return <span className={className}>{children}</span>;
     return (
       <a href={d.href} className={className} rel="noopener noreferrer" {...resto}>
         {children}

@@ -10,17 +10,13 @@ describe("casca do app", () => {
     const { container } = renderApp("/");
     expect(await screen.findByText("Ambiente de demonstração · dados fictícios")).toBeTruthy();
     const cab = screen.getByRole("banner");
-    const logo = within(cab).getByRole("link", { name: "Painel Tributário por ClearIT, página inicial" });
+    const logo = within(cab).getByRole("link", { name: "Nemo por ClearIT, página inicial" });
     expect(logo.getAttribute("href")).toBe("/app");
     expect(logo.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
     expect(within(cab).getByText("Ana")).toBeTruthy();
     expect(within(cab).getByText("Administradora")).toBeTruthy();
 
-    const sair = within(cab).getByRole("button", { name: "Sair" }).closest("form")!;
-    expect(sair.getAttribute("method")).toBe("post");
-    expect(sair.getAttribute("action")).toBe("/sair");
-    const campo = sair.querySelector<HTMLInputElement>('input[name="csrf_token"]');
-    expect(campo?.value).toBe("token-csrf-de-exemplo");
+    expect(within(cab).getByRole("button", { name: "Sair" }).closest("form")).toBeNull();
 
     const nav = screen.getByRole("navigation", { name: "Principal" });
     expect(within(nav).getByRole("link", { name: "Início" }).getAttribute("href")).toBe("/app");
@@ -29,10 +25,10 @@ describe("casca do app", () => {
     expect(within(nav).getByRole("link", { name: "Descartados" }).getAttribute("href")).toBe("/app/descartados");
     expect(within(nav).queryByRole("link", { name: "Dashboard antigo" })).toBeNull();
     for (const [nome, href] of [
-      ["Diagnósticos", "/revisao"],
-      ["Plano de ação", "/acoes"],
-      ["Alertas", "/alertas"],
-      ["Chatbot", "/chat"],
+      ["Diagnósticos", "/app/revisao"],
+      ["Plano de ação", "/app/acoes"],
+      ["Alertas", "/app/alertas"],
+      ["Chatbot", "/app/chat"],
     ]) {
       expect(within(nav).getByRole("link", { name: nome! }).getAttribute("href")).toBe(href);
     }
@@ -64,7 +60,7 @@ describe("casca do app", () => {
     instalarApi({ "GET /api/sessao": { status: 401, corpo: fixture("erro_sem_sessao") } });
     const ir = vi.spyOn(navegador, "ir").mockImplementation(() => undefined);
     renderApp("/");
-    await waitFor(() => expect(ir).toHaveBeenCalledWith("/entrar?destino=/app"));
+    await waitFor(() => expect(ir).toHaveBeenCalledWith("/app/entrar?destino=/app"));
     expect(await screen.findByText(/Levando você para a entrada/)).toBeTruthy();
   });
 
@@ -99,6 +95,45 @@ describe("casca do app", () => {
     expect(container.querySelector(".logo--claro")).toBeTruthy();
     expect(container.querySelector("[style]")).toBeNull();
     await semViolacoes(container);
+  });
+
+  it("Sair usa POST /api/sessao/sair com CSRF e vai para a entrada com o aviso", async () => {
+    const { chamadas } = instalarApi({ "POST /api/sessao/sair": { corpo: fixture("saida_resultado") } });
+    const ir = vi.spyOn(navegador, "ir").mockImplementation(() => undefined);
+    renderApp("/");
+    await userEvent.click(await within(await screen.findByRole("banner")).findByRole("button", { name: "Sair" }));
+    await waitFor(() => expect(ir).toHaveBeenCalledWith("/app/entrar?msg=saiu"));
+    const post = chamadas.find((c) => c.metodo === "POST")!;
+    expect(post.url).toBe("/api/sessao/sair");
+    expect(post.cabecalhos["X-CSRF-Token"]).toBe("token-csrf-de-exemplo");
+  });
+
+  it("Sair com resposta de outro site cai na entrada local", async () => {
+    instalarApi({ "POST /api/sessao/sair": { corpo: { entrar: "//mal.example/x" } } });
+    const ir = vi.spyOn(navegador, "ir").mockImplementation(() => undefined);
+    renderApp("/");
+    await userEvent.click(await within(await screen.findByRole("banner")).findByRole("button", { name: "Sair" }));
+    await waitFor(() => expect(ir).toHaveBeenCalledWith("/app/entrar?msg=saiu"));
+  });
+
+  it("marca Nemo: logo com texto acessível “Nemo”, título das páginas, favicon e decoração escondida", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    instalarApi();
+    renderApp("/");
+    const cab = await screen.findByRole("banner");
+    const logo = within(cab).getByRole("link", { name: /^Nemo por ClearIT/ });
+    expect(logo.querySelector(".logo__nome")?.textContent).toBe("Nemo");
+    expect(logo.querySelector(".logo__assinatura")?.textContent).toBe("por ClearIT");
+    expect(logo.textContent).not.toMatch(/Painel Tributário/);
+    await waitFor(() => expect(document.title).toMatch(/· Nemo$/));
+    const mar = document.querySelector(".mar");
+    expect(mar?.getAttribute("aria-hidden")).toBe("true");
+    const indice = readFileSync(resolve(process.cwd(), "index.html"), "utf8");
+    expect(indice).toContain("<title>Nemo · ClearIT</title>");
+    const favicon = readFileSync(resolve(process.cwd(), "public/favicon.svg"), "utf8");
+    expect(favicon).toContain("<title>Nemo</title>");
+    expect(favicon).not.toMatch(/#f[0-9a-f]8[0-9a-f]{3}|orange/i);
   });
 
   it("tela de rota inexistente e axe", async () => {

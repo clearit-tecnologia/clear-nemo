@@ -1,6 +1,7 @@
-import { Link } from "react-router-dom";
+import { DecoracaoMar } from "../componentes/Mar";
+import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api/api";
-import type { Frase, Urgencia } from "../api/modelos";
+import type { ContagensResumo, Frase } from "../api/modelos";
 import { Carregando, EstadoErro, EstadoVazio } from "../componentes/Estados";
 import { FraseResumo } from "../componentes/FraseResumo";
 import { SeloPresumido } from "../componentes/Selos";
@@ -20,44 +21,44 @@ export function agrupar(frases: Frase[]): { destaque: Frase[]; demais: Frase[] }
   return { destaque, demais: frases.filter((f) => !destaque.includes(f)) };
 }
 
-const ROTULO_CONTA: Record<Urgencia, [string, string]> = {
-  alta: ["urgente", "urgentes"],
-  media: ["de atenção", "de atenção"],
-  baixa: ["para saber", "para saber"],
-};
+type Conta = { chave: keyof ContagensResumo; um: string; varios: string; para: string; nivel?: "alta" | "media" };
 
-function Numeros({ frases, total }: { frases: Frase[]; total: number }) {
-  const contas = (["alta", "media", "baixa"] as const)
-    .map((u) => [u, frases.filter((f) => f.urgencia === u).length] as const)
-    .filter(([, n]) => n > 0);
+/** Números da abertura: vêm de `contagens` (consulta), no mesmo retrato do resumo. */
+const CONTAS: ReadonlyArray<Conta> = [
+  { chave: "acoes_atrasadas", um: "ação atrasada", varios: "ações atrasadas", para: "/acoes?estado=abertas", nivel: "alta" },
+  { chave: "revisoes_pendentes", um: "revisão pendente", varios: "revisões pendentes", para: "/revisao?estado=aguardando_revisao", nivel: "media" },
+  { chave: "acoes_vencendo_7d", um: "ação vence em 7 dias", varios: "ações vencem em 7 dias", para: "/acoes?estado=abertas", nivel: "media" },
+  { chave: "normas_alta_novas", um: "norma nova de relevância alta", varios: "normas novas de relevância alta", para: "/feed" },
+  { chave: "alertas_nao_lidos", um: "alerta não lido", varios: "alertas não lidos", para: "/alertas?estado=nao_lidos" },
+];
+
+function Numeros({ contagens, total }: { contagens: ContagensResumo; total: number }) {
   return (
     <ul className="abertura__numeros" aria-label="Resumo em números">
       <li className="chip">
         <strong>{total.toLocaleString("pt-BR")}</strong> {total === 1 ? "assunto" : "assuntos"}
       </li>
-      {contas.map(([u, n]) => (
-        <li key={u} className={`chip chip--${u}`}>
-          <span className="chip__ponto" aria-hidden="true" />
-          <strong>{n.toLocaleString("pt-BR")}</strong> {ROTULO_CONTA[u][n === 1 ? 0 : 1]}
-        </li>
-      ))}
+      {CONTAS.filter((c) => contagens[c.chave] > 0).map((c) => {
+        const n = contagens[c.chave];
+        return (
+          <li key={c.chave}>
+            <Link to={c.para} className={`chip chip--link${c.nivel ? ` chip--${c.nivel}` : ""}`}>
+              {c.nivel ? <span className="chip__ponto" aria-hidden="true" /> : null}
+              <strong>{n.toLocaleString("pt-BR")}</strong> {n === 1 ? c.um : c.varios}
+            </Link>
+          </li>
+        );
+      })}
     </ul>
-  );
-}
-
-/** Curva decorativa da abertura (SVG no próprio componente; cor via CSS, sem atributo style). */
-function Curva() {
-  return (
-    <svg className="abertura__curva" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      <path d="M400 0v200H170c60-20 95-70 120-120C315 30 350 6 400 0Z" fill="currentColor" />
-    </svg>
   );
 }
 
 /** Início = Resumo do dia: "você precisa ver isso por causa disso", em linguagem natural e em ordem. */
 export function Inicio() {
   const sessao = usarSessao();
-  const { recurso, recarregar } = usarRecurso((s) => api.resumoDoDia(s), "resumo");
+  const [params] = useSearchParams();
+  const todas = params.get("todas") === "1";
+  const { recurso, recarregar } = usarRecurso((s) => api.resumoDoDia(s, todas), `resumo|${todas}`);
   usarTituloDocumento("Início");
 
   const r = recurso.estado === "ok" ? recurso.dados : null;
@@ -68,7 +69,7 @@ export function Inicio() {
   return (
     <div className="pagina pagina--leitura inicio">
       <div className="abertura">
-        <Curva />
+        <DecoracaoMar />
         <div className="abertura__texto">
           <h1 className="titulo-pagina titulo-saudacao" tabIndex={-1}>
             {titulo}
@@ -84,7 +85,7 @@ export function Inicio() {
               )}
             </p>
           ) : null}
-          {r && r.frases.length > 0 ? <Numeros frases={r.frases} total={r.total_frases} /> : null}
+          {r && r.frases.length > 0 ? <Numeros contagens={r.contagens} total={r.total_frases} /> : null}
         </div>
       </div>
 
@@ -131,10 +132,15 @@ export function Inicio() {
         </section>
       ) : null}
 
-      {r && r.ha_mais ? (
+      {r && r.ha_mais && !todas ? (
         <p className="ver-tudo">
           Mostrando {r.frases.length} de {plural(r.total_frases, "assunto", "assuntos")}.{" "}
-          <Link to="/feed">Ver tudo no feed</Link>
+          <Link to="/?todas=1">Ver tudo</Link>
+        </p>
+      ) : null}
+      {r && todas ? (
+        <p className="ver-tudo">
+          Mostrando todos os {plural(r.frases.length, "assunto", "assuntos")}. <Link to="/">Mostrar só os principais</Link>
         </p>
       ) : null}
 

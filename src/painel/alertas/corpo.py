@@ -21,7 +21,7 @@ from painel.nucleo.ia.privacidade import GuardaPrivacidade
 
 DIR_MODELOS = Path(__file__).parent / "modelos"
 MODELO_VERSAO = "alerta/v1"
-RODAPE = "Painel Tributário ClearIT · mensagem automática; responda pelo painel."
+RODAPE = "Nemo por ClearIT · mensagem automática; responda pelo painel."
 _ESTILO = re.compile(r"\sstyle\s*=", re.I)
 # Ids técnicos nos links do painel (UUID canônico, minúsculo). A varredura tolerante da guarda junta letras e dígitos
 # através de `/` e `-` e, por acaso (~0,8% por link), lê "itens/cee40682-8" como CNPJ alfanumérico válido. O id é

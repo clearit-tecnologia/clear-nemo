@@ -1,6 +1,6 @@
 """Autorização no servidor (spec 010 §5.2): toda rota declara a permissão com `Depends(exige(Permissao.X))`.
 
-- Sem sessão: redireciona para `/entrar?destino=<caminho>` (sem auditoria: é ruído anônimo; plano 010 §6).
+- Sem sessão: redireciona para `/app/entrar?destino=<caminho>` (sem auditoria: é ruído anônimo; plano 010 §6).
 - Método que altera dados (POST, PUT, PATCH, DELETE): exige `Origin`/`Referer` permitido e o token CSRF da
   sessão (campo `csrf_token` do formulário ou cabeçalho `X-CSRF-Token`).
 - Perfil sem a permissão ou CSRF inválido: 403 em pt-BR + auditoria `acesso_negado`.

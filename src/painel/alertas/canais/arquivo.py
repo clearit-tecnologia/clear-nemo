@@ -18,7 +18,7 @@ from painel.alertas.canais.base import Envio, Mensagem
 from painel.nucleo import tempo
 from painel.nucleo.config import ConfiguracaoInvalida
 
-REMETENTE_PADRAO = "Painel Tributário <alertas@painel-tributario.invalid>"
+REMETENTE_PADRAO = "Nemo por ClearIT <alertas@painel-tributario.invalid>"
 
 
 def diretorio_saida() -> Path:

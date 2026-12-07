@@ -1,5 +1,5 @@
 {
   "erro": "sem_sessao",
   "mensagem": "Entre no painel para continuar.",
-  "entrar": "/entrar?destino=/app"
+  "entrar": "/app/entrar?destino=/app"
 }

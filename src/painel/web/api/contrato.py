@@ -15,7 +15,7 @@ from fastapi import FastAPI
 from painel.web.api import criar_roteador
 
 ARQUIVO_PADRAO = Path("web") / "contrato" / "openapi.json"
-TITULO = "Painel Tributário — API"
+TITULO = "Nemo — API"
 VERSAO = "1"
 
 

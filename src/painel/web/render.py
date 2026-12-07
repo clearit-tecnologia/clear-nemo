@@ -25,7 +25,7 @@ from painel.web.presumidos import PRESUMIDOS
 DIR_TEMPLATES = Path(__file__).parent / "templates"
 PREFIXO_ESTATICO = "/estatico"
 COOKIE_TEMA = "painel_tema"
-TITULO_PADRAO = "Painel Tributário"
+TITULO_PADRAO = "Nemo"
 
 # `?msg=<codigo>` só escolhe uma destas; texto livre da URL nunca vai para a tela.
 MENSAGENS: dict[str, Mensagem] = {

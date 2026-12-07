@@ -1,7 +1,7 @@
 """Erros da API JSON (`/api/*`) em pt-BR, no lugar das páginas HTML e do redirecionamento para a entrada.
 
-Formato: `{"erro": <código>, "mensagem": <texto>}`; sem sessão vem `entrar` (URL da entrada, com o destino na SPA) e
-validação vem `campos` (campo → mensagem). Os tratadores de `painel.web.erros` decidem pelo caminho
+Formato: `{"erro": <código>, "mensagem": <texto>}`; sem sessão vem `entrar` (URL da entrada da SPA, `/app/entrar`,
+com o destino) e validação vem `campos` (campo → mensagem). Os tratadores de `painel.web.erros` decidem pelo caminho
 (`eh_api`) e chamam as funções daqui.
 """
 
@@ -19,6 +19,7 @@ from painel.acesso.autorizacao import MENSAGEM_CSRF
 
 PREFIXO_API = "/api/"
 PREFIXO_SPA = "/app"
+ENTRAR_SPA = PREFIXO_SPA + "/entrar"  # mesmo de `painel.web.rotas.acesso.ENTRAR_SPA`
 LIMITE_DESTINO = 300
 
 MENSAGENS: dict[int, tuple[str, str]] = {
@@ -99,7 +100,7 @@ def sem_sessao(request: Request, *, vencida: bool) -> JSONResponse:
         401,
         "sem_sessao",
         "Sua sessão expirou. Entre novamente para continuar." if vencida else MENSAGENS[401][1],
-        entrar=f"/entrar?{urlencode(parametros, safe='/')}",
+        entrar=f"{ENTRAR_SPA}?{urlencode(parametros, safe='/')}",
     )
 
 

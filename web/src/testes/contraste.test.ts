@@ -65,6 +65,10 @@ const TEXTO: Array<[string, string]> = [
   ["--cor-texto-suave", "--cor-abertura-ate"],
   ["--cor-texto", "--cor-abertura-curva"],
   ["--cor-texto-suave", "--cor-abertura-curva"],
+  // Marca Nemo: texto que passa por cima das ondas da decoração "mar de dados"
+  ["--cor-texto", "--cor-mar-onda-frente"],
+  ["--cor-texto-suave", "--cor-mar-onda-frente"],
+  ["--cor-link", "--cor-mar-onda-frente"],
   ["--cor-texto-suave", "--cor-chip-fundo"],
   ["--cor-alta-texto", "--cor-alta-fundo"],
   ["--cor-media-texto", "--cor-media-fundo"],
@@ -89,6 +93,11 @@ const TEXTO: Array<[string, string]> = [
   ["--cor-texto-suave", "--cor-fundo-suave"],
   ["--cor-secundario-texto", "--cor-fundo-suave"],
   ["--cor-erro-texto", "--cor-fundo-suave"],
+  // Lote 2: sugestão da IA e resposta do chatbot sobre o fundo lavanda; links e citações nele
+  ["--cor-link", "--cor-ia-fundo"],
+  ["--cor-secundario-texto", "--cor-ia-fundo"],
+  ["--cor-aviso-texto", "--cor-ia-fundo"],
+  ["--cor-texto", "--cor-aviso-fundo"],
 ];
 
 const NAO_TEXTO: Array<[string, string]> = [
@@ -111,6 +120,8 @@ const NAO_TEXTO: Array<[string, string]> = [
   ["--cor-ia-marca", "--cor-ia-fundo"],
   ["--cor-media-marca", "--cor-fundo"],
   ["--cor-borda-controle", "--cor-fundo-suave"],
+  ["--cor-borda-controle", "--cor-ia-fundo"],
+  ["--cor-secundario-borda", "--cor-ia-fundo"],
 ];
 
 describe.each([

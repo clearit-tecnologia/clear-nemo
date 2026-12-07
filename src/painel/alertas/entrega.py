@@ -24,7 +24,7 @@ log = logging.getLogger(__name__)
 
 ESPERAS = (timedelta(minutes=1), timedelta(minutes=2), timedelta(minutes=4))
 DOMINIO_MENSAGEM = "painel-tributario.invalid"
-PREFIXO_ASSUNTO = "[Painel Tributário]"
+PREFIXO_ASSUNTO = "[Nemo]"
 
 
 def id_mensagem(alerta_id: str) -> str:

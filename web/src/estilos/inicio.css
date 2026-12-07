@@ -3,15 +3,6 @@
  * botões, disclosure, citação) fica em componentes.css e nos tokens.
  */
 
-.inicio .abertura__curva {
-  position: absolute;
-  inset: 0 0 0 auto;
-  width: 55%;
-  height: 100%;
-  color: var(--cor-abertura-curva);
-  z-index: -1;
-}
-
 .inicio .titulo-saudacao {
   font-size: clamp(1.875rem, 1.4rem + 2vw, 2.5rem);
   font-weight: 600;
@@ -67,11 +58,4 @@
 
 .inicio .ver-tudo {
   text-align: center;
-}
-
-@media (max-width: 40rem) {
-  .inicio .abertura__curva {
-    width: 80%;
-    opacity: 0.7;
-  }
 }

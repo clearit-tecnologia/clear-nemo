@@ -2006,6 +2006,90 @@
         "title": "EncerrarAcao",
         "type": "object"
       },
+      "Entrada": {
+        "description": "`GET /api/sessao/entrada`: dados da tela de entrada. Com sessão, só `ja_autenticado` e `destino`.",
+        "properties": {
+          "csrf": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Token CSRF de pré-sessão: enviar no X-CSRF-Token do POST /api/sessao",
+            "title": "Csrf"
+          },
+          "destino": {
+            "description": "Destino já saneado (só caminho interno); ir para ele depois de entrar",
+            "title": "Destino",
+            "type": "string"
+          },
+          "ja_autenticado": {
+            "title": "Ja Autenticado",
+            "type": "boolean"
+          },
+          "modo": {
+            "anyOf": [
+              {
+                "const": "usuario_senha",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Como entrar: formulário de usuário e senha",
+            "title": "Modo"
+          },
+          "provedor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Provedor de login (`teste` na fase A)",
+            "title": "Provedor"
+          }
+        },
+        "required": [
+          "ja_autenticado",
+          "destino"
+        ],
+        "title": "Entrada",
+        "type": "object"
+      },
+      "Entrar": {
+        "additionalProperties": false,
+        "description": "Corpo de `POST /api/sessao` (mesmos limites do formulário `POST /entrar`).",
+        "properties": {
+          "destino": {
+            "default": "/app",
+            "description": "Saneado no servidor (só caminho interno)",
+            "maxLength": 1024,
+            "title": "Destino",
+            "type": "string"
+          },
+          "senha": {
+            "default": "",
+            "maxLength": 1024,
+            "title": "Senha",
+            "type": "string"
+          },
+          "usuario": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Usuario",
+            "type": "string"
+          }
+        },
+        "title": "Entrar",
+        "type": "object"
+      },
       "EntregaAlerta": {
         "properties": {
           "canal": {
@@ -2061,7 +2145,7 @@
                 "type": "null"
               }
             ],
-            "description": "Só no 401: URL da entrada com o destino na SPA",
+            "description": "Só no 401 `sem_sessao`: URL da entrada (`/app/entrar`) com o destino",
             "title": "Entrar"
           },
           "erro": {
@@ -4791,6 +4875,20 @@
         "title": "ResultadoDecisao",
         "type": "object"
       },
+      "ResultadoEntrada": {
+        "properties": {
+          "destino": {
+            "description": "Destino saneado: navegar para ele",
+            "title": "Destino",
+            "type": "string"
+          }
+        },
+        "required": [
+          "destino"
+        ],
+        "title": "ResultadoEntrada",
+        "type": "object"
+      },
       "ResultadoGeracao": {
         "properties": {
           "acao_ids": {
@@ -4885,6 +4983,20 @@
           "revisao"
         ],
         "title": "ResultadoRevisao",
+        "type": "object"
+      },
+      "ResultadoSaida": {
+        "properties": {
+          "entrar": {
+            "description": "Tela de entrada, com o aviso de saída",
+            "title": "Entrar",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entrar"
+        ],
+        "title": "ResultadoSaida",
         "type": "object"
       },
       "ResumoAlerta": {
@@ -5610,7 +5722,7 @@
     }
   },
   "info": {
-    "title": "Painel Tributário — API",
+    "title": "Nemo — API",
     "version": "1"
   },
   "openapi": "3.1.0",
@@ -8193,6 +8305,227 @@
           }
         },
         "summary": "Sessao",
+        "tags": [
+          "sessão"
+        ]
+      },
+      "post": {
+        "description": "Pública. Mesma regra do `POST /entrar` (`acesso.autenticar`); o CSRF de pré-sessão vem só no cabeçalho.",
+        "operationId": "entrar_api_sessao_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Entrar"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoEntrada"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Usuário ou senha inválidos (`credencial`)"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "CSRF de pré-sessão ou origem inválidos (`csrf`)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Bloqueio por tentativas sem sucesso (`bloqueio`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Entrar",
+        "tags": [
+          "sessão"
+        ]
+      }
+    },
+    "/api/sessao/entrada": {
+      "get": {
+        "description": "Pública. Sem sessão: cria ou renova o cookie de pré-sessão e devolve o token CSRF dele. Com sessão: só\n`ja_autenticado` e o destino (a tela vai direto para ele).",
+        "operationId": "entrada_api_sessao_entrada_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "destino",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Destino"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Entrada"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Entrada",
+        "tags": [
+          "sessão"
+        ]
+      }
+    },
+    "/api/sessao/sair": {
+      "post": {
+        "operationId": "sair_api_sessao_sair_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoSaida"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Sair",
         "tags": [
           "sessão"
         ]

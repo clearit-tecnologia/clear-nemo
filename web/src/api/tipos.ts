@@ -483,7 +483,49 @@ export interface paths {
         /** Sessao */
         get: operations["sessao_api_sessao_get"];
         put?: never;
+        /**
+         * Entrar
+         * @description Pública. Mesma regra do `POST /entrar` (`acesso.autenticar`); o CSRF de pré-sessão vem só no cabeçalho.
+         */
+        post: operations["entrar_api_sessao_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessao/entrada": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Entrada
+         * @description Pública. Sem sessão: cria ou renova o cookie de pré-sessão e devolve o token CSRF dele. Com sessão: só
+         *     `ja_autenticado` e o destino (a tela vai direto para ele).
+         */
+        get: operations["entrada_api_sessao_entrada_get"];
+        put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessao/sair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sair */
+        post: operations["sair_api_sessao_sair_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1193,6 +1235,56 @@ export interface components {
             /** Numero Base */
             numero_base: number;
         };
+        /**
+         * Entrada
+         * @description `GET /api/sessao/entrada`: dados da tela de entrada. Com sessão, só `ja_autenticado` e `destino`.
+         */
+        Entrada: {
+            /**
+             * Csrf
+             * @description Token CSRF de pré-sessão: enviar no X-CSRF-Token do POST /api/sessao
+             */
+            csrf?: string | null;
+            /**
+             * Destino
+             * @description Destino já saneado (só caminho interno); ir para ele depois de entrar
+             */
+            destino: string;
+            /** Ja Autenticado */
+            ja_autenticado: boolean;
+            /**
+             * Modo
+             * @description Como entrar: formulário de usuário e senha
+             */
+            modo?: "usuario_senha" | null;
+            /**
+             * Provedor
+             * @description Provedor de login (`teste` na fase A)
+             */
+            provedor?: string | null;
+        };
+        /**
+         * Entrar
+         * @description Corpo de `POST /api/sessao` (mesmos limites do formulário `POST /entrar`).
+         */
+        Entrar: {
+            /**
+             * Destino
+             * @description Saneado no servidor (só caminho interno)
+             * @default /app
+             */
+            destino: string;
+            /**
+             * Senha
+             * @default
+             */
+            senha: string;
+            /**
+             * Usuario
+             * @default
+             */
+            usuario: string;
+        };
         /** EntregaAlerta */
         EntregaAlerta: {
             /** Canal */
@@ -1218,7 +1310,7 @@ export interface components {
             } | null;
             /**
              * Entrar
-             * @description Só no 401: URL da entrada com o destino na SPA
+             * @description Só no 401 `sem_sessao`: URL da entrada (`/app/entrar`) com o destino
              */
             entrar?: string | null;
             /**
@@ -2133,6 +2225,14 @@ export interface components {
             /** Mensagem */
             mensagem: string;
         };
+        /** ResultadoEntrada */
+        ResultadoEntrada: {
+            /**
+             * Destino
+             * @description Destino saneado: navegar para ele
+             */
+            destino: string;
+        };
         /** ResultadoGeracao */
         ResultadoGeracao: {
             /** Acao Ids */
@@ -2175,6 +2275,14 @@ export interface components {
             /** Mensagem */
             mensagem: string;
             revisao: components["schemas"]["DetalheRevisao"];
+        };
+        /** ResultadoSaida */
+        ResultadoSaida: {
+            /**
+             * Entrar
+             * @description Tela de entrada, com o aviso de saída
+             */
+            entrar: string;
         };
         /** ResumoAlerta */
         ResumoAlerta: {
@@ -4366,6 +4474,189 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Sessao"];
+                };
+            };
+            /** @description Sem sessão: `entrar` traz a URL de entrada com o destino na SPA */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Campos inválidos (`campos`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro interno (com código para o suporte) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    entrar_api_sessao_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Entrar"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoEntrada"];
+                };
+            };
+            /** @description Usuário ou senha inválidos (`credencial`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description CSRF de pré-sessão ou origem inválidos (`csrf`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Campos inválidos (`campos`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Bloqueio por tentativas sem sucesso (`bloqueio`) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro interno (com código para o suporte) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    entrada_api_sessao_entrada_get: {
+        parameters: {
+            query?: {
+                destino?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Entrada"];
+                };
+            };
+            /** @description Sem sessão: `entrar` traz a URL de entrada com o destino na SPA */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Campos inválidos (`campos`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro interno (com código para o suporte) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    sair_api_sessao_sair_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoSaida"];
                 };
             };
             /** @description Sem sessão: `entrar` traz a URL de entrada com o destino na SPA */

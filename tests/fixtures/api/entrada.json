@@ -1,0 +1,7 @@
+{
+  "ja_autenticado": false,
+  "destino": "/app/feed?aba=governo",
+  "csrf": "token-csrf-de-pre-sessao-de-exemplo",
+  "provedor": "teste",
+  "modo": "usuario_senha"
+}

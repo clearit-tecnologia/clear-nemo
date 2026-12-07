@@ -31,7 +31,7 @@ def test_sem_sessao_redireciona_para_entrar(banco, tmp_path):
         resposta = c.get(caminho)
         assert resposta.status_code == 303
         url = urlsplit(resposta.headers["location"])
-        assert url.path == "/entrar"
+        assert url.path == "/app/entrar"
         assert parse_qs(url.query)["destino"] == [caminho]
 
 

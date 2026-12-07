@@ -1,10 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { BarraAtualizacao } from "../componentes/BarraAtualizacao";
+import { api, caminhoSeguro, ENTRAR, ErroApi, navegador } from "../api/api";
 import { Logo } from "../componentes/Logo";
 import { usarSessao, pode } from "../util/sessao";
-import { TELAS_ANTIGAS } from "../util/rotas";
 import { definirTema, temaEfetivo, type Tema } from "../util/tema";
+
+const NAVEGACAO: ReadonlyArray<{ rotulo: string; para: string; permissao?: string }> = [
+  { rotulo: "Início", para: "/" },
+  { rotulo: "Painel", para: "/painel" },
+  { rotulo: "Feed", para: "/feed" },
+  { rotulo: "Descartados", para: "/descartados" },
+  { rotulo: "Diagnósticos", para: "/revisao" },
+  { rotulo: "Plano de ação", para: "/acoes" },
+  { rotulo: "Alertas", para: "/alertas" },
+  { rotulo: "Chatbot", para: "/chat", permissao: "usar_chatbot" },
+];
 
 const ROTULO_PERFIL: Record<string, string> = { administradora: "Administradora", leitura: "Leitura" };
 
@@ -65,12 +76,7 @@ export function Casca() {
               <span className="cabecalho__perfil">{ROTULO_PERFIL[sessao.perfil] ?? sessao.perfil}</span>
             </p>
             <BotaoTema />
-            <form method="post" action="/sair" className="cabecalho__sair">
-              <input type="hidden" name="csrf_token" value={sessao.csrf_token} />
-              <button type="submit" className="cabecalho__botao">
-                Sair
-              </button>
-            </form>
+            <BotaoSair />
           </div>
         </div>
       </header>
@@ -78,33 +84,11 @@ export function Casca() {
       <nav className="navegacao" aria-label="Principal">
         <div className="navegacao__interno">
           <ul className="navegacao__lista">
-            <li>
-              <NavLink to="/" end className="navegacao__link">
-                Início
-              </NavLink>
-            </li>
-            <li>
-              <NavLink to="/painel" className="navegacao__link">
-                Painel
-              </NavLink>
-            </li>
-            <li>
-              <NavLink to="/feed" className="navegacao__link">
-                Feed
-              </NavLink>
-            </li>
-            <li>
-              <NavLink to="/descartados" className="navegacao__link">
-                Descartados
-              </NavLink>
-            </li>
-          </ul>
-          <ul className="navegacao__lista navegacao__lista--antigas" aria-label="Telas atuais">
-            {TELAS_ANTIGAS.filter((t) => !t.permissao || pode(sessao, t.permissao)).map((t) => (
-              <li key={t.href}>
-                <a href={t.href} className="navegacao__link navegacao__link--antiga">
-                  {t.rotulo}
-                </a>
+            {NAVEGACAO.filter((n) => !n.permissao || pode(sessao, n.permissao)).map((n) => (
+              <li key={n.para}>
+                <NavLink to={n.para} end={n.para === "/"} className="navegacao__link">
+                  {n.rotulo}
+                </NavLink>
               </li>
             ))}
           </ul>
@@ -120,8 +104,37 @@ export function Casca() {
       </main>
 
       <footer className="rodape">
-        <p>ClearIT · Painel Tributário · uso interno do time fiscal</p>
+        <p>Nemo · ClearIT · uso interno do time fiscal</p>
       </footer>
+    </div>
+  );
+}
+
+/** Sai pela API (CSRF da sessão no cabeçalho) e vai para a entrada com o aviso de saída. */
+function BotaoSair() {
+  const [saindo, setSaindo] = useState(false);
+  const [erro, setErro] = useState("");
+  async function sair() {
+    setSaindo(true);
+    setErro("");
+    try {
+      const r = await api.sair();
+      navegador.ir(caminhoSeguro(r.entrar) ?? `${ENTRAR}?msg=saiu`);
+    } catch (x) {
+      if (!(x instanceof ErroApi && x.status === 401)) {
+        setErro(x instanceof ErroApi ? x.message : "Não foi possível sair agora.");
+        setSaindo(false);
+      }
+    }
+  }
+  return (
+    <div className="cabecalho__sair">
+      <button type="button" className="cabecalho__botao" onClick={sair} disabled={saindo} aria-describedby={erro ? "erro-sair" : undefined}>
+        {saindo ? "Saindo…" : "Sair"}
+      </button>
+      <span id="erro-sair" className="cabecalho__erro" aria-live="polite">
+        {erro}
+      </span>
     </div>
   );
 }

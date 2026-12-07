@@ -54,7 +54,7 @@
         ]
       }
     ],
-    "rodape": "Painel Tributário ClearIT · mensagem automática; responda pelo painel."
+    "rodape": "Nemo por ClearIT · mensagem automática; responda pelo painel."
   },
-  "corpo_html": "<div class=\"alerta-email\">\n<h2>1 item elevado para relevância alta na reavaliação diária</h2><p>Itens que passaram a ter vigência próxima (data de referência 06/01/2027).</p><p><a href=\"/feed\">Abrir o feed</a></p><h3>Itens</h3><ul><li><a href=\"/itens/f62b1df4-e647-5230-9593-bfdaa7d2dbfb\">Ato Conjunto RFB/CGIBS nº 7/2026 — notas de débito nas faturas de locação de equipamentos</a> (vigência 06/01/2027)</li></ul><p><small>Painel Tributário ClearIT · mensagem automática; responda pelo painel.</small></p>\n</div>\n"
+  "corpo_html": "<div class=\"alerta-email\">\n<h2>1 item elevado para relevância alta na reavaliação diária</h2><p>Itens que passaram a ter vigência próxima (data de referência 06/01/2027).</p><p><a href=\"/feed\">Abrir o feed</a></p><h3>Itens</h3><ul><li><a href=\"/itens/f62b1df4-e647-5230-9593-bfdaa7d2dbfb\">Ato Conjunto RFB/CGIBS nº 7/2026 — notas de débito nas faturas de locação de equipamentos</a> (vigência 06/01/2027)</li></ul><p><small>Nemo por ClearIT · mensagem automática; responda pelo painel.</small></p>\n</div>\n"
 }

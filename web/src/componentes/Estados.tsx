@@ -1,3 +1,4 @@
+import { DecoracaoMar } from "./Mar";
 import type { ReactNode } from "react";
 import type { ErroApi } from "../api/api";
 
@@ -10,7 +11,12 @@ export function Carregando({ texto = "Carregando…" }: { texto?: string }) {
 }
 
 export function EstadoVazio({ children }: { children: ReactNode }) {
-  return <div className="estado estado--vazio">{children}</div>;
+  return (
+    <div className="estado estado--vazio">
+      <DecoracaoMar variante="vazio" />
+      {children}
+    </div>
+  );
 }
 
 const TITULOS: Record<number, string> = {

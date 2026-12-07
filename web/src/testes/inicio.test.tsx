@@ -35,9 +35,9 @@ describe("Início = Resumo do dia", () => {
     expect(within(segunda).getByRole("link", { name: "Ler e decidir" }).getAttribute("href")).toBe(
       "/app/itens/e643200d-f4c0-57cb-912c-c5658f8b7780",
     );
-    // Ações sem tela React abrem a tela atual por link comum.
+    // Os href da API (/acoes/…) viram rotas da SPA.
     expect(within(itens[0]!).getByRole("link", { name: "Abrir a ação" }).getAttribute("href")).toBe(
-      "/acoes/3ed2be66-a007-4a99-b39c-96487b27391d",
+      "/app/acoes/3ed2be66-a007-4a99-b39c-96487b27391d",
     );
     expect(within(itens[0]!).getByRole("link", { name: "Ver o item" }).getAttribute("href")).toBe(
       "/app/itens/54fdfd26-4256-5895-8d6c-a42afde81748",
@@ -64,19 +64,21 @@ describe("Início = Resumo do dia", () => {
     expect(screen.queryByRole("region", { name: "Também importante hoje" })).toBeNull();
   });
 
-  it("a abertura resume em números a partir das urgências", async () => {
-    const r = fixture<ResumoDia>("resumo_do_dia");
-    r.frases[6]!.urgencia = "media";
-    r.frases[5]!.urgencia = "baixa";
-    instalarApi({ "GET /api/resumo-do-dia": { corpo: r } });
+  it("a abertura resume em números a partir de `contagens`, com chips que levam às telas", async () => {
+    instalarApi();
     renderApp("/");
     const numeros = await screen.findByRole("list", { name: "Resumo em números" });
     expect(within(numeros).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
       "8 assuntos",
-      "5 urgentes",
-      "1 de atenção",
-      "1 para saber",
+      "1 ação atrasada",
+      "2 revisões pendentes",
+      "6 normas novas de relevância alta",
+      "12 alertas não lidos",
     ]);
+    expect(within(numeros).getByRole("link", { name: "12 alertas não lidos" }).getAttribute("href")).toBe("/app/alertas?estado=nao_lidos");
+    expect(within(numeros).getByRole("link", { name: "2 revisões pendentes" }).getAttribute("href")).toBe(
+      "/app/revisao?estado=aguardando_revisao",
+    );
   });
 
   it("fonte e trechos ficam num disclosure, com a citação literal marcada", async () => {
@@ -100,9 +102,18 @@ describe("Início = Resumo do dia", () => {
     instalarApi();
     renderApp("/");
     expect(await screen.findByText(/Mostrando 7 de 8 assuntos/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Ver tudo no feed" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Ver tudo" }).getAttribute("href")).toBe("/app?todas=1");
     const pres = screen.getByRole("complementary", { name: "Valores presumidos" });
     expect(within(pres).getByText("Presumido · aguardando validação fiscal")).toBeTruthy();
+  });
+
+  it("'Ver tudo' pede ?todas=1 e oferece voltar aos principais", async () => {
+    const { chamadas } = instalarApi();
+    renderApp("/");
+    await userEvent.click(await screen.findByRole("link", { name: "Ver tudo" }));
+    expect(await screen.findByRole("link", { name: "Mostrar só os principais" })).toBeTruthy();
+    expect(chamadas.some((c) => c.url === "/api/resumo-do-dia?todas=1")).toBe(true);
+    expect(screen.queryByRole("link", { name: "Ver tudo" })).toBeNull();
   });
 
   it("sem frases mostra o vazio_texto", async () => {
