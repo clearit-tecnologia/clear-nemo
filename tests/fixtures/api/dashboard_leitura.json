@@ -1,0 +1,498 @@
+{
+  "hoje": "2026-12-07",
+  "atualizacao": {
+    "atualizado_em": null,
+    "ha_fonte_com_falha": false,
+    "fontes_com_falha": 0
+  },
+  "presumidos": [
+    "fis-d008"
+  ],
+  "prioridades": {
+    "linhas": [
+      {
+        "tipo": "diagnostico",
+        "tipo_rotulo": "Diagnóstico",
+        "ref_id": "5a0487e4-5ffb-4e54-9893-2f07089cff99",
+        "titulo": "Resolução CGIBS nº 38/2026 — apuração assistida do IBS",
+        "href": "/revisao/5a0487e4-5ffb-4e54-9893-2f07089cff99",
+        "prazo": "2026-11-30",
+        "tipo_prazo": null,
+        "dias_ate_prazo": -7,
+        "atrasada": true,
+        "relevancia": "alta",
+        "criado_em": "2026-12-07T14:29:58.832301Z",
+        "motivo": "Pré-diagnóstico aguardando revisão",
+        "status": "aguardando_revisao",
+        "item_id": "ceacefe1-0d20-516c-adfd-ad386e85a6f2",
+        "item_href": "/itens/ceacefe1-0d20-516c-adfd-ad386e85a6f2",
+        "acompanhante": null,
+        "em_avaliacao": false,
+        "demo": true,
+        "razoes": [
+          "Pré-diagnóstico aguardando sua revisão desde hoje",
+          "Prazo vencido em 30/11; rebaixar exige revisão"
+        ],
+        "trecho": "Esta Resolução entra em vigor em 30/11/2026.",
+        "origem_acao": null
+      },
+      {
+        "tipo": "acao",
+        "tipo_rotulo": "Ação",
+        "ref_id": "3ed2be66-a007-4a99-b39c-96487b27391d",
+        "titulo": "Confirmar com o fornecedor do sistema fiscal a adequação à NT 2025.002 versão 1.40",
+        "href": "/acoes/3ed2be66-a007-4a99-b39c-96487b27391d",
+        "prazo": "2026-12-02",
+        "tipo_prazo": "prazo_acao",
+        "dias_ate_prazo": -5,
+        "atrasada": true,
+        "relevancia": "alta",
+        "criado_em": "2026-12-07T14:30:03.873110Z",
+        "motivo": "Ação atrasada",
+        "status": "em_andamento",
+        "item_id": "54fdfd26-4256-5895-8d6c-a42afde81748",
+        "item_href": "/itens/54fdfd26-4256-5895-8d6c-a42afde81748",
+        "acompanhante": "admin.demo",
+        "em_avaliacao": false,
+        "demo": false,
+        "razoes": [
+          "Atrasada há 5 dias",
+          "Origem: Regra RN19 · fornecedor do sistema"
+        ],
+        "trecho": "A obrigatoriedade em produção começa em 20/02/2027.",
+        "origem_acao": "regra_rn19"
+      },
+      {
+        "tipo": "item",
+        "tipo_rotulo": "Item normativo",
+        "ref_id": "e643200d-f4c0-57cb-912c-c5658f8b7780",
+        "titulo": "Resolução CGIBS nº 47/2026 — recolhimento segregado do IBS nos contratos de locação de equipamentos",
+        "href": "/itens/e643200d-f4c0-57cb-912c-c5658f8b7780",
+        "prazo": "2026-12-10",
+        "tipo_prazo": "vigencia",
+        "dias_ate_prazo": 3,
+        "atrasada": false,
+        "relevancia": "alta",
+        "criado_em": "2026-12-07T14:29:57.948278Z",
+        "motivo": "Vigência em até 30 dias (RN22)",
+        "status": null,
+        "item_id": "e643200d-f4c0-57cb-912c-c5658f8b7780",
+        "item_href": null,
+        "acompanhante": null,
+        "em_avaliacao": false,
+        "demo": false,
+        "razoes": [
+          "Vigência em 3 dias (10/12/2026)",
+          "Trata de IBS/CBS"
+        ],
+        "trecho": "Esta Resolução entra em vigor em 10/12/2026.",
+        "origem_acao": null
+      },
+      {
+        "tipo": "diagnostico",
+        "tipo_rotulo": "Diagnóstico",
+        "ref_id": "e53f7da0-05d1-4780-86c5-9d0a4b410d31",
+        "titulo": "Resolução CGIBS nº 41/2026 — split payment nas compras públicas",
+        "href": "/revisao/e53f7da0-05d1-4780-86c5-9d0a4b410d31",
+        "prazo": "2027-07-06",
+        "tipo_prazo": null,
+        "dias_ate_prazo": 211,
+        "atrasada": false,
+        "relevancia": "baixa",
+        "criado_em": "2026-12-07T14:29:58.676699Z",
+        "motivo": "Pré-diagnóstico aguardando revisão",
+        "status": "aguardando_revisao",
+        "item_id": "253623de-fbdf-5282-a6d2-281bd147096c",
+        "item_href": "/itens/253623de-fbdf-5282-a6d2-281bd147096c",
+        "acompanhante": null,
+        "em_avaliacao": false,
+        "demo": true,
+        "razoes": [
+          "Pré-diagnóstico aguardando sua revisão desde hoje",
+          "Trata de IBS"
+        ],
+        "trecho": "O fornecedor de órgão público passa a apropriar o crédito de IBS somente após a confirmação do recolhimento segregado.",
+        "origem_acao": null
+      }
+    ],
+    "total": 4,
+    "limite": 15,
+    "janela_dias": 7,
+    "aviso_acoes": null
+  },
+  "temas": {
+    "cartoes": [
+      {
+        "codigo": "locacao",
+        "nome": "Locação de bens",
+        "novidades": 2,
+        "em_avaliacao": 0,
+        "diag_pendentes": 0,
+        "ultimo": {
+          "titulo": "Resolução CGIBS nº 47/2026 — recolhimento segregado do IBS nos contratos de locação de equipamentos",
+          "href": "/itens/e643200d-f4c0-57cb-912c-c5658f8b7780",
+          "publicado_em": "2026-12-06T13:00:00Z"
+        },
+        "href_lista": "/feed?aba=governo&tema=locacao"
+      },
+      {
+        "codigo": "notas_de_debito",
+        "nome": "Notas de débito",
+        "novidades": 1,
+        "em_avaliacao": 0,
+        "diag_pendentes": 0,
+        "ultimo": {
+          "titulo": "Ato Conjunto RFB/CGIBS nº 7/2026 — notas de débito nas faturas de locação de equipamentos",
+          "href": "/itens/f62b1df4-e647-5230-9593-bfdaa7d2dbfb",
+          "publicado_em": "2026-12-04T13:00:00Z"
+        },
+        "href_lista": "/feed?aba=governo&tema=notas_de_debito"
+      },
+      {
+        "codigo": "split_payment",
+        "nome": "Split payment",
+        "novidades": 2,
+        "em_avaliacao": 0,
+        "diag_pendentes": 1,
+        "ultimo": {
+          "titulo": "Resolução CGIBS nº 47/2026 — recolhimento segregado do IBS nos contratos de locação de equipamentos",
+          "href": "/itens/e643200d-f4c0-57cb-912c-c5658f8b7780",
+          "publicado_em": "2026-12-06T13:00:00Z"
+        },
+        "href_lista": "/feed?aba=governo&tema=split_payment"
+      },
+      {
+        "codigo": "cclasstrib",
+        "nome": "cClassTrib",
+        "novidades": 2,
+        "em_avaliacao": 0,
+        "diag_pendentes": 0,
+        "ultimo": {
+          "titulo": "NT 2025.002 v1.40 — NF-e: grupo IBS/CBS e cClassTrib",
+          "href": "/itens/54fdfd26-4256-5895-8d6c-a42afde81748",
+          "publicado_em": "2026-12-05T13:00:00Z"
+        },
+        "href_lista": "/feed?aba=governo&tema=cclasstrib"
+      },
+      {
+        "codigo": "fornecedores_simples",
+        "nome": "Fornecedores do Simples Nacional (entradas)",
+        "novidades": 1,
+        "em_avaliacao": 0,
+        "diag_pendentes": 0,
+        "ultimo": {
+          "titulo": "Esclarecimento RFB nº 3/2026 — crédito de CBS na aquisição de fornecedor do Simples Nacional",
+          "href": "/itens/80e356ec-6a5e-5dfd-a6da-2612e04ed586",
+          "publicado_em": "2026-12-02T13:00:00Z"
+        },
+        "href_lista": "/feed?aba=governo&tema=fornecedores_simples"
+      },
+      {
+        "codigo": "compras_publicas",
+        "nome": "Compras públicas",
+        "novidades": 1,
+        "em_avaliacao": 0,
+        "diag_pendentes": 1,
+        "ultimo": {
+          "titulo": "Resolução CGIBS nº 41/2026 — split payment nas compras públicas",
+          "href": "/itens/253623de-fbdf-5282-a6d2-281bd147096c",
+          "publicado_em": "2026-12-03T13:00:00Z"
+        },
+        "href_lista": "/feed?aba=governo&tema=compras_publicas"
+      },
+      {
+        "codigo": "zona_franca",
+        "nome": "Zona Franca de Manaus e Amazônia Ocidental",
+        "novidades": 3,
+        "em_avaliacao": 0,
+        "diag_pendentes": 0,
+        "ultimo": {
+          "titulo": "Governo estuda crédito presumido de IBS na ZFM",
+          "href": "/itens/71800bbd-b6b7-5f03-860e-df66b365479a",
+          "publicado_em": "2026-12-06T13:00:00Z"
+        },
+        "href_lista": "/feed?aba=governo&tema=zona_franca"
+      },
+      {
+        "codigo": "revenda_hardware_software",
+        "nome": "Revenda de hardware e software",
+        "novidades": 1,
+        "em_avaliacao": 0,
+        "diag_pendentes": 0,
+        "ultimo": {
+          "titulo": "Resolução CAS/Suframa nº 912/2026 — bens de informática produzidos na Zona Franca de Manaus",
+          "href": "/itens/7654ec9a-d65b-5fbe-a229-98f783d850ae",
+          "publicado_em": "2026-12-06T13:00:00Z"
+        },
+        "href_lista": "/feed?aba=governo&tema=revenda_hardware_software"
+      },
+      {
+        "codigo": "servicos_ti",
+        "nome": "Serviços de tecnologia da informação",
+        "novidades": 1,
+        "em_avaliacao": 0,
+        "diag_pendentes": 0,
+        "ultimo": {
+          "titulo": "Ato Conjunto RFB/CGIBS nº 50/2026 — cClassTrib nas notas de serviços de tecnologia",
+          "href": "/itens/9061eb8f-9f58-5388-9d37-1fd3aa63fee0",
+          "publicado_em": "2026-12-05T13:00:00Z"
+        },
+        "href_lista": "/feed?aba=governo&tema=servicos_ti"
+      },
+      {
+        "codigo": "nfe",
+        "nome": "NF-e",
+        "novidades": 1,
+        "em_avaliacao": 0,
+        "diag_pendentes": 0,
+        "ultimo": {
+          "titulo": "NT 2025.002 v1.40 — NF-e: grupo IBS/CBS e cClassTrib",
+          "href": "/itens/54fdfd26-4256-5895-8d6c-a42afde81748",
+          "publicado_em": "2026-12-05T13:00:00Z"
+        },
+        "href_lista": "/feed?aba=governo&tema=nfe"
+      },
+      {
+        "codigo": "creditos",
+        "nome": "Créditos de IBS e CBS",
+        "novidades": 2,
+        "em_avaliacao": 0,
+        "diag_pendentes": 1,
+        "ultimo": {
+          "titulo": "Resolução CGIBS nº 41/2026 — split payment nas compras públicas",
+          "href": "/itens/253623de-fbdf-5282-a6d2-281bd147096c",
+          "publicado_em": "2026-12-03T13:00:00Z"
+        },
+        "href_lista": "/feed?aba=governo&tema=creditos"
+      }
+    ],
+    "recolhidos": [
+      {
+        "codigo": "nfse",
+        "nome": "NFS-e",
+        "novidades": 0,
+        "em_avaliacao": 0,
+        "diag_pendentes": 0,
+        "ultimo": null,
+        "href_lista": "/feed?aba=governo&tema=nfse"
+      },
+      {
+        "codigo": "transicao",
+        "nome": "Transição do sistema tributário",
+        "novidades": 0,
+        "em_avaliacao": 0,
+        "diag_pendentes": 0,
+        "ultimo": null,
+        "href_lista": "/feed?aba=governo&tema=transicao"
+      }
+    ],
+    "janela_dias": 7
+  },
+  "feed": {
+    "governo": {
+      "papel": "governo",
+      "rotulo": "Governo (fontes oficiais)",
+      "href": "/feed?aba=governo",
+      "contagens": {
+        "alta": 6,
+        "media": 3,
+        "baixa": 3,
+        "em_avaliacao": 0
+      },
+      "linha_de_base": 0,
+      "itens": [
+        {
+          "item_id": "ceacefe1-0d20-516c-adfd-ad386e85a6f2",
+          "titulo": "Resolução CGIBS nº 38/2026 — apuração assistida do IBS",
+          "href": "/itens/ceacefe1-0d20-516c-adfd-ad386e85a6f2",
+          "relevancia": "alta",
+          "em_avaliacao": false,
+          "sinal_buscar_ato": false,
+          "fonte_nome": "CGIBS — Resoluções",
+          "publicado_em": "2026-11-18T13:00:00Z"
+        },
+        {
+          "item_id": "e643200d-f4c0-57cb-912c-c5658f8b7780",
+          "titulo": "Resolução CGIBS nº 47/2026 — recolhimento segregado do IBS nos contratos de locação de equipamentos",
+          "href": "/itens/e643200d-f4c0-57cb-912c-c5658f8b7780",
+          "relevancia": "alta",
+          "em_avaliacao": false,
+          "sinal_buscar_ato": false,
+          "fonte_nome": "CGIBS — Resoluções",
+          "publicado_em": "2026-12-06T13:00:00Z"
+        },
+        {
+          "item_id": "f62b1df4-e647-5230-9593-bfdaa7d2dbfb",
+          "titulo": "Ato Conjunto RFB/CGIBS nº 7/2026 — notas de débito nas faturas de locação de equipamentos",
+          "href": "/itens/f62b1df4-e647-5230-9593-bfdaa7d2dbfb",
+          "relevancia": "alta",
+          "em_avaliacao": false,
+          "sinal_buscar_ato": false,
+          "fonte_nome": "CGIBS — Atos Conjuntos",
+          "publicado_em": "2026-12-04T13:00:00Z"
+        },
+        {
+          "item_id": "7654ec9a-d65b-5fbe-a229-98f783d850ae",
+          "titulo": "Resolução CAS/Suframa nº 912/2026 — bens de informática produzidos na Zona Franca de Manaus",
+          "href": "/itens/7654ec9a-d65b-5fbe-a229-98f783d850ae",
+          "relevancia": "alta",
+          "em_avaliacao": false,
+          "sinal_buscar_ato": false,
+          "fonte_nome": "Suframa — Resoluções do CAS",
+          "publicado_em": "2026-12-06T13:00:00Z"
+        },
+        {
+          "item_id": "f086e66b-16eb-5206-b07e-d9909af844f7",
+          "titulo": "Ato Conjunto RFB/CGIBS nº 31/2026 — combustíveis nas Áreas de Livre Comércio",
+          "href": "/itens/f086e66b-16eb-5206-b07e-d9909af844f7",
+          "relevancia": "alta",
+          "em_avaliacao": false,
+          "sinal_buscar_ato": false,
+          "fonte_nome": "CGIBS — Atos Conjuntos",
+          "publicado_em": "2026-12-05T13:00:00Z"
+        }
+      ]
+    },
+    "mercado": {
+      "papel": "mercado",
+      "rotulo": "Mercado (fontes complementares)",
+      "href": "/feed?aba=mercado",
+      "contagens": {
+        "alta": 1,
+        "media": 0,
+        "baixa": 0,
+        "em_avaliacao": 0
+      },
+      "linha_de_base": 0,
+      "itens": [
+        {
+          "item_id": "71800bbd-b6b7-5f03-860e-df66b365479a",
+          "titulo": "Governo estuda crédito presumido de IBS na ZFM",
+          "href": "/itens/71800bbd-b6b7-5f03-860e-df66b365479a",
+          "relevancia": "alta",
+          "em_avaliacao": false,
+          "sinal_buscar_ato": true,
+          "fonte_nome": "Portal da Reforma Tributária — RSS",
+          "publicado_em": "2026-12-06T13:00:00Z"
+        }
+      ]
+    }
+  },
+  "pendencias": null,
+  "saude": {
+    "total": 10,
+    "com_falha": 0,
+    "fontes": [
+      {
+        "codigo": "camara-proposicoes",
+        "nome": "Câmara dos Deputados — proposições (dados abertos)",
+        "papel": "complementar",
+        "estado": "nunca_coletada",
+        "estado_rotulo": "Nunca coletada",
+        "ultimo_sucesso_em": null,
+        "tipo_falha_atual": null,
+        "falhas_consecutivas": 0,
+        "limiar_estourado": false
+      },
+      {
+        "codigo": "reformatributaria-rss",
+        "nome": "Portal da Reforma Tributária — RSS",
+        "papel": "complementar",
+        "estado": "nunca_coletada",
+        "estado_rotulo": "Nunca coletada",
+        "ultimo_sucesso_em": null,
+        "tipo_falha_atual": null,
+        "falhas_consecutivas": 0,
+        "limiar_estourado": false
+      },
+      {
+        "codigo": "nfe-notas-tecnicas",
+        "nome": "Portal Nacional da NF-e — Notas Técnicas",
+        "papel": "oficial",
+        "estado": "nunca_coletada",
+        "estado_rotulo": "Nunca coletada",
+        "ultimo_sucesso_em": null,
+        "tipo_falha_atual": null,
+        "falhas_consecutivas": 0,
+        "limiar_estourado": false
+      },
+      {
+        "codigo": "sefaz-am-noticias",
+        "nome": "Sefaz-AM — Notícias",
+        "papel": "oficial",
+        "estado": "nunca_coletada",
+        "estado_rotulo": "Nunca coletada",
+        "ultimo_sucesso_em": null,
+        "tipo_falha_atual": null,
+        "falhas_consecutivas": 0,
+        "limiar_estourado": false
+      },
+      {
+        "codigo": "senado-materias",
+        "nome": "Senado Federal — matérias (dados abertos)",
+        "papel": "complementar",
+        "estado": "nunca_coletada",
+        "estado_rotulo": "Nunca coletada",
+        "ultimo_sucesso_em": null,
+        "tipo_falha_atual": null,
+        "falhas_consecutivas": 0,
+        "limiar_estourado": false
+      },
+      {
+        "codigo": "suframa-estudos",
+        "nome": "Suframa — Estudos socioeconômicos (notas técnicas da COGEA)",
+        "papel": "oficial",
+        "estado": "nunca_coletada",
+        "estado_rotulo": "Nunca coletada",
+        "ultimo_sucesso_em": null,
+        "tipo_falha_atual": null,
+        "falhas_consecutivas": 0,
+        "limiar_estourado": false
+      },
+      {
+        "codigo": "suframa-decretos",
+        "nome": "Suframa — Legislação: decretos",
+        "papel": "oficial",
+        "estado": "nunca_coletada",
+        "estado_rotulo": "Nunca coletada",
+        "ultimo_sucesso_em": null,
+        "tipo_falha_atual": null,
+        "falhas_consecutivas": 0,
+        "limiar_estourado": false
+      },
+      {
+        "codigo": "suframa-leis",
+        "nome": "Suframa — Legislação: leis",
+        "papel": "oficial",
+        "estado": "nunca_coletada",
+        "estado_rotulo": "Nunca coletada",
+        "ultimo_sucesso_em": null,
+        "tipo_falha_atual": null,
+        "falhas_consecutivas": 0,
+        "limiar_estourado": false
+      },
+      {
+        "codigo": "suframa-noticias",
+        "nome": "Suframa — Notícias",
+        "papel": "oficial",
+        "estado": "nunca_coletada",
+        "estado_rotulo": "Nunca coletada",
+        "ultimo_sucesso_em": null,
+        "tipo_falha_atual": null,
+        "falhas_consecutivas": 0,
+        "limiar_estourado": false
+      },
+      {
+        "codigo": "suframa-resolucoes-cas",
+        "nome": "Suframa — Resoluções do CAS",
+        "papel": "oficial",
+        "estado": "nunca_coletada",
+        "estado_rotulo": "Nunca coletada",
+        "ultimo_sucesso_em": null,
+        "tipo_falha_atual": null,
+        "falhas_consecutivas": 0,
+        "limiar_estourado": false
+      }
+    ]
+  }
+}

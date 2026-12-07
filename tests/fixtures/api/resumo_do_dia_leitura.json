@@ -1,0 +1,185 @@
+{
+  "saudacao": "Boa tarde",
+  "nome": "leo",
+  "gerado_em": "2026-12-07T19:00:00Z",
+  "desde": "2026-12-06T19:00:00Z",
+  "desde_ultima_visita": false,
+  "frases": [
+    {
+      "tipo": "acao",
+      "tipos": [
+        "acao",
+        "item_novo"
+      ],
+      "texto": "Ação “Confirmar com o fornecedor do sistema fiscal a adequação à NT 2025.002 versão 1.40”: atrasada há 5 dias. Item novo de relevância alta.",
+      "por_que": "Prazo 02/12/2026 · item: NT 2025.002 v1.40 — NF-e: grupo IBS/CBS e cClassTrib · Alteração estrutural · produção de efeitos em 75 dias (20/02/2027)",
+      "acao": {
+        "rotulo": "Abrir a ação",
+        "href": "/acoes/3ed2be66-a007-4a99-b39c-96487b27391d"
+      },
+      "link": "/itens/54fdfd26-4256-5895-8d6c-a42afde81748",
+      "fonte": {
+        "nome": "Portal Nacional da NF-e — Notas Técnicas",
+        "papel": "oficial",
+        "url": "https://demo.invalid/004/06-nt-2025-002-v140",
+        "capturado_em": "2026-12-07T14:29:58.059714Z"
+      },
+      "trechos": [
+        "A obrigatoriedade em produção começa em 20/02/2027.",
+        "O campo cClassTrib passa a ser obrigatório em todos os itens da nota."
+      ],
+      "urgencia": "alta",
+      "item_id": "54fdfd26-4256-5895-8d6c-a42afde81748"
+    },
+    {
+      "tipo": "vigencia",
+      "tipos": [
+        "vigencia",
+        "item_novo"
+      ],
+      "texto": "Vigência em 3 dias (10/12/2026): Resolução CGIBS nº 47/2026 — recolhimento segregado do IBS nos contratos de locação de equipamentos. Item novo de relevância alta.",
+      "por_que": "Sem ação cadastrada: verificar se já foi ajustado",
+      "acao": {
+        "rotulo": "Ler e decidir",
+        "href": "/itens/e643200d-f4c0-57cb-912c-c5658f8b7780"
+      },
+      "link": "/itens/e643200d-f4c0-57cb-912c-c5658f8b7780",
+      "fonte": {
+        "nome": "CGIBS — Resoluções",
+        "papel": "oficial",
+        "url": "https://demo.invalid/004/d008-01-locacao-recolhimento-segregado",
+        "capturado_em": "2026-12-07T14:29:57.948278Z"
+      },
+      "trechos": [
+        "Esta Resolução entra em vigor em 10/12/2026.",
+        "O locador deve informar na fatura o identificador da liquidação segregada."
+      ],
+      "urgencia": "alta",
+      "item_id": "e643200d-f4c0-57cb-912c-c5658f8b7780"
+    },
+    {
+      "tipo": "item_novo",
+      "tipos": [
+        "item_novo"
+      ],
+      "texto": "Novo item de relevância alta: Governo estuda crédito presumido de IBS na ZFM.",
+      "por_que": "Trilha Zona Franca: cita crédito presumido + Zona Franca de Manaus",
+      "acao": {
+        "rotulo": "Buscar o ato oficial",
+        "href": "/itens/71800bbd-b6b7-5f03-860e-df66b365479a"
+      },
+      "link": "/itens/71800bbd-b6b7-5f03-860e-df66b365479a",
+      "fonte": {
+        "nome": "Portal da Reforma Tributária — RSS",
+        "papel": "complementar",
+        "url": "https://demo.invalid/004/03-noticia-credito-presumido-zfm",
+        "capturado_em": "2026-12-07T14:29:58.059714Z"
+      },
+      "trechos": [
+        "Proposta em discussão no Ministério da Fazenda amplia o crédito presumido de IBS para bens produzidos na Zona Franca de Manaus."
+      ],
+      "urgencia": "alta",
+      "item_id": "71800bbd-b6b7-5f03-860e-df66b365479a"
+    },
+    {
+      "tipo": "item_novo",
+      "tipos": [
+        "item_novo"
+      ],
+      "texto": "Novo item de relevância alta: Resolução CAS/Suframa nº 912/2026 — bens de informática produzidos na Zona Franca de Manaus.",
+      "por_que": "Trilha Zona Franca: fonte da trilha (cita Suframa)",
+      "acao": {
+        "rotulo": "Abrir pré-diagnóstico",
+        "href": "/revisao/81d6962d-ed10-499d-977f-29af151ba7dd"
+      },
+      "link": "/itens/7654ec9a-d65b-5fbe-a229-98f783d850ae",
+      "fonte": {
+        "nome": "Suframa — Resoluções do CAS",
+        "papel": "oficial",
+        "url": "https://demo.invalid/004/01-suframa-cas-912",
+        "capturado_em": "2026-12-07T14:29:58.059714Z"
+      },
+      "trechos": [
+        "Esta Resolução entra em vigor em 21/01/2027."
+      ],
+      "urgencia": "alta",
+      "item_id": "7654ec9a-d65b-5fbe-a229-98f783d850ae"
+    },
+    {
+      "tipo": "item_novo",
+      "tipos": [
+        "item_novo"
+      ],
+      "texto": "Novo item de relevância alta: Ato Conjunto RFB/CGIBS nº 31/2026 — combustíveis nas Áreas de Livre Comércio.",
+      "por_que": "Trilha Zona Franca: cita Áreas de Livre Comércio",
+      "acao": {
+        "rotulo": "Ler e decidir",
+        "href": "/itens/f086e66b-16eb-5206-b07e-d9909af844f7"
+      },
+      "link": "/itens/f086e66b-16eb-5206-b07e-d9909af844f7",
+      "fonte": {
+        "nome": "CGIBS — Atos Conjuntos",
+        "papel": "oficial",
+        "url": "https://demo.invalid/004/02-ato-conjunto-31-alc",
+        "capturado_em": "2026-12-07T14:29:58.059714Z"
+      },
+      "trechos": [
+        "Ato Conjunto RFB/CGIBS nº 31/2026 — combustíveis nas Áreas de Livre Comércio",
+        "Este Ato Conjunto produz efeitos a partir de 05/02/2027."
+      ],
+      "urgencia": "alta",
+      "item_id": "f086e66b-16eb-5206-b07e-d9909af844f7"
+    },
+    {
+      "tipo": "item_novo",
+      "tipos": [
+        "item_novo"
+      ],
+      "texto": "Novo item de relevância alta: Ato Conjunto RFB/CGIBS nº 7/2026 — notas de débito nas faturas de locação de equipamentos.",
+      "por_que": "Vigência em 30 dias (06/01/2027)",
+      "acao": {
+        "rotulo": "Abrir pré-diagnóstico",
+        "href": "/revisao/66e83a0d-6f0a-4eef-8632-ad7328e863a1"
+      },
+      "link": "/itens/f62b1df4-e647-5230-9593-bfdaa7d2dbfb",
+      "fonte": {
+        "nome": "CGIBS — Atos Conjuntos",
+        "papel": "oficial",
+        "url": "https://demo.invalid/004/05-notas-debito-locacao",
+        "capturado_em": "2026-12-07T14:29:58.059714Z"
+      },
+      "trechos": [
+        "Este Ato Conjunto entra em vigor em 06/01/2027.",
+        "A nota de débito deve referenciar a fatura de locação original."
+      ],
+      "urgencia": "alta",
+      "item_id": "f62b1df4-e647-5230-9593-bfdaa7d2dbfb"
+    },
+    {
+      "tipo": "revisao",
+      "tipos": [
+        "revisao"
+      ],
+      "texto": "2 pré-diagnósticos aguardando revisão.",
+      "por_que": "Todos chegaram hoje; há prazo vencido",
+      "acao": {
+        "rotulo": "Ver a fila de revisão",
+        "href": "/revisao"
+      },
+      "link": "/revisao",
+      "fonte": null,
+      "trechos": [],
+      "urgencia": "alta",
+      "item_id": null
+    }
+  ],
+  "ha_mais": true,
+  "total_frases": 8,
+  "vazio_texto": null,
+  "presumidos": [
+    {
+      "id": "prod-resumo-janela",
+      "descricao": "Resumo do dia: conta o que mudou desde o último uso da sessão anterior da mesma pessoa; sem sessão anterior, as últimas 24 horas."
+    }
+  ]
+}

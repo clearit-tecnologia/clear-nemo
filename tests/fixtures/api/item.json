@@ -1,0 +1,133 @@
+{
+  "item": {
+    "item_id": "ceacefe1-0d20-516c-adfd-ad386e85a6f2",
+    "titulo": "Resolução CGIBS nº 38/2026 — apuração assistida do IBS",
+    "papel": "oficial",
+    "fonte_nome": "CGIBS — Resoluções",
+    "fonte_orgao": "CGIBS",
+    "url_fonte": "https://demo.invalid/004/15-apuracao-assistida",
+    "capturado_em": "2026-12-07T14:29:58.059714Z",
+    "trilha": "geral",
+    "publicado_em": "2026-11-18T13:00:00Z",
+    "relevancia": "alta",
+    "motivo_codigo": "vigencia_proxima",
+    "motivo_texto": "Vigência em até 30 dias (RN22)",
+    "data_referencia": "2026-11-30",
+    "tipo_data": "vigencia",
+    "dias_ate_data": -7,
+    "marcas": [
+      "prazo_vencido"
+    ],
+    "presumidos": [],
+    "sugestao_ia": {
+      "atencao": "prioritaria",
+      "justificativa": "A vigência já começou; vale conferir se a apuração do mês seguiu o novo procedimento de confirmação.",
+      "trechos": [
+        "O contribuinte deve confirmar ou ajustar a apuração até o dia 20 do mês seguinte."
+      ],
+      "demo": true
+    },
+    "razoes": [
+      "Prazo vencido em 30/11; rebaixar exige revisão",
+      "Trata de IBS"
+    ],
+    "trechos": [
+      "Esta Resolução entra em vigor em 30/11/2026.",
+      "O contribuinte deve confirmar ou ajustar a apuração até o dia 20 do mês seguinte."
+    ],
+    "diagnostico_id": "5a0487e4-5ffb-4e54-9893-2f07089cff99",
+    "diagnostico_estado": "aguardando_revisao"
+  },
+  "avaliacao": {
+    "id": "fb92a4f2-1130-4341-8dd4-1ac506c2b06b",
+    "numero": 1,
+    "origem": "ia",
+    "gatilho": "classificacao",
+    "camada": "2",
+    "relevancia_camada": "media",
+    "relevancia_final": "alta",
+    "motivo_principal": "vigencia_proxima",
+    "justificativa": "A apuração assistida muda a rotina mensal de apuração do IBS da ClearIT.",
+    "data_referencia": "2026-11-30",
+    "tipo_data_referencia": "vigencia",
+    "trecho_data": "Esta Resolução entra em vigor em 30/11/2026.",
+    "linha_de_base": false,
+    "estrutural": false,
+    "avaliado_em": "2026-11-20T12:00:00Z",
+    "versoes": {
+      "prompt": 1,
+      "schema": 1,
+      "modelo": "fixo",
+      "adaptador": "fixo",
+      "regras": "relevancia-1/55c2fd61f9c2/texto-1",
+      "perfil": "perfil-0/4e026c0f5282"
+    }
+  },
+  "motivos": [
+    {
+      "codigo": "vigencia_proxima",
+      "texto": "Vigência em até 30 dias (RN22)",
+      "regra": "vigencia_proxima/RN22@relevancia-1",
+      "detalhe": "10 dia(s) até a vigência",
+      "termo": null,
+      "trecho": "Esta Resolução entra em vigor em 30/11/2026.",
+      "pagina": 1,
+      "data": "2026-11-30"
+    },
+    {
+      "codigo": "camada2",
+      "texto": "Avaliação da IA com trecho da norma",
+      "regra": "camada2/prompt-v1@relevancia-1",
+      "detalhe": "media",
+      "termo": null,
+      "trecho": "O contribuinte deve confirmar ou ajustar a apuração até o dia 20 do mês seguinte.",
+      "pagina": 1,
+      "data": null
+    }
+  ],
+  "trechos_ia": [
+    "O contribuinte deve confirmar ou ajustar a apuração até o dia 20 do mês seguinte."
+  ],
+  "classificacao": {
+    "numero": 1,
+    "tipo": "resolucao",
+    "tipo_detalhe": null,
+    "tributos": [
+      "IBS"
+    ],
+    "temas": [],
+    "vigencia_estado": "identificada",
+    "origem": "automatica",
+    "criado_em": "2026-12-07T14:29:57.948278Z",
+    "datas": [
+      {
+        "tipo": "vigencia",
+        "data": "2026-11-30",
+        "trecho": "Esta Resolução entra em vigor em 30/11/2026.",
+        "pagina": 1
+      }
+    ]
+  },
+  "historico": [
+    {
+      "numero": 1,
+      "origem": "ia",
+      "gatilho": "classificacao",
+      "camada": "2",
+      "relevancia_final": "alta",
+      "motivo_principal": "vigencia_proxima",
+      "justificativa": "A apuração assistida muda a rotina mensal de apuração do IBS da ClearIT.",
+      "ator": "semente-demo",
+      "criado_em": "2026-11-20T12:00:00Z"
+    }
+  ],
+  "sinalizacao": null,
+  "sugestao_ia": {
+    "atencao": "prioritaria",
+    "justificativa": "A vigência já começou; vale conferir se a apuração do mês seguiu o novo procedimento de confirmação.",
+    "trechos": [
+      "O contribuinte deve confirmar ou ajustar a apuração até o dia 20 do mês seguinte."
+    ],
+    "demo": true
+  }
+}

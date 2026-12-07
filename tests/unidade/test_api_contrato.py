@@ -1,0 +1,106 @@
+"""Contrato da API JSON (sem banco): fixtures de exemplo validadas contra os modelos, OpenAPI versionado em dia e
+mensagens de validação em pt-BR."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+from pydantic import BaseModel
+
+from painel.web.api import contrato, esquemas
+from painel.web.api import erros as erros_api
+
+RAIZ = Path(__file__).resolve().parents[2]
+FIXTURES = RAIZ / "tests" / "fixtures" / "api"
+CONTRATO = RAIZ / contrato.ARQUIVO_PADRAO
+
+MODELOS: dict[str, type[BaseModel]] = {
+    "sessao.json": esquemas.Sessao,
+    "estado.json": esquemas.Estado,
+    "dashboard_leitura.json": esquemas.Dashboard,
+    "feed_governo.json": esquemas.Feed,
+    "item.json": esquemas.DetalheItem,
+    "descartados.json": esquemas.Descartados,
+    "resumo_do_dia.json": esquemas.ResumoDia,
+    "resumo_do_dia_leitura.json": esquemas.ResumoDia,
+    "erro_sem_sessao.json": esquemas.Erro,
+    "erro_csrf.json": esquemas.Erro,
+    "erro_perfil.json": esquemas.Erro,
+    "erro_validacao.json": esquemas.Erro,
+    "erro_conflito.json": esquemas.Erro,
+    "corpo_reclassificar.json": esquemas.Reclassificar,
+    "corpo_confirmar_descarte.json": esquemas.ConfirmarDescarte,
+}
+
+
+def test_toda_fixture_tem_modelo():
+    assert {p.name for p in FIXTURES.glob("*.json")} == set(MODELOS)
+
+
+@pytest.mark.parametrize("nome", sorted(MODELOS))
+def test_fixture_valida_contra_o_modelo(nome):
+    """Ida e volta sem perda: nenhum campo a mais nem a menos que o contrato."""
+    dados = json.loads((FIXTURES / nome).read_text(encoding="utf-8"))
+    modelo = MODELOS[nome].model_validate(dados)
+    assert modelo.model_dump(mode="json", exclude_none=nome.startswith("erro_")) == dados
+
+
+def test_fixtures_de_leitura_e_do_resumo():
+    dashboard = json.loads((FIXTURES / "dashboard_leitura.json").read_text(encoding="utf-8"))
+    assert dashboard["pendencias"] is None
+    resumo = json.loads((FIXTURES / "resumo_do_dia.json").read_text(encoding="utf-8"))
+    assert 1 <= len(resumo["frases"]) <= 7 and resumo["presumidos"][0]["id"] == "prod-resumo-janela"
+    assert all("R$" not in f["texto"] for f in resumo["frases"])
+
+
+def test_contrato_versionado_em_dia():
+    """Mudou `esquemas` ou uma rota da API? Rode `painel web exportar-contrato` e versione o arquivo."""
+    assert CONTRATO.read_text(encoding="utf-8") == contrato.serializar(contrato.gerar())
+
+
+def test_contrato_so_tem_a_api_e_erros_no_formato_do_painel():
+    c = contrato.gerar()
+    assert c["paths"] and all(p.startswith("/api/") for p in c["paths"])
+    assert {"/api/sessao", "/api/estado", "/api/dashboard", "/api/feed", "/api/itens/{item_id}",
+            "/api/relevancia/descartados", "/api/itens/{item_id}/reclassificar",
+            "/api/itens/{item_id}/confirmar-descarte", "/api/resumo-do-dia"} == set(c["paths"])  # fmt: skip
+    assert "HTTPValidationError" not in json.dumps(c)
+    for operacoes in c["paths"].values():
+        for op in operacoes.values():
+            assert op["responses"]["401"]["content"]["application/json"]["schema"]["$ref"].endswith("/Erro")
+
+
+@pytest.mark.parametrize(
+    ("erro", "esperado"),
+    [
+        ({"type": "missing", "loc": ("body", "numero_base")}, {"numero_base": "Campo obrigatório."}),
+        ({"type": "int_parsing", "loc": ("query", "pagina")}, {"pagina": "Informe um número inteiro."}),
+        ({"type": "greater_than_equal", "loc": ("query", "pagina"), "ctx": {"ge": 1}},
+         {"pagina": "Informe um valor a partir de 1."}),
+        ({"type": "literal_error", "loc": ("body", "relevancia"), "ctx": {"expected": "'alta' or 'media'"}},
+         {"relevancia": "Valor inválido; use um destes: alta or media."}),
+        ({"type": "model_attributes_type", "loc": ("body",)}, {"geral": "O corpo precisa ser um objeto JSON."}),
+        ({"type": "algo_novo", "loc": ("body", "x")}, {"x": "Valor inválido."}),
+    ],
+)  # fmt: skip
+def test_mensagens_de_validacao_em_portugues(erro, esperado):
+    assert erros_api.campos_da_validacao([erro]) == esperado
+
+
+def test_codigos_de_erro():
+    assert erros_api.http(403, "qualquer").body and b'"perfil"' in erros_api.http(403, "x").body
+    from painel.acesso.autorizacao import MENSAGEM_CSRF
+
+    assert b'"csrf"' in erros_api.http(403, MENSAGEM_CSRF).body
+    for status, codigo in (
+        (404, b"nao_encontrado"),
+        (409, b"conflito"),
+        (413, b"corpo_grande"),
+        (503, b"indisponivel"),
+    ):
+        r = erros_api.http(status, None)
+        assert r.status_code == status and codigo in r.body and r.media_type == "application/json"
+    assert erros_api.caminho_eh_api("/api/feed") and erros_api.caminho_eh_api("/api")
+    assert not erros_api.caminho_eh_api("/apis") and not erros_api.caminho_eh_api("/app/api")

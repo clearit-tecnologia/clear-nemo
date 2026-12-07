@@ -1,0 +1,4 @@
+{
+  "erro": "csrf",
+  "mensagem": "A página expirou ou a requisição não veio do painel. Recarregue a página e tente de novo."
+}

@@ -14,7 +14,7 @@ from painel.acesso.provedores import ProvedorLogin, criar_provedor
 from painel.nucleo.arquivos import Armazenamento
 from painel.nucleo.tempo import Relogio, RelogioSistema
 from painel.referencia.fontes import FonteReferencia, criar_fonte
-from painel.web import erros
+from painel.web import api, erros
 from painel.web.cabecalhos import CabecalhosSeguranca
 from painel.web.config import ConfigWeb
 from painel.web.limite_corpo import LimiteCorpo
@@ -57,6 +57,7 @@ def criar_app(
 
     app.mount(PREFIXO_ESTATICO, StaticFiles(directory=DIR_ESTATICO, check_dir=False), name="estatico")
     app.include_router(saude.roteador)
+    app.include_router(api.criar_roteador())  # `/api/*` (JSON para a SPA em `/app`)
     app.include_router(acesso.roteador)
     app.include_router(perfil.roteador)
     app.include_router(mapa.roteador)

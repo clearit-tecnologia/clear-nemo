@@ -1,0 +1,488 @@
+{
+  "aba": "governo",
+  "tema": null,
+  "temas": [
+    {
+      "codigo": "locacao",
+      "nome": "Locação de bens"
+    },
+    {
+      "codigo": "notas_de_debito",
+      "nome": "Notas de débito"
+    },
+    {
+      "codigo": "split_payment",
+      "nome": "Split payment"
+    },
+    {
+      "codigo": "cclasstrib",
+      "nome": "cClassTrib"
+    },
+    {
+      "codigo": "fornecedores_simples",
+      "nome": "Fornecedores do Simples Nacional (entradas)"
+    },
+    {
+      "codigo": "compras_publicas",
+      "nome": "Compras públicas"
+    },
+    {
+      "codigo": "zona_franca",
+      "nome": "Zona Franca de Manaus e Amazônia Ocidental"
+    },
+    {
+      "codigo": "revenda_hardware_software",
+      "nome": "Revenda de hardware e software"
+    },
+    {
+      "codigo": "servicos_ti",
+      "nome": "Serviços de tecnologia da informação"
+    },
+    {
+      "codigo": "nfe",
+      "nome": "NF-e"
+    },
+    {
+      "codigo": "nfse",
+      "nome": "NFS-e"
+    },
+    {
+      "codigo": "transicao",
+      "nome": "Transição do sistema tributário"
+    },
+    {
+      "codigo": "creditos",
+      "nome": "Créditos de IBS e CBS"
+    }
+  ],
+  "principais": [
+    {
+      "item_id": "ceacefe1-0d20-516c-adfd-ad386e85a6f2",
+      "titulo": "Resolução CGIBS nº 38/2026 — apuração assistida do IBS",
+      "papel": "oficial",
+      "fonte_nome": "CGIBS — Resoluções",
+      "fonte_orgao": "CGIBS",
+      "url_fonte": "https://demo.invalid/004/15-apuracao-assistida",
+      "capturado_em": "2026-12-07T14:29:58.059714Z",
+      "trilha": "geral",
+      "publicado_em": "2026-11-18T13:00:00Z",
+      "relevancia": "alta",
+      "motivo_codigo": "vigencia_proxima",
+      "motivo_texto": "Vigência em até 30 dias (RN22)",
+      "data_referencia": "2026-11-30",
+      "tipo_data": "vigencia",
+      "dias_ate_data": -7,
+      "marcas": [
+        "prazo_vencido"
+      ],
+      "presumidos": [],
+      "sugestao_ia": {
+        "atencao": "prioritaria",
+        "justificativa": "A vigência já começou; vale conferir se a apuração do mês seguiu o novo procedimento de confirmação.",
+        "trechos": [
+          "O contribuinte deve confirmar ou ajustar a apuração até o dia 20 do mês seguinte."
+        ],
+        "demo": true
+      },
+      "razoes": [
+        "Prazo vencido em 30/11; rebaixar exige revisão",
+        "Trata de IBS"
+      ],
+      "trechos": [
+        "Esta Resolução entra em vigor em 30/11/2026.",
+        "O contribuinte deve confirmar ou ajustar a apuração até o dia 20 do mês seguinte."
+      ],
+      "diagnostico_id": "5a0487e4-5ffb-4e54-9893-2f07089cff99",
+      "diagnostico_estado": "aguardando_revisao"
+    },
+    {
+      "item_id": "e643200d-f4c0-57cb-912c-c5658f8b7780",
+      "titulo": "Resolução CGIBS nº 47/2026 — recolhimento segregado do IBS nos contratos de locação de equipamentos",
+      "papel": "oficial",
+      "fonte_nome": "CGIBS — Resoluções",
+      "fonte_orgao": "CGIBS",
+      "url_fonte": "https://demo.invalid/004/d008-01-locacao-recolhimento-segregado",
+      "capturado_em": "2026-12-07T14:29:57.948278Z",
+      "trilha": "geral",
+      "publicado_em": "2026-12-06T13:00:00Z",
+      "relevancia": "alta",
+      "motivo_codigo": "vigencia_proxima",
+      "motivo_texto": "Vigência em até 30 dias (RN22)",
+      "data_referencia": "2026-12-10",
+      "tipo_data": "vigencia",
+      "dias_ate_data": 3,
+      "marcas": [],
+      "presumidos": [],
+      "sugestao_ia": null,
+      "razoes": [
+        "Vigência em 3 dias (10/12/2026)",
+        "Trata de IBS/CBS",
+        "Tema do seu perfil: Locação de bens"
+      ],
+      "trechos": [
+        "Esta Resolução entra em vigor em 10/12/2026.",
+        "O locador deve informar na fatura o identificador da liquidação segregada."
+      ],
+      "diagnostico_id": null,
+      "diagnostico_estado": null
+    },
+    {
+      "item_id": "f62b1df4-e647-5230-9593-bfdaa7d2dbfb",
+      "titulo": "Ato Conjunto RFB/CGIBS nº 7/2026 — notas de débito nas faturas de locação de equipamentos",
+      "papel": "oficial",
+      "fonte_nome": "CGIBS — Atos Conjuntos",
+      "fonte_orgao": "CGIBS",
+      "url_fonte": "https://demo.invalid/004/05-notas-debito-locacao",
+      "capturado_em": "2026-12-07T14:29:58.059714Z",
+      "trilha": "geral",
+      "publicado_em": "2026-12-04T13:00:00Z",
+      "relevancia": "alta",
+      "motivo_codigo": "vigencia_proxima",
+      "motivo_texto": "Vigência em até 30 dias (RN22)",
+      "data_referencia": "2027-01-06",
+      "tipo_data": "vigencia",
+      "dias_ate_data": 30,
+      "marcas": [
+        "reavaliacao_diaria"
+      ],
+      "presumidos": [],
+      "sugestao_ia": {
+        "atencao": "prioritaria",
+        "justificativa": "A ClearIT emite notas de débito em contratos de locação, inclusive com clientes públicos; o procedimento muda a emissão e merece leitura antes dos demais.",
+        "trechos": [
+          "A nota de débito deve referenciar a fatura de locação original."
+        ],
+        "demo": true
+      },
+      "razoes": [
+        "Vigência em 30 dias (06/01/2027)",
+        "Trata de IBS/CBS",
+        "Tema do seu perfil: Locação de bens"
+      ],
+      "trechos": [
+        "Este Ato Conjunto entra em vigor em 06/01/2027.",
+        "A nota de débito deve referenciar a fatura de locação original."
+      ],
+      "diagnostico_id": "66e83a0d-6f0a-4eef-8632-ad7328e863a1",
+      "diagnostico_estado": "ajustado"
+    },
+    {
+      "item_id": "7654ec9a-d65b-5fbe-a229-98f783d850ae",
+      "titulo": "Resolução CAS/Suframa nº 912/2026 — bens de informática produzidos na Zona Franca de Manaus",
+      "papel": "oficial",
+      "fonte_nome": "Suframa — Resoluções do CAS",
+      "fonte_orgao": "Suframa",
+      "url_fonte": "https://demo.invalid/004/01-suframa-cas-912",
+      "capturado_em": "2026-12-07T14:29:58.059714Z",
+      "trilha": "zona_franca",
+      "publicado_em": "2026-12-06T13:00:00Z",
+      "relevancia": "alta",
+      "motivo_codigo": "trilha_zona_franca",
+      "motivo_texto": "Trilha Zona Franca: fonte da trilha",
+      "data_referencia": "2027-01-21",
+      "tipo_data": "vigencia",
+      "dias_ate_data": 45,
+      "marcas": [
+        "trilha_zona_franca"
+      ],
+      "presumidos": [],
+      "sugestao_ia": {
+        "atencao": "prioritaria",
+        "justificativa": "Trata de bens de informática produzidos na Zona Franca de Manaus, base das compras para revenda da ClearIT; convém conferir se os fornecedores atendem aos novos critérios.",
+        "trechos": [
+          "Os projetos aprovados mantêm o crédito presumido de IBS e de CBS previsto na Lei Complementar nº 214, de 2025, nas saídas para revenda."
+        ],
+        "demo": true
+      },
+      "razoes": [
+        "Trilha Zona Franca: fonte da trilha (cita Suframa)",
+        "Vigência em 45 dias (21/01/2027)",
+        "Tema do seu perfil: Revenda de hardware e software"
+      ],
+      "trechos": [
+        "Esta Resolução entra em vigor em 21/01/2027."
+      ],
+      "diagnostico_id": "81d6962d-ed10-499d-977f-29af151ba7dd",
+      "diagnostico_estado": "aprovado"
+    },
+    {
+      "item_id": "f086e66b-16eb-5206-b07e-d9909af844f7",
+      "titulo": "Ato Conjunto RFB/CGIBS nº 31/2026 — combustíveis nas Áreas de Livre Comércio",
+      "papel": "oficial",
+      "fonte_nome": "CGIBS — Atos Conjuntos",
+      "fonte_orgao": "CGIBS",
+      "url_fonte": "https://demo.invalid/004/02-ato-conjunto-31-alc",
+      "capturado_em": "2026-12-07T14:29:58.059714Z",
+      "trilha": "geral",
+      "publicado_em": "2026-12-05T13:00:00Z",
+      "relevancia": "alta",
+      "motivo_codigo": "trilha_zona_franca",
+      "motivo_texto": "Trilha Zona Franca: termo “Áreas de Livre Comércio”",
+      "data_referencia": "2027-02-05",
+      "tipo_data": "vigencia",
+      "dias_ate_data": 60,
+      "marcas": [
+        "trilha_zona_franca"
+      ],
+      "presumidos": [],
+      "sugestao_ia": {
+        "atencao": "normal",
+        "justificativa": "Entra pela trilha Zona Franca, mas trata só de combustíveis, que a ClearIT não comercializa; a leitura pode esperar os itens sobre informática e locação.",
+        "trechos": [
+          "Disciplina a incidência do IBS e da CBS sobre combustíveis destinados às Áreas de Livre Comércio."
+        ],
+        "demo": true
+      },
+      "razoes": [
+        "Trilha Zona Franca: cita Áreas de Livre Comércio",
+        "Vigência em 60 dias (05/02/2027)",
+        "Tema do seu perfil: Zona Franca de Manaus e Amazônia Ocidental"
+      ],
+      "trechos": [
+        "Ato Conjunto RFB/CGIBS nº 31/2026 — combustíveis nas Áreas de Livre Comércio",
+        "Este Ato Conjunto produz efeitos a partir de 05/02/2027."
+      ],
+      "diagnostico_id": null,
+      "diagnostico_estado": null
+    },
+    {
+      "item_id": "54fdfd26-4256-5895-8d6c-a42afde81748",
+      "titulo": "NT 2025.002 v1.40 — NF-e: grupo IBS/CBS e cClassTrib",
+      "papel": "oficial",
+      "fonte_nome": "Portal Nacional da NF-e — Notas Técnicas",
+      "fonte_orgao": "Portal Nacional da NF-e",
+      "url_fonte": "https://demo.invalid/004/06-nt-2025-002-v140",
+      "capturado_em": "2026-12-07T14:29:58.059714Z",
+      "trilha": "geral",
+      "publicado_em": "2026-12-05T13:00:00Z",
+      "relevancia": "alta",
+      "motivo_codigo": "alteracao_vigencia_90d",
+      "motivo_texto": "Alteração estrutural com vigência em até 90 dias (RN10)",
+      "data_referencia": "2027-02-20",
+      "tipo_data": "producao",
+      "dias_ate_data": 75,
+      "marcas": [],
+      "presumidos": [],
+      "sugestao_ia": {
+        "atencao": "prioritaria",
+        "justificativa": "A mudança de leiaute com cClassTrib obrigatório depende do fornecedor do sistema fiscal; acionar o fornecedor cedo reduz o risco de rejeição das notas.",
+        "trechos": [
+          "O campo cClassTrib passa a ser obrigatório em todos os itens da nota."
+        ],
+        "demo": true
+      },
+      "razoes": [
+        "Alteração estrutural · produção de efeitos em 75 dias (20/02/2027)",
+        "Trata de IBS/CBS",
+        "Tema do seu perfil: cClassTrib"
+      ],
+      "trechos": [
+        "A obrigatoriedade em produção começa em 20/02/2027.",
+        "O campo cClassTrib passa a ser obrigatório em todos os itens da nota."
+      ],
+      "diagnostico_id": "c5d7bd84-6983-4ac9-b3d3-af995921ec16",
+      "diagnostico_estado": "aprovado"
+    },
+    {
+      "item_id": "253623de-fbdf-5282-a6d2-281bd147096c",
+      "titulo": "Resolução CGIBS nº 41/2026 — split payment nas compras públicas",
+      "papel": "oficial",
+      "fonte_nome": "CGIBS — Resoluções",
+      "fonte_orgao": "CGIBS",
+      "url_fonte": "https://demo.invalid/004/07-split-payment-compras-publicas",
+      "capturado_em": "2026-12-07T14:29:58.059714Z",
+      "trilha": "geral",
+      "publicado_em": "2026-12-03T13:00:00Z",
+      "relevancia": "media",
+      "motivo_codigo": "camada2",
+      "motivo_texto": "Avaliação da IA com trecho da norma",
+      "data_referencia": "2027-07-06",
+      "tipo_data": "vigencia",
+      "dias_ate_data": 211,
+      "marcas": [],
+      "presumidos": [
+        "fis-d004-12"
+      ],
+      "sugestao_ia": null,
+      "razoes": [
+        "Trata de IBS",
+        "Vigência em 211 dias (06/07/2027)",
+        "Tema do seu perfil: Compras públicas"
+      ],
+      "trechos": [
+        "O fornecedor de órgão público passa a apropriar o crédito de IBS somente após a confirmação do recolhimento segregado.",
+        "Disciplina o recolhimento na liquidação financeira (split payment) do IBS nas compras governamentais."
+      ],
+      "diagnostico_id": "e53f7da0-05d1-4780-86c5-9d0a4b410d31",
+      "diagnostico_estado": "aguardando_revisao"
+    },
+    {
+      "item_id": "9061eb8f-9f58-5388-9d37-1fd3aa63fee0",
+      "titulo": "Ato Conjunto RFB/CGIBS nº 50/2026 — cClassTrib nas notas de serviços de tecnologia",
+      "papel": "oficial",
+      "fonte_nome": "CGIBS — Atos Conjuntos",
+      "fonte_orgao": "CGIBS",
+      "url_fonte": "https://demo.invalid/004/d008-02-cclasstrib-servicos-ti",
+      "capturado_em": "2026-12-07T14:29:57.948278Z",
+      "trilha": "geral",
+      "publicado_em": "2026-12-05T13:00:00Z",
+      "relevancia": "media",
+      "motivo_codigo": "camada2",
+      "motivo_texto": "Avaliação da IA com trecho da norma",
+      "data_referencia": null,
+      "tipo_data": null,
+      "dias_ate_data": null,
+      "marcas": [],
+      "presumidos": [],
+      "sugestao_ia": null,
+      "razoes": [
+        "Trata de IBS/CBS",
+        "Tema do seu perfil: cClassTrib"
+      ],
+      "trechos": [
+        "O prestador deve indicar o código correspondente em cada item da nota de serviço."
+      ],
+      "diagnostico_id": null,
+      "diagnostico_estado": null
+    },
+    {
+      "item_id": "80e356ec-6a5e-5dfd-a6da-2612e04ed586",
+      "titulo": "Esclarecimento RFB nº 3/2026 — crédito de CBS na aquisição de fornecedor do Simples Nacional",
+      "papel": "oficial",
+      "fonte_nome": "Receita RTC — Legislação",
+      "fonte_orgao": "Receita RTC",
+      "url_fonte": "https://demo.invalid/004/08-credito-fornecedor-simples",
+      "capturado_em": "2026-12-07T14:29:58.059714Z",
+      "trilha": "geral",
+      "publicado_em": "2026-12-02T13:00:00Z",
+      "relevancia": "media",
+      "motivo_codigo": "camada2",
+      "motivo_texto": "Avaliação da IA com trecho da norma",
+      "data_referencia": null,
+      "tipo_data": null,
+      "dias_ate_data": null,
+      "marcas": [],
+      "presumidos": [],
+      "sugestao_ia": null,
+      "razoes": [
+        "Trata de CBS",
+        "Tema do seu perfil: Créditos de IBS e CBS"
+      ],
+      "trechos": [
+        "Esclarece que o adquirente de optante pelo Simples Nacional pode apropriar crédito de CBS no valor destacado no documento fiscal.",
+        "Quando o fornecedor optante pelo Simples Nacional não destacar o tributo, não há crédito a apropriar."
+      ],
+      "diagnostico_id": "79347e13-de6d-402d-8756-8b955cc24041",
+      "diagnostico_estado": "descartado"
+    }
+  ],
+  "baixa": [
+    {
+      "item_id": "24d832f2-b9b7-5730-a2d4-79491b4e6f08",
+      "titulo": "Ato Conjunto RFB/CGIBS nº 9/2026 — crédito presumido de CBS para transportador autônomo",
+      "papel": "oficial",
+      "fonte_nome": "CGIBS — Atos Conjuntos",
+      "fonte_orgao": "CGIBS",
+      "url_fonte": "https://demo.invalid/004/04-credito-presumido-transportador",
+      "capturado_em": "2026-12-07T14:29:58.059714Z",
+      "trilha": "geral",
+      "publicado_em": "2026-12-04T13:00:00Z",
+      "relevancia": "baixa",
+      "motivo_codigo": "camada2",
+      "motivo_texto": "Avaliação da IA com trecho da norma",
+      "data_referencia": "2027-01-16",
+      "tipo_data": "vigencia",
+      "dias_ate_data": 40,
+      "marcas": [],
+      "presumidos": [],
+      "sugestao_ia": null,
+      "razoes": [
+        "Trata de CBS",
+        "Cita crédito presumido, termo da Zona Franca (sem termo territorial)",
+        "Vigência em 40 dias (16/01/2027)"
+      ],
+      "trechos": [
+        "Regulamenta o crédito presumido de CBS na contratação de serviço de transporte prestado por transportador autônomo pessoa física.",
+        "Ato Conjunto RFB/CGIBS nº 9/2026 — crédito presumido de CBS para transportador autônomo"
+      ],
+      "diagnostico_id": null,
+      "diagnostico_estado": null
+    },
+    {
+      "item_id": "83bbbf16-86d5-58c1-8955-8dd92d68a543",
+      "titulo": "Instrução Normativa CGIBS nº 5/2026 — cadastro de contribuintes no Comitê Gestor do IBS",
+      "papel": "oficial",
+      "fonte_nome": "CGIBS — Resoluções",
+      "fonte_orgao": "CGIBS",
+      "url_fonte": "https://demo.invalid/004/10-cadastro-cgibs",
+      "capturado_em": "2026-12-07T14:29:58.059714Z",
+      "trilha": "geral",
+      "publicado_em": "2026-12-04T13:00:00Z",
+      "relevancia": "baixa",
+      "motivo_codigo": "camada2",
+      "motivo_texto": "Avaliação da IA com trecho da norma",
+      "data_referencia": "2027-06-25",
+      "tipo_data": "vigencia",
+      "dias_ate_data": 200,
+      "marcas": [],
+      "presumidos": [
+        "fis-d004-12"
+      ],
+      "sugestao_ia": null,
+      "razoes": [
+        "Trata de IBS",
+        "Vigência em 200 dias (25/06/2027)"
+      ],
+      "trechos": [
+        "Os contribuintes já inscritos nos cadastros estaduais e municipais serão migrados automaticamente.",
+        "Esta Instrução Normativa entra em vigor em 25/06/2027."
+      ],
+      "diagnostico_id": null,
+      "diagnostico_estado": null
+    },
+    {
+      "item_id": "6673b6d2-49d1-5945-b8f3-364c0c90d52f",
+      "titulo": "Comunicado CGIBS nº 12/2026 — calendário de reuniões do Comitê Gestor em 2027",
+      "papel": "oficial",
+      "fonte_nome": "CGIBS — Comunicados Oficiais",
+      "fonte_orgao": "CGIBS",
+      "url_fonte": "https://demo.invalid/004/09-calendario-reunioes-cgibs",
+      "capturado_em": "2026-12-07T14:29:58.059714Z",
+      "trilha": "geral",
+      "publicado_em": "2026-12-01T13:00:00Z",
+      "relevancia": "baixa",
+      "motivo_codigo": "camada2",
+      "motivo_texto": "Avaliação da IA com trecho da norma",
+      "data_referencia": null,
+      "tipo_data": null,
+      "dias_ate_data": null,
+      "marcas": [],
+      "presumidos": [],
+      "sugestao_ia": null,
+      "razoes": [
+        "Trata de IBS"
+      ],
+      "trechos": [
+        "Divulga o calendário das reuniões ordinárias do Comitê Gestor do IBS para o ano de 2027."
+      ],
+      "diagnostico_id": null,
+      "diagnostico_estado": null
+    }
+  ],
+  "contagens": {
+    "alta": 6,
+    "media": 3,
+    "baixa": 3,
+    "nao_se_aplica": 4,
+    "sinalizacoes": 1,
+    "pendentes": 0
+  },
+  "paginacao": {
+    "pagina": 1,
+    "por_pagina": 20,
+    "total": 9,
+    "paginas": 1,
+    "tem_anterior": false,
+    "tem_proxima": false
+  }
+}

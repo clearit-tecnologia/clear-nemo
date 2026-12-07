@@ -103,6 +103,20 @@ def rotas_planas(rotas) -> list:
     return saida
 
 
+def rotas_com_caminho(rotas, prefixo: str = "") -> list[tuple[str, object]]:
+    """Como `rotas_planas`, mas com o caminho completo de cada rota. No FastAPI 0.165 a rota folha já traz o prefixo
+    do próprio roteador, e o contexto de cada inclusão traz o prefixo do roteador pai (como o `/api`)."""
+    saida = []
+    for rota in rotas:
+        original = getattr(rota, "original_router", None)
+        if original is not None:
+            contexto = getattr(rota, "include_context", None)
+            saida.extend(rotas_com_caminho(original.routes, prefixo + (getattr(contexto, "prefix", "") or "")))
+        else:
+            saida.append((prefixo + getattr(rota, "path", ""), rota))
+    return saida
+
+
 def permissoes_da_rota(rota: APIRoute) -> list:
     """Permissões declaradas com `exige(...)` em qualquer nível da árvore de dependências da rota."""
     achadas = []

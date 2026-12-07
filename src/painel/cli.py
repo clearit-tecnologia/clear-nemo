@@ -734,6 +734,15 @@ def _cmd_web_senha(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_web_exportar_contrato(args: argparse.Namespace) -> int:
+    """Grava o OpenAPI da API JSON (`/api/*`). Só aqui o OpenAPI é gerado: o app não expõe `/openapi.json`."""
+    from painel.web.api import contrato
+
+    destino = contrato.exportar(Path(args.saida))
+    print(f"Contrato da API gravado em {destino}")
+    return 0
+
+
 def construir_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="painel", description="Painel Tributário ClearIT")
     sub = p.add_subparsers(dest="comando", required=True)
@@ -895,6 +904,9 @@ def construir_parser() -> argparse.ArgumentParser:
     web.add_parser("senha", help="lê uma senha (sem eco) e imprime o hash para PAINEL_LOGIN_TESTE_CONTAS").set_defaults(
         func=_cmd_web_senha
     )
+    wct = web.add_parser("exportar-contrato", help="grava o OpenAPI da API JSON (versionado em web/contrato/)")
+    wct.add_argument("--saida", default="web/contrato/openapi.json", help="arquivo de saída (padrão: %(default)s)")
+    wct.set_defaults(func=_cmd_web_exportar_contrato)
 
     saude = sub.add_parser("saude", help="saúde").add_subparsers(dest="acao", required=True)
     bat = saude.add_parser("batimento", help="confere o batimento de um processo (healthcheck)")

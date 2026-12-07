@@ -1,0 +1,3153 @@
+{
+  "components": {
+    "schemas": {
+      "AcaoFrase": {
+        "properties": {
+          "href": {
+            "title": "Href",
+            "type": "string"
+          },
+          "rotulo": {
+            "title": "Rotulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rotulo",
+          "href"
+        ],
+        "title": "AcaoFrase",
+        "type": "object"
+      },
+      "Atualizacao": {
+        "properties": {
+          "atualizado_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Atualizado Em"
+          },
+          "fontes_com_falha": {
+            "title": "Fontes Com Falha",
+            "type": "integer"
+          },
+          "ha_fonte_com_falha": {
+            "title": "Ha Fonte Com Falha",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "atualizado_em",
+          "ha_fonte_com_falha",
+          "fontes_com_falha"
+        ],
+        "title": "Atualizacao",
+        "type": "object"
+      },
+      "Avaliacao": {
+        "properties": {
+          "avaliado_em": {
+            "format": "date-time",
+            "title": "Avaliado Em",
+            "type": "string"
+          },
+          "camada": {
+            "title": "Camada",
+            "type": "string"
+          },
+          "data_referencia": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Referencia"
+          },
+          "estrutural": {
+            "title": "Estrutural",
+            "type": "boolean"
+          },
+          "gatilho": {
+            "title": "Gatilho",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "justificativa": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Justificativa"
+          },
+          "linha_de_base": {
+            "title": "Linha De Base",
+            "type": "boolean"
+          },
+          "motivo_principal": {
+            "title": "Motivo Principal",
+            "type": "string"
+          },
+          "numero": {
+            "title": "Numero",
+            "type": "integer"
+          },
+          "origem": {
+            "title": "Origem",
+            "type": "string"
+          },
+          "relevancia_camada": {
+            "enum": [
+              "alta",
+              "media",
+              "baixa",
+              "nao_se_aplica"
+            ],
+            "title": "Relevancia Camada",
+            "type": "string"
+          },
+          "relevancia_final": {
+            "enum": [
+              "alta",
+              "media",
+              "baixa",
+              "nao_se_aplica"
+            ],
+            "title": "Relevancia Final",
+            "type": "string"
+          },
+          "tipo_data_referencia": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo Data Referencia"
+          },
+          "trecho_data": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trecho Data"
+          },
+          "versoes": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Versoes",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "numero",
+          "origem",
+          "gatilho",
+          "camada",
+          "relevancia_camada",
+          "relevancia_final",
+          "motivo_principal",
+          "justificativa",
+          "data_referencia",
+          "tipo_data_referencia",
+          "trecho_data",
+          "linha_de_base",
+          "estrutural",
+          "avaliado_em",
+          "versoes"
+        ],
+        "title": "Avaliacao",
+        "type": "object"
+      },
+      "CartaoTema": {
+        "properties": {
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "diag_pendentes": {
+            "title": "Diag Pendentes",
+            "type": "integer"
+          },
+          "em_avaliacao": {
+            "title": "Em Avaliacao",
+            "type": "integer"
+          },
+          "href_lista": {
+            "title": "Href Lista",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "novidades": {
+            "title": "Novidades",
+            "type": "integer"
+          },
+          "ultimo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UltimoItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "codigo",
+          "nome",
+          "novidades",
+          "em_avaliacao",
+          "diag_pendentes",
+          "ultimo",
+          "href_lista"
+        ],
+        "title": "CartaoTema",
+        "type": "object"
+      },
+      "Classificacao": {
+        "properties": {
+          "criado_em": {
+            "format": "date-time",
+            "title": "Criado Em",
+            "type": "string"
+          },
+          "datas": {
+            "items": {
+              "$ref": "#/components/schemas/DataClassificacao"
+            },
+            "title": "Datas",
+            "type": "array"
+          },
+          "numero": {
+            "title": "Numero",
+            "type": "integer"
+          },
+          "origem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origem"
+          },
+          "temas": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Temas",
+            "type": "array"
+          },
+          "tipo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo"
+          },
+          "tipo_detalhe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo Detalhe"
+          },
+          "tributos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tributos",
+            "type": "array"
+          },
+          "vigencia_estado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vigencia Estado"
+          }
+        },
+        "required": [
+          "numero",
+          "tipo",
+          "tipo_detalhe",
+          "tributos",
+          "temas",
+          "vigencia_estado",
+          "origem",
+          "criado_em",
+          "datas"
+        ],
+        "title": "Classificacao",
+        "type": "object"
+      },
+      "ConfirmarDescarte": {
+        "additionalProperties": false,
+        "description": "Corpo de `POST /api/itens/{id}/confirmar-descarte`.",
+        "properties": {
+          "avaliacao_id": {
+            "description": "`avaliacao.id` exibido (controle de conflito)",
+            "format": "uuid",
+            "title": "Avaliacao Id",
+            "type": "string"
+          },
+          "justificativa": {
+            "description": "De 10 a 1000 caracteres (validado pela rota, mensagens em pt-BR)",
+            "title": "Justificativa",
+            "type": "string"
+          }
+        },
+        "required": [
+          "avaliacao_id",
+          "justificativa"
+        ],
+        "title": "ConfirmarDescarte",
+        "type": "object"
+      },
+      "ContagensFeed": {
+        "properties": {
+          "alta": {
+            "title": "Alta",
+            "type": "integer"
+          },
+          "baixa": {
+            "title": "Baixa",
+            "type": "integer"
+          },
+          "media": {
+            "title": "Media",
+            "type": "integer"
+          },
+          "nao_se_aplica": {
+            "title": "Nao Se Aplica",
+            "type": "integer"
+          },
+          "pendentes": {
+            "title": "Pendentes",
+            "type": "integer"
+          },
+          "sinalizacoes": {
+            "title": "Sinalizacoes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "alta",
+          "media",
+          "baixa",
+          "nao_se_aplica",
+          "sinalizacoes",
+          "pendentes"
+        ],
+        "title": "ContagensFeed",
+        "type": "object"
+      },
+      "ContagensResumoFeed": {
+        "properties": {
+          "alta": {
+            "title": "Alta",
+            "type": "integer"
+          },
+          "baixa": {
+            "title": "Baixa",
+            "type": "integer"
+          },
+          "em_avaliacao": {
+            "title": "Em Avaliacao",
+            "type": "integer"
+          },
+          "media": {
+            "title": "Media",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "alta",
+          "media",
+          "baixa",
+          "em_avaliacao"
+        ],
+        "title": "ContagensResumoFeed",
+        "type": "object"
+      },
+      "Dashboard": {
+        "properties": {
+          "atualizacao": {
+            "$ref": "#/components/schemas/Atualizacao"
+          },
+          "feed": {
+            "$ref": "#/components/schemas/Feeds"
+          },
+          "hoje": {
+            "format": "date",
+            "title": "Hoje",
+            "type": "string"
+          },
+          "pendencias": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Pendencias"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Só administradoras; leitura recebe null (D008-07)"
+          },
+          "presumidos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Presumidos",
+            "type": "array"
+          },
+          "prioridades": {
+            "$ref": "#/components/schemas/Prioridades"
+          },
+          "saude": {
+            "$ref": "#/components/schemas/Saude"
+          },
+          "temas": {
+            "$ref": "#/components/schemas/Temas"
+          }
+        },
+        "required": [
+          "hoje",
+          "atualizacao",
+          "presumidos",
+          "prioridades",
+          "temas",
+          "feed",
+          "pendencias",
+          "saude"
+        ],
+        "title": "Dashboard",
+        "type": "object"
+      },
+      "DataClassificacao": {
+        "properties": {
+          "data": {
+            "format": "date",
+            "title": "Data",
+            "type": "string"
+          },
+          "pagina": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pagina"
+          },
+          "tipo": {
+            "title": "Tipo",
+            "type": "string"
+          },
+          "trecho": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trecho"
+          }
+        },
+        "required": [
+          "tipo",
+          "data",
+          "trecho",
+          "pagina"
+        ],
+        "title": "DataClassificacao",
+        "type": "object"
+      },
+      "Descartados": {
+        "properties": {
+          "descartados": {
+            "items": {
+              "$ref": "#/components/schemas/ItemDescartado"
+            },
+            "title": "Descartados",
+            "type": "array"
+          },
+          "paginacao": {
+            "$ref": "#/components/schemas/Paginacao"
+          },
+          "sinalizados": {
+            "items": {
+              "$ref": "#/components/schemas/ItemDescartado"
+            },
+            "title": "Sinalizados",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sinalizados",
+          "descartados",
+          "paginacao"
+        ],
+        "title": "Descartados",
+        "type": "object"
+      },
+      "DetalheItem": {
+        "properties": {
+          "avaliacao": {
+            "$ref": "#/components/schemas/Avaliacao"
+          },
+          "classificacao": {
+            "$ref": "#/components/schemas/Classificacao"
+          },
+          "historico": {
+            "items": {
+              "$ref": "#/components/schemas/VersaoAvaliacao"
+            },
+            "title": "Historico",
+            "type": "array"
+          },
+          "item": {
+            "$ref": "#/components/schemas/ItemFeed"
+          },
+          "motivos": {
+            "items": {
+              "$ref": "#/components/schemas/Motivo"
+            },
+            "title": "Motivos",
+            "type": "array"
+          },
+          "sinalizacao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Sinalizacao"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sugestao_ia": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SugestaoIA"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "trechos_ia": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Trechos Ia",
+            "type": "array"
+          }
+        },
+        "required": [
+          "item",
+          "avaliacao",
+          "motivos",
+          "trechos_ia",
+          "classificacao",
+          "historico",
+          "sinalizacao",
+          "sugestao_ia"
+        ],
+        "title": "DetalheItem",
+        "type": "object"
+      },
+      "Erro": {
+        "description": "Corpo de todo erro da API.",
+        "properties": {
+          "campos": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Só no 422: campo → mensagem (`geral` = formulário)",
+            "title": "Campos"
+          },
+          "entrar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Só no 401: URL da entrada com o destino na SPA",
+            "title": "Entrar"
+          },
+          "erro": {
+            "description": "sem_sessao | perfil | csrf | conflito | validacao | nao_encontrado | ...",
+            "title": "Erro",
+            "type": "string"
+          },
+          "mensagem": {
+            "title": "Mensagem",
+            "type": "string"
+          }
+        },
+        "required": [
+          "erro",
+          "mensagem"
+        ],
+        "title": "Erro",
+        "type": "object"
+      },
+      "Estado": {
+        "properties": {
+          "atualizacao": {
+            "$ref": "#/components/schemas/Atualizacao"
+          },
+          "saude": {
+            "$ref": "#/components/schemas/Saude"
+          }
+        },
+        "required": [
+          "atualizacao",
+          "saude"
+        ],
+        "title": "Estado",
+        "type": "object"
+      },
+      "Feed": {
+        "properties": {
+          "aba": {
+            "enum": [
+              "governo",
+              "mercado"
+            ],
+            "title": "Aba",
+            "type": "string"
+          },
+          "baixa": {
+            "items": {
+              "$ref": "#/components/schemas/ItemFeed"
+            },
+            "title": "Baixa",
+            "type": "array"
+          },
+          "contagens": {
+            "$ref": "#/components/schemas/ContagensFeed"
+          },
+          "paginacao": {
+            "$ref": "#/components/schemas/Paginacao"
+          },
+          "principais": {
+            "items": {
+              "$ref": "#/components/schemas/ItemFeed"
+            },
+            "title": "Principais",
+            "type": "array"
+          },
+          "tema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tema"
+          },
+          "temas": {
+            "description": "Temas do Perfil Fiscal vigente (opções do filtro)",
+            "items": {
+              "$ref": "#/components/schemas/Tema"
+            },
+            "title": "Temas",
+            "type": "array"
+          }
+        },
+        "required": [
+          "aba",
+          "tema",
+          "temas",
+          "principais",
+          "baixa",
+          "contagens",
+          "paginacao"
+        ],
+        "title": "Feed",
+        "type": "object"
+      },
+      "Feeds": {
+        "properties": {
+          "governo": {
+            "$ref": "#/components/schemas/ResumoFeed"
+          },
+          "mercado": {
+            "$ref": "#/components/schemas/ResumoFeed"
+          }
+        },
+        "required": [
+          "governo",
+          "mercado"
+        ],
+        "title": "Feeds",
+        "type": "object"
+      },
+      "FilaRevisao": {
+        "properties": {
+          "classificacao_pendente": {
+            "title": "Classificacao Pendente",
+            "type": "integer"
+          },
+          "tipo_outro": {
+            "title": "Tipo Outro",
+            "type": "integer"
+          },
+          "vigencia_nao_identificada": {
+            "title": "Vigencia Nao Identificada",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "vigencia_nao_identificada",
+          "classificacao_pendente",
+          "tipo_outro"
+        ],
+        "title": "FilaRevisao",
+        "type": "object"
+      },
+      "FonteFrase": {
+        "properties": {
+          "capturado_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capturado Em"
+          },
+          "nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nome"
+          },
+          "papel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Papel"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "nome",
+          "papel",
+          "url",
+          "capturado_em"
+        ],
+        "title": "FonteFrase",
+        "type": "object"
+      },
+      "FonteSaude": {
+        "properties": {
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "estado": {
+            "description": "ok | com_falha | suspensa | silenciosa | nunca_coletada",
+            "title": "Estado",
+            "type": "string"
+          },
+          "estado_rotulo": {
+            "title": "Estado Rotulo",
+            "type": "string"
+          },
+          "falhas_consecutivas": {
+            "title": "Falhas Consecutivas",
+            "type": "integer"
+          },
+          "limiar_estourado": {
+            "title": "Limiar Estourado",
+            "type": "boolean"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "papel": {
+            "title": "Papel",
+            "type": "string"
+          },
+          "tipo_falha_atual": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo Falha Atual"
+          },
+          "ultimo_sucesso_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultimo Sucesso Em"
+          }
+        },
+        "required": [
+          "codigo",
+          "nome",
+          "papel",
+          "estado",
+          "estado_rotulo",
+          "ultimo_sucesso_em",
+          "tipo_falha_atual",
+          "falhas_consecutivas",
+          "limiar_estourado"
+        ],
+        "title": "FonteSaude",
+        "type": "object"
+      },
+      "Frase": {
+        "properties": {
+          "acao": {
+            "$ref": "#/components/schemas/AcaoFrase"
+          },
+          "fonte": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FonteFrase"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "item_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
+          },
+          "por_que": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Por Que"
+          },
+          "texto": {
+            "title": "Texto",
+            "type": "string"
+          },
+          "tipo": {
+            "enum": [
+              "item_novo",
+              "tramitacao",
+              "vigencia",
+              "revisao",
+              "acao",
+              "alerta",
+              "coleta"
+            ],
+            "title": "Tipo",
+            "type": "string"
+          },
+          "tipos": {
+            "description": "Tipos juntados nesta frase (mesmo item); o primeiro é o `tipo`",
+            "items": {
+              "type": "string"
+            },
+            "title": "Tipos",
+            "type": "array"
+          },
+          "trechos": {
+            "description": "Citações literais da fonte",
+            "items": {
+              "type": "string"
+            },
+            "title": "Trechos",
+            "type": "array"
+          },
+          "urgencia": {
+            "enum": [
+              "alta",
+              "media",
+              "baixa"
+            ],
+            "title": "Urgencia",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tipo",
+          "tipos",
+          "texto",
+          "por_que",
+          "acao",
+          "link",
+          "fonte",
+          "trechos",
+          "urgencia"
+        ],
+        "title": "Frase",
+        "type": "object"
+      },
+      "ItemDescartado": {
+        "properties": {
+          "avaliacao_id": {
+            "title": "Avaliacao Id",
+            "type": "string"
+          },
+          "avaliado_em": {
+            "format": "date-time",
+            "title": "Avaliado Em",
+            "type": "string"
+          },
+          "camada": {
+            "title": "Camada",
+            "type": "string"
+          },
+          "fonte_nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fonte Nome"
+          },
+          "item_id": {
+            "title": "Item Id",
+            "type": "string"
+          },
+          "justificativa": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Justificativa"
+          },
+          "linha_de_base": {
+            "title": "Linha De Base",
+            "type": "boolean"
+          },
+          "motivo": {
+            "title": "Motivo",
+            "type": "string"
+          },
+          "motivo_codigo": {
+            "title": "Motivo Codigo",
+            "type": "string"
+          },
+          "motivo_texto": {
+            "title": "Motivo Texto",
+            "type": "string"
+          },
+          "numero": {
+            "title": "Numero",
+            "type": "integer"
+          },
+          "papel": {
+            "title": "Papel",
+            "type": "string"
+          },
+          "regra": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regra"
+          },
+          "relevancia": {
+            "enum": [
+              "alta",
+              "media",
+              "baixa",
+              "nao_se_aplica"
+            ],
+            "title": "Relevancia",
+            "type": "string"
+          },
+          "sinalizacao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Sinalizacao"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "termo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Termo"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          },
+          "trecho": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trecho"
+          }
+        },
+        "required": [
+          "item_id",
+          "avaliacao_id",
+          "numero",
+          "titulo",
+          "papel",
+          "fonte_nome",
+          "camada",
+          "motivo_codigo",
+          "motivo",
+          "motivo_texto",
+          "regra",
+          "termo",
+          "trecho",
+          "justificativa",
+          "avaliado_em",
+          "linha_de_base",
+          "sinalizacao",
+          "relevancia"
+        ],
+        "title": "ItemDescartado",
+        "type": "object"
+      },
+      "ItemFeed": {
+        "properties": {
+          "capturado_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capturado Em"
+          },
+          "data_referencia": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Referencia"
+          },
+          "diagnostico_estado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diagnostico Estado"
+          },
+          "diagnostico_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diagnostico Id"
+          },
+          "dias_ate_data": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dias Ate Data"
+          },
+          "fonte_nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fonte Nome"
+          },
+          "fonte_orgao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fonte Orgao"
+          },
+          "item_id": {
+            "title": "Item Id",
+            "type": "string"
+          },
+          "marcas": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Marcas",
+            "type": "array"
+          },
+          "motivo_codigo": {
+            "title": "Motivo Codigo",
+            "type": "string"
+          },
+          "motivo_texto": {
+            "title": "Motivo Texto",
+            "type": "string"
+          },
+          "papel": {
+            "title": "Papel",
+            "type": "string"
+          },
+          "presumidos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Presumidos",
+            "type": "array"
+          },
+          "publicado_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publicado Em"
+          },
+          "razoes": {
+            "description": "1 a 3 frases montadas por código; a principal primeiro",
+            "items": {
+              "type": "string"
+            },
+            "title": "Razoes",
+            "type": "array"
+          },
+          "relevancia": {
+            "enum": [
+              "alta",
+              "media",
+              "baixa",
+              "nao_se_aplica"
+            ],
+            "title": "Relevancia",
+            "type": "string"
+          },
+          "sugestao_ia": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SugestaoIA"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tipo_data": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo Data"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          },
+          "trechos": {
+            "description": "Até 2 citações literais da fonte",
+            "items": {
+              "type": "string"
+            },
+            "title": "Trechos",
+            "type": "array"
+          },
+          "trilha": {
+            "title": "Trilha",
+            "type": "string"
+          },
+          "url_fonte": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url Fonte"
+          }
+        },
+        "required": [
+          "item_id",
+          "titulo",
+          "papel",
+          "fonte_nome",
+          "fonte_orgao",
+          "url_fonte",
+          "capturado_em",
+          "trilha",
+          "publicado_em",
+          "relevancia",
+          "motivo_codigo",
+          "motivo_texto",
+          "data_referencia",
+          "tipo_data",
+          "dias_ate_data",
+          "marcas",
+          "presumidos",
+          "sugestao_ia",
+          "razoes",
+          "trechos",
+          "diagnostico_id",
+          "diagnostico_estado"
+        ],
+        "title": "ItemFeed",
+        "type": "object"
+      },
+      "ItemResumo": {
+        "properties": {
+          "em_avaliacao": {
+            "title": "Em Avaliacao",
+            "type": "boolean"
+          },
+          "fonte_nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fonte Nome"
+          },
+          "href": {
+            "title": "Href",
+            "type": "string"
+          },
+          "item_id": {
+            "title": "Item Id",
+            "type": "string"
+          },
+          "publicado_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publicado Em"
+          },
+          "relevancia": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relevancia"
+          },
+          "sinal_buscar_ato": {
+            "title": "Sinal Buscar Ato",
+            "type": "boolean"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id",
+          "titulo",
+          "href",
+          "relevancia",
+          "em_avaliacao",
+          "sinal_buscar_ato",
+          "fonte_nome",
+          "publicado_em"
+        ],
+        "title": "ItemResumo",
+        "type": "object"
+      },
+      "LinhaPrioridade": {
+        "properties": {
+          "acompanhante": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acompanhante"
+          },
+          "atrasada": {
+            "title": "Atrasada",
+            "type": "boolean"
+          },
+          "criado_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Criado Em"
+          },
+          "demo": {
+            "title": "Demo",
+            "type": "boolean"
+          },
+          "dias_ate_prazo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dias Ate Prazo"
+          },
+          "em_avaliacao": {
+            "title": "Em Avaliacao",
+            "type": "boolean"
+          },
+          "href": {
+            "title": "Href",
+            "type": "string"
+          },
+          "item_href": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Href"
+          },
+          "item_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id"
+          },
+          "motivo": {
+            "title": "Motivo",
+            "type": "string"
+          },
+          "origem_acao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origem Acao"
+          },
+          "prazo": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prazo"
+          },
+          "razoes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Razoes",
+            "type": "array"
+          },
+          "ref_id": {
+            "title": "Ref Id",
+            "type": "string"
+          },
+          "relevancia": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relevancia"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "tipo": {
+            "enum": [
+              "item",
+              "diagnostico",
+              "acao"
+            ],
+            "title": "Tipo",
+            "type": "string"
+          },
+          "tipo_prazo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo Prazo"
+          },
+          "tipo_rotulo": {
+            "title": "Tipo Rotulo",
+            "type": "string"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          },
+          "trecho": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trecho"
+          }
+        },
+        "required": [
+          "tipo",
+          "tipo_rotulo",
+          "ref_id",
+          "titulo",
+          "href",
+          "prazo",
+          "tipo_prazo",
+          "dias_ate_prazo",
+          "atrasada",
+          "relevancia",
+          "criado_em",
+          "motivo",
+          "status",
+          "item_id",
+          "item_href",
+          "acompanhante",
+          "em_avaliacao",
+          "demo",
+          "razoes",
+          "trecho",
+          "origem_acao"
+        ],
+        "title": "LinhaPrioridade",
+        "type": "object"
+      },
+      "Motivo": {
+        "properties": {
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "detalhe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detalhe"
+          },
+          "pagina": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pagina"
+          },
+          "regra": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regra"
+          },
+          "termo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Termo"
+          },
+          "texto": {
+            "title": "Texto",
+            "type": "string"
+          },
+          "trecho": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trecho"
+          }
+        },
+        "required": [
+          "codigo",
+          "texto",
+          "regra",
+          "detalhe",
+          "termo",
+          "trecho",
+          "pagina",
+          "data"
+        ],
+        "title": "Motivo",
+        "type": "object"
+      },
+      "Paginacao": {
+        "properties": {
+          "pagina": {
+            "title": "Pagina",
+            "type": "integer"
+          },
+          "paginas": {
+            "title": "Paginas",
+            "type": "integer"
+          },
+          "por_pagina": {
+            "title": "Por Pagina",
+            "type": "integer"
+          },
+          "tem_anterior": {
+            "title": "Tem Anterior",
+            "type": "boolean"
+          },
+          "tem_proxima": {
+            "title": "Tem Proxima",
+            "type": "boolean"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pagina",
+          "por_pagina",
+          "total",
+          "paginas",
+          "tem_anterior",
+          "tem_proxima"
+        ],
+        "title": "Paginacao",
+        "type": "object"
+      },
+      "Pendencias": {
+        "properties": {
+          "diagnostico_falhou": {
+            "title": "Diagnostico Falhou",
+            "type": "integer"
+          },
+          "extracao_falhou": {
+            "title": "Extracao Falhou",
+            "type": "integer"
+          },
+          "fila": {
+            "$ref": "#/components/schemas/FilaRevisao"
+          },
+          "fontes_silenciosas": {
+            "title": "Fontes Silenciosas",
+            "type": "integer"
+          },
+          "fontes_suspensas": {
+            "title": "Fontes Suspensas",
+            "type": "integer"
+          },
+          "linha_de_base_agrupada": {
+            "title": "Linha De Base Agrupada",
+            "type": "integer"
+          },
+          "links": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Links",
+            "type": "object"
+          }
+        },
+        "required": [
+          "fila",
+          "linha_de_base_agrupada",
+          "extracao_falhou",
+          "diagnostico_falhou",
+          "fontes_silenciosas",
+          "fontes_suspensas",
+          "links"
+        ],
+        "title": "Pendencias",
+        "type": "object"
+      },
+      "Presumido": {
+        "properties": {
+          "descricao": {
+            "title": "Descricao",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "descricao"
+        ],
+        "title": "Presumido",
+        "type": "object"
+      },
+      "Prioridades": {
+        "properties": {
+          "aviso_acoes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aviso Acoes"
+          },
+          "janela_dias": {
+            "title": "Janela Dias",
+            "type": "integer"
+          },
+          "limite": {
+            "title": "Limite",
+            "type": "integer"
+          },
+          "linhas": {
+            "items": {
+              "$ref": "#/components/schemas/LinhaPrioridade"
+            },
+            "title": "Linhas",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "linhas",
+          "total",
+          "limite",
+          "janela_dias",
+          "aviso_acoes"
+        ],
+        "title": "Prioridades",
+        "type": "object"
+      },
+      "Reclassificar": {
+        "additionalProperties": false,
+        "description": "Corpo de `POST /api/itens/{id}/reclassificar`.",
+        "properties": {
+          "justificativa": {
+            "description": "De 10 a 1000 caracteres (validado pela rota, mensagens em pt-BR)",
+            "title": "Justificativa",
+            "type": "string"
+          },
+          "numero_base": {
+            "description": "`avaliacao.numero` exibido (controle de conflito)",
+            "maximum": 999999999.0,
+            "minimum": 1.0,
+            "title": "Numero Base",
+            "type": "integer"
+          },
+          "relevancia": {
+            "enum": [
+              "alta",
+              "media",
+              "baixa",
+              "nao_se_aplica"
+            ],
+            "title": "Relevancia",
+            "type": "string"
+          }
+        },
+        "required": [
+          "relevancia",
+          "justificativa",
+          "numero_base"
+        ],
+        "title": "Reclassificar",
+        "type": "object"
+      },
+      "ResultadoDecisao": {
+        "properties": {
+          "item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DetalheItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mensagem": {
+            "title": "Mensagem",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mensagem",
+          "item"
+        ],
+        "title": "ResultadoDecisao",
+        "type": "object"
+      },
+      "ResumoDia": {
+        "properties": {
+          "desde": {
+            "format": "date-time",
+            "title": "Desde",
+            "type": "string"
+          },
+          "desde_ultima_visita": {
+            "description": "false: sem sessão anterior, janela padrão de 24 h",
+            "title": "Desde Ultima Visita",
+            "type": "boolean"
+          },
+          "frases": {
+            "items": {
+              "$ref": "#/components/schemas/Frase"
+            },
+            "title": "Frases",
+            "type": "array"
+          },
+          "gerado_em": {
+            "format": "date-time",
+            "title": "Gerado Em",
+            "type": "string"
+          },
+          "ha_mais": {
+            "title": "Ha Mais",
+            "type": "boolean"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "presumidos": {
+            "items": {
+              "$ref": "#/components/schemas/Presumido"
+            },
+            "title": "Presumidos",
+            "type": "array"
+          },
+          "saudacao": {
+            "title": "Saudacao",
+            "type": "string"
+          },
+          "total_frases": {
+            "title": "Total Frases",
+            "type": "integer"
+          },
+          "vazio_texto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vazio Texto"
+          }
+        },
+        "required": [
+          "saudacao",
+          "nome",
+          "gerado_em",
+          "desde",
+          "desde_ultima_visita",
+          "frases",
+          "ha_mais",
+          "total_frases",
+          "vazio_texto",
+          "presumidos"
+        ],
+        "title": "ResumoDia",
+        "type": "object"
+      },
+      "ResumoFeed": {
+        "properties": {
+          "contagens": {
+            "$ref": "#/components/schemas/ContagensResumoFeed"
+          },
+          "href": {
+            "title": "Href",
+            "type": "string"
+          },
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/ItemResumo"
+            },
+            "title": "Itens",
+            "type": "array"
+          },
+          "linha_de_base": {
+            "title": "Linha De Base",
+            "type": "integer"
+          },
+          "papel": {
+            "enum": [
+              "governo",
+              "mercado"
+            ],
+            "title": "Papel",
+            "type": "string"
+          },
+          "rotulo": {
+            "title": "Rotulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "papel",
+          "rotulo",
+          "href",
+          "contagens",
+          "linha_de_base",
+          "itens"
+        ],
+        "title": "ResumoFeed",
+        "type": "object"
+      },
+      "Saude": {
+        "properties": {
+          "com_falha": {
+            "title": "Com Falha",
+            "type": "integer"
+          },
+          "fontes": {
+            "items": {
+              "$ref": "#/components/schemas/FonteSaude"
+            },
+            "title": "Fontes",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "com_falha",
+          "fontes"
+        ],
+        "title": "Saude",
+        "type": "object"
+      },
+      "Sessao": {
+        "properties": {
+          "ambiente": {
+            "title": "Ambiente",
+            "type": "string"
+          },
+          "csrf_token": {
+            "description": "Enviar no cabeçalho X-CSRF-Token em todo POST",
+            "title": "Csrf Token",
+            "type": "string"
+          },
+          "demo": {
+            "description": "Ambiente com dados fictícios (dev ou demo)",
+            "title": "Demo",
+            "type": "boolean"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "perfil": {
+            "enum": [
+              "administradora",
+              "leitura"
+            ],
+            "title": "Perfil",
+            "type": "string"
+          },
+          "permissoes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Permissoes",
+            "type": "array"
+          },
+          "primeiro_nome": {
+            "title": "Primeiro Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nome",
+          "primeiro_nome",
+          "perfil",
+          "permissoes",
+          "csrf_token",
+          "ambiente",
+          "demo"
+        ],
+        "title": "Sessao",
+        "type": "object"
+      },
+      "Sinalizacao": {
+        "properties": {
+          "data_referencia": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Referencia"
+          },
+          "dias_ate_data": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dias Ate Data"
+          },
+          "motivo_descarte": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo Descarte"
+          },
+          "pagina": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pagina"
+          },
+          "regra": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regra"
+          },
+          "regra_texto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regra Texto"
+          },
+          "relevancia_indicada": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relevancia Indicada"
+          },
+          "tipo_data": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo Data"
+          },
+          "trecho_data": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trecho Data"
+          }
+        },
+        "required": [
+          "regra",
+          "regra_texto",
+          "relevancia_indicada",
+          "data_referencia",
+          "tipo_data",
+          "dias_ate_data",
+          "trecho_data",
+          "pagina",
+          "motivo_descarte"
+        ],
+        "title": "Sinalizacao",
+        "type": "object"
+      },
+      "SugestaoIA": {
+        "properties": {
+          "atencao": {
+            "title": "Atencao",
+            "type": "string"
+          },
+          "demo": {
+            "title": "Demo",
+            "type": "boolean"
+          },
+          "justificativa": {
+            "title": "Justificativa",
+            "type": "string"
+          },
+          "trechos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Trechos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "atencao",
+          "justificativa",
+          "trechos",
+          "demo"
+        ],
+        "title": "SugestaoIA",
+        "type": "object"
+      },
+      "Tema": {
+        "properties": {
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "codigo",
+          "nome"
+        ],
+        "title": "Tema",
+        "type": "object"
+      },
+      "Temas": {
+        "properties": {
+          "cartoes": {
+            "items": {
+              "$ref": "#/components/schemas/CartaoTema"
+            },
+            "title": "Cartoes",
+            "type": "array"
+          },
+          "janela_dias": {
+            "title": "Janela Dias",
+            "type": "integer"
+          },
+          "recolhidos": {
+            "items": {
+              "$ref": "#/components/schemas/CartaoTema"
+            },
+            "title": "Recolhidos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "cartoes",
+          "recolhidos",
+          "janela_dias"
+        ],
+        "title": "Temas",
+        "type": "object"
+      },
+      "UltimoItem": {
+        "properties": {
+          "href": {
+            "title": "Href",
+            "type": "string"
+          },
+          "publicado_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publicado Em"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "titulo",
+          "href",
+          "publicado_em"
+        ],
+        "title": "UltimoItem",
+        "type": "object"
+      },
+      "VersaoAvaliacao": {
+        "properties": {
+          "ator": {
+            "title": "Ator",
+            "type": "string"
+          },
+          "camada": {
+            "title": "Camada",
+            "type": "string"
+          },
+          "criado_em": {
+            "format": "date-time",
+            "title": "Criado Em",
+            "type": "string"
+          },
+          "gatilho": {
+            "title": "Gatilho",
+            "type": "string"
+          },
+          "justificativa": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Justificativa"
+          },
+          "motivo_principal": {
+            "title": "Motivo Principal",
+            "type": "string"
+          },
+          "numero": {
+            "title": "Numero",
+            "type": "integer"
+          },
+          "origem": {
+            "title": "Origem",
+            "type": "string"
+          },
+          "relevancia_final": {
+            "enum": [
+              "alta",
+              "media",
+              "baixa",
+              "nao_se_aplica"
+            ],
+            "title": "Relevancia Final",
+            "type": "string"
+          }
+        },
+        "required": [
+          "numero",
+          "origem",
+          "gatilho",
+          "camada",
+          "relevancia_final",
+          "motivo_principal",
+          "justificativa",
+          "ator",
+          "criado_em"
+        ],
+        "title": "VersaoAvaliacao",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "Painel Tributário — API",
+    "version": "1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/dashboard": {
+      "get": {
+        "operationId": "dashboard_api_dashboard_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dashboard"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Dashboard",
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
+    "/api/estado": {
+      "get": {
+        "operationId": "estado_api_estado_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Estado"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Estado",
+        "tags": [
+          "sessão"
+        ]
+      }
+    },
+    "/api/feed": {
+      "get": {
+        "operationId": "feed_api_feed_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "aba",
+            "required": false,
+            "schema": {
+              "default": "governo",
+              "enum": [
+                "governo",
+                "mercado"
+              ],
+              "title": "Aba",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tema",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tema"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pagina",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 999999,
+              "minimum": 1,
+              "title": "Pagina",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Feed"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Feed",
+        "tags": [
+          "relevância"
+        ]
+      }
+    },
+    "/api/itens/{item_id}": {
+      "get": {
+        "operationId": "item_api_itens__item_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetalheItem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Item",
+        "tags": [
+          "relevância"
+        ]
+      }
+    },
+    "/api/itens/{item_id}/confirmar-descarte": {
+      "post": {
+        "operationId": "confirmar_descarte_api_itens__item_id__confirmar_descarte_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmarDescarte"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoDecisao"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Item inexistente"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "A avaliação mudou desde que foi aberta"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Confirmar Descarte",
+        "tags": [
+          "relevância"
+        ]
+      }
+    },
+    "/api/itens/{item_id}/reclassificar": {
+      "post": {
+        "operationId": "reclassificar_api_itens__item_id__reclassificar_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reclassificar"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoDecisao"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Item inexistente"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "A avaliação mudou desde que foi aberta"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Reclassificar",
+        "tags": [
+          "relevância"
+        ]
+      }
+    },
+    "/api/relevancia/descartados": {
+      "get": {
+        "operationId": "descartados_api_relevancia_descartados_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "pagina",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 999999,
+              "minimum": 1,
+              "title": "Pagina",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Descartados"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Descartados",
+        "tags": [
+          "relevância"
+        ]
+      }
+    },
+    "/api/resumo-do-dia": {
+      "get": {
+        "operationId": "resumo_do_dia_api_resumo_do_dia_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumoDia"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Resumo Do Dia",
+        "tags": [
+          "resumo do dia"
+        ]
+      }
+    },
+    "/api/sessao": {
+      "get": {
+        "operationId": "sessao_api_sessao_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sessao"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Sessao",
+        "tags": [
+          "sessão"
+        ]
+      }
+    }
+  }
+}

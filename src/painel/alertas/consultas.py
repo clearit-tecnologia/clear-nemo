@@ -170,6 +170,20 @@ def listar(
     )
 
 
+def nao_lidos_por_tipo(con: psycopg.Connection, ator_id: str) -> dict[str, int]:
+    """Alertas não lidos pela pessoa, por tipo, com os mesmos critérios da contagem de `listar` (lista do painel,
+    sem os resumos diário e semanal)."""
+    linhas = con.execute(
+        """SELECT a.tipo_alerta, count(*) AS n
+             FROM alertas.alerta a
+             LEFT JOIN alertas.leitura l ON l.alerta_id = a.id AND l.ator_id = %(ator)s
+            WHERE a.lista = %(lista)s AND a.tipo_alerta <> ALL(%(resumos)s) AND NOT coalesce(l.lido, false)
+            GROUP BY a.tipo_alerta""",
+        {"ator": ator_id, "lista": LISTA_PAINEL, "resumos": list(TIPOS_RESUMO)},
+    ).fetchall()
+    return {r["tipo_alerta"]: r["n"] for r in linhas}
+
+
 def detalhe(con: psycopg.Connection, alerta_id: str, ator_id: str) -> dict[str, Any] | None:
     """Alerta da lista fiscal com itens, continuações e corpo HTML; None se não existe ou é de outra lista."""
     r = con.execute(

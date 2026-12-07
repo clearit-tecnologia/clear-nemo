@@ -26,7 +26,7 @@ from tests.apoio.web import (
     app_de_teste,
     cliente,
     permissoes_da_rota,
-    rotas_planas,
+    rotas_com_caminho,
 )
 from tests.integracao.coleta_aux import consulta
 
@@ -235,19 +235,20 @@ def test_leitura_nao_ve_auditoria_e_a_negacao_e_auditada(banco):
 
 
 def test_toda_rota_declara_permissao(banco):
+    """Toda rota (inclusive toda `/api/*`, que nunca é pública) declara a permissão com `exige()`."""
     app = app_de_teste(banco.url_app)
-    rotas = rotas_planas(app.routes)
     caminhos = set()
-    for rota in rotas:
+    for caminho, rota in rotas_com_caminho(app.routes):
         if isinstance(rota, Mount):
             assert rota.path == "/estatico", f"montagem inesperada: {rota.path}"
             continue
         assert isinstance(rota, APIRoute), f"rota fora do padrão: {rota!r}"
-        caminhos.add(rota.path)
-        if rota.path in PUBLICAS:
+        caminhos.add(caminho)
+        if caminho in PUBLICAS and not caminho.startswith("/api"):
             continue
-        assert permissoes_da_rota(rota), f"{sorted(rota.methods)} {rota.path} não declara permissão (exige)"
+        assert permissoes_da_rota(rota), f"{sorted(rota.methods)} {caminho} não declara permissão (exige)"
     assert {"/", "/mapa", "/auditoria", "/sair", "/entrar", "/saude"} <= caminhos
+    assert {"/api/sessao", "/api/feed", "/api/resumo-do-dia"} <= caminhos
 
 
 def test_administradoras_da_sessao():

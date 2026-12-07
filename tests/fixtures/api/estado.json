@@ -1,0 +1,123 @@
+{
+  "atualizacao": {
+    "atualizado_em": null,
+    "ha_fonte_com_falha": false,
+    "fontes_com_falha": 0
+  },
+  "saude": {
+    "total": 10,
+    "com_falha": 0,
+    "fontes": [
+      {
+        "codigo": "camara-proposicoes",
+        "nome": "Câmara dos Deputados — proposições (dados abertos)",
+        "papel": "complementar",
+        "estado": "nunca_coletada",
+        "estado_rotulo": "Nunca coletada",
+        "ultimo_sucesso_em": null,
+        "tipo_falha_atual": null,
+        "falhas_consecutivas": 0,
+        "limiar_estourado": false
+      },
+      {
+        "codigo": "reformatributaria-rss",
+        "nome": "Portal da Reforma Tributária — RSS",
+        "papel": "complementar",
+        "estado": "nunca_coletada",
+        "estado_rotulo": "Nunca coletada",
+        "ultimo_sucesso_em": null,
+        "tipo_falha_atual": null,
+        "falhas_consecutivas": 0,
+        "limiar_estourado": false
+      },
+      {
+        "codigo": "nfe-notas-tecnicas",
+        "nome": "Portal Nacional da NF-e — Notas Técnicas",
+        "papel": "oficial",
+        "estado": "nunca_coletada",
+        "estado_rotulo": "Nunca coletada",
+        "ultimo_sucesso_em": null,
+        "tipo_falha_atual": null,
+        "falhas_consecutivas": 0,
+        "limiar_estourado": false
+      },
+      {
+        "codigo": "sefaz-am-noticias",
+        "nome": "Sefaz-AM — Notícias",
+        "papel": "oficial",
+        "estado": "nunca_coletada",
+        "estado_rotulo": "Nunca coletada",
+        "ultimo_sucesso_em": null,
+        "tipo_falha_atual": null,
+        "falhas_consecutivas": 0,
+        "limiar_estourado": false
+      },
+      {
+        "codigo": "senado-materias",
+        "nome": "Senado Federal — matérias (dados abertos)",
+        "papel": "complementar",
+        "estado": "nunca_coletada",
+        "estado_rotulo": "Nunca coletada",
+        "ultimo_sucesso_em": null,
+        "tipo_falha_atual": null,
+        "falhas_consecutivas": 0,
+        "limiar_estourado": false
+      },
+      {
+        "codigo": "suframa-estudos",
+        "nome": "Suframa — Estudos socioeconômicos (notas técnicas da COGEA)",
+        "papel": "oficial",
+        "estado": "nunca_coletada",
+        "estado_rotulo": "Nunca coletada",
+        "ultimo_sucesso_em": null,
+        "tipo_falha_atual": null,
+        "falhas_consecutivas": 0,
+        "limiar_estourado": false
+      },
+      {
+        "codigo": "suframa-decretos",
+        "nome": "Suframa — Legislação: decretos",
+        "papel": "oficial",
+        "estado": "nunca_coletada",
+        "estado_rotulo": "Nunca coletada",
+        "ultimo_sucesso_em": null,
+        "tipo_falha_atual": null,
+        "falhas_consecutivas": 0,
+        "limiar_estourado": false
+      },
+      {
+        "codigo": "suframa-leis",
+        "nome": "Suframa — Legislação: leis",
+        "papel": "oficial",
+        "estado": "nunca_coletada",
+        "estado_rotulo": "Nunca coletada",
+        "ultimo_sucesso_em": null,
+        "tipo_falha_atual": null,
+        "falhas_consecutivas": 0,
+        "limiar_estourado": false
+      },
+      {
+        "codigo": "suframa-noticias",
+        "nome": "Suframa — Notícias",
+        "papel": "oficial",
+        "estado": "nunca_coletada",
+        "estado_rotulo": "Nunca coletada",
+        "ultimo_sucesso_em": null,
+        "tipo_falha_atual": null,
+        "falhas_consecutivas": 0,
+        "limiar_estourado": false
+      },
+      {
+        "codigo": "suframa-resolucoes-cas",
+        "nome": "Suframa — Resoluções do CAS",
+        "papel": "oficial",
+        "estado": "nunca_coletada",
+        "estado_rotulo": "Nunca coletada",
+        "ultimo_sucesso_em": null,
+        "tipo_falha_atual": null,
+        "falhas_consecutivas": 0,
+        "limiar_estourado": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "erro": "validacao",
+  "mensagem": "Há campos inválidos.",
+  "campos": {
+    "justificativa": "A justificativa precisa de pelo menos 10 caracteres."
+  }
+}

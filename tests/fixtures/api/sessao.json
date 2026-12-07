@@ -1,0 +1,23 @@
+{
+  "nome": "Ana",
+  "primeiro_nome": "Ana",
+  "perfil": "administradora",
+  "permissoes": [
+    "alterar_mapa",
+    "cadastrar_norma",
+    "editar_perfil",
+    "exportar",
+    "exportar_auditoria",
+    "gerir_acoes",
+    "reclassificar",
+    "revisar_diagnostico",
+    "upload_referencia",
+    "usar_chatbot",
+    "ver",
+    "ver_auditoria",
+    "ver_referencia_individual"
+  ],
+  "csrf_token": "token-csrf-de-exemplo",
+  "ambiente": "demo",
+  "demo": true
+}
