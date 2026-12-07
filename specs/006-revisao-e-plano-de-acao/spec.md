@@ -255,4 +255,6 @@ Então D aparece antes de E, com o motivo "esforço alto; prazo na mesma janela"
 
 - **D006-14** `[RESPONDIDA]` A ação "Submeter ao jurídico" pode ser cancelada? A spec diz que não pode ser removida, mas o status `cancelada` permitiria contornar. Proposta: cancelar exige justificativa e fica destacado.
 
-  **Resposta proposta:** sim, seguir a proposta, com uma salvaguarda: o cancelamento exige justificativa de uma administradora; **não** exige confirmação da segunda (decisão de 30/11/2026, coerente com a D006-02). A ação cancelada fica destacada no diagnóstico e entra no resumo seguinte.
+  **Resposta:** Sim, excepcionalmente. A ação não pode ser removida nem apagada do histórico, mas pode ser cancelada com justificativa obrigatória. O cancelamento cria um novo registro de mudança na trilha da ação, com usuário, data/hora, estado anterior, estado novo (`cancelada`), justificativa e referência à decisão, sem alterar os registros anteriores. O usuário pode consultar o histórico completo na tela da ação e ver quem mudou o status e por quê.
+
+  Não é necessária a confirmação da segunda administradora. A ação cancelada continua visível no diagnóstico como "cancelada pelo jurídico", fica destacada no histórico e entra no próximo resumo. Corrigir ou complementar o cancelamento cria uma nova mudança, nunca apaga a anterior.
