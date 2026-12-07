@@ -53,8 +53,10 @@ describe("Feed", () => {
   it("o bloco de relevância baixa vem recolhido", async () => {
     instalarApi();
     renderApp("/feed");
-    const resumo = await screen.findByText("Relevância baixa (3)");
-    expect((resumo.closest("details") as HTMLDetailsElement).open).toBe(false);
+    const resumo = await screen.findByText((_, el) => el?.tagName === "SUMMARY" && el.textContent === "Relevância baixa (3)");
+    const bloco = resumo.closest("details") as HTMLDetailsElement;
+    expect(bloco.open).toBe(false);
+    expect(within(bloco).getAllByRole("article").every((a) => a.classList.contains("cartao--compacta"))).toBe(true);
   });
 
   it("abas Governo/Mercado e filtro de tema mudam a consulta", async () => {
@@ -70,6 +72,14 @@ describe("Feed", () => {
 
     await userEvent.click(within(abas).getByRole("link", { name: /Mercado/ }));
     await waitFor(() => expect(chamadas.some((c) => c.url === "/api/feed?aba=mercado&tema=locacao")).toBe(true));
+  });
+
+  it("contagens por relevância em chips e abas como controle segmentado", async () => {
+    instalarApi();
+    renderApp("/feed");
+    const contagens = await screen.findByRole("list", { name: "Itens por relevância" });
+    expect(within(contagens).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["6 alta", "3 média", "3 baixa", "1 sinalização de prazo"]);
+    expect(screen.getByRole("navigation", { name: "Origem das fontes" }).classList.contains("segmentado")).toBe(true);
   });
 
   it("paginação com links de página", async () => {

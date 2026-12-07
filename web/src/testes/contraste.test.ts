@@ -70,6 +70,18 @@ const TEXTO: Array<[string, string]> = [
   ["--cor-media-texto", "--cor-media-fundo"],
   ["--cor-baixa-texto", "--cor-baixa-fundo"],
   ["--cor-texto", "--cor-citacao-tinta-fundo"],
+  // Feed e Detalhe: pílula "não se aplica", Sugestão da IA, links da fonte na abertura, aviso e erro
+  ["--cor-nsa-texto", "--cor-nsa-fundo"],
+  ["--cor-ia-texto", "--cor-ia-fundo"],
+  ["--cor-texto-suave", "--cor-ia-fundo"],
+  ["--cor-texto", "--cor-ia-fundo"],
+  ["--cor-link", "--cor-abertura-de"],
+  ["--cor-link", "--cor-abertura-ate"],
+  ["--cor-alta-texto", "--cor-abertura-ate"],
+  ["--cor-aviso-texto", "--cor-aviso-fundo"],
+  ["--cor-texto", "--cor-erro-fundo"],
+  ["--cor-texto", "--cor-chip-fundo"],
+  ["--cor-secundario-texto", "--cor-secundario-hover"],
 ];
 
 const NAO_TEXTO: Array<[string, string]> = [
@@ -87,6 +99,9 @@ const NAO_TEXTO: Array<[string, string]> = [
   ["--cor-alta-marca", "--cor-superficie"],
   ["--cor-media-marca", "--cor-superficie"],
   ["--cor-baixa-marca", "--cor-superficie"],
+  ["--cor-borda-controle", "--cor-superficie"],
+  ["--cor-foco", "--cor-ia-fundo"],
+  ["--cor-ia-marca", "--cor-ia-fundo"],
 ];
 
 describe.each([

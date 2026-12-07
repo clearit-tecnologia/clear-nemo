@@ -78,7 +78,7 @@ export function FormReclassificar({ detalhe, aoAtualizar, aoRecarregar }: Props)
   const erroGeral = chaveGeral ? erros[chaveGeral] : "";
 
   return (
-    <section className="secao" aria-labelledby="reclassificar-titulo">
+    <section className="secao secao--cartao" aria-labelledby="reclassificar-titulo">
       <h2 id="reclassificar-titulo">Reclassificar</h2>
       <p className="nota">
         Relevância atual: <strong>{ROTULO_RELEVANCIA[atual]}</strong> (avaliação nº {detalhe.avaliacao.numero}). A

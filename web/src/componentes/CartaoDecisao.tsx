@@ -9,10 +9,34 @@ import { SugestaoIa } from "./SugestaoIa";
 
 type Props = {
   item: ItemFeed;
-  /** "lista": compacto, fonte e trechos recolhidos. "detalhe": título é o h1 da página e tudo aberto. */
-  variante?: "lista" | "detalhe";
+  /**
+   * "lista": cartão do feed, fonte e trechos recolhidos. "compacta": igual, menor (bloco de baixa relevância).
+   * "detalhe": sem topo nem título (ficam na abertura da página, `idTitulo`); trechos abertos.
+   */
+  variante?: "lista" | "compacta" | "detalhe";
   nivelTitulo?: 2 | 3;
+  /** Só no detalhe: id do h1 da abertura, que nomeia o cartão. */
+  idTitulo?: string;
 };
+
+/** Relevância, prazo, marcas e presumidos: topo do cartão no feed e da abertura no detalhe. */
+export function TopoItem({ item }: { item: ItemFeed }) {
+  const prazo = textoPrazo(item.data_referencia, item.tipo_data, item.dias_ate_data);
+  return (
+    <p className="cartao__topo">
+      <SeloRelevancia valor={item.relevancia} />
+      <span className={`prazo prazo--${prazo.tom}`}>{prazo.texto}</span>
+      {item.marcas
+        .filter((m) => m !== "prazo_vencido" || prazo.tom !== "vencido")
+        .map((m) => (
+          <SeloMarca key={m} marca={m} />
+        ))}
+      {item.presumidos.map((p) => (
+        <SeloPresumido key={p} id={p} />
+      ))}
+    </p>
+  );
+}
 
 function OQueFazer({ item, detalhe, idTitulo }: { item: ItemFeed; detalhe: boolean; idTitulo: string }) {
   const did = item.diagnostico_id;
@@ -56,59 +80,32 @@ function OQueFazer({ item, detalhe, idTitulo }: { item: ItemFeed; detalhe: boole
 }
 
 /** "Você precisa ver isso por causa disso" + "aqui está a fonte e os trechos". */
-export function CartaoDecisao({ item, variante = "lista", nivelTitulo = 2 }: Props) {
+export function CartaoDecisao({ item, variante = "lista", nivelTitulo = 2, idTitulo: idExterno }: Props) {
   const detalhe = variante === "detalhe";
-  const idTitulo = useId();
-  const prazo = textoPrazo(item.data_referencia, item.tipo_data, item.dias_ate_data);
+  const idProprio = useId();
+  const idTitulo = idExterno ?? idProprio;
   const razoes = item.razoes.length ? item.razoes : [item.motivo_texto];
   const [principal, ...outras] = razoes;
 
-  const titulo = <span className="trecho-fonte">{item.titulo}</span>;
-  const cabecalho = detalhe ? (
-    <h1 className="titulo-pagina cartao__titulo" id={idTitulo} tabIndex={-1}>
-      {titulo}
-    </h1>
-  ) : nivelTitulo === 3 ? (
-    <h3 className="cartao__titulo" id={idTitulo}>
-      <Link to={`/itens/${encodeURIComponent(item.item_id)}`}>{titulo}</Link>
-    </h3>
-  ) : (
-    <h2 className="cartao__titulo" id={idTitulo}>
-      <Link to={`/itens/${encodeURIComponent(item.item_id)}`}>{titulo}</Link>
-    </h2>
-  );
-
-  const fonteETrechos = (
-    <>
-      <Fonte
-        nome={item.fonte_nome}
-        orgao={item.fonte_orgao}
-        papel={item.papel}
-        publicadoEm={item.publicado_em}
-        capturadoEm={item.capturado_em}
-        url={item.url_fonte}
-      />
-      <ListaTrechos trechos={item.trechos} />
-    </>
+  const Titulo = nivelTitulo === 3 ? "h3" : "h2";
+  const titulo = (
+    <Titulo className="cartao__titulo" id={idTitulo}>
+      <Link to={`/itens/${encodeURIComponent(item.item_id)}`}>
+        <span className="trecho-fonte">{item.titulo}</span>
+      </Link>
+    </Titulo>
   );
 
   return (
-    <article className={`cartao relevancia--${item.relevancia}${detalhe ? " cartao--detalhe" : ""}`} aria-labelledby={idTitulo}>
-      <p className="cartao__topo">
-        <SeloRelevancia valor={item.relevancia} />
-        <span className={`prazo prazo--${prazo.tom}`}>{prazo.texto}</span>
-        {item.marcas
-          .filter((m) => m !== "prazo_vencido" || prazo.tom !== "vencido")
-          .map((m) => (
-            <SeloMarca key={m} marca={m} />
-          ))}
-        {item.presumidos.map((p) => (
-          <SeloPresumido key={p} id={p} />
-        ))}
-      </p>
-      {cabecalho}
+    <article className={`cartao cartao--${variante}`} aria-labelledby={idTitulo}>
+      {detalhe ? null : (
+        <>
+          <TopoItem item={item} />
+          {titulo}
+        </>
+      )}
 
-      <div className="bloco">
+      <div className="bloco bloco--porque">
         <p className="bloco__rotulo">Por que você precisa ver</p>
         <p className="razao-principal">{principal}</p>
         {outras.length ? (
@@ -123,14 +120,26 @@ export function CartaoDecisao({ item, variante = "lista", nivelTitulo = 2 }: Pro
       <OQueFazer item={item} detalhe={detalhe} idTitulo={idTitulo} />
 
       {detalhe ? (
-        <div className="cartao__fonte">{fonteETrechos}</div>
+        <div className="cartao__fonte">
+          <ListaTrechos trechos={item.trechos} />
+        </div>
       ) : (
         <details className="divulgacao">
           <summary>
             Fonte e trechos
             {item.trechos.length ? <span className="divulgacao__conta"> ({item.trechos.length})</span> : null}
           </summary>
-          <div className="divulgacao__corpo">{fonteETrechos}</div>
+          <div className="divulgacao__corpo">
+            <Fonte
+              nome={item.fonte_nome}
+              orgao={item.fonte_orgao}
+              papel={item.papel}
+              publicadoEm={item.publicado_em}
+              capturadoEm={item.capturado_em}
+              url={item.url_fonte}
+            />
+            <ListaTrechos trechos={item.trechos} />
+          </div>
         </details>
       )}
 

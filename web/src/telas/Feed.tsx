@@ -24,12 +24,24 @@ function hrefFeed(aba: Aba, tema: string | null, pagina = 1): string {
 }
 
 function Contagens({ c }: { c: DadosFeed["contagens"] }) {
+  const niveis = [
+    ["alta", c.alta, "alta"],
+    ["media", c.media, "média"],
+    ["baixa", c.baixa, "baixa"],
+  ] as const;
   return (
-    <p className="contagens">
-      {plural(c.alta, "item de relevância alta", "itens de relevância alta")} · {c.media} média · {c.baixa} baixa
-      {c.sinalizacoes ? ` · ${plural(c.sinalizacoes, "sinalização de prazo", "sinalizações de prazo")}` : ""}
-      {c.pendentes ? ` · ${plural(c.pendentes, "em avaliação", "em avaliação")}` : ""}
-    </p>
+    <ul className="contagens" aria-label="Itens por relevância">
+      {niveis.map(([n, q, rotulo]) => (
+        <li key={n} className={`chip chip--${n}`}>
+          <span className="chip__ponto" aria-hidden="true" />
+          <strong>{q.toLocaleString("pt-BR")}</strong> {rotulo}
+        </li>
+      ))}
+      {c.sinalizacoes ? (
+        <li className="chip">{plural(c.sinalizacoes, "sinalização de prazo", "sinalizações de prazo")}</li>
+      ) : null}
+      {c.pendentes ? <li className="chip">{plural(c.pendentes, "em avaliação", "em avaliação")}</li> : null}
+    </ul>
   );
 }
 
@@ -63,7 +75,7 @@ export function Feed() {
         <p className="pagina__sub">Cada item diz por que você precisa vê-lo, o que fazer e de onde veio.</p>
       </div>
 
-      <nav className="abas" aria-label="Origem das fontes">
+      <nav className="abas segmentado" aria-label="Origem das fontes">
         <ul>
           {ABAS.map((a) => (
             <li key={a.aba}>
@@ -125,12 +137,14 @@ export function Feed() {
           ) : null}
           <Paginacao paginacao={f.paginacao} hrefDaPagina={(p) => hrefFeed(aba, tema, p)} rotulo="Páginas do feed" />
           {f.baixa.length ? (
-            <details className="divulgacao divulgacao--secao">
-              <summary>Relevância baixa ({f.baixa.length})</summary>
-              <ol className="lista-cartoes">
+            <details className="divulgacao divulgacao--cartao divulgacao--leve">
+              <summary>
+                Relevância baixa <span className="divulgacao__conta">({f.baixa.length})</span>
+              </summary>
+              <ol className="lista-cartoes lista-cartoes--compacta">
                 {f.baixa.map((i) => (
                   <li key={i.item_id}>
-                    <CartaoDecisao item={i} nivelTitulo={2} />
+                    <CartaoDecisao item={i} variante="compacta" />
                   </li>
                 ))}
               </ol>

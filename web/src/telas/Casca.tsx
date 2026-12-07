@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { BarraAtualizacao } from "../componentes/BarraAtualizacao";
+import { Logo } from "../componentes/Logo";
 import { usarSessao, pode } from "../util/sessao";
 import { TELAS_ANTIGAS } from "../util/rotas";
 import { definirTema, temaEfetivo, type Tema } from "../util/tema";
@@ -57,13 +58,7 @@ export function Casca() {
 
       <header className="cabecalho">
         <div className="cabecalho__interno">
-          <p className="marca">
-            <span className="marca__empresa">ClearIT</span>
-            <span className="marca__sep" aria-hidden="true">
-              ·
-            </span>
-            <span className="marca__produto">Painel Tributário</span>
-          </p>
+          <Logo fundo="navy" />
           <div className="cabecalho__acoes">
             <p className="cabecalho__usuario">
               <span>{sessao.nome}</span>

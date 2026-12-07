@@ -31,6 +31,12 @@
   --espaco-8: 4rem;
 
   --raio: 4px;
+  --raio-cartao: 14px;
+  --raio-cartao-p: 12px;
+  --raio-controle: 10px;
+  --raio-abertura: 20px;
+  --raio-pilula: 999px;
+  --transicao: 180ms ease;
   --largura-leitura: 46rem;
   --largura-casca: 72rem;
 }
@@ -67,7 +73,7 @@
   --cor-baixa-texto: #24683f;   --cor-baixa-marca: #3e8e5e;
   --cor-nsa-texto: #55546b;     --cor-nsa-marca: #8a8a99;
 
-  --cor-ia-texto: #4b4499;      --cor-ia-marca: #8f8ae0;
+  --cor-ia-texto: #4b4499;      --cor-ia-marca: #7670d0;
   --cor-citacao-fundo: #f7f7f4; --cor-citacao-marca: #757575;
 
   --cor-sucesso-texto: #24683f; --cor-sucesso-fundo: #eaf4ee;
@@ -88,6 +94,8 @@
   --cor-alta-fundo: #fcebec;
   --cor-media-fundo: #fdf2de;
   --cor-baixa-fundo: #e8f3ec;
+  --cor-nsa-fundo: #f0f0f4;
+  --cor-ia-fundo: #f5f4fd;
   --cor-citacao-tinta-fundo: #f5f4fb;
   --cor-citacao-tinta-borda: #dcdaf1;
   --sombra-cartao: 0 1px 2px rgb(41 38 88 / 0.06), 0 8px 24px rgb(41 38 88 / 0.06);
@@ -147,6 +155,8 @@
     --cor-alta-fundo: #3b1c26;
     --cor-media-fundo: #352a17;
     --cor-baixa-fundo: #16302a;
+    --cor-nsa-fundo: #24223f;
+    --cor-ia-fundo: #222048;
     --cor-citacao-tinta-fundo: #24224a;
     --cor-citacao-tinta-borda: #3a3770;
     --sombra-cartao: 0 1px 2px rgb(0 0 0 / 0.28), 0 8px 24px rgb(0 0 0 / 0.16);
@@ -206,6 +216,8 @@
   --cor-alta-fundo: #3b1c26;
   --cor-media-fundo: #352a17;
   --cor-baixa-fundo: #16302a;
+  --cor-nsa-fundo: #24223f;
+  --cor-ia-fundo: #222048;
   --cor-citacao-tinta-fundo: #24224a;
   --cor-citacao-tinta-borda: #3a3770;
   --sombra-cartao: 0 1px 2px rgb(0 0 0 / 0.28), 0 8px 24px rgb(0 0 0 / 0.16);

@@ -22,6 +22,21 @@ describe("Detalhe do item", () => {
     expect(screen.getByText("vigencia_proxima/RN22@relevancia-1")).toBeTruthy();
   });
 
+  it("a abertura traz título, relevância, prazo e fonte; o cartão grande traz por que, o que fazer e trechos", async () => {
+    instalarApi();
+    const { container } = renderApp(`/itens/${ID}`);
+    const h1 = await screen.findByRole("heading", { level: 1, name: /Resolução CGIBS nº 38/ });
+    const abertura = h1.closest(".abertura") as HTMLElement;
+    expect(within(abertura).getByText("Alta")).toBeTruthy();
+    expect(within(abertura).getByText("Vigência em 30/11/2026 · prazo vencido")).toBeTruthy();
+    expect(within(abertura).getByRole("link", { name: /Abrir o texto original/ })).toBeTruthy();
+    const cartao = screen.getByRole("article", { name: /Resolução CGIBS nº 38/ });
+    expect(within(cartao).getByText("Por que você precisa ver")).toBeTruthy();
+    expect(within(cartao).getByRole("link", { name: "Revisar diagnóstico" })).toBeTruthy();
+    expect(within(cartao).getByText("Esta Resolução entra em vigor em 30/11/2026.")).toBeTruthy();
+    expect(container.querySelectorAll(".divulgacao--cartao")).toHaveLength(3);
+  });
+
   it("o formulário exige relevância e justificativa antes de enviar", async () => {
     const { chamadas } = instalarApi();
     renderApp(`/itens/${ID}`);

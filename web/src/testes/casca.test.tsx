@@ -10,7 +10,9 @@ describe("casca do app", () => {
     const { container } = renderApp("/");
     expect(await screen.findByText("Ambiente de demonstração · dados fictícios")).toBeTruthy();
     const cab = screen.getByRole("banner");
-    expect(within(cab).getByText("Painel Tributário")).toBeTruthy();
+    const logo = within(cab).getByRole("link", { name: "Painel Tributário por ClearIT, página inicial" });
+    expect(logo.getAttribute("href")).toBe("/app");
+    expect(logo.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
     expect(within(cab).getByText("Ana")).toBeTruthy();
     expect(within(cab).getByText("Administradora")).toBeTruthy();
 
@@ -81,6 +83,20 @@ describe("casca do app", () => {
     expect(document.documentElement.getAttribute("data-tema")).toBe("escuro");
     expect(document.cookie).toContain("painel_tema=escuro");
     expect(botao.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("a logo tem versão para fundo claro, acessível e sem atributo style", async () => {
+    const { render } = await import("@testing-library/react");
+    const { MemoryRouter } = await import("react-router-dom");
+    const { Logo } = await import("../componentes/Logo");
+    const { container } = render(
+      <MemoryRouter basename="/app" initialEntries={["/app"]}>
+        <Logo fundo="claro" />
+      </MemoryRouter>,
+    );
+    expect(container.querySelector(".logo--claro")).toBeTruthy();
+    expect(container.querySelector("[style]")).toBeNull();
+    await semViolacoes(container);
   });
 
   it("tela de rota inexistente e axe", async () => {

@@ -1,38 +1,38 @@
 import type { Relevancia, Urgencia } from "../api/modelos";
 import { ROTULO_MARCA, ROTULO_RELEVANCIA } from "../util/formato";
 
-/** Relevância como cor semântica, sempre com o texto (nunca só cor). */
-export function SeloRelevancia({ valor }: { valor: Relevancia }) {
+/**
+ * Pílula semântica (alta/média/baixa/não se aplica): fundo tingido, ponto com forma própria
+ * (quadrado, círculo, anel, anel quadrado) e sempre texto. Base comum de relevância e urgência.
+ */
+function Pilula({ nivel, prefixo, rotulo }: { nivel: Relevancia; prefixo: string; rotulo: string }) {
   return (
-    <span className={`selo-rel selo-rel--${valor}`}>
-      <span className="selo-rel__marca" aria-hidden="true" />
-      <span className="sr-only">Relevância: </span>
-      {ROTULO_RELEVANCIA[valor] ?? valor}
+    <span className={`pilula pilula--${nivel}`}>
+      <span className="pilula__ponto" aria-hidden="true" />
+      <span className="sr-only">{prefixo}: </span>
+      {rotulo}
     </span>
   );
 }
 
+export function SeloRelevancia({ valor }: { valor: Relevancia }) {
+  return <Pilula nivel={valor} prefixo="Relevância" rotulo={ROTULO_RELEVANCIA[valor] ?? valor} />;
+}
+
+const ROTULO_PILULA: Record<Urgencia, string> = { alta: "Urgente", media: "Atenção", baixa: "Para saber" };
+
+export function PilulaUrgencia({ valor }: { valor: Urgencia }) {
+  return <Pilula nivel={valor} prefixo="Urgência" rotulo={ROTULO_PILULA[valor] ?? valor} />;
+}
+
 export function SeloPresumido({ id }: { id?: string }) {
   return (
-    <span className="selo-neutro selo-presumido" data-presumido={id}>
+    <span className="etiqueta etiqueta--presumido" data-presumido={id}>
       Presumido · aguardando validação fiscal
     </span>
   );
 }
 
 export function SeloMarca({ marca }: { marca: string }) {
-  return <span className={`selo-neutro selo-marca selo-marca--${marca}`}>{ROTULO_MARCA[marca] ?? marca}</span>;
-}
-
-const ROTULO_PILULA: Record<Urgencia, string> = { alta: "Urgente", media: "Atenção", baixa: "Para saber" };
-
-/** Urgência do Início como pílula: ponto com forma própria (não só cor) + rótulo em texto. */
-export function PilulaUrgencia({ valor }: { valor: Urgencia }) {
-  return (
-    <span className={`pilula-urgencia pilula-urgencia--${valor}`}>
-      <span className="pilula-urgencia__ponto" aria-hidden="true" />
-      <span className="sr-only">Urgência: </span>
-      {ROTULO_PILULA[valor] ?? valor}
-    </span>
-  );
+  return <span className={`etiqueta etiqueta--${marca}`}>{ROTULO_MARCA[marca] ?? marca}</span>;
 }

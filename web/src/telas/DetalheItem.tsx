@@ -1,8 +1,9 @@
-import { useEffect, useRef } from "react";
+import { useId } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../api/api";
 import type { DetalheItem as Detalhe } from "../api/modelos";
-import { CartaoDecisao } from "../componentes/CartaoDecisao";
+import { CartaoDecisao, TopoItem } from "../componentes/CartaoDecisao";
+import { Fonte } from "../componentes/Fonte";
 import { Citacao } from "../componentes/Citacao";
 import { Carregando, EstadoErro } from "../componentes/Estados";
 import { ROTULO_ORIGEM, ROTULO_RELEVANCIA, dataCurta, dataHora, textoPrazo } from "../util/formato";
@@ -14,7 +15,7 @@ import { FormReclassificar } from "./FormReclassificar";
 function Sinalizacao({ s }: { s: NonNullable<Detalhe["sinalizacao"]> }) {
   const prazo = textoPrazo(s.data_referencia, s.tipo_data, s.dias_ate_data);
   return (
-    <section className="secao aviso" aria-labelledby="sinal-titulo">
+    <section className="secao secao--cartao aviso" aria-labelledby="sinal-titulo">
       <h2 id="sinal-titulo">Sinalização de prazo</h2>
       <p>
         {s.regra_texto ?? "Uma regra indicou que este item merece revisão."}
@@ -29,7 +30,7 @@ function Sinalizacao({ s }: { s: NonNullable<Detalhe["sinalizacao"]> }) {
 
 function Motivos({ d }: { d: Detalhe }) {
   return (
-    <details className="divulgacao divulgacao--secao">
+    <details className="divulgacao divulgacao--cartao">
       <summary>Motivos e regras ({d.motivos.length})</summary>
       <ol className="lista-motivos">
         {d.motivos.map((m, i) => (
@@ -81,7 +82,7 @@ function Classificacao({ d }: { d: Detalhe }) {
   const c = d.classificacao;
   const a = d.avaliacao;
   return (
-    <details className="divulgacao divulgacao--secao">
+    <details className="divulgacao divulgacao--cartao">
       <summary>Classificação e avaliação</summary>
       <dl className="pares">
         <div>
@@ -140,7 +141,7 @@ function Classificacao({ d }: { d: Detalhe }) {
 
 function Historico({ d }: { d: Detalhe }) {
   return (
-    <details className="divulgacao divulgacao--secao">
+    <details className="divulgacao divulgacao--cartao">
       <summary>Histórico de avaliações ({d.historico.length})</summary>
       <div className="tabela-rolavel" tabIndex={0} role="region" aria-label="Histórico de avaliações">
         <table className="tabela">
@@ -173,21 +174,35 @@ function Historico({ d }: { d: Detalhe }) {
   );
 }
 
+function Abertura({ d, idTitulo }: { d: Detalhe | null; idTitulo: string }) {
+  const i = d?.item;
+  return (
+    <div className="abertura abertura--item">
+      {i ? <TopoItem item={i} /> : null}
+      <h1 className="titulo-pagina abertura__titulo" id={idTitulo} tabIndex={-1}>
+        {i ? <span className="trecho-fonte">{i.titulo}</span> : "Item"}
+      </h1>
+      {i ? (
+        <Fonte
+          nome={i.fonte_nome}
+          orgao={i.fonte_orgao}
+          papel={i.papel}
+          publicadoEm={i.publicado_em}
+          capturadoEm={i.capturado_em}
+          url={i.url_fonte}
+        />
+      ) : null}
+    </div>
+  );
+}
+
 export function DetalheItem() {
   const { id = "" } = useParams();
   const sessao = usarSessao();
+  const idTitulo = useId();
   const { recurso, recarregar, definir } = usarRecurso((s) => api.item(id, s), `item|${id}`);
   const d = recurso.estado === "ok" ? recurso.dados : null;
   usarTituloDocumento(d ? d.item.titulo : "Item");
-
-  // O h1 provisório ("Item") dá lugar ao título do cartão; se o foco estava nele, passa para o novo h1.
-  const focoNoProvisorio = useRef(false);
-  useEffect(() => {
-    if (d && focoNoProvisorio.current) {
-      focoNoProvisorio.current = false;
-      document.querySelector<HTMLElement>("main h1")?.focus();
-    }
-  }, [d]);
 
   return (
     <div className="pagina pagina--leitura">
@@ -195,23 +210,21 @@ export function DetalheItem() {
         <Link to="/feed">Voltar ao feed</Link>
       </p>
 
-      {!d ? (
-        <h1 className="titulo-pagina" tabIndex={-1} onFocus={() => (focoNoProvisorio.current = true)}>
-          Item
-        </h1>
-      ) : null}
+      <Abertura d={d} idTitulo={idTitulo} />
       {recurso.estado === "carregando" ? <Carregando texto="Carregando o item…" /> : null}
       {recurso.estado === "erro" ? <EstadoErro erro={recurso.erro} aoTentarDeNovo={recarregar} /> : null}
 
       {d ? (
         <>
-          <CartaoDecisao item={d.item} variante="detalhe" />
+          <CartaoDecisao item={d.item} variante="detalhe" idTitulo={idTitulo} />
           {d.sinalizacao ? <Sinalizacao s={d.sinalizacao} /> : null}
           <section className="secao" aria-labelledby="detalhes-titulo">
             <h2 id="detalhes-titulo">Como o painel chegou a isso</h2>
-            <Motivos d={d} />
-            <Classificacao d={d} />
-            <Historico d={d} />
+            <div className="pilha-cartoes">
+              <Motivos d={d} />
+              <Classificacao d={d} />
+              <Historico d={d} />
+            </div>
           </section>
           {pode(sessao, "reclassificar") ? (
             <FormReclassificar key={d.item.item_id} detalhe={d} aoAtualizar={definir} aoRecarregar={recarregar} />
