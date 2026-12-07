@@ -25,12 +25,14 @@ describe("casca do app", () => {
     const nav = screen.getByRole("navigation", { name: "Principal" });
     expect(within(nav).getByRole("link", { name: "Início" }).getAttribute("href")).toBe("/app");
     expect(within(nav).getByRole("link", { name: "Feed" }).getAttribute("href")).toBe("/app/feed");
+    expect(within(nav).getByRole("link", { name: "Painel" }).getAttribute("href")).toBe("/app/painel");
+    expect(within(nav).getByRole("link", { name: "Descartados" }).getAttribute("href")).toBe("/app/descartados");
+    expect(within(nav).queryByRole("link", { name: "Dashboard antigo" })).toBeNull();
     for (const [nome, href] of [
       ["Diagnósticos", "/revisao"],
       ["Plano de ação", "/acoes"],
       ["Alertas", "/alertas"],
       ["Chatbot", "/chat"],
-      ["Dashboard antigo", "/"],
     ]) {
       expect(within(nav).getByRole("link", { name: nome! }).getAttribute("href")).toBe(href);
     }

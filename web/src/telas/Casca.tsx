@@ -84,8 +84,18 @@ export function Casca() {
               </NavLink>
             </li>
             <li>
+              <NavLink to="/painel" className="navegacao__link">
+                Painel
+              </NavLink>
+            </li>
+            <li>
               <NavLink to="/feed" className="navegacao__link">
                 Feed
+              </NavLink>
+            </li>
+            <li>
+              <NavLink to="/descartados" className="navegacao__link">
+                Descartados
               </NavLink>
             </li>
           </ul>

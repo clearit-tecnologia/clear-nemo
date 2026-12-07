@@ -2,10 +2,12 @@ import { Route, Routes } from "react-router-dom";
 import { api, definirCsrf } from "./api/api";
 import { Carregando, EstadoErro } from "./componentes/Estados";
 import { Casca } from "./telas/Casca";
+import { Descartados } from "./telas/Descartados";
 import { DetalheItem } from "./telas/DetalheItem";
 import { Feed } from "./telas/Feed";
 import { Inicio } from "./telas/Inicio";
 import { NaoEncontrada } from "./telas/NaoEncontrada";
+import { Painel } from "./telas/Painel";
 import { ContextoSessao } from "./util/sessao";
 import { usarRecurso } from "./util/usarRecurso";
 
@@ -38,7 +40,9 @@ export function App() {
       <Routes>
         <Route element={<Casca />}>
           <Route index element={<Inicio />} />
+          <Route path="painel" element={<Painel />} />
           <Route path="feed" element={<Feed />} />
+          <Route path="descartados" element={<Descartados />} />
           <Route path="itens/:id" element={<DetalheItem />} />
           <Route path="*" element={<NaoEncontrada />} />
         </Route>

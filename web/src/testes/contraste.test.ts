@@ -82,6 +82,13 @@ const TEXTO: Array<[string, string]> = [
   ["--cor-texto", "--cor-erro-fundo"],
   ["--cor-texto", "--cor-chip-fundo"],
   ["--cor-secundario-texto", "--cor-secundario-hover"],
+  // Painel e Descartados: etiquetas de alerta, chips grandes e o painel de ação em fundo suave
+  ["--cor-alta-texto", "--cor-superficie"],
+  ["--cor-media-texto", "--cor-superficie"],
+  ["--cor-link", "--cor-superficie"],
+  ["--cor-texto-suave", "--cor-fundo-suave"],
+  ["--cor-secundario-texto", "--cor-fundo-suave"],
+  ["--cor-erro-texto", "--cor-fundo-suave"],
 ];
 
 const NAO_TEXTO: Array<[string, string]> = [
@@ -102,6 +109,8 @@ const NAO_TEXTO: Array<[string, string]> = [
   ["--cor-borda-controle", "--cor-superficie"],
   ["--cor-foco", "--cor-ia-fundo"],
   ["--cor-ia-marca", "--cor-ia-fundo"],
+  ["--cor-media-marca", "--cor-fundo"],
+  ["--cor-borda-controle", "--cor-fundo-suave"],
 ];
 
 describe.each([

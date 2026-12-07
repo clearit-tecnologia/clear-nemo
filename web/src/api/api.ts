@@ -3,6 +3,8 @@
 import type {
   ConfirmarDescarte,
   CorpoErro,
+  Dashboard,
+  Descartados,
   DetalheItem,
   Estado,
   Feed,
@@ -116,6 +118,9 @@ export const api = {
     if (p.pagina && p.pagina > 1) q.set("pagina", String(p.pagina));
     return requisitar<Feed>("GET", `/api/feed?${q.toString()}`, undefined, s);
   },
+  dashboard: (s?: AbortSignal) => requisitar<Dashboard>("GET", "/api/dashboard", undefined, s),
+  descartados: (pagina = 1, s?: AbortSignal) =>
+    requisitar<Descartados>("GET", `/api/relevancia/descartados${pagina > 1 ? `?pagina=${pagina}` : ""}`, undefined, s),
   item: (id: string, s?: AbortSignal) =>
     requisitar<DetalheItem>("GET", `/api/itens/${encodeURIComponent(id)}`, undefined, s),
   reclassificar: (id: string, corpo: Reclassificar) =>

@@ -26,6 +26,8 @@ export function rotasPadrao(): Record<string, Rota> {
     "GET /api/resumo-do-dia": { corpo: fixture("resumo_do_dia") },
     "GET /api/feed": { corpo: fixture("feed_governo") },
     "GET /api/itens/:id": { corpo: fixture("item") },
+    "GET /api/dashboard": { corpo: fixture("dashboard_leitura") },
+    "GET /api/relevancia/descartados": { corpo: fixture("descartados") },
   };
 }
 

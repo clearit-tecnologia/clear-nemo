@@ -1001,6 +1001,213 @@ select {
   font-weight: 500;
 }
 
+/* ---------- Painel (dashboard) e Descartados ---------- */
+.pagina--larga {
+  max-width: var(--largura-casca);
+}
+
+.atencao {
+  margin-bottom: var(--espaco-6);
+}
+
+.atencao h2 {
+  font-size: 1.125rem;
+  margin-bottom: var(--espaco-3);
+}
+
+.atencao__lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-3);
+}
+
+.chip-grande {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--espaco-2);
+  min-height: 3rem;
+  padding: var(--espaco-2) var(--espaco-5);
+  border-radius: var(--raio-pilula);
+  text-decoration: none;
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  box-shadow: var(--sombra-cartao);
+  border: 1px solid transparent;
+  transition: box-shadow var(--transicao), transform var(--transicao);
+}
+
+.chip-grande:hover,
+.chip-grande:focus-visible {
+  box-shadow: var(--sombra-cartao-elevada);
+  transform: translateY(-1px);
+}
+
+.chip-grande__numero {
+  font-family: var(--fonte-titulo);
+  font-weight: 700;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.chip-grande__rotulo {
+  font-size: var(--texto-p);
+  font-weight: 500;
+}
+
+.chip-grande--alta { background: var(--cor-alta-fundo); color: var(--cor-alta-texto); box-shadow: none; }
+.chip-grande--media { background: var(--cor-media-fundo); color: var(--cor-media-texto); box-shadow: none; }
+.chip-grande--info .chip-grande__numero { color: var(--cor-link); }
+.chip-grande--zero { background: var(--cor-fundo-suave); color: var(--cor-texto-suave); box-shadow: none; }
+
+.painel-colunas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 var(--espaco-6);
+}
+
+@media (min-width: 64rem) {
+  .painel-colunas {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+}
+
+.painel-colunas .secao:first-child {
+  margin-top: var(--espaco-5);
+}
+
+.grade-cartoes {
+  list-style: none;
+  margin: 0 0 var(--espaco-4);
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--espaco-4);
+}
+
+.grade-cartoes > li,
+.grade-cartoes .cartao {
+  height: 100%;
+}
+
+.cartao-tema__ultimo {
+  font-size: var(--texto-p);
+}
+
+.cartao__rodape {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-2) var(--espaco-5);
+  font-size: var(--texto-p);
+  color: var(--cor-texto-suave);
+  margin: var(--espaco-3) 0 0;
+}
+
+.lista-resumo {
+  list-style: none;
+  margin: 0 0 var(--espaco-4);
+  padding: 0;
+}
+
+.lista-resumo li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaco-1) var(--espaco-3);
+  padding: var(--espaco-3) 0;
+  border-top: 1px solid var(--cor-linha);
+}
+
+.lista-resumo li > a {
+  flex: 1 1 14rem;
+}
+
+.lista-contagens {
+  display: grid;
+  grid-template-columns: 1fr max-content;
+  gap: var(--espaco-2) var(--espaco-4);
+  margin: 0;
+}
+
+.lista-contagens > div {
+  display: contents;
+}
+
+.lista-contagens dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.lista-contagens__zero dt,
+.lista-contagens__zero dd {
+  color: var(--cor-texto-suave);
+  font-weight: 400;
+}
+
+.lista-fontes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lista-fontes__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-1);
+  padding: var(--espaco-3) 0;
+  border-top: 1px solid var(--cor-linha);
+}
+
+.lista-fontes__nome,
+.lista-fontes__estado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaco-1) var(--espaco-3);
+}
+
+.etiqueta--alerta {
+  color: var(--cor-alta-texto);
+  border-color: var(--cor-alta-marca);
+  font-weight: 500;
+}
+
+.mensagem--aviso {
+  background: var(--cor-aviso-fundo);
+  color: var(--cor-aviso-texto);
+}
+
+.cartao--sinalizado {
+  border-color: var(--cor-media-marca);
+}
+
+.secao--primeira {
+  margin-top: 0;
+}
+
+.painel-acao {
+  margin-top: var(--espaco-4);
+  padding: var(--espaco-4) var(--espaco-5);
+  background: var(--cor-fundo-suave);
+  border-radius: var(--raio-cartao-p);
+}
+
+.painel-acao h3 {
+  font-size: var(--texto-g);
+}
+
+.painel-acao textarea,
+.painel-acao .opcao {
+  background: var(--cor-fundo);
+}
+
+.feed__descartados {
+  margin-top: calc(-1 * var(--espaco-3));
+}
+
 /* ---------- Formulário ---------- */
 .formulario {
   margin-top: var(--espaco-4);
@@ -1173,6 +1380,8 @@ textarea[aria-invalid="true"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .chip-grande:hover,
+  .chip-grande:focus-visible,
   .frase:hover,
   .frase:focus-within,
   .cartao--lista:hover,

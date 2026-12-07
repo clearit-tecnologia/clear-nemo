@@ -5,7 +5,7 @@ import { ROTULO_MARCA, ROTULO_RELEVANCIA } from "../util/formato";
  * Pílula semântica (alta/média/baixa/não se aplica): fundo tingido, ponto com forma própria
  * (quadrado, círculo, anel, anel quadrado) e sempre texto. Base comum de relevância e urgência.
  */
-function Pilula({ nivel, prefixo, rotulo }: { nivel: Relevancia; prefixo: string; rotulo: string }) {
+export function Pilula({ nivel, prefixo, rotulo }: { nivel: Relevancia; prefixo: string; rotulo: string }) {
   return (
     <span className={`pilula pilula--${nivel}`}>
       <span className="pilula__ponto" aria-hidden="true" />

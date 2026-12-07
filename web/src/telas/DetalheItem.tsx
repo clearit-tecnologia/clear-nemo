@@ -227,7 +227,14 @@ export function DetalheItem() {
             </div>
           </section>
           {pode(sessao, "reclassificar") ? (
-            <FormReclassificar key={d.item.item_id} detalhe={d} aoAtualizar={definir} aoRecarregar={recarregar} />
+            <FormReclassificar
+              key={d.item.item_id}
+              itemId={d.item.item_id}
+              numeroBase={d.avaliacao.numero}
+              relevanciaAtual={d.avaliacao.relevancia_final}
+              aoConcluir={(r) => r.item && definir(r.item)}
+              aoRecarregar={recarregar}
+            />
           ) : null}
         </>
       ) : null}

@@ -1,20 +1,25 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { api, ErroApi } from "../api/api";
-import type { DetalheItem, Relevancia } from "../api/modelos";
+import type { Relevancia, ResultadoDecisao } from "../api/modelos";
+import { CampoJustificativa, validarJustificativa } from "../componentes/CampoJustificativa";
 import { ROTULO_RELEVANCIA } from "../util/formato";
 
 const OPCOES: Relevancia[] = ["alta", "media", "baixa", "nao_se_aplica"];
-const MIN = 10;
-const MAX = 1000;
 
 type Props = {
-  detalhe: DetalheItem;
-  aoAtualizar: (novo: DetalheItem) => void;
+  itemId: string;
+  /** `avaliacao.numero` exibido (controle de conflito). */
+  numeroBase: number;
+  relevanciaAtual: Relevancia;
+  aoConcluir: (r: ResultadoDecisao) => void;
   aoRecarregar: () => void;
+  /** No Detalhe é uma seção (h2); no Descartados vem dentro do cartão (h3). */
+  nivelTitulo?: 2 | 3;
 };
 
 /** Reclassificação manual (permissão `reclassificar`): justificativa obrigatória; 409 pede para recarregar. */
-export function FormReclassificar({ detalhe, aoAtualizar, aoRecarregar }: Props) {
+export function FormReclassificar({ itemId, numeroBase, relevanciaAtual, aoConcluir, aoRecarregar, nivelTitulo = 2 }: Props) {
+  const base = useId();
   const [relevancia, setRelevancia] = useState<Relevancia | "">("");
   const [justificativa, setJustificativa] = useState("");
   const [erros, setErros] = useState<Record<string, string>>({});
@@ -23,15 +28,13 @@ export function FormReclassificar({ detalhe, aoAtualizar, aoRecarregar }: Props)
   const [enviando, setEnviando] = useState(false);
   const refJust = useRef<HTMLTextAreaElement>(null);
   const refRel = useRef<HTMLInputElement>(null);
-  const atual = detalhe.avaliacao.relevancia_final;
+  const Titulo = nivelTitulo === 3 ? "h3" : "h2";
 
   function validar(): Record<string, string> {
     const e: Record<string, string> = {};
     if (!relevancia) e.relevancia = "Escolha a nova relevância.";
-    const t = justificativa.trim();
-    if (!t) e.justificativa = "A justificativa é obrigatória.";
-    else if (t.length < MIN) e.justificativa = `A justificativa precisa de pelo menos ${MIN} caracteres.`;
-    else if (t.length > MAX) e.justificativa = `A justificativa pode ter no máximo ${MAX.toLocaleString("pt-BR")} caracteres.`;
+    const j = validarJustificativa(justificativa);
+    if (j) e.justificativa = j;
     return e;
   }
 
@@ -52,15 +55,15 @@ export function FormReclassificar({ detalhe, aoAtualizar, aoRecarregar }: Props)
     }
     setEnviando(true);
     try {
-      const r = await api.reclassificar(detalhe.item.item_id, {
+      const r = await api.reclassificar(itemId, {
         relevancia: relevancia as Relevancia,
         justificativa: justificativa.trim(),
-        numero_base: detalhe.avaliacao.numero,
+        numero_base: numeroBase,
       });
       setMensagem(r.mensagem);
       setJustificativa("");
       setRelevancia("");
-      if (r.item) aoAtualizar(r.item);
+      aoConcluir(r);
     } catch (x) {
       if (x instanceof ErroApi && x.status === 409) setConflito(true);
       else if (x instanceof ErroApi && x.status === 422) {
@@ -78,10 +81,10 @@ export function FormReclassificar({ detalhe, aoAtualizar, aoRecarregar }: Props)
   const erroGeral = chaveGeral ? erros[chaveGeral] : "";
 
   return (
-    <section className="secao secao--cartao" aria-labelledby="reclassificar-titulo">
-      <h2 id="reclassificar-titulo">Reclassificar</h2>
+    <section className={nivelTitulo === 2 ? "secao secao--cartao" : "painel-acao"} aria-labelledby={`${base}-titulo`}>
+      <Titulo id={`${base}-titulo`}>Reclassificar</Titulo>
       <p className="nota">
-        Relevância atual: <strong>{ROTULO_RELEVANCIA[atual]}</strong> (avaliação nº {detalhe.avaliacao.numero}). A
+        Relevância atual: <strong>{ROTULO_RELEVANCIA[relevanciaAtual]}</strong> (avaliação nº {numeroBase}). A
         reclassificação fica registrada com o seu nome e a justificativa.
       </p>
 
@@ -105,7 +108,7 @@ export function FormReclassificar({ detalhe, aoAtualizar, aoRecarregar }: Props)
       <form className="formulario" onSubmit={enviar} noValidate>
         <fieldset
           className="campo"
-          aria-describedby={erros.relevancia ? "erro-relevancia" : undefined}
+          aria-describedby={erros.relevancia ? `${base}-erro-relevancia` : undefined}
           aria-invalid={erros.relevancia ? true : undefined}
         >
           <legend>Nova relevância</legend>
@@ -115,47 +118,31 @@ export function FormReclassificar({ detalhe, aoAtualizar, aoRecarregar }: Props)
                 <input
                   ref={i === 0 ? refRel : undefined}
                   type="radio"
-                  name="relevancia"
+                  name={`${base}-relevancia`}
                   value={o}
                   checked={relevancia === o}
                   onChange={() => setRelevancia(o)}
                 />
                 {ROTULO_RELEVANCIA[o]}
-                {o === atual ? <span className="opcao__atual"> (atual)</span> : null}
+                {o === relevanciaAtual ? <span className="opcao__atual"> (atual)</span> : null}
               </label>
             ))}
           </div>
           {erros.relevancia ? (
-            <p className="campo__erro" id="erro-relevancia">
+            <p className="campo__erro" id={`${base}-erro-relevancia`}>
               {erros.relevancia}
             </p>
           ) : null}
         </fieldset>
 
-        <div className="campo">
-          <label htmlFor="justificativa">Justificativa</label>
-          <p className="campo__dica" id="dica-justificativa">
-            Obrigatória, de {MIN} a {MAX.toLocaleString("pt-BR")} caracteres. Diga por que a relevância muda.
-          </p>
-          <textarea
-            id="justificativa"
-            ref={refJust}
-            name="justificativa"
-            rows={4}
-            maxLength={MAX}
-            required
-            aria-required="true"
-            value={justificativa}
-            onChange={(e) => setJustificativa(e.target.value)}
-            aria-invalid={erros.justificativa ? true : undefined}
-            aria-describedby={`dica-justificativa${erros.justificativa ? " erro-justificativa" : ""}`}
-          />
-          {erros.justificativa ? (
-            <p className="campo__erro" id="erro-justificativa">
-              {erros.justificativa}
-            </p>
-          ) : null}
-        </div>
+        <CampoJustificativa
+          id={`${base}-justificativa`}
+          ref={refJust}
+          valor={justificativa}
+          aoMudar={setJustificativa}
+          erro={erros.justificativa}
+          dica="Diga por que a relevância muda."
+        />
 
         <button type="submit" className="botao botao--primario" disabled={enviando}>
           {enviando ? "Enviando…" : "Reclassificar"}

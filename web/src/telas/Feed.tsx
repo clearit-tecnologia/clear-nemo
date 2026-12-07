@@ -111,6 +111,10 @@ export function Feed() {
         ) : null}
       </form>
 
+      <p className="nota feed__descartados">
+        O que as regras descartaram fica em <Link to="/descartados">Descartados</Link>.
+      </p>
+
       {aba === "mercado" ? (
         <p className="aviso-discreto">Fontes complementares: confirme sempre no ato oficial antes de agir.</p>
       ) : null}

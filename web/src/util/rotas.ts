@@ -8,7 +8,9 @@ export function destino(href: string): Destino {
   const url = new URL(href, "http://painel.local");
   const item = /^\/itens\/([^/]+)\/?$/.exec(url.pathname);
   if (item) return { tipo: "spa", para: `/itens/${item[1]}` };
-  if (url.pathname === "/feed") return { tipo: "spa", para: `/feed${url.search}` };
+  if (url.pathname === "/feed") return { tipo: "spa", para: `/feed${url.search}${url.hash}` };
+  if (url.pathname === "/relevancia/descartados") return { tipo: "spa", para: `/descartados${url.search}` };
+  if (url.pathname === "/" && !url.search) return { tipo: "spa", para: "/painel" };
   if (url.pathname === "/app" || url.pathname.startsWith("/app/")) {
     return { tipo: "spa", para: url.pathname.slice(4) + url.search || "/" };
   }
@@ -21,5 +23,4 @@ export const TELAS_ANTIGAS: ReadonlyArray<{ rotulo: string; href: string; permis
   { rotulo: "Plano de ação", href: "/acoes" },
   { rotulo: "Alertas", href: "/alertas" },
   { rotulo: "Chatbot", href: "/chat", permissao: "usar_chatbot" },
-  { rotulo: "Dashboard antigo", href: "/" },
 ];
