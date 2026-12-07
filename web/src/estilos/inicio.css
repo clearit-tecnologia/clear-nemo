@@ -1,0 +1,272 @@
+/*
+ * Tela Início (Resumo do dia): versão mais suave, com cantos arredondados, profundidade leve e urgência em pílula.
+ * Tudo aqui fica sob `.inicio`, para não alterar o Feed nem o Detalhe.
+ */
+
+.inicio {
+  --raio-cartao: 14px;
+  --raio-botao: 999px;
+  --transicao: 180ms ease;
+}
+
+/* ---------- Abertura (saudação) ---------- */
+.inicio .abertura {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  margin: 0 0 var(--espaco-6);
+  padding: var(--espaco-6) var(--espaco-6) var(--espaco-5);
+  border-radius: 20px;
+  background: linear-gradient(135deg, var(--cor-abertura-de) 0%, var(--cor-abertura-ate) 100%);
+}
+
+.inicio .abertura__curva {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 55%;
+  height: 100%;
+  color: var(--cor-abertura-curva);
+  z-index: -1;
+}
+
+.inicio .titulo-saudacao {
+  font-size: clamp(1.875rem, 1.4rem + 2vw, 2.5rem);
+  font-weight: 600;
+  margin-bottom: var(--espaco-1);
+}
+
+.inicio .abertura .pagina__sub {
+  margin-bottom: var(--espaco-4);
+}
+
+.inicio .abertura__numeros {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-2);
+}
+
+.inicio .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.2rem 0.75rem;
+  border-radius: var(--raio-botao);
+  background: var(--cor-chip-fundo);
+  border: 1px solid var(--cor-chip-borda);
+  font-size: var(--texto-p);
+  color: var(--cor-texto-suave);
+}
+
+.inicio .chip strong {
+  color: var(--cor-texto);
+  font-weight: 600;
+}
+
+.inicio .chip__ponto {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+}
+
+.inicio .chip--alta .chip__ponto { background: var(--cor-alta-marca); }
+.inicio .chip--media .chip__ponto { background: var(--cor-media-marca); }
+.inicio .chip--baixa .chip__ponto { border: 2px solid var(--cor-baixa-marca); }
+
+/* ---------- Cartões das frases ---------- */
+.inicio .lista-frases {
+  display: flex;
+  flex-direction: column;
+  gap: 1.125rem;
+}
+
+.inicio .lista-frases > li + li {
+  border-top: 0;
+}
+
+.inicio .frase {
+  padding: var(--espaco-5) var(--espaco-5) var(--espaco-4);
+  border: 1px solid transparent;
+  border-left: 1px solid transparent;
+  border-radius: var(--raio-cartao);
+  background: var(--cor-superficie);
+  box-shadow: var(--sombra-cartao);
+  transition: box-shadow var(--transicao), transform var(--transicao);
+}
+
+.inicio .frase:hover,
+.inicio .frase:focus-within {
+  box-shadow: var(--sombra-cartao-elevada);
+  transform: translateY(-1px);
+}
+
+.inicio .frase__meta {
+  margin-bottom: var(--espaco-3);
+}
+
+.inicio .frase__texto {
+  font-size: 1.125rem;
+  line-height: 1.45;
+  font-weight: 500;
+}
+
+.inicio .frase__porque {
+  font-size: 0.9375rem;
+  margin-bottom: 0;
+}
+
+.inicio .rotulo-inline {
+  color: var(--cor-texto-suave);
+}
+
+.inicio .frase__acoes {
+  margin: var(--espaco-4) 0 var(--espaco-2);
+}
+
+/* Pílula de urgência: ponto com forma própria (quadrado/círculo/anel) + texto */
+.inicio .pilula-urgencia {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.15rem 0.7rem 0.15rem 0.55rem;
+  border-radius: var(--raio-botao);
+  font-size: var(--texto-pp);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.inicio .pilula-urgencia__ponto {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 2px;
+}
+
+.inicio .pilula-urgencia--alta { background: var(--cor-alta-fundo); color: var(--cor-alta-texto); }
+.inicio .pilula-urgencia--alta .pilula-urgencia__ponto { background: var(--cor-alta-marca); }
+.inicio .pilula-urgencia--media { background: var(--cor-media-fundo); color: var(--cor-media-texto); }
+.inicio .pilula-urgencia--media .pilula-urgencia__ponto { background: var(--cor-media-marca); border-radius: 50%; }
+.inicio .pilula-urgencia--baixa { background: var(--cor-baixa-fundo); color: var(--cor-baixa-texto); }
+.inicio .pilula-urgencia--baixa .pilula-urgencia__ponto { border: 2px solid var(--cor-baixa-marca); border-radius: 50%; }
+
+/* ---------- Botões arredondados ---------- */
+.inicio .botao {
+  border-radius: var(--raio-botao);
+  padding: 0 1.125rem;
+  transition: background-color var(--transicao), box-shadow var(--transicao);
+}
+
+.inicio .botao--primario:hover {
+  box-shadow: 0 4px 12px rgb(41 38 88 / 0.18);
+}
+
+.inicio :focus-visible {
+  outline-offset: 3px;
+}
+
+.inicio .botao:focus-visible {
+  border-radius: var(--raio-botao);
+}
+
+/* ---------- Disclosure: seta que gira; citação arredondada e tingida ---------- */
+.inicio .divulgacao > summary {
+  border-radius: 8px;
+  padding: var(--espaco-1) var(--espaco-2) var(--espaco-1) 0;
+}
+
+.inicio .divulgacao > summary::before {
+  transition: transform var(--transicao);
+}
+
+.inicio .divulgacao__corpo {
+  padding-top: var(--espaco-2);
+}
+
+.inicio .citacao {
+  border: 1px solid var(--cor-citacao-tinta-borda);
+  border-radius: 10px;
+  background: var(--cor-citacao-tinta-fundo);
+  padding: var(--espaco-3) var(--espaco-4);
+}
+
+/* ---------- "Também importante hoje" (cartões menores) ---------- */
+.inicio .tambem {
+  margin-top: var(--espaco-7);
+}
+
+.inicio .tambem__titulo {
+  font-size: 1.125rem;
+  margin-bottom: var(--espaco-4);
+  color: var(--cor-texto-suave);
+}
+
+.inicio .lista-frases--compacta {
+  gap: var(--espaco-4);
+}
+
+.inicio .frase--compacta {
+  padding: var(--espaco-4) var(--espaco-5) var(--espaco-3);
+  border-radius: 12px;
+}
+
+.inicio .frase--compacta .frase__meta {
+  margin-bottom: var(--espaco-2);
+}
+
+.inicio .frase--compacta .frase__texto {
+  font-size: var(--texto-m);
+}
+
+.inicio .frase--compacta .frase__acoes {
+  margin-top: var(--espaco-3);
+}
+
+.inicio .frase--compacta .botao {
+  min-height: 2.25rem;
+  font-size: var(--texto-p);
+}
+
+/* ---------- Rodapé da página ---------- */
+.inicio .ver-tudo {
+  border-top: 0;
+  padding-top: 0;
+  margin-top: var(--espaco-6);
+  text-align: center;
+}
+
+.inicio .estado--vazio {
+  border: 0;
+  border-radius: var(--raio-cartao);
+  background: var(--cor-superficie);
+  box-shadow: var(--sombra-cartao);
+  padding: var(--espaco-5);
+}
+
+/* ---------- Telas estreitas (a partir de 360 px) ---------- */
+@media (max-width: 40rem) {
+  .inicio .abertura {
+    padding: var(--espaco-5) var(--espaco-4) var(--espaco-4);
+    border-radius: 16px;
+  }
+
+  .inicio .abertura__curva {
+    width: 80%;
+    opacity: 0.7;
+  }
+
+  .inicio .frase {
+    padding: var(--espaco-4);
+  }
+
+  .inicio .frase__texto {
+    font-size: var(--texto-g);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inicio .frase:hover,
+  .inicio .frase:focus-within {
+    transform: none;
+  }
+}

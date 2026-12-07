@@ -4,19 +4,21 @@ import { destino } from "../util/rotas";
 import { ListaTrechos } from "./Citacao";
 import { Fonte } from "./Fonte";
 import { LinkPainel } from "./LinkPainel";
-import { MarcadorUrgencia } from "./Selos";
+import { PilulaUrgencia } from "./Selos";
 
 /** Uma frase do resumo como cartão de decisão compacto: o que aconteceu, por que importa, o que fazer, fonte e trechos. */
-export function FraseResumo({ frase, indice }: { frase: Frase; indice: number }) {
+type Props = { frase: Frase; indice: number; /** Cartão menor, para o grupo "Também importante hoje". */ compacta?: boolean };
+
+export function FraseResumo({ frase, indice, compacta = false }: Props) {
   const idTexto = `frase-${indice}-texto`;
   const tipos = frase.tipos.length ? frase.tipos : [frase.tipo];
   const temDetalhes = Boolean(frase.fonte) || frase.trechos.length > 0;
   const linkItem = frase.link && frase.link !== frase.acao.href && destino(frase.link).tipo === "spa" ? frase.link : null;
 
   return (
-    <article className={`frase urgencia--${frase.urgencia}`} aria-labelledby={idTexto}>
+    <article className={`frase frase--${frase.urgencia}${compacta ? " frase--compacta" : ""}`} aria-labelledby={idTexto}>
       <p className="frase__meta">
-        <MarcadorUrgencia valor={frase.urgencia} />
+        <PilulaUrgencia valor={frase.urgencia} />
         <span className="frase__tipos">{tipos.map((t) => ROTULO_TIPO_FRASE[t] ?? t).join(" · ")}</span>
       </p>
       <p className="frase__texto" id={idTexto}>
@@ -28,7 +30,7 @@ export function FraseResumo({ frase, indice }: { frase: Frase; indice: number })
         </p>
       ) : null}
       <div className="frase__acoes">
-        <LinkPainel href={frase.acao.href} className="botao botao--secundario" aria-describedby={idTexto}>
+        <LinkPainel href={frase.acao.href} className={`botao ${compacta ? "botao--secundario" : "botao--primario"}`} aria-describedby={idTexto}>
           {frase.acao.rotulo}
         </LinkPainel>
         {linkItem ? (

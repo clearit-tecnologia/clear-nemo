@@ -384,11 +384,8 @@
   border-left: 3px solid var(--cor-nsa-marca);
 }
 
-.urgencia--alta,
 .relevancia--alta { border-left-color: var(--cor-alta-marca); }
-.urgencia--media,
 .relevancia--media { border-left-color: var(--cor-media-marca); }
-.urgencia--baixa,
 .relevancia--baixa { border-left-color: var(--cor-baixa-marca); }
 
 .frase__meta,

@@ -77,6 +77,21 @@
   --cor-demo-fundo: #fff1c2;
   --cor-demo-texto: #4a3500;
   --cor-demo-linha: #c99a06;
+
+  /* Início (Resumo do dia): cartões arredondados com profundidade suave */
+  --cor-superficie: #ffffff;
+  --cor-abertura-de: #ebeaf5;
+  --cor-abertura-ate: #f3f2fc;
+  --cor-abertura-curva: #e1dff3;
+  --cor-chip-fundo: #ffffff;
+  --cor-chip-borda: #d4d2ea;
+  --cor-alta-fundo: #fcebec;
+  --cor-media-fundo: #fdf2de;
+  --cor-baixa-fundo: #e8f3ec;
+  --cor-citacao-tinta-fundo: #f5f4fb;
+  --cor-citacao-tinta-borda: #dcdaf1;
+  --sombra-cartao: 0 1px 2px rgb(41 38 88 / 0.06), 0 8px 24px rgb(41 38 88 / 0.06);
+  --sombra-cartao-elevada: 0 2px 4px rgb(41 38 88 / 0.08), 0 12px 32px rgb(41 38 88 / 0.1);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -121,6 +136,21 @@
     --cor-demo-fundo: #fff1c2;
     --cor-demo-texto: #4a3500;
     --cor-demo-linha: #c99a06;
+
+    /* Início (Resumo do dia): superfície um tom acima do fundo e sombra mais sutil */
+    --cor-superficie: #1d1c3a;
+    --cor-abertura-de: #1c1a40;
+    --cor-abertura-ate: #27245a;
+    --cor-abertura-curva: #2c2963;
+    --cor-chip-fundo: #1d1c3a;
+    --cor-chip-borda: #3a3770;
+    --cor-alta-fundo: #3b1c26;
+    --cor-media-fundo: #352a17;
+    --cor-baixa-fundo: #16302a;
+    --cor-citacao-tinta-fundo: #24224a;
+    --cor-citacao-tinta-borda: #3a3770;
+    --sombra-cartao: 0 1px 2px rgb(0 0 0 / 0.28), 0 8px 24px rgb(0 0 0 / 0.16);
+    --sombra-cartao-elevada: 0 2px 4px rgb(0 0 0 / 0.32), 0 12px 32px rgb(0 0 0 / 0.24);
   }
 }
 
@@ -165,4 +195,19 @@
   --cor-demo-fundo: #fff1c2;
   --cor-demo-texto: #4a3500;
   --cor-demo-linha: #c99a06;
+
+  /* Início (Resumo do dia): superfície um tom acima do fundo e sombra mais sutil */
+  --cor-superficie: #1d1c3a;
+  --cor-abertura-de: #1c1a40;
+  --cor-abertura-ate: #27245a;
+  --cor-abertura-curva: #2c2963;
+  --cor-chip-fundo: #1d1c3a;
+  --cor-chip-borda: #3a3770;
+  --cor-alta-fundo: #3b1c26;
+  --cor-media-fundo: #352a17;
+  --cor-baixa-fundo: #16302a;
+  --cor-citacao-tinta-fundo: #24224a;
+  --cor-citacao-tinta-borda: #3a3770;
+  --sombra-cartao: 0 1px 2px rgb(0 0 0 / 0.28), 0 8px 24px rgb(0 0 0 / 0.16);
+  --sombra-cartao-elevada: 0 2px 4px rgb(0 0 0 / 0.32), 0 12px 32px rgb(0 0 0 / 0.24);
 }

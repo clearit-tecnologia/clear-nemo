@@ -54,6 +54,22 @@ const TEXTO: Array<[string, string]> = [
   ["--cor-erro-texto", "--cor-erro-fundo"],
   ["--cor-aviso-texto", "--cor-fundo-suave"],
   ["--cor-demo-texto", "--cor-demo-fundo"],
+  // Início: cartões em superfície, abertura em gradiente (as duas pontas), pílulas e chips
+  ["--cor-texto", "--cor-superficie"],
+  ["--cor-texto-suave", "--cor-superficie"],
+  ["--cor-link", "--cor-superficie"],
+  ["--cor-secundario-texto", "--cor-superficie"],
+  ["--cor-texto", "--cor-abertura-de"],
+  ["--cor-texto", "--cor-abertura-ate"],
+  ["--cor-texto-suave", "--cor-abertura-de"],
+  ["--cor-texto-suave", "--cor-abertura-ate"],
+  ["--cor-texto", "--cor-abertura-curva"],
+  ["--cor-texto-suave", "--cor-abertura-curva"],
+  ["--cor-texto-suave", "--cor-chip-fundo"],
+  ["--cor-alta-texto", "--cor-alta-fundo"],
+  ["--cor-media-texto", "--cor-media-fundo"],
+  ["--cor-baixa-texto", "--cor-baixa-fundo"],
+  ["--cor-texto", "--cor-citacao-tinta-fundo"],
 ];
 
 const NAO_TEXTO: Array<[string, string]> = [
@@ -66,6 +82,11 @@ const NAO_TEXTO: Array<[string, string]> = [
   ["--cor-media-marca", "--cor-fundo"],
   ["--cor-baixa-marca", "--cor-fundo"],
   ["--cor-erro-texto", "--cor-fundo"],
+  ["--cor-foco", "--cor-superficie"],
+  ["--cor-foco", "--cor-abertura-ate"],
+  ["--cor-alta-marca", "--cor-superficie"],
+  ["--cor-media-marca", "--cor-superficie"],
+  ["--cor-baixa-marca", "--cor-superficie"],
 ];
 
 describe.each([

@@ -24,13 +24,14 @@ describe("Início = Resumo do dia", () => {
     const r = fixture<ResumoDia>("resumo_do_dia");
     instalarApi();
     renderApp("/");
-    const lista = await screen.findByRole("list", { name: "O que você precisa ver" });
-    const itens = within(lista).getAllByRole("article");
+    await screen.findByRole("list", { name: "O que você precisa ver" });
+    // Destaque + "Também importante hoje", lidos em sequência, preservam a ordem da API.
+    const itens = screen.getAllByRole("article");
     expect(itens.map((a) => a.querySelector(".frase__texto")?.textContent)).toEqual(r.frases.map((f) => f.texto));
 
     const segunda = itens[1]!;
     expect(within(segunda).getByText("Sem ação cadastrada: verificar se já foi ajustado")).toBeTruthy();
-    expect(within(segunda).getByText("Urgência alta")).toBeTruthy();
+    expect(within(segunda).getByText("Urgente")).toBeTruthy();
     expect(within(segunda).getByRole("link", { name: "Ler e decidir" }).getAttribute("href")).toBe(
       "/app/itens/e643200d-f4c0-57cb-912c-c5658f8b7780",
     );
@@ -41,6 +42,41 @@ describe("Início = Resumo do dia", () => {
     expect(within(itens[0]!).getByRole("link", { name: "Ver o item" }).getAttribute("href")).toBe(
       "/app/itens/54fdfd26-4256-5895-8d6c-a42afde81748",
     );
+  });
+
+  it("mais de 3 urgentes: 3 em destaque e o resto em 'Também importante hoje', com cartões compactos", async () => {
+    instalarApi();
+    renderApp("/");
+    const destaque = await screen.findByRole("list", { name: "O que você precisa ver" });
+    expect(within(destaque).getAllByRole("article")).toHaveLength(3);
+    const tambem = screen.getByRole("region", { name: "Também importante hoje" });
+    const compactos = within(tambem).getAllByRole("article");
+    expect(compactos).toHaveLength(4);
+    expect(compactos.every((a) => a.classList.contains("frase--compacta"))).toBe(true);
+  });
+
+  it("até 3 urgentes: tudo numa lista só, sem o grupo extra", async () => {
+    const r = fixture<ResumoDia>("resumo_do_dia");
+    r.frases = r.frases.slice(0, 3);
+    instalarApi({ "GET /api/resumo-do-dia": { corpo: r } });
+    renderApp("/");
+    await screen.findByRole("list", { name: "O que você precisa ver" });
+    expect(screen.queryByRole("region", { name: "Também importante hoje" })).toBeNull();
+  });
+
+  it("a abertura resume em números a partir das urgências", async () => {
+    const r = fixture<ResumoDia>("resumo_do_dia");
+    r.frases[6]!.urgencia = "media";
+    r.frases[5]!.urgencia = "baixa";
+    instalarApi({ "GET /api/resumo-do-dia": { corpo: r } });
+    renderApp("/");
+    const numeros = await screen.findByRole("list", { name: "Resumo em números" });
+    expect(within(numeros).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "8 assuntos",
+      "5 urgentes",
+      "1 de atenção",
+      "1 para saber",
+    ]);
   });
 
   it("fonte e trechos ficam num disclosure, com a citação literal marcada", async () => {
