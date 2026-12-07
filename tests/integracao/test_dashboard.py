@@ -17,7 +17,8 @@ from painel.demo import etapa_008
 from painel.nucleo import banco as nbanco
 from painel.nucleo import tempo
 from painel.nucleo.arquivos import Armazenamento
-from tests.apoio.web import ClienteWeb, app_de_teste
+from painel.nucleo.tempo import RelogioFalso
+from tests.apoio.web import INICIO, ClienteWeb, app_de_teste
 from tests.integracao.perfil_aux import RAIZ
 
 pytestmark = pytest.mark.integracao
@@ -30,7 +31,7 @@ def semeado(banco, tmp_path, monkeypatch):
     monkeypatch.chdir(RAIZ)
     monkeypatch.setenv("PAINEL_AMBIENTE", "demo")
     arm = Armazenamento(tmp_path / "arquivos")
-    hoje = tempo.hoje_local(tempo.RelogioSistema())
+    hoje = tempo.hoje_local(RelogioFalso(INICIO))  # o mesmo dia do app de teste: a janela não depende do relógio
     with nbanco.conectar(banco.url_app, autocommit=True) as con:
         with con.transaction():
             catalogo.sincronizar(con, RAIZ / "config" / "fontes.yaml", ator="teste", justificativa="carga de teste")
