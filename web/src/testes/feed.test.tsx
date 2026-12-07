@@ -1,0 +1,95 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import type { Feed } from "../api/modelos";
+import { fixture, instalarApi, renderApp, semViolacoes } from "./apoio";
+
+async function cartoesPrincipais() {
+  const lista = await screen.findByRole("list", { name: "Itens de relevância alta e média" });
+  return within(lista).getAllByRole("article");
+}
+
+describe("Feed", () => {
+  it("cada cartão mostra relevância, prazo, título, razões (a principal em destaque) e a fonte", async () => {
+    instalarApi();
+    renderApp("/feed");
+    const [primeiro] = await cartoesPrincipais();
+    const c = within(primeiro!);
+    expect(c.getByText("Alta")).toBeTruthy();
+    expect(c.getByText("Vigência em 30/11/2026 · prazo vencido")).toBeTruthy();
+    expect(c.getByRole("heading", { name: "Resolução CGIBS nº 38/2026 — apuração assistida do IBS" })).toBeTruthy();
+    expect(c.getByText("Por que você precisa ver")).toBeTruthy();
+    const principal = c.getByText("Prazo vencido em 30/11; rebaixar exige revisão");
+    expect(principal.classList.contains("razao-principal")).toBe(true);
+    expect(c.getByText("Trata de IBS")).toBeTruthy();
+    expect(c.getByText(/CGIBS — Resoluções/)).toBeTruthy();
+    expect(c.getByText("Esta Resolução entra em vigor em 30/11/2026.").classList.contains("trecho-fonte")).toBe(true);
+  });
+
+  it("'O que fazer' segue o estado do diagnóstico", async () => {
+    instalarApi();
+    renderApp("/feed");
+    const cartoes = await cartoesPrincipais();
+    expect(within(cartoes[0]!).getByRole("link", { name: "Revisar diagnóstico" }).getAttribute("href")).toBe(
+      "/revisao/5a0487e4-5ffb-4e54-9893-2f07089cff99",
+    );
+    expect(within(cartoes[1]!).getByRole("link", { name: "Abrir" }).getAttribute("href")).toBe(
+      "/app/itens/e643200d-f4c0-57cb-912c-c5658f8b7780",
+    );
+    expect(within(cartoes[2]!).getByRole("link", { name: "Ver ações" }).getAttribute("href")).toBe("/acoes");
+  });
+
+  it("a Sugestão da IA é discreta (recolhida) e não muda a ordem da API", async () => {
+    const f = fixture<Feed>("feed_governo");
+    instalarApi();
+    renderApp("/feed");
+    const cartoes = await cartoesPrincipais();
+    expect(cartoes.map((a) => a.querySelector("h2")?.textContent)).toEqual(f.principais.map((i) => i.titulo));
+    const sug = cartoes[0]!.querySelector("details.sugestao-ia") as HTMLDetailsElement;
+    expect(sug.open).toBe(false);
+    expect(within(sug).getByText("Sugestão da IA")).toBeTruthy();
+  });
+
+  it("o bloco de relevância baixa vem recolhido", async () => {
+    instalarApi();
+    renderApp("/feed");
+    const resumo = await screen.findByText("Relevância baixa (3)");
+    expect((resumo.closest("details") as HTMLDetailsElement).open).toBe(false);
+  });
+
+  it("abas Governo/Mercado e filtro de tema mudam a consulta", async () => {
+    const { chamadas } = instalarApi();
+    renderApp("/feed");
+    await cartoesPrincipais();
+    const abas = screen.getByRole("navigation", { name: "Origem das fontes" });
+    expect(within(abas).getByRole("link", { name: /Governo/ }).getAttribute("aria-current")).toBe("page");
+
+    await userEvent.selectOptions(screen.getByLabelText("Tema"), "locacao");
+    await userEvent.click(screen.getByRole("button", { name: "Aplicar" }));
+    await waitFor(() => expect(chamadas.some((c) => c.url === "/api/feed?aba=governo&tema=locacao")).toBe(true));
+
+    await userEvent.click(within(abas).getByRole("link", { name: /Mercado/ }));
+    await waitFor(() => expect(chamadas.some((c) => c.url === "/api/feed?aba=mercado&tema=locacao")).toBe(true));
+  });
+
+  it("paginação com links de página", async () => {
+    const f = fixture<Feed>("feed_governo");
+    f.paginacao = { ...f.paginacao, pagina: 2, paginas: 3, tem_anterior: true, tem_proxima: true, total: 50 };
+    instalarApi({ "GET /api/feed": { corpo: f } });
+    renderApp("/feed?pagina=2");
+    const nav = await screen.findByRole("navigation", { name: "Páginas do feed" });
+    expect(within(nav).getByText("Página 2 de 3")).toBeTruthy();
+    expect(within(nav).getByRole("link", { name: "Próxima página" }).getAttribute("href")).toBe("/app/feed?pagina=3");
+    expect(within(nav).getByRole("link", { name: "Página anterior" }).getAttribute("href")).toBe("/app/feed");
+  });
+
+  it("axe sem violações (fechado e aberto)", async () => {
+    instalarApi();
+    const { container } = renderApp("/feed");
+    await cartoesPrincipais();
+    await screen.findByText("Ainda sem coleta concluída");
+    await semViolacoes(container);
+    container.querySelectorAll("details").forEach((d) => (d.open = true));
+    await semViolacoes(container);
+  });
+});

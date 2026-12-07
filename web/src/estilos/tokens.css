@@ -1,0 +1,168 @@
+/*
+ * Tokens do app React (SPA em /app). Partem de src/painel/web/estatico/css/tokens.css e da identidade ClearIT:
+ * navy #292658/#132263, ciano #30AEE5, lavanda #8F8AE0, neutros #F4F4F4/#D9D9D9/#757575;
+ * Titillium Web (títulos) e Roboto (texto), empacotadas pelo build (@fontsource, sem CDN).
+ *
+ * Papéis: navy no cabeçalho e nos botões primários; ciano em links e foco (no tema claro, o tom escuro do ciano,
+ * porque #30AEE5 sobre branco não chega a 3:1); relevância como cor semântica separada; lavanda só para a IA.
+ * Contraste AA conferido por teste (src/testes/contraste.test.ts): texto ≥ 4,5:1; foco, bordas e marcas ≥ 3:1.
+ * Tema: data-tema="claro" | "escuro" força; sem atributo, segue o sistema. Mantenha os dois blocos escuros iguais.
+ */
+
+:root {
+  --fonte-texto: Roboto, "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --fonte-titulo: "Titillium Web", "Segoe UI Semibold", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  --fonte-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+
+  --texto-pp: 0.8125rem;
+  --texto-p: 0.875rem;
+  --texto-m: 1rem;
+  --texto-g: 1.0625rem;
+  --texto-gg: 1.375rem;
+  --texto-ggg: 2.25rem;
+
+  --espaco-1: 0.25rem;
+  --espaco-2: 0.5rem;
+  --espaco-3: 0.75rem;
+  --espaco-4: 1rem;
+  --espaco-5: 1.5rem;
+  --espaco-6: 2rem;
+  --espaco-7: 3rem;
+  --espaco-8: 4rem;
+
+  --raio: 4px;
+  --largura-leitura: 46rem;
+  --largura-casca: 72rem;
+}
+
+:root,
+:root[data-tema="claro"] {
+  color-scheme: light;
+
+  --cor-fundo: #ffffff;
+  --cor-fundo-suave: #f4f4f4;
+  --cor-texto: #1c1b33;
+  --cor-texto-suave: #55546b;
+  --cor-linha: #d9d9d9;
+  --cor-borda-controle: #757575;
+
+  --cor-link: #0a6a96;
+  --cor-foco: #0a6a96;
+
+  --cor-cabecalho-fundo: #292658;
+  --cor-cabecalho-texto: #ffffff;
+  --cor-cabecalho-suave: #d4d2ee;
+  --cor-cabecalho-foco: #30aee5;
+  --cor-cabecalho-linha: #30aee5;
+
+  --cor-primario-fundo: #292658;
+  --cor-primario-fundo-hover: #132263;
+  --cor-primario-texto: #ffffff;
+  --cor-secundario-texto: #292658;
+  --cor-secundario-borda: #292658;
+  --cor-secundario-hover: #ecebf5;
+
+  --cor-alta-texto: #a11d2b;    --cor-alta-marca: #c62f3d;
+  --cor-media-texto: #8a4b00;   --cor-media-marca: #b86e00;
+  --cor-baixa-texto: #24683f;   --cor-baixa-marca: #3e8e5e;
+  --cor-nsa-texto: #55546b;     --cor-nsa-marca: #8a8a99;
+
+  --cor-ia-texto: #4b4499;      --cor-ia-marca: #8f8ae0;
+  --cor-citacao-fundo: #f7f7f4; --cor-citacao-marca: #757575;
+
+  --cor-sucesso-texto: #24683f; --cor-sucesso-fundo: #eaf4ee;
+  --cor-erro-texto: #a11d2b;    --cor-erro-fundo: #fbecec;
+  --cor-aviso-texto: #6b4200;   --cor-aviso-fundo: #fdf3df;
+
+  --cor-demo-fundo: #fff1c2;
+  --cor-demo-texto: #4a3500;
+  --cor-demo-linha: #c99a06;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) {
+    color-scheme: dark;
+
+    --cor-fundo: #13122a;
+    --cor-fundo-suave: #1b1a35;
+    --cor-texto: #ecebf5;
+    --cor-texto-suave: #b9b8d3;
+    --cor-linha: #2f2d52;
+    --cor-borda-controle: #8c8ab0;
+
+    --cor-link: #6cc6ee;
+    --cor-foco: #30aee5;
+
+    --cor-cabecalho-fundo: #292658;
+    --cor-cabecalho-texto: #ffffff;
+    --cor-cabecalho-suave: #d4d2ee;
+    --cor-cabecalho-foco: #30aee5;
+    --cor-cabecalho-linha: #30aee5;
+
+    --cor-primario-fundo: #8f8ae0;
+    --cor-primario-fundo-hover: #aaa6ea;
+    --cor-primario-texto: #13122a;
+    --cor-secundario-texto: #c9c6f5;
+    --cor-secundario-borda: #8f8ae0;
+    --cor-secundario-hover: #25234a;
+
+    --cor-alta-texto: #ff9fa6;    --cor-alta-marca: #e86671;
+    --cor-media-texto: #f2c46d;   --cor-media-marca: #d9a441;
+    --cor-baixa-texto: #8fd6a8;   --cor-baixa-marca: #5bae7d;
+    --cor-nsa-texto: #b9b8d3;     --cor-nsa-marca: #77769a;
+
+    --cor-ia-texto: #c9c6f5;      --cor-ia-marca: #8f8ae0;
+    --cor-citacao-fundo: #1d1c33; --cor-citacao-marca: #8c8ab0;
+
+    --cor-sucesso-texto: #8fd6a8; --cor-sucesso-fundo: #16302a;
+    --cor-erro-texto: #ff9fa6;    --cor-erro-fundo: #3b1c26;
+    --cor-aviso-texto: #f2c46d;   --cor-aviso-fundo: #352a17;
+
+    --cor-demo-fundo: #fff1c2;
+    --cor-demo-texto: #4a3500;
+    --cor-demo-linha: #c99a06;
+  }
+}
+
+:root[data-tema="escuro"] {
+  color-scheme: dark;
+
+  --cor-fundo: #13122a;
+  --cor-fundo-suave: #1b1a35;
+  --cor-texto: #ecebf5;
+  --cor-texto-suave: #b9b8d3;
+  --cor-linha: #2f2d52;
+  --cor-borda-controle: #8c8ab0;
+
+  --cor-link: #6cc6ee;
+  --cor-foco: #30aee5;
+
+  --cor-cabecalho-fundo: #292658;
+  --cor-cabecalho-texto: #ffffff;
+  --cor-cabecalho-suave: #d4d2ee;
+  --cor-cabecalho-foco: #30aee5;
+  --cor-cabecalho-linha: #30aee5;
+
+  --cor-primario-fundo: #8f8ae0;
+  --cor-primario-fundo-hover: #aaa6ea;
+  --cor-primario-texto: #13122a;
+  --cor-secundario-texto: #c9c6f5;
+  --cor-secundario-borda: #8f8ae0;
+  --cor-secundario-hover: #25234a;
+
+  --cor-alta-texto: #ff9fa6;    --cor-alta-marca: #e86671;
+  --cor-media-texto: #f2c46d;   --cor-media-marca: #d9a441;
+  --cor-baixa-texto: #8fd6a8;   --cor-baixa-marca: #5bae7d;
+  --cor-nsa-texto: #b9b8d3;     --cor-nsa-marca: #77769a;
+
+  --cor-ia-texto: #c9c6f5;      --cor-ia-marca: #8f8ae0;
+  --cor-citacao-fundo: #1d1c33; --cor-citacao-marca: #8c8ab0;
+
+  --cor-sucesso-texto: #8fd6a8; --cor-sucesso-fundo: #16302a;
+  --cor-erro-texto: #ff9fa6;    --cor-erro-fundo: #3b1c26;
+  --cor-aviso-texto: #f2c46d;   --cor-aviso-fundo: #352a17;
+
+  --cor-demo-fundo: #fff1c2;
+  --cor-demo-texto: #4a3500;
+  --cor-demo-linha: #c99a06;
+}

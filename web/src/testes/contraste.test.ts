@@ -1,0 +1,87 @@
+// Contraste WCAG 2.1 AA dos tokens do app, nos dois temas: texto ≥ 4,5:1; foco, bordas de controle e marcas ≥ 3:1.
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const css = readFileSync(resolve(process.cwd(), "src/estilos/tokens.css"), "utf8");
+
+function bloco(seletor: string): Record<string, string> {
+  const i = css.indexOf(seletor);
+  if (i < 0) throw new Error(`bloco ${seletor} ausente`);
+  const ini = css.indexOf("{", i + seletor.length);
+  let nivel = 0;
+  let fim = ini;
+  for (; fim < css.length; fim++) {
+    if (css[fim] === "{") nivel++;
+    if (css[fim] === "}" && --nivel === 0) break;
+  }
+  const vars: Record<string, string> = {};
+  for (const m of css.slice(ini, fim).matchAll(/(--cor-[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})/g)) vars[m[1]!] = m[2]!;
+  return vars;
+}
+
+function luminancia(hex: string): number {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const [r, g, b] = c.map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function razao(a: string, b: string): number {
+  const [x, y] = [luminancia(a), luminancia(b)].sort((p, q) => q - p) as [number, number];
+  return (x + 0.05) / (y + 0.05);
+}
+
+const TEXTO: Array<[string, string]> = [
+  ["--cor-texto", "--cor-fundo"],
+  ["--cor-texto", "--cor-fundo-suave"],
+  ["--cor-texto-suave", "--cor-fundo"],
+  ["--cor-texto-suave", "--cor-fundo-suave"],
+  ["--cor-texto", "--cor-citacao-fundo"],
+  ["--cor-link", "--cor-fundo"],
+  ["--cor-link", "--cor-fundo-suave"],
+  ["--cor-cabecalho-texto", "--cor-cabecalho-fundo"],
+  ["--cor-cabecalho-suave", "--cor-cabecalho-fundo"],
+  ["--cor-primario-texto", "--cor-primario-fundo"],
+  ["--cor-primario-texto", "--cor-primario-fundo-hover"],
+  ["--cor-secundario-texto", "--cor-fundo"],
+  ["--cor-secundario-texto", "--cor-secundario-hover"],
+  ["--cor-alta-texto", "--cor-fundo"],
+  ["--cor-media-texto", "--cor-fundo"],
+  ["--cor-baixa-texto", "--cor-fundo"],
+  ["--cor-nsa-texto", "--cor-fundo"],
+  ["--cor-ia-texto", "--cor-fundo"],
+  ["--cor-sucesso-texto", "--cor-sucesso-fundo"],
+  ["--cor-erro-texto", "--cor-erro-fundo"],
+  ["--cor-aviso-texto", "--cor-fundo-suave"],
+  ["--cor-demo-texto", "--cor-demo-fundo"],
+];
+
+const NAO_TEXTO: Array<[string, string]> = [
+  ["--cor-foco", "--cor-fundo"],
+  ["--cor-foco", "--cor-fundo-suave"],
+  ["--cor-cabecalho-foco", "--cor-cabecalho-fundo"],
+  ["--cor-borda-controle", "--cor-fundo"],
+  ["--cor-secundario-borda", "--cor-fundo"],
+  ["--cor-alta-marca", "--cor-fundo"],
+  ["--cor-media-marca", "--cor-fundo"],
+  ["--cor-baixa-marca", "--cor-fundo"],
+  ["--cor-erro-texto", "--cor-fundo"],
+];
+
+describe.each([
+  ["claro", ':root[data-tema="claro"]'],
+  ["escuro (sistema)", ':root:not([data-tema="claro"])'],
+  ["escuro (manual)", ':root[data-tema="escuro"]'],
+])("contraste AA no tema %s", (_nome, seletor) => {
+  const v = bloco(seletor);
+  it.each(TEXTO)("texto %s sobre %s ≥ 4,5:1", (a, b) => {
+    expect(razao(v[a]!, v[b]!)).toBeGreaterThanOrEqual(4.5);
+  });
+  it.each(NAO_TEXTO)("%s sobre %s ≥ 3:1", (a, b) => {
+    expect(razao(v[a]!, v[b]!)).toBeGreaterThanOrEqual(3);
+  });
+});
+
+it("os dois blocos do tema escuro são iguais", () => {
+  expect(bloco(':root:not([data-tema="claro"])')).toEqual(bloco(':root[data-tema="escuro"]'));
+});

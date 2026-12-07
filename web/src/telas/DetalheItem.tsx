@@ -1,0 +1,223 @@
+import { useEffect, useRef } from "react";
+import { Link, useParams } from "react-router-dom";
+import { api } from "../api/api";
+import type { DetalheItem as Detalhe } from "../api/modelos";
+import { CartaoDecisao } from "../componentes/CartaoDecisao";
+import { Citacao } from "../componentes/Citacao";
+import { Carregando, EstadoErro } from "../componentes/Estados";
+import { ROTULO_ORIGEM, ROTULO_RELEVANCIA, dataCurta, dataHora, textoPrazo } from "../util/formato";
+import { pode, usarSessao } from "../util/sessao";
+import { usarTituloDocumento } from "../util/titulo";
+import { usarRecurso } from "../util/usarRecurso";
+import { FormReclassificar } from "./FormReclassificar";
+
+function Sinalizacao({ s }: { s: NonNullable<Detalhe["sinalizacao"]> }) {
+  const prazo = textoPrazo(s.data_referencia, s.tipo_data, s.dias_ate_data);
+  return (
+    <section className="secao aviso" aria-labelledby="sinal-titulo">
+      <h2 id="sinal-titulo">Sinalização de prazo</h2>
+      <p>
+        {s.regra_texto ?? "Uma regra indicou que este item merece revisão."}
+        {s.relevancia_indicada ? ` Relevância indicada: ${ROTULO_RELEVANCIA[s.relevancia_indicada as keyof typeof ROTULO_RELEVANCIA] ?? s.relevancia_indicada}.` : ""}{" "}
+        {prazo.texto}.
+      </p>
+      {s.trecho_data ? <Citacao texto={s.trecho_data} /> : null}
+      {s.motivo_descarte ? <p>Motivo do descarte: {s.motivo_descarte}</p> : null}
+    </section>
+  );
+}
+
+function Motivos({ d }: { d: Detalhe }) {
+  return (
+    <details className="divulgacao divulgacao--secao">
+      <summary>Motivos e regras ({d.motivos.length})</summary>
+      <ol className="lista-motivos">
+        {d.motivos.map((m, i) => (
+          <li key={`${m.codigo}-${i}`}>
+            <p className="lista-motivos__texto">{m.texto}</p>
+            <dl className="pares">
+              {m.regra ? (
+                <div>
+                  <dt>Regra</dt>
+                  <dd>
+                    <code>{m.regra}</code>
+                  </dd>
+                </div>
+              ) : null}
+              {m.detalhe ? (
+                <div>
+                  <dt>Detalhe</dt>
+                  <dd>{m.detalhe}</dd>
+                </div>
+              ) : null}
+              {m.termo ? (
+                <div>
+                  <dt>Termo encontrado</dt>
+                  <dd>{m.termo}</dd>
+                </div>
+              ) : null}
+              {m.data ? (
+                <div>
+                  <dt>Data</dt>
+                  <dd>{dataCurta(m.data)}</dd>
+                </div>
+              ) : null}
+              {m.pagina ? (
+                <div>
+                  <dt>Página</dt>
+                  <dd>{m.pagina}</dd>
+                </div>
+              ) : null}
+            </dl>
+            {m.trecho ? <Citacao texto={m.trecho} /> : null}
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
+
+function Classificacao({ d }: { d: Detalhe }) {
+  const c = d.classificacao;
+  const a = d.avaliacao;
+  return (
+    <details className="divulgacao divulgacao--secao">
+      <summary>Classificação e avaliação</summary>
+      <dl className="pares">
+        <div>
+          <dt>Tipo</dt>
+          <dd>{[c.tipo, c.tipo_detalhe].filter(Boolean).join(" · ") || "Não identificado"}</dd>
+        </div>
+        <div>
+          <dt>Tributos</dt>
+          <dd>{c.tributos.join(", ") || "Nenhum identificado"}</dd>
+        </div>
+        <div>
+          <dt>Temas</dt>
+          <dd>{c.temas.join(", ") || "Nenhum identificado"}</dd>
+        </div>
+        <div>
+          <dt>Vigência</dt>
+          <dd>{c.vigencia_estado ?? "Não identificada"}</dd>
+        </div>
+        <div>
+          <dt>Classificada em</dt>
+          <dd>
+            {dataHora(c.criado_em)} ({c.origem ?? "origem não informada"}, versão {c.numero})
+          </dd>
+        </div>
+        <div>
+          <dt>Avaliação vigente</dt>
+          <dd>
+            nº {a.numero} · {ROTULO_ORIGEM[a.origem] ?? a.origem} · camada {a.camada} · relevância da camada{" "}
+            {ROTULO_RELEVANCIA[a.relevancia_camada]}, final {ROTULO_RELEVANCIA[a.relevancia_final]} · em {dataHora(a.avaliado_em)}
+          </dd>
+        </div>
+        {a.justificativa ? (
+          <div>
+            <dt>Justificativa</dt>
+            <dd>{a.justificativa}</dd>
+          </div>
+        ) : null}
+      </dl>
+      {c.datas.length ? (
+        <>
+          <p className="bloco__rotulo">Datas encontradas no texto</p>
+          <ul className="lista-simples">
+            {c.datas.map((dt, i) => (
+              <li key={i}>
+                {textoPrazo(dt.data, dt.tipo, null).texto}
+                {dt.pagina ? ` (página ${dt.pagina})` : ""}
+                {dt.trecho ? <Citacao texto={dt.trecho} /> : null}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+    </details>
+  );
+}
+
+function Historico({ d }: { d: Detalhe }) {
+  return (
+    <details className="divulgacao divulgacao--secao">
+      <summary>Histórico de avaliações ({d.historico.length})</summary>
+      <div className="tabela-rolavel" tabIndex={0} role="region" aria-label="Histórico de avaliações">
+        <table className="tabela">
+          <caption className="sr-only">Versões da avaliação deste item, da mais recente para a mais antiga</caption>
+          <thead>
+            <tr>
+              <th scope="col">Nº</th>
+              <th scope="col">Quando</th>
+              <th scope="col">Quem</th>
+              <th scope="col">Relevância</th>
+              <th scope="col">Justificativa</th>
+            </tr>
+          </thead>
+          <tbody>
+            {d.historico.map((h) => (
+              <tr key={h.numero}>
+                <td>{h.numero}</td>
+                <td>{dataHora(h.criado_em)}</td>
+                <td>
+                  {h.ator} <span className="nota">({ROTULO_ORIGEM[h.origem] ?? h.origem})</span>
+                </td>
+                <td>{ROTULO_RELEVANCIA[h.relevancia_final]}</td>
+                <td>{h.justificativa ?? "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  );
+}
+
+export function DetalheItem() {
+  const { id = "" } = useParams();
+  const sessao = usarSessao();
+  const { recurso, recarregar, definir } = usarRecurso((s) => api.item(id, s), `item|${id}`);
+  const d = recurso.estado === "ok" ? recurso.dados : null;
+  usarTituloDocumento(d ? d.item.titulo : "Item");
+
+  // O h1 provisório ("Item") dá lugar ao título do cartão; se o foco estava nele, passa para o novo h1.
+  const focoNoProvisorio = useRef(false);
+  useEffect(() => {
+    if (d && focoNoProvisorio.current) {
+      focoNoProvisorio.current = false;
+      document.querySelector<HTMLElement>("main h1")?.focus();
+    }
+  }, [d]);
+
+  return (
+    <div className="pagina pagina--leitura">
+      <p className="voltar">
+        <Link to="/feed">Voltar ao feed</Link>
+      </p>
+
+      {!d ? (
+        <h1 className="titulo-pagina" tabIndex={-1} onFocus={() => (focoNoProvisorio.current = true)}>
+          Item
+        </h1>
+      ) : null}
+      {recurso.estado === "carregando" ? <Carregando texto="Carregando o item…" /> : null}
+      {recurso.estado === "erro" ? <EstadoErro erro={recurso.erro} aoTentarDeNovo={recarregar} /> : null}
+
+      {d ? (
+        <>
+          <CartaoDecisao item={d.item} variante="detalhe" />
+          {d.sinalizacao ? <Sinalizacao s={d.sinalizacao} /> : null}
+          <section className="secao" aria-labelledby="detalhes-titulo">
+            <h2 id="detalhes-titulo">Como o painel chegou a isso</h2>
+            <Motivos d={d} />
+            <Classificacao d={d} />
+            <Historico d={d} />
+          </section>
+          {pode(sessao, "reclassificar") ? (
+            <FormReclassificar key={d.item.item_id} detalhe={d} aoAtualizar={definir} aoRecarregar={recarregar} />
+          ) : null}
+        </>
+      ) : null}
+    </div>
+  );
+}

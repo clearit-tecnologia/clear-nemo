@@ -1,0 +1,40 @@
+{
+  "name": "painel-tributario-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Frontend React (SPA em /app) do Painel Tributário",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "tipos": "openapi-typescript contrato/openapi.json -o src/api/tipos.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "tsc --noEmit -p tsconfig.json && vite build && node scripts/conferir-build.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-router-dom": "7.18.7"
+  },
+  "devDependencies": {
+    "@fontsource/roboto": "5.3.1",
+    "@fontsource/titillium-web": "5.3.1",
+    "@testing-library/dom": "10.4.1",
+    "@testing-library/react": "16.3.0",
+    "@testing-library/user-event": "14.6.1",
+    "@types/node": "22.20.7",
+    "@types/react": "18.3.27",
+    "@types/react-dom": "18.3.7",
+    "@vitejs/plugin-react": "6.3.1",
+    "jsdom": "27.0.0",
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3",
+    "vite": "8.4.1",
+    "vitest": "5.1.2",
+    "vitest-axe": "0.1.0"
+  }
+}

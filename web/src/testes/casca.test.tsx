@@ -1,0 +1,92 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { navegador } from "../api/api";
+import { fixture, instalarApi, renderApp, semViolacoes } from "./apoio";
+
+describe("casca do app", () => {
+  it("mostra marca, usuário, perfil, faixa de demo, Sair com CSRF e navegação", async () => {
+    instalarApi();
+    const { container } = renderApp("/");
+    expect(await screen.findByText("Ambiente de demonstração · dados fictícios")).toBeTruthy();
+    const cab = screen.getByRole("banner");
+    expect(within(cab).getByText("Painel Tributário")).toBeTruthy();
+    expect(within(cab).getByText("Ana")).toBeTruthy();
+    expect(within(cab).getByText("Administradora")).toBeTruthy();
+
+    const sair = within(cab).getByRole("button", { name: "Sair" }).closest("form")!;
+    expect(sair.getAttribute("method")).toBe("post");
+    expect(sair.getAttribute("action")).toBe("/sair");
+    const campo = sair.querySelector<HTMLInputElement>('input[name="csrf_token"]');
+    expect(campo?.value).toBe("token-csrf-de-exemplo");
+
+    const nav = screen.getByRole("navigation", { name: "Principal" });
+    expect(within(nav).getByRole("link", { name: "Início" }).getAttribute("href")).toBe("/app");
+    expect(within(nav).getByRole("link", { name: "Feed" }).getAttribute("href")).toBe("/app/feed");
+    for (const [nome, href] of [
+      ["Diagnósticos", "/revisao"],
+      ["Plano de ação", "/acoes"],
+      ["Alertas", "/alertas"],
+      ["Chatbot", "/chat"],
+      ["Dashboard antigo", "/"],
+    ]) {
+      expect(within(nav).getByRole("link", { name: nome! }).getAttribute("href")).toBe(href);
+    }
+    expect(screen.getByRole("link", { name: "Pular para o conteúdo" }).getAttribute("href")).toBe("#conteudo");
+    expect(container.querySelector("#conteudo")).toBeTruthy();
+    expect(await screen.findByText("Ainda sem coleta concluída")).toBeTruthy();
+  });
+
+  it("mostra 'Atualizado em' e o aviso de fonte com falha", async () => {
+    const estado = fixture<{ atualizacao: Record<string, unknown> }>("estado");
+    estado.atualizacao = { atualizado_em: "2026-12-07T14:29:58Z", ha_fonte_com_falha: true, fontes_com_falha: 2 };
+    instalarApi({ "GET /api/estado": { corpo: estado } });
+    renderApp("/");
+    const quando = await screen.findByText("Atualizado em", { exact: false, selector: ".barra-atualizacao p" });
+    expect(quando.textContent).toBe("Atualizado em 07/12/2026 às 11:29");
+    expect(screen.getByText(/2 fontes com falha na coleta/)).toBeTruthy();
+  });
+
+  it("sem demo, sem faixa; perfil leitura não vê Chatbot", async () => {
+    const s = { ...fixture<Record<string, unknown>>("sessao"), demo: false, perfil: "leitura", permissoes: ["ver"] };
+    instalarApi({ "GET /api/sessao": { corpo: s } });
+    renderApp("/");
+    await screen.findByText("Leitura");
+    expect(screen.queryByText(/Ambiente de demonstração/)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Chatbot" })).toBeNull();
+  });
+
+  it("401 na sessão leva para a entrada", async () => {
+    instalarApi({ "GET /api/sessao": { status: 401, corpo: fixture("erro_sem_sessao") } });
+    const ir = vi.spyOn(navegador, "ir").mockImplementation(() => undefined);
+    renderApp("/");
+    await waitFor(() => expect(ir).toHaveBeenCalledWith("/entrar?destino=/app"));
+    expect(await screen.findByText(/Levando você para a entrada/)).toBeTruthy();
+  });
+
+  it("move o foco para o h1 ao trocar de rota", async () => {
+    instalarApi();
+    renderApp("/");
+    await screen.findByRole("heading", { level: 1, name: "Boa tarde, Ana." });
+    await userEvent.click(screen.getByRole("link", { name: "Feed" }));
+    const h1 = await screen.findByRole("heading", { level: 1, name: "Feed" });
+    await waitFor(() => expect(document.activeElement).toBe(h1));
+  });
+
+  it("alterna o tema e grava o cookie compartilhado com as telas atuais", async () => {
+    instalarApi();
+    renderApp("/");
+    const botao = await screen.findByRole("button", { name: "Tema escuro" });
+    await userEvent.click(botao);
+    expect(document.documentElement.getAttribute("data-tema")).toBe("escuro");
+    expect(document.cookie).toContain("painel_tema=escuro");
+    expect(botao.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("tela de rota inexistente e axe", async () => {
+    instalarApi();
+    const { container } = renderApp("/nao-existe");
+    expect(await screen.findByRole("heading", { level: 1, name: "Página não encontrada" })).toBeTruthy();
+    await semViolacoes(container);
+  });
+});

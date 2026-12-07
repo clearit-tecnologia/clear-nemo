@@ -1,0 +1,100 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import type { DetalheItem } from "../api/modelos";
+import { fixture, instalarApi, renderApp, semViolacoes } from "./apoio";
+
+const ID = "ceacefe1-0d20-516c-adfd-ad386e85a6f2";
+const POST = `POST /api/itens/${ID}/reclassificar`;
+
+describe("Detalhe do item", () => {
+  it("cartão grande no topo, motivos, classificação e histórico recolhidos", async () => {
+    instalarApi();
+    renderApp(`/itens/${ID}`);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Resolução CGIBS nº 38/2026 — apuração assistida do IBS" }),
+    ).toBeTruthy();
+    expect(screen.getByText("Prazo vencido em 30/11; rebaixar exige revisão")).toBeTruthy();
+    expect(screen.getByText(/CGIBS — Resoluções/)).toBeTruthy();
+    for (const t of ["Motivos e regras (2)", "Classificação e avaliação", "Histórico de avaliações (1)"]) {
+      expect((screen.getByText(t).closest("details") as HTMLDetailsElement).open).toBe(false);
+    }
+    expect(screen.getByText("vigencia_proxima/RN22@relevancia-1")).toBeTruthy();
+  });
+
+  it("o formulário exige relevância e justificativa antes de enviar", async () => {
+    const { chamadas } = instalarApi();
+    renderApp(`/itens/${ID}`);
+    await userEvent.click(await screen.findByRole("button", { name: "Reclassificar" }));
+    expect(screen.getByText("Escolha a nova relevância.")).toBeTruthy();
+    expect(screen.getByText("A justificativa é obrigatória.")).toBeTruthy();
+    expect(screen.getByLabelText("Justificativa").getAttribute("aria-invalid")).toBe("true");
+    expect(chamadas.some((c) => c.metodo === "POST")).toBe(false);
+  });
+
+  it("envia o CSRF e o numero_base, e mostra a mensagem de sucesso", async () => {
+    const novo = fixture<DetalheItem>("item");
+    novo.avaliacao = { ...novo.avaliacao, numero: 2, relevancia_final: "media" };
+    novo.item = { ...novo.item, relevancia: "media" };
+    const { chamadas } = instalarApi({ [POST]: { corpo: { mensagem: "Relevância alterada para média.", item: novo } } });
+    renderApp(`/itens/${ID}`);
+    await userEvent.click(await screen.findByLabelText(/^Média/));
+    await userEvent.type(screen.getByLabelText("Justificativa"), "Tema já tratado no contrato vigente.");
+    await userEvent.click(screen.getByRole("button", { name: "Reclassificar" }));
+
+    expect(await screen.findByText("Relevância alterada para média.")).toBeTruthy();
+    const post = chamadas.find((c) => c.metodo === "POST")!;
+    expect(post.url).toBe(`/api/itens/${ID}/reclassificar`);
+    expect(post.cabecalhos["X-CSRF-Token"]).toBe("token-csrf-de-exemplo");
+    expect(post.corpo).toEqual(fixture("corpo_reclassificar"));
+    await waitFor(() => expect(screen.getByText(/avaliação nº 2/)).toBeTruthy());
+  });
+
+  it("409 diz que o item mudou e oferece recarregar", async () => {
+    const { chamadas } = instalarApi({ [POST]: { status: 409, corpo: fixture("erro_conflito") } });
+    renderApp(`/itens/${ID}`);
+    await userEvent.click(await screen.findByLabelText(/^Baixa/));
+    await userEvent.type(screen.getByLabelText("Justificativa"), "Justificativa suficiente.");
+    await userEvent.click(screen.getByRole("button", { name: "Reclassificar" }));
+    const alerta = await screen.findByRole("alert");
+    expect(within(alerta).getByText(/O item mudou desde que você o abriu/)).toBeTruthy();
+    const antes = chamadas.filter((c) => c.url === `/api/itens/${ID}`).length;
+    await userEvent.click(within(alerta).getByRole("button", { name: "Recarregar o item" }));
+    await waitFor(() => expect(chamadas.filter((c) => c.url === `/api/itens/${ID}`).length).toBe(antes + 1));
+  });
+
+  it("422 mostra o erro do campo vindo do servidor", async () => {
+    instalarApi({ [POST]: { status: 422, corpo: fixture("erro_validacao") } });
+    renderApp(`/itens/${ID}`);
+    await userEvent.click(await screen.findByLabelText(/^Baixa/));
+    await userEvent.type(screen.getByLabelText("Justificativa"), "1234567890");
+    await userEvent.click(screen.getByRole("button", { name: "Reclassificar" }));
+    expect(await screen.findByText("A justificativa precisa de pelo menos 10 caracteres.")).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Justificativa")));
+  });
+
+  it("sem a permissão, não há formulário", async () => {
+    const s = { ...fixture<Record<string, unknown>>("sessao"), perfil: "leitura", permissoes: ["ver"] };
+    instalarApi({ "GET /api/sessao": { corpo: s } });
+    renderApp(`/itens/${ID}`);
+    await screen.findByRole("heading", { level: 1, name: /Resolução CGIBS nº 38/ });
+    expect(screen.queryByRole("button", { name: "Reclassificar" })).toBeNull();
+  });
+
+  it("404 mostra 'Não encontrado'", async () => {
+    instalarApi({ "GET /api/itens/:id": { status: 404, corpo: { erro: "nao_encontrado", mensagem: "Item não encontrado." } } });
+    renderApp("/itens/inexistente");
+    expect(await screen.findByText("Item não encontrado.")).toBeTruthy();
+  });
+
+  it("axe sem violações (fechado, aberto e com erros no formulário)", async () => {
+    instalarApi();
+    const { container } = renderApp(`/itens/${ID}`);
+    await screen.findByRole("button", { name: "Reclassificar" });
+    await screen.findByText("Ainda sem coleta concluída");
+    await semViolacoes(container);
+    container.querySelectorAll("details").forEach((d) => (d.open = true));
+    await userEvent.click(screen.getByRole("button", { name: "Reclassificar" }));
+    await semViolacoes(container);
+  });
+});
