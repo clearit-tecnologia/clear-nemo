@@ -46,8 +46,8 @@ Referência: `referencia/requisitos-v1.0.md` (documento de requisitos v1.0). Esc
 | Tipo | Gatilho | Canal | Cadência |
 | --- | --- | --- | --- |
 | Relevância alta | item com relevância final `alta` (e diagnóstico, quando houver) | Teams + e-mail | imediato |
-| Resumo diário | itens `media` do dia + diagnósticos aguardando revisão | Teams + e-mail | 1×/dia (horário: D009-02) |
-| Resumo semanal | novidades, prioridades, vigências próximas, ações vencendo/atrasadas, falhas | Teams + e-mail | segunda-feira, entregue até 09h00 (São Paulo) |
+| Resumo diário | itens `media` do dia + diagnósticos aguardando revisão | Teams + e-mail | dias úteis, 17h (São Paulo) (D009-02) |
+| Resumo semanal | novidades, prioridades, vigências próximas, ações vencendo/atrasadas, falhas; inclui o que aconteceu no fim de semana, que não tem resumo diário (D009-02) | Teams + e-mail | segunda-feira, entregue até 09h00 (São Paulo) |
 | Falha de coleta | fonte sem tentativa de coleta bem-sucedida há mais de 24 h (RNF02, spec 001 §6.8 e D001-16), incluindo a quebra silenciosa (página que passa a vir sem itens ou com muito menos que o habitual). A falha isolada de uma execução **não** gera alerta: é registrada e a fonte aparece `com_falha` no painel (spec 008) | Teams + e-mail para o fiscal **e a equipe ClearAI** | imediato, com agrupamento |
 | Silêncio da fonte | fonte sem item novo além do limite proporcional à frequência de publicação (D001-16, indicador 2). Não é falha de coleta | destinatário a definir (D009-12) | aviso, com agrupamento até chegar item novo |
 | Evento de segurança ou integridade | specs 001 §6.9 e 010 (login falho, acesso negado, falha de credencial, hash divergente, bloqueio de fonte pela D001-17) | Teams + e-mail para a **equipe ClearAI** (bloqueio de fonte: ver D009-12) | imediato, com agrupamento |
@@ -177,9 +177,11 @@ para os itens da linha de base.
   **Resposta proposta:** no MVP, publicar em um **canal do time fiscal via Workflows (Power Automate)**. É o caminho mais simples, não exige registrar um bot e atende ao time pequeno (Bianca e Katiane). Mensagem direta para cada pessoa fica para versão futura, se houver necessidade, porque exige bot.
   **Confirmar com o administrador do M365:** se o Workflows está liberado no tenant e qual canal será usado.
 
-- **D009-02** `[PROPOSTA — AGUARDA CONFIRMAÇÃO]` Horário do resumo diário (sugestão: 17h de São Paulo)? Inclui fins de semana?
+- **D009-02** `[RESPONDIDA]` Horário do resumo diário (sugestão: 17h de São Paulo)? Inclui fins de semana?
 
-  **Resposta:** 17h no horário de São Paulo (America/Sao_Paulo), só em dias úteis. O que acontecer no fim de semana entra num resumo extra enviado na segunda-feira às 8h (São Paulo); na segunda-feira saem, portanto, dois resumos: 8h e 17h. O horário do resumo fica configurável.
+  **Resposta:** 17h no horário de São Paulo (America/Sao_Paulo), só em dias úteis. O horário do resumo fica configurável.
+
+  **Decisão de 08/12/2026 (fim de semana):** o que acontecer no fim de semana entra no **resumo semanal de segunda-feira** (entregue até as 9h), e não num resumo extra às 8h. Na segunda-feira saem, portanto, o semanal (até 9h) e o diário (17h, só com o que aconteceu na segunda). Substitui a proposta anterior de um resumo extra às 8h, que mandaria duas mensagens com menos de uma hora de diferença. Decisão técnica, sem consulta ao fiscal (orientação do Kaike: só levar ao fiscal o que for necessariamente decisão do fiscal).
 
   **Decisão de 30/11/2026:** fuso de São Paulo, como no resto do sistema (constituição, Princípio 9). A proposta de usar Manaus foi descartada.
 
@@ -285,21 +287,41 @@ já está decidido. O que ainda é proposta fica registrado em §9.2 e entra no 
   ajusta. Adotar Manaus exige emendar a constituição (v1.3), com aprovação da responsável pelo
   produto, e rever as specs 001 a 010, que foram ajustadas para São Paulo em 25/11. Até lá, os
   horários desta spec (resumo diário, semanal até 9h, lembretes) seguem em São Paulo.
-- **C2 — Rajada de alertas.** Há três regras diferentes:
+> **Atualização de 07/12/2026.** C2 a C5 foram respondidos em 30/11/2026 e estão registrados no adendo
+> do plano 009 ("Resoluções C2 a C5"). C4 e C5 seguem como **presumidos** no código
+> (`c4-horario-clearai`, `m365-email`, `m365-teams`, `m365-clearai`) até a confirmação do ADM do M365
+> e da equipe ClearAI. O texto original de cada conflito fica abaixo como histórico.
+
+- **C2 — Rajada de alertas.** ✅ **Resolvido em 30/11/2026** (adendo do plano 009): linha de base sem
+  alerta → Zona Franca sempre individual → elevação diária agrupada por (dia, data de referência) →
+  demais: janela de 15 min, 10 individuais + 1 agrupado. O limite de "10 por tipo por hora" foi descartado.
+  Histórico: havia três regras diferentes:
   - D009-11: os 10 primeiros alertas de uma janela de 15 min saem individualmente, o excedente sai num aviso agrupado e a trilha Zona Franca sai sempre individual;
   - D004-13: agrupar num aviso só os itens elevados no mesmo dia pela mesma data de vigência;
   - plano 009: limite de 10 por tipo por hora.
 
   É preciso escolher uma regra. Sugestão: a da D009-11, com a da D004-13 para a elevação diária (que é previsível e cai toda de uma vez). Depois, alinhar o plano.
-- **C3 — Continuação do alerta `alta` (D009-03).**
+- **C3 — Continuação do alerta `alta` (D009-03).** ✅ **Resolvido em 30/11/2026** (adendo do plano
+  009, já implementado): a continuação **não leva o conteúdo da IA**, só "Pré-diagnóstico pronto para
+  revisão" e o link. No e-mail, vai no mesmo assunto (`In-Reply-To`); no Teams, vai como mensagem nova
+  "continuação de". ⚠️ **Em 07/12/2026, o responsável pela spec propôs reabrir:** levar o conteúdo e
+  responder na mesma conversa do Teams. Aguarda alinhamento com quem decidiu em 30/11; enquanto isso,
+  vale a resolução acima. Histórico:
   - Responder "na mesma conversa do Teams" não funciona com o Workflows como o plano 009 prevê (gatilho HTTP que responde 202, sem o identificador da mensagem). Exige que o fluxo devolva esse identificador (resposta síncrona) ou o bot. O "mesmo assunto no e-mail" funciona com qualquer canal.
   - A proposta diz "o diagnóstico é enviado". O plano 009 supõe só o aviso "pré-diagnóstico pronto para revisão", com link e sem o conteúdo da IA, porque diagnóstico não revisado não pode chegar como conclusão (Princípio 3). Definir se o conteúdo vai no alerta.
-- **C4 — Horário silencioso da equipe ClearAI (D009-07).**
+- **C4 — Horário silencioso da equipe ClearAI (D009-07).** 🟡 **Resolvido como presumido em 30/11/2026**
+  (`c4-horario-clearai`): o alerta é gravado na hora; a entrega dos operacionais da equipe ClearAI fica
+  retida até as 8h do próximo dia útil; eventos de segurança saem sempre na hora; "sistema fora do ar"
+  (despachante parado ou banco fora) alerta a qualquer hora, só à equipe de desenvolvimento.
+  Aguarda confirmação. Histórico:
   - Definir o que é "sistema totalmente fora do ar": despachante parado, vigia parado, banco fora, todos os processos?
   - Definir se eventos de **segurança** (credencial, integridade, login negado) também esperam as 8h. Sugestão: segurança sai sempre imediato.
   - O fiscal continua recebendo na hora as falhas que também vão a ele.
   - O plano 009 supõe envio 24×7 e precisa ser ajustado.
-- **C5 — E-mail pelo Graph com certificado (D009-04 + D010-10).** O plano 009 implementa SMTP
+- **C5 — E-mail pelo Graph com certificado (D009-04 + D010-10).** 🟡 **Resolvido como presumido em
+  30/11/2026** (`m365-email`): Graph é o canal principal, com certificado e registro de aplicativo
+  separado do login; a tarefa do SMTP (T04) sai. Aguarda o ADM do M365. Hoje só existe o canal
+  `arquivo` (gera `.eml`). Histórico: o plano 009 implementa SMTP
   primeiro e usa segredo de cliente no Graph. Se a D009-04 for confirmada, o Graph passa a ser o
   canal principal (a tarefa do SMTP perde prioridade), e pela D010-10 o aplicativo do e-mail deve
   usar certificado, com registro separado do login. O plano e as tarefas precisam ser revistos.
