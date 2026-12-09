@@ -97,6 +97,7 @@ Referência: `referencia/requisitos-v1.0.md`.
   4,5:1 para texto (3:1 para texto grande e componentes de interface), navegação completa por
   teclado com foco visível, rótulos para leitores de tela e nenhuma informação transmitida só
   por cor (relevância e status também por texto ou ícone).
+- Identidade visual: marca **"Nemo por ClearIT"** (logo, favicon e títulos), confirmada em 09/12/2026 (D008-03).
 - Textos em pt-BR; datas `dd/mm/aaaa`.
 
 ## 6. Critérios de aceite
@@ -218,11 +219,13 @@ não aparecem nas Prioridades nem nos cartões por tema.
 
   **Decisão de 30/11/2026 (presumida):** adotada a resposta proposta, aplicada no §5.1 e no CA008-01 e implementada como `PRESUMIDO(fis-d008)`. Fica para validação do fiscal porque define o que conta como prioridade da semana (prioridade de negócio).
 
-- **D008-03** `[PRECISA ESCLARECER]` Há identidade visual da ClearIT (cores, logo, fonte) a seguir?
+- **D008-03** `[RESPONDIDA]` Há identidade visual da ClearIT (cores, logo, fonte) a seguir?
 
   **Proposta de encaminhamento:** solicitar ao marketing da ClearIT o manual de marca (logo em SVG, cores e fonte). Até a resposta, o desenvolvimento usa um tema neutro, com cores e fontes definidas como variáveis em um único arquivo, para que a troca pela identidade oficial não exija mudar as telas.
 
   ⚠️ **Atualização de 08/12/2026:** em 07/12/2026 o frontend adotou a marca "Nemo por ClearIT" (logo, favicon, títulos e e-mails; commit `77a85bd`), sem registro em nenhuma spec. Perguntar ao Kaike se é a identidade oficial. Se for, esta dúvida fica respondida e a marca entra no §5.2.
+
+  ✅ **Resposta do Kaike de 09/12/2026:** sim, "Nemo por ClearIT" é a identidade oficial e já está no dashboard. Aplicada no §5.2.
 
 - **D008-04** `[RESPONDIDA]` Os cartões por tema são fixos (os seis listados) ou seguem todos os temas do Perfil Fiscal?
 
@@ -283,11 +286,11 @@ Alinha a spec às respostas de 30/11/2026, registradas no adendo de 01/12 do pla
 - §6: CA008-01, CA008-04 e CA008-12 reescritos; novos CA008-17 e CA008-18.
 - Em 09/12/2026, decisões técnicas sem consulta ao fiscal: D008-06 (§5.2 e CA008-11), D008-08 (§5.1 e novo
   CA008-19) e D008-10 (novo CA008-16).
+- Em 09/12/2026, resposta do Kaike: D008-03 respondida (marca "Nemo por ClearIT", §5.2).
 
 ### 9.2 O que falta para a aprovação
 
 - **Validação do fiscal:** D008-02 e D008-05 (`PRESUMIDO(fis-d008)`), por definirem o que é prioridade.
-- **Kaike:** D008-03 (a marca "Nemo por ClearIT" é a identidade oficial?).
 - **Plano 008:** revisar antes das tarefas definitivas. O §13 ("últimos 7 dias"), o ADR-96 (ordem), o ADR-97
   (cartões por configuração) e o ADR-99 (funções SQL no schema `dashboard`) divergem desta spec ou da demo; ver o adendo de 01/12.
 - **Teste do CA008-11:** hoje só ignora `<span class="trecho-fonte">`, mas as telas marcam a citação com `<q>` e

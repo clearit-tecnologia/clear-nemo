@@ -1,6 +1,6 @@
 # Spec 009 — Alertas
 
-Status: **rascunho (CHECKPOINT 1)**, revisada em 30/11/2026 (ver §9) · Requisitos: RF34, RF35, RN21, RNF02, ALR-01, ALR-02 · Semana prevista: 16/11 a 20/11 (já passou; novo prazo a definir)
+Status: **rascunho (CHECKPOINT 1)**, revisada em 30/11/2026 e atualizada em 09/12/2026 (ver §9) · Integração real com Teams e e-mail **em standby** (Kaike, 09/12/2026): aguarda validar como a coleta (scraping) vai chegar · Requisitos: RF34, RF35, RN21, RNF02, ALR-01, ALR-02 · Semana prevista: 16/11 a 20/11 (já passou; novo prazo a definir)
 
 ## 1. Objetivo
 
@@ -59,7 +59,9 @@ Referência: `referencia/requisitos-v1.0.md` (documento de requisitos v1.0). Esc
 ### 5.2 Conteúdo
 - Em pt-BR; título, fonte, relevância e motivo, vigência, link para o item no painel.
 - Alerta imediato de item `alta` sai assim que a relevância é decidida; se o diagnóstico ficar
-  pronto depois, é enviado um complemento (ver D009-03).
+  pronto depois, é enviado um complemento com o **texto do pré-diagnóstico**, marcado "aguardando
+  revisão — não é conclusão", e o link para revisar no painel. Vai na mesma conversa do Teams e no
+  mesmo assunto do e-mail (D009-03, C3 resolvido em 09/12/2026).
 - **Nunca** contém dados de clientes ou fornecedores individuais.
 - Item complementar `alta` chega marcado "sinal de mercado — ato oficial ainda não localizado";
   proposição da Câmara ou do Senado chega marcada "proposição legislativa — ainda não é norma".
@@ -73,7 +75,10 @@ Referência: `referencia/requisitos-v1.0.md` (documento de requisitos v1.0). Esc
 - Duas listas fechadas e configuráveis: **fiscal** (alertas de conteúdo e falhas de coleta) e
   **equipe ClearAI** (só alertas operacionais). Endereço fora da lista permitida de cada uma é
   recusado (ALR-01, ALR-02).
-- Destino da equipe ClearAI: e-mail e canal do Teams da equipe (D009-07).
+- E-mail de alerta (a equipe vai criar; endereço a informar): recebe os alertas operacionais da equipe
+  ClearAI (D009-07) e é o **remetente de todos os alertas**, do fiscal e da equipe (D009-04). Enviar
+  por ele não muda as listas: o fiscal segue recebendo só o que é dele, e a equipe ClearAI só os
+  operacionais (Princípio 10).
 - Teams via Workflows (Power Automate) ou bot (D009-01): os conectores e webhooks de entrada do
   Office 365 foram retirados em maio/2026. E-mail via SMTP corporativo ou Microsoft Graph (D009-04).
 
@@ -163,6 +168,12 @@ Quando a linha de base for concluída,
 Então o fiscal recebe um único resumo com os 2 itens recentes, e nenhum alerta imediato é enviado
 para os itens da linha de base.
 
+**CA009-15 — Complemento com o pré-diagnóstico** (D009-03, Princípio 3)
+Dado um alerta imediato de item `alta` já enviado e o pré-diagnóstico desse item pronto depois,
+Quando o complemento for enviado,
+Então ele traz o texto do pré-diagnóstico marcado "aguardando revisão — não é conclusão" e o link para revisar,
+chega na mesma conversa do Teams e no mesmo assunto do e-mail, e vai só à lista do fiscal.
+
 ## 7. Fora do escopo
 
 - Alertas de conteúdo para a equipe ClearAI; qualquer alerta para TI interna, SOC, diretoria ou fornecedores.
@@ -191,7 +202,7 @@ para os itens da linha de base.
 
   **Resposta proposta:** sair já. Esperar o diagnóstico descumpriria a RF34 (até 15 minutos). O alerta sai com título, fonte, link e motivo da relevância. Quando o diagnóstico ficar pronto, é enviado como continuação da mesma mensagem: resposta na mesma conversa do Teams e mesmo assunto no e-mail.
 
-  ⚠️ **Pontos a fechar** (revisão de 30/11/2026): ver §9.3, C3.
+  ✅ **Resposta do Kaike de 09/12/2026:** reabrir o C3 e seguir a forma proposta: o complemento leva o texto do pré-diagnóstico, marcado "aguardando revisão — não é conclusão", e vai na mesma conversa do Teams. Ver §9.3, C3.
 
 - **D009-04** `[PROPOSTA — AGUARDA ADMINISTRADOR DO M365]` E-mail: SMTP corporativo ou Microsoft Graph? Remetente? — *Atualização (plano 009): o SMTP AUTH com autenticação básica no Exchange Online fica desativado por padrão no fim de 12/2026 (aviso MC786329); isso pesa a favor do Graph. Confirmar com o administrador do Microsoft 365.*
 
@@ -200,6 +211,8 @@ para os itens da linha de base.
   - **Permissão:** aplicativo registrado no Entra ID com permissão de envio restrita a essa caixa, sem acesso às demais.
 
   **Confirmar com o administrador do M365:** criação da caixa, registro do aplicativo e restrição de acesso.
+
+  🟡 **Resposta do Kaike de 09/12/2026:** o remetente é o **e-mail de alerta** que a equipe vai criar (substitui a sugestão `painelfiscal@`); ele envia todos os alertas. Segue para o ADM do M365: registro do aplicativo com envio restrito a essa caixa.
 
   ⚠️ **Efeito no plano** (revisão de 30/11/2026): ver §9.3, C5.
 
@@ -218,6 +231,8 @@ para os itens da linha de base.
   ⚠️ **Pontos a fechar** (revisão de 30/11/2026): ver §9.3, C4.
 
   **Observação** Essa depende de conversa com o ADM do M365
+
+  🟡 **Resposta do Kaike de 09/12/2026:** a equipe vai criar um **e-mail de alerta** para os alertas operacionais, e esse mesmo e-mail é o **remetente de todos os alertas** ("inclusive vai para os outros", esclarecido no mesmo dia). Falta: o endereço; se haverá canal do Teams da equipe; e a confirmação da retenção até as 8h, que segue presumida.
 
 - **D009-08** `[PROPOSTA — AGUARDA ADMINISTRADOR DO M365]` Qual conta é dona dos fluxos do Workflows (Power Automate)? Se a pessoa sair da empresa, o fluxo para.
 
@@ -291,6 +306,10 @@ já está decidido. O que ainda é proposta fica registrado em §9.2 e entra no 
 > do plano 009 ("Resoluções C2 a C5"). C4 e C5 seguem como **presumidos** no código
 > (`c4-horario-clearai`, `m365-email`, `m365-teams`, `m365-clearai`) até a confirmação do ADM do M365
 > e da equipe ClearAI. O texto original de cada conflito fica abaixo como histórico.
+>
+> **Atualização de 09/12/2026 (respostas do Kaike).** C3 reaberto e resolvido pela proposta de 07/12.
+> E-mail de alerta a ser criado: destino da equipe ClearAI e remetente de todos os alertas. Integração real com Teams e e-mail em
+> standby até validar como a coleta vai chegar.
 
 - **C2 — Rajada de alertas.** ✅ **Resolvido em 30/11/2026** (adendo do plano 009): linha de base sem
   alerta → Zona Franca sempre individual → elevação diária agrupada por (dia, data de referência) →
@@ -301,15 +320,26 @@ já está decidido. O que ainda é proposta fica registrado em §9.2 e entra no 
   - plano 009: limite de 10 por tipo por hora.
 
   É preciso escolher uma regra. Sugestão: a da D009-11, com a da D004-13 para a elevação diária (que é previsível e cai toda de uma vez). Depois, alinhar o plano.
-- **C3 — Continuação do alerta `alta` (D009-03).** ✅ **Resolvido em 30/11/2026** (adendo do plano
+- **C3 — Continuação do alerta `alta` (D009-03).** ✅ **Reaberto e resolvido em 09/12/2026 (Kaike):**
+  o complemento leva o texto do pré-diagnóstico, marcado "aguardando revisão — não é conclusão"
+  (Princípio 3 preservado: não chega como conclusão), com link para revisar, e responde na mesma
+  conversa do Teams e no mesmo assunto do e-mail (§5.2, CA009-15). Consequências:
+  - **Teams:** responder na mesma conversa exige que o fluxo do Workflows devolva o identificador da
+    mensagem (resposta síncrona) ou o uso de bot. Levar ao ADM do M365 junto com a D009-01. Enquanto
+    isso não existir, o complemento vai como mensagem nova "continuação de".
+  - **Código:** a demo implementa a resolução de 30/11 (sem o texto da IA; `regras.py` e `motor.py`,
+    `_continuacao`). Ajustar na revisão do plano 009, junto com o adendo.
+  Histórico — resolução anterior, de 30/11/2026 (adendo do plano
   009, já implementado): a continuação **não leva o conteúdo da IA**, só "Pré-diagnóstico pronto para
   revisão" e o link. No e-mail, vai no mesmo assunto (`In-Reply-To`); no Teams, vai como mensagem nova
   "continuação de". ⚠️ **Em 07/12/2026, o responsável pela spec propôs reabrir:** levar o conteúdo e
-  responder na mesma conversa do Teams. Aguarda alinhamento com quem decidiu em 30/11; enquanto isso,
-  vale a resolução acima. Histórico:
+  responder na mesma conversa do Teams. Aceito pelo Kaike em 09/12/2026. Histórico da discussão:
   - Responder "na mesma conversa do Teams" não funciona com o Workflows como o plano 009 prevê (gatilho HTTP que responde 202, sem o identificador da mensagem). Exige que o fluxo devolva esse identificador (resposta síncrona) ou o bot. O "mesmo assunto no e-mail" funciona com qualquer canal.
   - A proposta diz "o diagnóstico é enviado". O plano 009 supõe só o aviso "pré-diagnóstico pronto para revisão", com link e sem o conteúdo da IA, porque diagnóstico não revisado não pode chegar como conclusão (Princípio 3). Definir se o conteúdo vai no alerta.
-- **C4 — Horário silencioso da equipe ClearAI (D009-07).** 🟡 **Resolvido como presumido em 30/11/2026**
+- **C4 — Horário silencioso da equipe ClearAI (D009-07).** 🟡 **Atualização de 09/12/2026 (Kaike):** o
+  destino será um e-mail de alerta criado pela equipe, que também é o **remetente de todos os
+  alertas** (D009-04). Não recebe alertas de conteúdo: sem conflito com o ALR-02 e o Princípio 10.
+  A retenção até as 8h segue presumida. **Resolvido como presumido em 30/11/2026**
   (`c4-horario-clearai`): o alerta é gravado na hora; a entrega dos operacionais da equipe ClearAI fica
   retida até as 8h do próximo dia útil; eventos de segurança saem sempre na hora; "sistema fora do ar"
   (despachante parado ou banco fora) alerta a qualquer hora, só à equipe de desenvolvimento.
