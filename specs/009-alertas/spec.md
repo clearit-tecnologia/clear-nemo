@@ -1,6 +1,6 @@
 # Spec 009 — Alertas
 
-Status: **rascunho (CHECKPOINT 1)**, revisada em 30/11/2026 e atualizada em 09/12/2026 (ver §9) · Integração real com Teams e e-mail **em standby** (Kaike, 09/12/2026): aguarda validar como a coleta (scraping) vai chegar · Requisitos: RF34, RF35, RN21, RNF02, ALR-01, ALR-02 · Semana prevista: 16/11 a 20/11 (já passou; novo prazo a definir)
+Status: **rascunho (CHECKPOINT 1)**, revisada em 30/11/2026 e atualizada em 09/12/2026 (ver §9; plano revisado em 09/12/2026) · Integração real com Teams e e-mail **em standby** (Kaike, 09/12/2026): aguarda validar como a coleta (scraping) vai chegar · Requisitos: RF34, RF35, RN21, RNF02, ALR-01, ALR-02 · Semana prevista: 16/11 a 20/11 (já passou; novo prazo a definir)
 
 ## 1. Objetivo
 
@@ -49,11 +49,11 @@ Referência: `referencia/requisitos-v1.0.md` (documento de requisitos v1.0). Esc
 | Resumo diário | itens `media` do dia + diagnósticos aguardando revisão | Teams + e-mail | dias úteis, 17h (São Paulo) (D009-02) |
 | Resumo semanal | novidades, prioridades, vigências próximas, ações vencendo/atrasadas, falhas; inclui o que aconteceu no fim de semana, que não tem resumo diário (D009-02) | Teams + e-mail | segunda-feira, entregue até 09h00 (São Paulo) |
 | Falha de coleta | fonte sem tentativa de coleta bem-sucedida há mais de 24 h (RNF02, spec 001 §6.8 e D001-16), incluindo a quebra silenciosa (página que passa a vir sem itens ou com muito menos que o habitual). A falha isolada de uma execução **não** gera alerta: é registrada e a fonte aparece `com_falha` no painel (spec 008) | Teams + e-mail para o fiscal **e a equipe ClearAI** | imediato, com agrupamento |
-| Silêncio da fonte | fonte sem item novo além do limite proporcional à frequência de publicação (D001-16, indicador 2). Não é falha de coleta | destinatário a definir (D009-12) | aviso, com agrupamento até chegar item novo |
+| Silêncio da fonte | fonte sem item novo além do limite proporcional à frequência de publicação (D001-16, indicador 2). Não é falha de coleta | fiscal: no resumo diário; equipe ClearAI: aviso operacional, dentro do horário da equipe (D009-12, decisão técnica de 09/12/2026, sem consulta ao fiscal) | fiscal: resumo diário; equipe ClearAI: um aviso por episódio, até chegar item novo |
 | Evento de segurança ou integridade | specs 001 §6.9 e 010 (login falho, acesso negado, falha de credencial, hash divergente, bloqueio de fonte pela D001-17) | Teams + e-mail para a **equipe ClearAI** (bloqueio de fonte: ver D009-12) | imediato, com agrupamento |
 | Falha de processamento | Princípio 5 (specs 002, 004, 005): texto não extraível, classificação ou diagnóstico pendente, diff de NT que falhou | Teams + e-mail para o fiscal | imediato, com agrupamento |
 | Falha de infraestrutura de processamento | IA indisponível, fila atrasada, processo parado (planos 001 e 002) | Teams + e-mail para o fiscal **e a equipe ClearAI** | imediato, com agrupamento |
-| Lembrete de ação | D-3 do prazo (spec 006) | Teams + e-mail | 1× por ação |
+| Lembrete de ação | D-3 do prazo (spec 006), ao acompanhante fiscal da ação (D006-01). Ação vencida não gera alerta individual nem escalada: aparece nos resumos diário e semanal (D006-03, spec 006 §5.3) | Teams + e-mail | 1× por ação |
 | Resumo da linha de base | fim da primeira coleta completa de cada fonte: itens da linha de base com relevância `alta` publicados nos últimos 30 dias (D001-14, ajuste A; janela e corte parametrizáveis) | Teams + e-mail para o fiscal | 1× por fonte |
 
 ### 5.2 Conteúdo
@@ -262,6 +262,8 @@ chega na mesma conversa do Teams e no mesmo assunto do e-mail, e vai só à list
 
   **Proposta da revisão:** silêncio → fiscal e equipe ClearAI, no resumo diário (não imediato), porque não exige ação urgente. Bloqueio → equipe ClearAI imediato, com tipo e URL; o fiscal vê a fonte suspensa no painel (saúde da coleta, spec 008) e recebe a informação no resumo diário, sem detalhes de segurança.
 
+  **Decisão técnica de 09/12/2026, sem consulta ao fiscal:** bloqueio como na proposta. Silêncio: o fiscal no resumo diário; a equipe ClearAI, que não tem resumo diário, recebe um aviso operacional por episódio (até chegar item novo), dentro do horário da equipe (C4). Aplicada no §5.1 e no plano 009 (§6.1).
+
 - **D009-13** `[RESPONDIDA]` (revisão de 30/11/2026) A spec 003 já está implementada e publica eventos que esta spec não prevê: `perfil.nova_versao`, `mapa.status_alterado`, `mapa.sugestao_registrada`, `mapa.sugestao_decidida`, `referencia.carga_recebida` e `referencia.carga_decidida`. Algum deles gera alerta?
 
   **Proposta da revisão:** sugestão de status do Mapa de Benefícios aguardando decisão e carga de referência aguardando aprovação entram no resumo diário do fiscal (são decisões pendentes da administradora). Os demais ficam só na auditoria e no painel, sem alerta. O plano 009 precisa de uma regra explícita para cada evento (o teste de contrato do plano falha se algum tipo ficar sem rota).
@@ -281,13 +283,13 @@ já está decidido. O que ainda é proposta fica registrado em §9.2 e entra no 
 | D001-14 (linha de base, ajuste A) | Respondida e implementada (`coleta.linha_de_base_concluida`) | Novo tipo "Resumo da linha de base" (§5.1), regra de reaparecimento e alteração (§5.4) e CA009-14 |
 | Spec 002 | Implementada (`classificacao.diff_nt_falhou`) | Diff de NT que falhou entra como falha de processamento (§5.1) |
 | Spec 003 | Implementada (eventos `perfil.*`, `mapa.*`, `referencia.*`) | Nova dúvida D009-13 |
+| D006-01 e D006-03 (09/12/2026) | Respondidas na spec 006 | Lembrete D-3 ao acompanhante fiscal; ação vencida só nos resumos, sem alerta individual nem escalada (§5.1) |
+| D009-12 (09/12/2026) | Decisão técnica, sem consulta ao fiscal | Silêncio da fonte: fiscal no resumo diário; equipe ClearAI com aviso operacional por episódio (§5.1) |
 
 ### 9.2 Impacto de propostas de outras specs (aplicar quando confirmadas)
 
 | Proposta | O que muda nesta spec se for confirmada |
 | --- | --- |
-| D006-01 (responsável executor + acompanhante fiscal) | O lembrete D-3 (§5.1) vai ao **acompanhante fiscal**, nunca ao executor de outra área (coerente com a D009-06) |
-| D006-03 (ação vencida) | Três tipos novos em §5.1: alerta individual ao acompanhante fiscal no dia do vencimento; ação vencida em destaque no resumo diário até ser concluída ou cancelada; escalada à outra administradora após 2 dias úteis vencida |
 | D005-01 (fila de diagnóstico) | Novo alerta operacional à equipe ClearAI quando a estimativa da fila indicar que algum item vai passar de 1 h (antes do `diagnostico.atrasado`, que continua indo ao fiscal) |
 | D010-10 (certificado no login) | Novo alerta operacional à equipe ClearAI 30 dias antes do vencimento do certificado do aplicativo |
 | D010-08 = "Sim" (atribuição obrigatória) | Conta sem papel é barrada no Entra ID e o painel não vê a tentativa. O CA009-13 continua valendo só para contas com papel recusadas pelo próprio painel (ex.: token sem MFA, D010-03). As tentativas barradas ficam nos logs de entrada do Entra ID e só gerariam alerta com um coletor novo (Graph `AuditLog.Read.All`), fora do MVP |
