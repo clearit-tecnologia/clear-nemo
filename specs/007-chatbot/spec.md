@@ -52,6 +52,14 @@ Referência: `referencia/requisitos-v1.0.md` (documento de requisitos v1.0). Esc
 ### 5.3 Experiência
 - Streaming da resposta; aviso "a resposta pode levar alguns segundos" (CPU).
 - Histórico da conversa na sessão; perguntas e respostas registradas para auditoria (ver D007-03).
+- O atendimento interativo do chatbot tem prioridade sobre o processamento em lote, para responder
+  a usuária o mais rápido possível, sem deixar de cumprir o prazo de 1 hora definido na spec 005.
+- A cada login, o sistema identifica o perfil autenticado (administradora ou leitura) e aplica as
+  permissões e a organização de atendimento correspondentes.
+- Se a usuária cancelar uma pergunta que ainda está aguardando na fila, o cancelamento é imediato;
+  a vaga é liberada e as posições das demais perguntas são atualizadas.
+- Se a geração da resposta já tiver começado quando a usuária cancelar, o processamento é
+  interrompido imediatamente e a pergunta fica registrada como cancelada.
 
 ## 6. Critérios de aceite
 
@@ -95,6 +103,11 @@ Dado um diagnóstico recém-aprovado,
 Quando a indexação rodar,
 Então ele passa a ser recuperável sem reindexar toda a base.
 
+**CA007-09 — Cancelamento durante a geração**
+Dado uma resposta cuja geração já começou,
+Quando a usuária cancelar a pergunta,
+Então a geração é interrompida imediatamente e a pergunta fica registrada como cancelada.
+
 ## 7. Fora do escopo
 
 - Chatbot em Teams (só na interface web no MVP).
@@ -103,13 +116,13 @@ Então ele passa a ser recuperável sem reindexar toda a base.
 
 ## 8. Dúvidas em aberto
 
-- **D007-01** `[RESPONDIDAO]` O perfil `leitura` usa o chatbot?
+- **D007-01** `[RESPONDIDA]` O perfil `leitura` usa o chatbot?
 
-  **Resposta proposta:** sim. O chatbot só consulta a base aprovada e não altera dados, então é compatível com o perfil `leitura`. O uso segue a mesma fila e os mesmos limites dos demais perfis (D007-09).
+  **Resposta:** Sim. O perfil `leitura` pode usar o chatbot, que consulta a base aprovada e não altera dados. Aplica-se a mesma fila e os mesmos limites dos demais perfis (D007-09).
 
 - **D007-02** `[RESPONDIDA]` Manchetes complementares podem aparecer na resposta como "sinal de mercado (não oficial)", separado da resposta fundamentada, ou ficam totalmente fora?
 
-  **Resposta proposta:** podem aparecer, com estas regras:
+  **Resposta:** Podem aparecer, com estas regras:
   - Ficam em um bloco separado, ao final, com o título "Sinais de mercado (não oficial)".
   - Nunca são usadas para fundamentar a resposta principal, que cita só fontes oficiais.
   - No máximo 3 manchetes, cada uma com fonte, data e link.
@@ -117,40 +130,41 @@ Então ele passa a ser recuperável sem reindexar toda a base.
 
 - **D007-03** `[RESPONDIDA]` Guardar histórico de perguntas/respostas para auditoria? Por quanto tempo? — *O plano 002 já grava o prompt (com a pergunta) em `ia_chamada`, de forma imutável; qualquer resposta diferente de "guardar por pelo menos 5 anos" exige exceção na base.*
 
-  **Resposta proposta:** sim, guardar por 5 anos, alinhado à D001-09 e ao registro em `ia_chamada`. Cada registro contém: usuária, data/hora, pergunta (já mascarada, D007-08), resposta, fontes citadas, versão do modelo e versão do Perfil Fiscal. O acesso ao histórico fica restrito às administradoras.
+  **Resposta:** Guardar por 5 anos, alinhado à D001-09 e ao registro em `ia_chamada`. Cada registro contém: usuária, data/hora, pergunta já mascarada (D007-08), resposta, fontes citadas, versão do modelo e versão do Perfil Fiscal. O acesso ao histórico fica restrito às administradoras.
 
 - **D007-04** `[RESPONDIDA]` Tempo máximo aceitável até o primeiro trecho da resposta em CPU (sugestão: até 15 s)?
 
-  **Resposta proposta:** adotar duas metas, coerentes com o limite real do modelo em CPU (D007-10):
-  - **Retorno imediato (até 2 s):** a tela mostra que a pergunta foi recebida e, assim que a busca termina, lista os documentos encontrados, antes de a IA começar a escrever.
+  **Resposta:** Adotar duas metas, coerentes com o limite real do modelo em CPU (D007-10):
+  - **Confirmação imediata (até 2 s):** a tela mostra que a pergunta foi recebida. Assim que a busca termina, lista os documentos encontrados, antes de a IA começar a escrever; para essa lista não há prazo máximo separado.
   - **Primeiro trecho da resposta:** até 30 s em 90% das perguntas, com 15 s como meta desejável.
   - Acima de 60 s sem resposta, a tela avisa a demora e oferece cancelar.
 
 - **D007-05** `[RESPONDIDA]` O chatbot considera as perguntas anteriores da conversa? Proposta do plano 007: não; cada pergunta é independente.
 
-  **Resposta proposta:** sim, seguir a proposta no MVP. A interface deve deixar claro que cada pergunta é respondida isoladamente (ex.: aviso fixo acima do campo de pergunta).
+  **Resposta:** No MVP, cada pergunta é independente. A interface informa isso claramente, por exemplo, com um aviso fixo acima do campo de pergunta.
 
 - **D007-06** `[RESPONDIDA]` As tabelas de CST/cClassTrib do SVRS entram na base do chatbot? Hoje elas não geram texto extraído. Proposta: não no MVP.
 
-  **Resposta proposta:** sim, seguir a proposta: ficam fora no MVP. Quando a pergunta tratar de CST ou cClassTrib, o chatbot informa que não consulta essas tabelas e aponta o link oficial da consulta no SVRS (D001-12). Para versões futuras, a consulta às tabelas deve ser feita por busca estruturada, e não por texto.
+  **Resposta:** As tabelas ficam fora da base no MVP. Quando a pergunta tratar de CST ou cClassTrib, o chatbot informa que não consulta essas tabelas e aponta o link oficial da consulta no SVRS (D001-12). Para versões futuras, a consulta deve ser estruturada, não baseada em texto.
 
 - **D007-07** `[RESPONDIDA]` Quando um diagnóstico aprovado é substituído por outro, o antigo sai da base do chatbot? Proposta: sim; fica só o vigente.
 
-  **Resposta proposta:** sim, seguir a proposta. O diagnóstico antigo sai da base do chatbot, mas continua no histórico e na trilha de auditoria.
+  **Resposta:** O diagnóstico antigo sai da base consultável quando for substituído, mas continua no histórico e na trilha de auditoria.
 
 - **D007-08** `[RESPONDIDA]` Pergunta com CNPJ ou CPF: recusar ou mascarar? Proposta: mascarar antes de enviar à IA e avisar a usuária.
 
-  **Resposta proposta:** sim, seguir a proposta, com dois complementos:
-  - A máscara vale também para o histórico gravado (D007-03): o número original não é armazenado.
-  - A detecção cobre CPF e CNPJ com e sem pontuação, inclusive o CNPJ alfanumérico.
+  **Resposta:** Mascarar CPF e CNPJ antes de processar a pergunta, avisando a usuária. A máscara também se aplica ao histórico (D007-03), e o número original não é armazenado. A detecção cobre CPF e CNPJ com ou sem pontuação, inclusive CNPJ alfanumérico.
 
 - **D007-09** `[RESPONDIDA]` Duas perguntas ao mesmo tempo: a segunda espera ou é recusada? Proposta: espera, com aviso de posição.
 
-  **Resposta proposta:** sim, seguir a proposta, com limites:
-  - Uma resposta gerada por vez; fila de até 5 perguntas. Acima disso, a pergunta é recusada com aviso para tentar mais tarde.
-  - Cada usuária tem no máximo 1 pergunta na fila.
-  - Sugestão técnica a validar: perguntas do chatbot têm prioridade sobre o processamento em lote (classificação e diagnósticos), desde que o prazo de 1 h da spec 005 continue sendo cumprido.
+  **Resposta:** Uma resposta é gerada por vez, com fila de até 5 perguntas. Acima desse limite, a pergunta é recusada com aviso para tentar mais tarde. Cada usuária pode ter no máximo uma pergunta na fila.
+
+  O atendimento interativo do chatbot tem prioridade sobre o processamento em lote para responder
+  a usuária o mais rápido possível, preservando o prazo de 1 hora definido na spec 005. A cada
+  login, o sistema identifica o perfil autenticado e aplica as permissões e a organização de
+  atendimento correspondentes.
 
 - **D007-10** `[RESPONDIDA]` Com o modelo de 8B em CPU, a primeira frase da resposta deve levar de 15 a 30 s (D007-04 sugere até 15 s). Aceitável?
 
-  **Resposta proposta:** sim, aceitável, desde que o retorno imediato da D007-04 seja implementado (confirmação em até 2 s e lista de documentos antes da resposta). Com isso, a usuária não fica diante de uma tela parada. A meta formal passa a ser a da D007-04: até 30 s em 90% das perguntas.
+  **Resposta:** Aceitável com a confirmação em até 2 segundos e a lista dos documentos assim que a busca terminar, antes de a IA começar a escrever (D007-04). O primeiro trecho deve chegar em até 30 segundos para 90% das perguntas, com 15 segundos como meta desejável. Acima de 60 segundos sem resposta, a interface avisa e oferece cancelamento.
+

@@ -177,10 +177,12 @@ CLI: `painel diagnostico listar|solicitar|mostrar --ator`.
     "pendencias_avaliacao": { "type": "array", "items": { "type": "string", "maxLength": 300 } },
     "como_afeta": { "type": "string", "maxLength": 1500 },
     "o_que_fazer": { "type": "array", "maxItems": 6, "items": { "type": "object", "additionalProperties": false,
-        "required": ["acao","prazo_sugerido_dias_da_vigencia","area_sugerida"],
+        "required": ["acao","prazo_sugerido_dias_da_vigencia","area_sugerida","esforco","justificativa_esforco"],
         "properties": { "acao": { "type": "string", "maxLength": 300 },
                         "prazo_sugerido_dias_da_vigencia": { "type": ["integer","null"], "minimum": -365, "maximum": 365 },
-                        "area_sugerida": { "enum": ["fiscal","fornecedor_sistema","juridico","contratos_e_precos","outra"] } } } },
+                        "area_sugerida": { "enum": ["fiscal","fornecedor_sistema","juridico","contratos_e_precos","outra"] },
+                        "esforco": { "enum": ["baixo","medio","alto"] },
+                        "justificativa_esforco": { "type": "string", "maxLength": 300 } } } },
     "como_contornar": { "type": "array", "maxItems": 4, "items": { "type": "object", "additionalProperties": false,
         "required": ["alternativa","riscos","envolve"],
         "properties": { "alternativa": { "type": "string", "maxLength": 500 }, "riscos": { "type": "string", "maxLength": 500 },
@@ -202,7 +204,8 @@ CLI: `painel diagnostico listar|solicitar|mostrar --ator`.
 
 **Registro gravado** (`diagnostico_registro` v1) = saída validada + campos de código:
 - `o_que_fazer[].prazo_sugerido_data` e `origem` (`ia`/`regra_rn19`);
-- `prioridade {nivel, urgencia, esforco, justificativa}`;
+- `prioridade {nivel, urgencia, esforco, justificativa}`, com `esforco` agregado calculado por
+  código como o maior esforço das ações;
 - `requer_juridico` final + `motivos_juridico`;
 - `briefing.prazo {homologacao, producao}` + `texto_pronto`;
 - fundamento com `fonte`, `versao` e `pagina`, resolvidos no banco.
@@ -443,7 +446,7 @@ Estimativa (hipóteses do plano 002 §12; medir na T12):
 | D005-14 | Falha → `diagnostico.falhou` + situação `falhou`; motivo em `diagnostico.descarte` | `ia_chamada` é imutável: ajustar a spec |
 | D005-15 | Termos do jurídico em YAML com histórico | `PRESUMIDO(fis-d005-15)` |
 | D006-09 | RN19 é `o_que_fazer[0]` com `origem=regra_rn19` | Quem une duplicadas é a 006 |
-| D006-10 | Esforço por ação já no schema v1 | Esforço do diagnóstico = maior entre as ações (por código) |
+| D006-10 | Esforço e justificativa por ação no schema v1 | Esforço do diagnóstico = maior entre as ações (por código); a 006 usa o valor de cada ação |
 
 ### Contradições a registrar
 

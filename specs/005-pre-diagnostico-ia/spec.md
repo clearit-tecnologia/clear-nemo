@@ -68,7 +68,7 @@ Referência: `referencia/requisitos-v1.0.md` (documento de requisitos v1.0). Esc
 | `efeito` | `positivo` \| `negativo` \| `neutro` \| `misto` \| `a_avaliar` (critérios em §5.8) |
 | `pendencias_avaliacao` | lista de textos dizendo o que falta para avaliar; obrigatória quando `efeito = a_avaliar`, vazia nos demais casos |
 | `como_afeta` | texto explicando o impacto qualitativo nas operações da ClearIT |
-| `o_que_fazer` | lista de `{acao, prazo_sugerido_dias_da_vigencia, prazo_sugerido_data, area_sugerida}` |
+| `o_que_fazer` | lista de `{acao, prazo_sugerido_dias_da_vigencia, prazo_sugerido_data, area_sugerida, esforco, justificativa_esforco}`; o esforço e sua justificativa são definidos para cada ação (D006-10) |
 | `como_contornar` | lista de `{alternativa, riscos, envolve[]}` com alternativas **lícitas**; `envolve` usa `aditivo_contratual` \| `revisao_preco_contrato_publico` \| `licitacao` \| `contrato` \| `estrutura_societaria` \| `litigio` (§5.9); pode ser vazia |
 | `prioridade` | `{nivel: alta\|media\|baixa, urgencia, esforco, justificativa}` |
 | `fundamento` | lista (≥ 1) de `{fonte, item_id, versao, trecho}` |
@@ -96,9 +96,11 @@ adaptador usado (`local` ou `externo`); duração; tentativas.
 - `efeito = a_avaliar` com `pendencias_avaliacao` vazia → saída rejeitada (nova tentativa).
 
 ### 5.5 Prioridade
-- `urgencia` deriva da proximidade da vigência/prazo; `esforco` é estimativa qualitativa
-  (`baixo`/`medio`/`alto`) das ações. `nivel` combina os dois por matriz configurável. A IA propõe;
-  a matriz é aplicada por código para ser explicável.
+- `urgencia` deriva da proximidade da vigência/prazo; cada ação em `o_que_fazer` recebe uma
+  estimativa qualitativa de esforço (`baixo`/`medio`/`alto`) e justificativa própria (D006-10).
+  O campo agregado `prioridade.esforco` é calculado por código como o maior esforço entre as ações,
+  para resumir o diagnóstico. `nivel` combina urgência e esforço agregado pela matriz configurável.
+  A IA propõe; a matriz é aplicada por código para ser explicável.
 
 ### 5.6 Adaptadores de LLM
 - Interface única; adaptador `local` (padrão) ou `externo` (por variável de ambiente).
@@ -268,9 +270,9 @@ Então é marcado `baixa_confianca`, aparece destacado na revisão, não é desc
 
 ## 8. Dúvidas em aberto
 
-- **D005-01** `[RESPONDIDA]` O SLA de 1 hora em CPU com modelo 7–8B pode estourar em dias de muitos itens (ex.: DOU com várias matérias + nova NT longa). Se a fila acumular, o que vale: aceitar o atraso com alerta, ou usar o adaptador externo como contingência (se autorizado)?
+- **D005-01** `✅ Resolvida (09/12/2026)` O SLA de 1 hora em CPU com modelo 7–8B pode estourar em dias de muitos itens (ex.: DOU com várias matérias + nova NT longa). Se a fila acumular, o que vale: aceitar o atraso com alerta, ou usar o adaptador externo como contingência (se autorizado)?
 
-  **Resposta proposta:** por padrão, aceitar o atraso com alerta, reduzindo o impacto pela ordem da fila:
+  **Resolução:** por padrão, aceitar o atraso com alerta, reduzindo o impacto pela ordem da fila:
   - **Prioridade na fila:** primeiro itens `alta` da trilha Zona Franca, depois notas técnicas com data de produção, depois os demais `alta` e por fim os `media`.
   - **Alerta antecipado:** quando a estimativa da fila indicar que algum item vai passar de 1 h, o sistema avisa a equipe ClearAI (D009-07) e mostra o atraso no cartão de pendências (D008-07).
   - **Contingência externa:** só pode ser usada se a D005-02 for autorizada e, ainda assim, apenas por acionamento manual de uma administradora, nunca automático.
@@ -281,9 +283,9 @@ Então é marcado `baixa_confianca`, aparece destacado na revisão, não é desc
   - o adaptador externo fica implementado, mas desligado por configuração;
   - quando ligado, o envio passa pelo mesmo mascaramento de CPF e CNPJ da D007-08.
 
-- **D005-03** `[PROPOSTA — AGUARDA VALIDAÇÃO DO FISCAL]` Matriz urgência × esforço: quais os cortes (ex.: vigência ≤ 30 dias = urgência alta)?
+- **D005-03** `✅ Resolvida (09/12/2026)` Matriz urgência × esforço: quais os cortes (ex.: vigência ≤ 30 dias = urgência alta)?
 
-  **Resposta proposta:**
+  **Resolução:**
   | Urgência | Corte (dias até a vigência; produção, no caso de NT) |
   |---|---|
   | Alta | até 30 dias (alinhado à RN22) |
@@ -300,9 +302,9 @@ Então é marcado `baixa_confianca`, aparece destacado na revisão, não é desc
 
 - **D005-04** ✅ **Resolvida** (decisão em 29/10/2026): confiança abaixo de 0,6 (RN14, parametrizável) só marca `baixa_confianca` e destaca na revisão; não descarta nem envia ao jurídico. O jurídico segue a regra do §5.9.
 
-- **D005-05** `[RESPONDIDA ]` Percentual citado literalmente na norma (ex.: "redução de 60%") pode aparecer em `como_afeta`, ou só no `fundamento`?
+- **D005-05** `✅ Resolvida (09/12/2026)` Percentual citado literalmente na norma (ex.: "redução de 60%") pode aparecer em `como_afeta`, ou só no `fundamento`?
 
-  **Resposta proposta:** pode aparecer em `como_afeta`, desde que:
+  **Resolução:** pode aparecer em `como_afeta`, desde que:
   - seja cópia literal da norma, com a mesma marcação de texto citado da D008-06;
   - o mesmo trecho conste no `fundamento`, que serve de prova.
 
@@ -316,34 +318,34 @@ Então é marcado `baixa_confianca`, aparece destacado na revisão, não é desc
 
 - **D005-07** ✅ **Resolvida** (documento v1.0): RF26 = "listar, para cada nova nota técnica, os campos e regras alterados e os ajustes no emissor", com prazo de homologação e produção; é o briefing. RF29 = parecer em até 1 h; RF30 = fundamento obrigatório. A prioridade não tem ID (DIA-02).
 
-- **D005-08** `[RESPONDIDA]` Para item que sobe para `media`/`alta` depois da primeira avaliação (ou pedido humano), o prazo de 1 h conta de quando? Proposta do plano 005: da criação do pedido; na primeira avaliação, da captura.
+- **D005-08** `✅ Resolvida (09/12/2026)` Para item que sobe para `media`/`alta` depois da primeira avaliação (ou pedido humano), o prazo de 1 h conta de quando? Proposta do plano 005: da criação do pedido; na primeira avaliação, da captura.
 
-  **Resposta proposta:** sim, seguir a proposta.
+  **Resolução:** sim, seguir a proposta.
 
-- **D005-09** `[RESPONDIDA]` Itens da linha de base geram diagnóstico automático? Proposta: não (seriam centenas, dias de CPU); só por reclassificação ou pedido.
+- **D005-09** `✅ Resolvida (09/12/2026)` Itens da linha de base geram diagnóstico automático? Proposta: não (seriam centenas, dias de CPU); só por reclassificação ou pedido.
 
-  **Resposta proposta:** sim, seguir a proposta. Para os itens do resumo único da linha de base (D001-14), o resumo traz o botão "pedir diagnóstico", para facilitar o pedido dos mais relevantes.
+  **Resolução:** sim, seguir a proposta. Para os itens do resumo único da linha de base (D001-14), o resumo traz o botão "pedir diagnóstico", para facilitar o pedido dos mais relevantes.
 
-- **D005-10** `[RESPONDIDA]` A RN19 vale também para a primeira versão coletada de uma NT (não só para "nova versão")? Proposta: sim, sempre que houver data de produção.
+- **D005-10** `✅ Resolvida (09/12/2026)` A RN19 vale também para a primeira versão coletada de uma NT (não só para "nova versão")? Proposta: sim, sempre que houver data de produção.
 
-  **Resposta proposta:** sim, seguir a proposta.
+  **Resolução:** sim, seguir a proposta.
 
-- **D005-11** `[RESPONDIDA]` O briefing ao fornecedor traz dois prazos, homologação e produção (como pede o RF26), em vez de um prazo único? Proposta: sim, preenchidos por código.
+- **D005-11** `✅ Resolvida (09/12/2026)` O briefing ao fornecedor traz dois prazos, homologação e produção (como pede o RF26), em vez de um prazo único? Proposta: sim, preenchidos por código.
 
-  **Resposta proposta:** sim, seguir a proposta. Se a NT não trouxer uma das datas, o campo mostra "não informado na NT" e o item vai para a fila de revisão; o sistema nunca estima a data.
+  **Resolução:** sim, seguir a proposta. Se a NT não trouxer uma das datas, o campo mostra "não informado na NT" e o item vai para a fila de revisão; o sistema nunca estima a data.
 
-- **D005-12** `[RESPONDIDA]` Valores possíveis de `area_sugerida`. Proposta: fiscal, fornecedor_sistema, juridico, contratos_e_precos (área do Paulo, citada na ata) e outra.
+- **D005-12** `✅ Resolvida (09/12/2026)` Valores possíveis de `area_sugerida`. Proposta: fiscal, fornecedor_sistema, juridico, contratos_e_precos (área do Paulo, citada na ata) e outra.
 
-  **Resposta proposta:** seguir a proposta, acrescentando `comercial` e `ti`, áreas citadas na seção 7 do documento v1.0. Lista final: `fiscal`, `fornecedor_sistema`, `juridico`, `contratos_e_precos`, `comercial`, `ti` e `outra`. O campo é informativo e não gera notificação para a área (D006-01).
+  **Resolução:** seguir a proposta, acrescentando `comercial` e `ti`, áreas citadas na seção 7 do documento v1.0. Lista final: `fiscal`, `fornecedor_sistema`, `juridico`, `contratos_e_precos`, `comercial`, `ti` e `outra`. O campo é informativo e não gera notificação para a área (D006-01).
 
-- **D005-13** `[RESPONDIDA]` A tarefa "buscar ato oficial" pode ser encerrada manualmente, ou só quando o ato for coletado? Proposta: só pelo vínculo com o ato.
+- **D005-13** `✅ Resolvida (09/12/2026)` A tarefa "buscar ato oficial" pode ser encerrada manualmente, ou só quando o ato for coletado? Proposta: só pelo vínculo com o ato.
 
-  **Resposta proposta:** seguir a proposta como regra, com uma exceção: uma administradora pode cancelar a tarefa com justificativa obrigatória quando não houver ato correspondente (ex.: notícia equivocada ou medida apenas anunciada). Sem essa saída, tarefas assim ficariam abertas para sempre. O cancelamento é registrado na auditoria.
+  **Resolução:** seguir a proposta como regra, com uma exceção: uma administradora pode cancelar a tarefa com justificativa obrigatória quando não houver ato correspondente (ex.: notícia equivocada ou medida apenas anunciada). Sem essa saída, tarefas assim ficariam abertas para sempre. O cancelamento é registrado na auditoria.
 
-- **D005-14** `[RESPONDIDA]` Uma saída descartada (sem fundamento, com R$ etc.) conta como tentativa e gera nova tentativa? Proposta: sim, até o limite de 3.
+- **D005-14** `✅ Resolvida (09/12/2026)` Uma saída descartada (sem fundamento, com R$ etc.) conta como tentativa e gera nova tentativa? Proposta: sim, até o limite de 3.
 
-  **Resposta proposta:** sim, seguir a proposta. Cada tentativa fica registrada em `ia_chamada` com o motivo do descarte. Após a terceira falha, o item vai para a fila de revisão com a marca "falha de geração" e aparece no cartão de pendências (D008-07).
+  **Resolução:** sim, seguir a proposta. Cada tentativa fica registrada em `ia_chamada` com o motivo do descarte. Após a terceira falha, o item vai para a fila de revisão com a marca "falha de geração" e aparece no cartão de pendências (D008-07).
 
-- **D005-15** `[RESPONDIDA]` Quem mantém a lista de termos que levam ao jurídico (aditivo, reequilíbrio, cisão...)? Proposta: configuração versionada mantida pela equipe ClearAI, com revisão do fiscal.
+- **D005-15** `✅ Resolvida (09/12/2026)` Quem mantém a lista de termos que levam ao jurídico (aditivo, reequilíbrio, cisão...)? Proposta: configuração versionada mantida pela equipe ClearAI, com revisão do fiscal.
 
-  **Resposta proposta:** configuração versionada, com a mesma governança da lista de termos do DOU (D001-15): **o fiscal define o conteúdo** e a equipe ClearAI aplica a alteração. Cada versão registra quem pediu, quem aplicou, quando e por quê.
+  **Resolução:** configuração versionada, com a mesma governança da lista de termos do DOU (D001-15): **o fiscal define o conteúdo** e a equipe ClearAI aplica a alteração. Cada versão registra quem pediu, quem aplicou, quando e por quê.

@@ -12,7 +12,7 @@ responsável, prazo e status, lembrete 3 dias antes do vencimento e conclusão s
 
 - **Administradoras**: revisam diagnósticos, criam/gerem ações, concluem com evidência.
 - **Leitura**: consulta o plano.
-- **Responsável da ação**: ver D006-01 (só administradoras ou qualquer pessoa da ClearIT).
+- **Responsável da ação**: ver D006-01. A ação mantém um único responsável formal, conforme RN23; outras pessoas relacionadas podem ser registradas com seus papéis e histórico, sem alterar a RN.
 
 ## 3. Rastreabilidade de requisitos
 
@@ -49,25 +49,40 @@ Referência: `referencia/requisitos-v1.0.md` (documento de requisitos v1.0). Esc
 - **Descartar**: justificativa obrigatória; o diagnóstico fica visível no histórico do item.
 - Toda decisão é auditada (spec 010).
 - Um item pode receber novo diagnóstico (ex.: nova versão da norma); o anterior fica preservado.
+- Cada diagnóstico recebe uma pessoa responsável pela análise, alocada por uma das administradoras
+  (Katiane ou Bianca). A alocação e suas alterações ficam registradas com autora e data/hora.
+- Quando um diagnóstico novo substituir outro, ele recebe prioridade para revisão e o sistema
+  alerta o Fiscal sobre a substituição e a necessidade de avaliar o novo diagnóstico.
+- As ações ainda abertas relacionadas ao diagnóstico substituído devem ser reavaliadas.
 
 ### 5.2 Ações
 - Geradas a partir de `o_que_fazer` do diagnóstico **aprovado/ajustado**. A administradora
   confirma, edita, remove ou adiciona ações antes de criá-las.
-- Cada ação: descrição, **um único responsável**, prazo (data), **esforço** (`baixo` | `medio` |
-  `alto`, herdado do diagnóstico e editável), status, diagnóstico de origem, item normativo de
-  origem, fundamento.
+- Cada ação: descrição, **um único responsável formal**, prazo (data), **esforço** (`baixo` |
+  `medio` | `alto`) e justificativa do esforço definidos por ação, status, diagnóstico de origem,
+  item normativo de origem e fundamento. O esforço e sua justificativa podem ser editados antes da
+  criação da ação. O esforço agregado do diagnóstico é o maior esforço entre suas ações (D006-10).
+  Outras pessoas relacionadas à demanda podem ser registradas
+  com seu papel, período de participação, autor e data/hora de cada alteração, sem substituir o
+  responsável formal (D006-01).
 - Status: `a_fazer` → `em_andamento` → `concluida`; também `cancelada` (com justificativa).
   Atraso é derivado (`prazo < hoje` e não concluída/cancelada).
 - Mudança de prazo ou responsável exige justificativa e é auditada.
 
 ### 5.3 Lembretes
 - Lembrete **3 dias antes** do prazo, enviado pelo canal de alertas (spec 009) ao responsável.
-- Ação vencida e não concluída: alerta de atraso (frequência: ver D006-03).
+- Ação vencida e não concluída: aparece no resumo diário de atrasos e no resumo semanal. Isso é
+  um alerta informativo, não um escalonamento automático; qualquer decisão de escalonar exige
+  acordo entre Katiane e Bianca (D006-03).
 
 ### 5.4 Conclusão com evidência
 - Só conclui com **ao menos uma evidência**: arquivo anexado (PDF, imagem, e-mail exportado,
   planilha) e/ou link, mais descrição.
 - Evidências são arquivadas com hash e são imutáveis.
+- As administradoras (Katiane e Bianca) avaliam em conjunto se a evidência é suficiente. Se
+  ambas concordarem que não é suficiente, a ação permanece aberta e a evidência precisa ser
+  complementada; a avaliação e o acordo ficam registrados na auditoria. A conclusão exige o
+  registro do acordo das administradoras de que a evidência é suficiente.
 
 ### 5.5 Destaques da revisão e jurídico obrigatório (RN12, RN14, RN16)
 - Na fila de revisão, recebem destaque (texto e ícone, não só cor): diagnóstico `baixa_confianca`;
@@ -84,12 +99,18 @@ Referência: `referencia/requisitos-v1.0.md` (documento de requisitos v1.0). Esc
 ### 5.6 Ordem sugerida de início (RF07)
 - O plano de ação mostra as ações abertas (`a_fazer` e `em_andamento`) numa **ordem sugerida de
   início**, calculada por código e explicável:
-  1. atrasadas primeiro;
-  2. depois, pelo prazo mais próximo;
-  3. com prazos na mesma janela (padrão: 7 dias, parametrizável), a de **maior esforço** primeiro,
-     porque precisa de mais tempo para ficar pronta.
-- A primeira da lista é marcada **"Comece por aqui"**. Cada ação mostra o motivo da posição
-  (ex.: "vence em 12 dias; esforço alto").
+  1. ações atrasadas primeiro, ordenadas pela data de vencimento mais antiga;
+  2. ações que vencem em até 2 dias em seguida, antes das que vencem depois desse prazo,
+     independentemente do esforço;
+  3. para as demais ações, urgência por proximidade do prazo: até 30 dias, de 31 a 90 dias e
+     acima de 90 dias ou sem data;
+  4. dentro da mesma faixa de urgência, menor esforço primeiro; em empate, prazo mais próximo e
+     ordem de criação.
+- A IA pode produzir uma sugestão explicada com base em esforço e tempo, mas não altera a ordem
+  determinada pelas regras. Se divergir, a tela mostra a ordem do sistema e a sugestão da IA lado
+  a lado, com os motivos; a decisão de trabalho continua humana.
+- A primeira ação da ordem do sistema é marcada **"Comece por aqui"**. Cada ação mostra o motivo
+  da posição. A ordem é recalculada quando prazo, esforço ou status muda e na virada do dia.
 - A ordem é recalculada a cada mudança de prazo, esforço ou status e na virada do dia.
 
 ## 6. Critérios de aceite
@@ -146,8 +167,8 @@ Então a operação é recusada.
 
 **CA006-11 — Conclusão com evidência** (RN24)
 Dado uma ação com PDF anexado e descrição,
-Quando concluir,
-Então o status vira `concluida`, a evidência fica arquivada com hash e a auditoria registra.
+Quando Katiane e Bianca registrarem acordo de que a evidência é suficiente e a ação for concluída,
+Então o status vira `concluida`, a evidência fica arquivada com hash e a auditoria registra; sem o acordo das duas, a conclusão é recusada.
 
 **CA006-12 — Reprogramação auditada** (RN23)
 Dado uma ação,
@@ -174,10 +195,35 @@ Dado as ações abertas A (vence em 30 dias), B (vence em 10 dias) e C (atrasada
 Quando o plano de ação for exibido,
 Então a ordem é C, B, A, e C aparece com "Comece por aqui" e o motivo.
 
-**CA006-17 — Desempate por esforço** (RF07)
-Dado as ações D (esforço alto, vence em 12 dias) e E (esforço baixo, vence em 10 dias), dentro da janela de 7 dias,
+**CA006-17 — Prazo de até 2 dias tem prioridade** (RF07)
+Dadas duas ações abertas, A (esforço baixo, vence em 2 dias) e B (esforço alto, vence em 5 dias),
 Quando o plano de ação for exibido,
-Então D aparece antes de E, com o motivo "esforço alto; prazo na mesma janela".
+Então A aparece antes de B, ainda que B tenha maior esforço, e os motivos deixam claras as prioridades por prazo e esforço.
+
+**CA006-18 — Menor esforço dentro da mesma faixa de urgência** (RF07)
+Dadas duas ações abertas na mesma faixa de urgência e fora da janela de 2 dias, A (esforço baixo, vence em 10 dias) e B (esforço alto, vence em 12 dias),
+Quando o plano de ação for exibido,
+Então A aparece antes de B pela regra, e a tela pode apresentar a sugestão da IA separadamente caso ela recomende outra ordem.
+
+**CA006-19 — Alocação do responsável pela análise**
+Dado um diagnóstico aguardando revisão,
+Quando uma administradora alocar uma pessoa responsável pela análise,
+Então a alocação fica visível e o histórico registra quem alocou, para quem e quando.
+
+**CA006-20 — Substituição de diagnóstico**
+Dado um diagnóstico novo que substitui outro com ações ainda abertas,
+Quando o sistema registrar a substituição,
+Então o novo diagnóstico recebe prioridade e gera um aviso ao Fiscal; as ações abertas do diagnóstico anterior são sinalizadas para reavaliação e não são alteradas automaticamente.
+
+**CA006-21 — Histórico de participantes**
+Dada uma ação com pessoas relacionadas,
+Quando uma administradora incluir, editar, alocar ou encerrar um vínculo,
+Então a tela mostra quem realizou a mudança e quando, preservando as entradas anteriores.
+
+**CA006-22 — Acordo sobre evidência**
+Dada uma ação com evidência anexada,
+Quando Katiane e Bianca concordarem que a evidência é suficiente,
+Então o acordo de ambas é registrado e a ação pode ser concluída; sem esse acordo, a conclusão é recusada.
 
 ## 7. Fora do escopo
 
@@ -187,74 +233,74 @@ Então D aparece antes de E, com o motivo "esforço alto; prazo na mesma janela"
 
 ## 8. Dúvidas em aberto
 
-- **D006-01** `[PROPOSTA — AGUARDA CONFIRMAÇÃO]` O responsável de uma ação pode ser alguém fora do time fiscal (ex.: TI, comercial)? O prompt diz que TI e diretoria **não** recebem alertas no MVP — se o responsável for de outra área, ele recebe o lembrete? — *Documento v1.0: responsáveis podem ser de fiscal, comercial, jurídico ou TI (seção 7), e o alerta alto vai ao responsável da área (RN21). Isso diverge do acordado para o MVP.* — *Ata de 27/10/2026: TI e diretoria não recebem; o plano de ação apoia a comunicação com o fornecedor externo do sistema fiscal; Paulo (formação de preço e contratos) foi citado como área envolvida.*
+- **D006-01** `[RESPONDIDA]` Como registrar pessoas de outras áreas e participantes de uma ação sem alterar as regras vigentes de responsabilidade e notificação?
 
-  **Resposta proposta:** sim, o responsável pode ser de qualquer área, mas no MVP só o time fiscal recebe notificações. Cada ação passa a ter dois campos:
-  - **Área/responsável executor:** quem faz a ação (fiscal, comercial, jurídico, TI, fornecedor externo, Paulo etc.). Campo informativo: não recebe alertas nem lembretes do sistema.
-  - **Acompanhante fiscal (obrigatório):** pessoa do time fiscal que recebe os lembretes, cobra o executor e registra a evidência.
+  **Resposta:** Uma ação mantém um único responsável formal, conforme RN23. Também podem ser registradas outras pessoas relacionadas à demanda — por exemplo, quem participa, executa ou já executou parte do trabalho — com seu papel, área, período de participação e histórico de inclusão ou encerramento do vínculo. Esse registro organiza a participação sem criar responsáveis formais adicionais nem alterar as regras vigentes de notificação. Não incluir fornecedor externo. Nenhuma RN é alterada por esta resposta.
 
-  **Atenção:** isso altera a RN21 do documento v1.0 para o MVP. A notificação direta a outras áreas fica para versão futura.
+- **D006-02** `[RESPONDIDA]` Uma aprovação basta, ou alguns casos (ex.: `requer_juridico = true`) exigem aprovação das duas administradoras? — *Desde 29/10/2026, o jurídico é tratado por ação obrigatória (§5.5).*
 
-- **D006-02** `[PROPOSTA — AGUARDA CONFIRMAÇÃO]` Uma aprovação basta, ou alguns casos (ex.: `requer_juridico = true`) exigem aprovação das duas administradoras? — *Desde 29/10/2026, o jurídico é tratado por ação obrigatória (§5.5); a dúvida sobre exigir duas aprovações continua.*
+  **Resposta:** A aprovação no sistema é exclusivamente do Fiscal; basta uma aprovação. A análise jurídica e sua decisão acontecem fora do sistema, em conversas e reuniões. Quando `requer_juridico = true`, continua existindo a ação obrigatória "Submeter ao jurídico", conforme §5.5.
 
-  **Resposta proposta:** A aplicação funciona exclusivamente com visão e funcionamento do fiscal, a analise do juridico é de decisão presencial com conversas e reuniões e não responsabilidade do sistema. Então, aprovação exclusivamente do fiscal.
+- **D006-03** `[RESPONDIDA]` Como tratar o escalonamento de uma ação vencida sem alterar a RN23?
 
-- **D006-03** `[RESPONDIDA]` Ação vencida: alerta diário até concluir, ou só entra no resumo diário/semanal? — *Documento v1.0 (RN23): ação vencida é escalada ao gestor da área após 2 dias úteis. Isso diverge do acordado (só o fiscal recebe).*
-
-  **Resposta proposta:**
-  - **No dia do vencimento:** alerta individual ao acompanhante fiscal.
-  - **Depois disso:** a ação aparece em destaque no resumo diário até ser concluída ou cancelada, sem alertas individuais repetidos.
-  - **Após 2 dias úteis vencida:** escalada à outra administradora (Bianca ou Katiane), e não ao gestor da área.
-
-  **Atenção:** isso adapta a RN23 do documento v1.0 ao acordado em ata: mantém a escalada, mas dentro do time fiscal.
+  **Resposta:** O tratamento e qualquer decisão de escalonamento passam pelas administradoras
+  Katiane e Bianca, em acordo entre as duas. O acordo pode ocorrer fora do sistema; uma das
+  administradoras registra o resultado na auditoria, identificando ambas e a justificativa. Não
+  é necessária uma segunda confirmação no sistema. No MVP, esse registro é apenas informativo:
+  não executa nem dispara escalonamento ao gestor, que permanece fora do escopo conforme RN23.
+  Nenhum texto ou comportamento da RN23 é alterado.
 
 - **D006-04** ✅ **Resolvida**: a própria spec já exige justificativa na aprovação (CA006-01, Princípio 3).
 
 - **D006-05** `[RESPONDIDA]` Tipos e tamanho máximo de arquivo de evidência; prazo de guarda.
 
-  **Resposta proposta:**
+  **Resposta:**
   - **Tipos aceitos:** PDF, PNG, JPG, DOCX, XLSX, CSV, TXT, EML e MSG (e-mails). Não aceitar executáveis, scripts nem arquivos compactados (ZIP, RAR), para evitar conteúdo que não possa ser verificado.
   - **Tamanho máximo:** 25 MB por arquivo.
   - **Integridade:** o sistema calcula e guarda o hash SHA-256 de cada arquivo no envio e passa o arquivo por antivírus antes de aceitar.
-  - **Prazo de guarda:** 5 anos, alinhado à D001-09, contados da conclusão ou do cancelamento da ação. Confirmar com o fiscal se o prazo deve seguir o decadencial tributário (contado a partir do exercício seguinte), que pode ser maior.
+  - **Prazo de guarda:** pelo menos 5 anos, alinhado à D001-09, contados da conclusão ou do cancelamento da ação. A IA analisa se há fundamento para prazo maior, considerando a legislação tributária vigente e notícias concretas e verificáveis. A recomendação deve apresentar suas fontes; a decisão final sobre estender a guarda cabe às administradoras.
 
 - **D006-06** ✅ **Resolvida** (documento v1.0): IDs confirmados: RF31, RF32, RF36, RN15, RN23 e RN24.
 
 - **D006-07** `[RESPONDIDA]` O ajuste humano pode desmarcar `requer_juridico`? Proposta dos planos 005 e 006: não; o jurídico só é acrescentado, nunca retirado.
 
-  **Resposta proposta:** sim, seguir a proposta: o jurídico só é acrescentado, nunca retirado.
+  **Resposta:** O ajuste humano pode acrescentar a indicação de necessidade de análise jurídica, mas não pode retirar uma indicação já existente.
 
 - **D006-08** `[RESPONDIDA]` Decisão de revisão é definitiva? Ação concluída ou cancelada pode ser reaberta? Pode-se concluir direto de `a_fazer`? Proposta: decisão definitiva (correção = novo diagnóstico); concluída e cancelada são finais; concluir direto de `a_fazer` é permitido.
 
-  **Resposta proposta:** sim, seguir a proposta. Concluir direto de `a_fazer` exige a mesma evidência e justificativa de uma conclusão normal.
+  **Resposta:** A decisão de revisão é definitiva; ações concluídas ou canceladas são finais. É permitido concluir diretamente de `a_fazer`, com a mesma evidência e justificativa exigidas para uma conclusão normal.
 
 - **D006-09** `[RESPONDIDA]` A ação gerada pela RN19 pode ser removida ou cancelada? A spec 005 manda remover duplicidade, o que poderia apagar a ação da regra. Proposta: não pode ser removida; pode ser cancelada com justificativa.
 
-  **Resposta proposta:** sim, seguir a proposta. Ajuste na spec 005: ao remover duplicidade, a ação da RN19 sempre é a que permanece, e as duplicadas são unidas a ela.
+  **Resposta:** A ação gerada pela RN19 não é removida nem apagada. Ao consolidar duplicidades, a ação da RN19 permanece e as duplicadas são unidas a ela, mantendo o histórico.
 
-- **D006-10** `[PROPOSTA — AGUARDA DECISÃO TÉCNICA]` O esforço deveria ser por ação (hoje vem um valor por diagnóstico), para o desempate da ordem de início funcionar entre ações do mesmo diagnóstico? Exige mudar o schema da spec 005.
+- **D006-10** `[RESPONDIDA]` O esforço deveria ser por ação (hoje vem um valor por diagnóstico), para o desempate da ordem de início funcionar entre ações do mesmo diagnóstico?
 
-  **Resposta proposta:** sim, o esforço passa a ser por ação, com mudança no schema da spec 005. Até a mudança entrar, cada ação herda o esforço do diagnóstico, e o desempate entre ações do mesmo diagnóstico segue a ordem de criação.
+  **Resposta:** Sim. O esforço e sua justificativa são definidos em cada ação de `o_que_fazer`, conforme o schema atualizado da spec 005. O valor agregado `prioridade.esforco` é calculado por código como o maior esforço entre as ações; as ações não herdam um único valor agregado do diagnóstico.
 
 - **D006-11** `[RESPONDIDA]` Um link sozinho (sem arquivo) vale como evidência? Link não tem hash de conteúdo. Proposta: vale, mas o sistema guarda uma cópia da página quando possível.
 
-  **Resposta proposta:** sim, seguir a proposta. O sistema salva uma cópia da página (PDF ou HTML) e guarda o hash dessa cópia. Se a cópia falhar (página com login, removida ou bloqueada), a evidência é aceita com a marca "link sem cópia", visível na revisão.
+  **Resposta:** O sistema salva uma cópia da página (PDF ou HTML) e guarda o hash dessa cópia. Se a cópia falhar (página com login, removida ou bloqueada), a evidência é aceita com a marca "link sem cópia", visível na revisão.
 
 - **D006-12** `[RESPONDIDA]` Prazo padrão da ação "Submeter ao jurídico". Proposta: 10 dias, editável.
 
-  **Resposta proposta:** 10 dias úteis, editável. Se a vigência da norma vier antes do fim desse prazo, o prazo padrão passa a ser 2 dias úteis antes da vigência.
+  **Resposta:** O prazo padrão é de 10 dias úteis e pode ser editado. Se a vigência da norma ocorrer antes do fim desse prazo, o prazo padrão passa a ser 2 dias úteis antes da vigência.
 
 - **D006-13** `[RESPONDIDA]` Na ordem de início, uma ação que vence em 1 ou 2 dias pode ficar atrás de outra de maior esforço na mesma janela de 7 dias? Proposta: não; ações que vencem em até 2 dias vêm sempre primeiro.
 
-  **Resposta proposta:** Utiliza-se a IA para determinar o nível de urgencia com avaliação entre esforço x tempo. Se em caso da janela que possuir mais dias exigir um tempo e espaço de mais dias exibir as duas atividades mostrando que tem a prioridade de tempo e a prioridade em relação a esforço.
-
-  **Decisão de 30/11/2026:** a avaliação da IA é uma **recomendação**, não uma regra.
-  - A ordem de início continua definida por regra (proposta original: ações que vencem em até 2 dias vêm sempre primeiro; depois, urgência e esforço da D005-03).
-  - A IA acrescenta uma "Sugestão da IA" com a justificativa (esforço × tempo).
-  - Quando a sugestão divergir da ordem da regra, a tela mostra as duas ações lado a lado, indicando qual tem prioridade por prazo e qual tem prioridade por esforço. A pessoa decide (Princípios 2 e 3).
+  **Resposta:** A ordenação principal é definida por regra: ações atrasadas primeiro; em seguida, ações com vencimento em até 2 dias; depois, faixas de prazo de até 30 dias, até 90 dias e acima de 90 dias, com menor esforço primeiro dentro da faixa. A IA pode apresentar uma sugestão explicada, mas não altera nem substitui a ordem definida pelo sistema. Se houver divergência, a interface apresenta a ordem da regra e a sugestão da IA lado a lado, com os motivos, para apoiar a decisão da pessoa.
 
 - **D006-14** `[RESPONDIDA]` A ação "Submeter ao jurídico" pode ser cancelada? A spec diz que não pode ser removida, mas o status `cancelada` permitiria contornar. Proposta: cancelar exige justificativa e fica destacado.
 
   **Resposta:** Sim, excepcionalmente. A ação não pode ser removida nem apagada do histórico, mas pode ser cancelada com justificativa obrigatória. O cancelamento cria um novo registro de mudança na trilha da ação, com usuário, data/hora, estado anterior, estado novo (`cancelada`), justificativa e referência à decisão, sem alterar os registros anteriores. O usuário pode consultar o histórico completo na tela da ação e ver quem mudou o status e por quê.
 
   Não é necessária a confirmação da segunda administradora. A ação cancelada continua visível no diagnóstico como "cancelada pelo jurídico", fica destacada no histórico e entra no próximo resumo. Corrigir ou complementar o cancelamento cria uma nova mudança, nunca apaga a anterior.
+
+### Decisões operacionais registradas
+As administradoras podem incluir, editar e encerrar vínculos de participantes e alocar a pessoa
+responsável pela análise. O histórico deve mostrar diretamente quem fez cada inclusão, edição,
+encerramento ou alocação, com data e hora.
+
+### Decisão sobre substituição de diagnóstico
+Quando um diagnóstico novo substituir outro, ele recebe prioridade e o Fiscal é alertado para
+avaliá-lo. As ações ainda abertas associadas ao diagnóstico anterior devem ser reavaliadas.

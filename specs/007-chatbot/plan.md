@@ -2,13 +2,14 @@
 
 Status: **rascunho** · Spec: 007 (CHECKPOINT 1) · Constituição: v1.1 · Base: planos 001, 002 e 010 · Data: 29/10/2026
 
-> Este plano reutiliza a base técnica do plano 001, a fila de trabalho e o adaptador de IA do plano 002 e a base web do plano 010. Ele **muda a base** em seis pontos, todos justificados na §2:
+> Este plano reutiliza a base técnica do plano 001, a fila de trabalho e o adaptador de IA do plano 002 e a base web do plano 010. Ele **muda a base** nos seguintes pontos, todos justificados na §2:
 > 1. o `llm` passa a ter dois slots, o que resolve o R6 do plano 002;
 > 2. o adaptador ganha fluxo estruturado e o resultado `cancelada`;
-> 3. o laço `ia` ganha uma pausa cooperativa;
+> 3. o chatbot recebe prioridade interativa e capacidade reservada, respeitando o SLA da fila 005;
 > 4. o payload de `classificacao.texto_extraido` ganha `capitulo_versao_id`;
 > 5. entra um serviço `embed`, com a mesma imagem do `llm`;
-> 6. entra a extensão `unaccent`.
+> 6. entra a extensão `unaccent`;
+> 7. entram o limite de fila, os controles de perfil por login e o histórico global restrito às administradoras.
 >
 > Ele também oferece à 005 o contrato de busca semântica (§6.4).
 
@@ -25,12 +26,18 @@ Status: **rascunho** · Spec: 007 (CHECKPOINT 1) · Constituição: v1.1 · Base
   - percentuais e números precisam constar dos trechos citados.
   Se falhar, a resposta exibida é **substituída** pela mensagem de "não sei" (CA007-03).
 - **Recusa de cálculo por regra.** Padrões fechados detectam o pedido de cálculo. O código antepõe "O painel não calcula tributos nem estima valores no MVP." e o LLM só pode citar as regras (CA007-06).
+- **Prioridade do chat e perfis.** A cada login, as permissões são carregadas do perfil autenticado:
+  administradoras podem consultar todo o histórico; `leitura` pode usar o chatbot, sem acesso ao
+  histórico global. O perfil não altera a prioridade: perguntas do chat têm prioridade interativa.
 - **Convivência com a fila de IA (R6).** O `llm` passa a ter dois slots (`--parallel 2`):
   - a fila `ia` continua **um trabalho por vez** (lock do plano 002);
-  - o chat atende **uma pergunta por vez** (lock próprio);
+  - o chat atende **uma pergunta por vez** (lock próprio), com slot dedicado para não esperar por
+    trabalho em lote;
   - nunca há mais de duas gerações simultâneas;
-  - enquanto há pergunta em curso, a fila não **inicia** trabalho novo (pausa limitada a 3 min).
-- **Histórico e auditoria.** Perguntas, trechos recuperados e respostas ficam em tabelas imutáveis (suposição da D007-03). A usuária vê o histórico da própria sessão; administradoras consultam todos.
+  - a fila de perguntas do chat aceita até 5 perguntas e no máximo uma aguardando por usuária;
+  - o roteamento preserva o slot do chat; a T13 valida que a fila 005 continua dentro do prazo de 1 h.
+- **Histórico e auditoria.** Perguntas, trechos recuperados e respostas ficam em tabelas imutáveis
+  por 5 anos. O histórico global é restrito às administradoras (D007-03).
 
 ## 2. Contexto técnico
 
@@ -62,10 +69,10 @@ Status: **rascunho** · Spec: 007 (CHECKPOINT 1) · Constituição: v1.1 · Base
 
 | Mudança | Por quê |
 | --- | --- |
-| `llm` sobe com `--parallel 2` e `--ctx-size 16384` (8.192 por slot, como hoje) | R6: com um slot, a pergunta espera o trabalho em curso (até 240 s). A fila continua "um por vez" pelo lock do plano 002. Custo: cerca de 1,2 GB a mais de cache KV (dentro da D002-16) |
+| `llm` sobe com `--parallel 2` e `--ctx-size 16384` (8.192 por slot, como hoje) | Um slot reservado ao chat impede espera atrás de trabalho em lote; o outro atende a fila 005. Custo: cerca de 1,2 GB a mais de cache KV (dentro da D002-16); verificar roteamento por slot e latência na T13 |
 | `AdaptadorLLM.gerar_estruturado_stream(PedidoEstruturado) -> Iterator[str]` e `ServicoIA.executar_fluxo(...)` | O chat precisa de JSON validado (P2) **e** de fluxo (P6). A interface do 002 só tem `gerar_texto_stream` sem schema. É extensão compatível, porque `gerar_estruturado` não muda |
-| `ia_chamada.resultado` aceita `cancelada` | A usuária fecha a aba no meio da geração; a chamada fica registrada (extensão de enum) |
-| Gancho `antes_de_tomar()` no laço `ia`: não inicia trabalho novo enquanto houver pergunta em curso, por no máximo `pausa_max_s` (180 s) por trabalho | Reduz a disputa de CPU na leitura do prompt do chat. O trabalho em curso nunca é interrompido, e o limite preserva o SLA de 1 h da 005 |
+| `ia_chamada.resultado` aceita `cancelada` | Cancelamento de pergunta na fila remove-a imediatamente; cancelamento durante geração interrompe o fluxo e registra a chamada como cancelada |
+| Slot interativo reservado ao chat e política de prioridade do agendador | Evita que perguntas esperem atrás de trabalhos em lote; a fila 005 mantém seu limite de 1 h em capacidade independente, validada na T13 |
 | Payload de `classificacao.texto_extraido` ganha `capitulo_versao_id` (NULL) | Itens `alteracao_capitulo` precisam citar o capítulo e a versão do documento; campo novo opcional, sem `versao_esquema` nova |
 | Extensão `unaccent` (contrib, já na imagem `pgvector/pgvector:pg16`) | Busca textual que ignora acento ("vigencia" = "vigência") |
 | Serviço `embed` no Compose | O modelo de embeddings é outro GGUF; o `llama-server` carrega um modelo por processo (ADR-81) |
@@ -77,7 +84,7 @@ Status: **rascunho** · Spec: 007 (CHECKPOINT 1) · Constituição: v1.1 · Base
 | P1 Fonte oficial é a verdade | Só entram no índice trechos de itens com `coleta.item.papel = 'oficial'` (verificado na indexação). A visão `chatbot.trecho_buscavel` repete o filtro na consulta (defesa em profundidade, CA007-04). O papel nunca é inferido. Manchetes e proposições não entram (suposição da D007-02). |
 | P2 A IA interpreta, não calcula | A saída é JSON pelo schema `chat_resposta.v1`, validado por pydantic; nada é "consertado". A recusa de cálculo é decidida **por código** (padrões fechados), e a mensagem fixa é inserida por código. A validação pós-resposta recusa R$ e números ausentes dos trechos citados. O limiar e o "não sei" são regra, não LLM. Prompt, schema, modelos de LLM e de embeddings e a versão do fatiador ficam registrados em cada resposta. |
 | P3 Humano no circuito | Diagnóstico só entra no índice depois do evento de aprovação da 006 e só é buscável enquanto for o aprovado vigente (CA007-05). O chat não executa ações (spec §7). |
-| P4 Privacidade | Tabelas de referência nunca entram no índice. A `GuardaPrivacidade` recusa pergunta com CNPJ ou CPF (D007-08) **antes** de qualquer chamada. CNPJ e CPF presentes em trechos de atos (DOU) são mascarados no prompt (`[CNPJ]`); a exibição mostra o trecho literal. O adaptador externo segue desligado (D005-02). Perguntas ficam visíveis só para a própria usuária e para administradoras. |
+| P4 Privacidade | Tabelas de referência nunca entram no índice. A `GuardaPrivacidade` mascara CPF/CNPJ (D007-08) antes de qualquer chamada e grava apenas a versão mascarada. CNPJ e CPF presentes em trechos de atos (DOU) são mascarados no prompt (`[CNPJ]`); a exibição mostra o trecho literal. O adaptador externo segue desligado (D005-02). O histórico global é acessível somente às administradoras. |
 | P5 Falhar alto | `embed` ou `llm` fora → mensagem clara na tela ("O assistente está indisponível no momento"), log ERROR e `ia.indisponivel` com `adaptador = embed` (publicado pelo `trabalhador`). Indexação que falha de vez → evento `chatbot.indexacao_falhou`. A tela do chat mostra a cobertura do índice ("1.238 de 1.240 documentos indexados"), sem silêncio sobre a base incompleta. |
 | P6 CPU primeiro | Embeddings pequenos em CPU; LLM 8B quantizado; indexação em fila assíncrona; streaming com aviso imediato de espera; k pequeno (6 trechos) e prefixo do prompt em cache. GPU é só troca de imagem ou parâmetro. |
 | P7 Rastreabilidade | Cada citação liga trecho → item → `documento_versao` (hash, data de captura) → fonte e página. Cada resposta grava trechos recuperados, pontuações, citações e versões. Tudo imutável. |
@@ -93,7 +100,7 @@ flowchart LR
     subgraph TRB["processo trabalhador (002)"]
       CONS["Consumidor 'chatbot'"]
       FG["Fila geral: indexar_extracao, indexar_diagnostico"]
-      FIA["Fila ia: 1 por vez + pausa cooperativa"]
+      FIA["Fila ia: 1 por vez; slot de lote"]
     end
     subgraph WEB["processo web (010)"]
       ROT["/chat: POST pergunta, GET fluxo (SSE)"]
@@ -123,16 +130,16 @@ flowchart LR
 
 **Fluxo de uma pergunta**
 
-1. `POST /chat/perguntas` (CSRF, `exige(USAR_CHATBOT)`): valida o tamanho (≤ 1.000 caracteres) e grava `chatbot.pergunta`. Com JS, responde `202` com o id; sem JS, renderiza a resposta completa ao fim (melhoria progressiva).
+1. `POST /chat/perguntas` (CSRF, `exige(USAR_CHATBOT)`): obtém o perfil da sessão autenticada no servidor, mascara CPF/CNPJ antes de qualquer persistência, valida o tamanho (≤ 1.000 caracteres) e grava somente o texto mascarado em `chatbot.pergunta`. Com JS, responde `202` com o id; sem JS, renderiza a resposta completa ao fim (melhoria progressiva).
 2. `GET /chat/perguntas/{id}/fluxo` (SSE, mesma sessão; senão 404). O servidor envia **logo** `aguarde` ("A resposta pode levar alguns segundos: o processamento é feito em CPU").
-3. A `GuardaPrivacidade` confere a pergunta; CNPJ ou CPF → resultado `recusada_privacidade`, sem LLM.
+3. A interface avisa quando a pergunta foi mascarada. A busca, o prompt, a resposta e o histórico nunca recebem o identificador original.
 4. Intenção de cálculo por padrões (`config/chatbot.yaml`) → `pedido_calculo`.
-5. Embedding da pergunta (com a instrução de consulta do modelo) → busca híbrida → limiar. Nada recuperado → `final` com a mensagem fixa (com o prefixo de cálculo, se houver), resultado `sem_base_limiar`, **0 chamadas ao LLM**.
-6. Lock do chat (§8, ADR-86). Ocupado → evento `posicao` ("Outra pergunta está sendo respondida; a sua é a próxima"), por até `espera_max_s` (120 s); depois, `ocupado`.
+5. Embedding da pergunta (com a instrução de consulta do modelo) → busca híbrida → limiar. Assim que a busca termina, envia `documentos` com os documentos encontrados (ou lista vazia), antes de qualquer chamada ao LLM. Nada recuperado → `final` com a mensagem fixa (com o prefixo de cálculo, se houver), resultado `sem_base_limiar`, **0 chamadas ao LLM**.
+6. Lock do chat (§8, ADR-86). Uma pergunta já em geração e até 5 aguardando; cada usuária pode ter no máximo uma aguardando. Acima do limite ou em duplicidade, recusa com aviso para tentar mais tarde; as demais recebem `posicao`.
 7. Prompt com até 6 trechos numerados [1]…[6] → `ServicoIA.executar_fluxo("chat_resposta", …)` com o schema especializado (citações ∈ 1..k).
 8. O leitor JSON incremental emite `parcial` (texto da frase em curso) e `frase` (frase completa com citações), ambos marcados como "em verificação".
 9. Fim da geração → validação pós-resposta (§7.4) → `final` com o HTML renderizado no servidor: resposta validada com as citações ligadas, **ou** a mensagem de substituição. Grava `resposta`, `recuperado` e `ia_chamada` numa transação.
-10. Conexão fechada pelo navegador → fecha o fluxo com o `llm` (R7 do 002), resultado `cancelada`.
+10. `DELETE /chat/perguntas/{id}` cancela a pergunta da sessão dona. Se estiver aguardando, remove-a imediatamente e recalcula as posições; se a geração começou, interrompe o fluxo do `llm` imediatamente. Em ambos os casos registra `cancelada` na resposta e em `ia_chamada`. Desconexão do navegador também cancela a geração.
 
 ## 5. Modelo de dados
 
@@ -155,8 +162,8 @@ ALTER TEXT SEARCH CONFIGURATION chatbot.painel_pt
 | `trecho` | `id` bigserial, `origem` (`norma`/`diagnostico`), `item_id`, `extracao_id` NULL, `documento_versao_id` NULL, `capitulo_versao_id` NULL, `diagnostico_versao_id` NULL, `pagina` NULL, `ordem`, `rotulo` NULL (ex.: "Art. 12", "Capítulo V"), `texto`, `texto_sha256`, `tokens_aprox`, `fatiador_versao`, `tsv tsvector GENERATED ALWAYS AS (to_tsvector('chatbot.painel_pt', texto)) STORED`, `criado_em`. CHECK: `norma` exige `extracao_id`; `diagnostico` exige `diagnostico_versao_id`. UNIQUE (`extracao_id`, `fatiador_versao`, `ordem`) e (`diagnostico_versao_id`, `fatiador_versao`, `ordem`). |
 | `vetor` | PK (`trecho_id`, `geracao_id`), `embedding vector(1024)` (dimensão fixada pela T01), `criado_em`. |
 | `indexacao` | `id`, `origem`, `extracao_id` NULL, `diagnostico_versao_id` NULL, `geracao_id`, `fatiador_versao`, `resultado` (`sucesso`/`ignorado`/`falha`), `motivo` (`complementar`/`sem_texto`/`nao_aprovado`/`erro_embed`/…), `trechos`, `duracao_ms`, `trabalho_id`, `criado_em`. Índice único parcial `WHERE resultado = 'sucesso'` por (`extracao_id`, `geracao_id`) e por (`diagnostico_versao_id`, `geracao_id`): idempotência. |
-| `pergunta` | `id` uuid, `sessao_id`, `ator`, `ator_id`, `perfil`, `texto`, `criado_em`. |
-| `resposta` | `pergunta_id` PK, `resultado` (`respondida`/`sem_base_limiar`/`sem_base_modelo`/`substituida_citacao`/`substituida_calculo`/`recusada_privacidade`/`ocupado`/`cancelada`/`erro`), `pedido_calculo`, `texto_exibido`, `frases` jsonb (validadas, com citações), `motivo_substituicao` NULL, `ia_chamada_id` NULL, `geracao_id`, `prompt_versao`, `schema_versao`, `modelo`, `config_sha256` (`chatbot.yaml`), `espera_ms`, `primeira_frase_ms`, `total_ms`, `criado_em`. |
+| `pergunta` | `id` uuid, `sessao_id`, `ator`, `ator_id`, `perfil` (obtido no servidor), `texto` (sempre mascarado antes de persistir), `criado_em`. |
+| `resposta` | `pergunta_id` PK, `resultado` (`respondida`/`sem_base_limiar`/`sem_base_modelo`/`substituida_citacao`/`substituida_calculo`/`ocupado`/`cancelada`/`erro`), `pedido_calculo`, `texto_exibido`, `frases` jsonb (validadas, com citações), `motivo_substituicao` NULL, `ia_chamada_id` NULL, `geracao_id`, `prompt_versao`, `schema_versao`, `modelo`, `config_sha256` (`chatbot.yaml`), `espera_ms`, `primeira_frase_ms`, `total_ms`, `criado_em`. |
 | `recuperado` | PK (`pergunta_id`, `posicao`), `trecho_id`, `similaridade`, `rank_vetor` NULL, `rank_texto` NULL, `rrf`, `acima_limiar` bool, `numero_no_prompt` NULL, `citado` bool. Gravado junto com a `resposta`. |
 
 **Índices**
@@ -245,12 +252,15 @@ Só fontes oficiais, pelo mesmo `trecho_buscavel`. Usar diagnósticos aprovados 
 
 | Rota | Permissão | Observação |
 | --- | --- | --- |
-| `GET /chat` | `USAR_CHATBOT` | Formulário, histórico da sessão, aviso de cobertura |
+| `GET /chat` | `USAR_CHATBOT` | Formulário, conversa corrente, aviso de cobertura; não expõe histórico persistido |
 | `POST /chat/perguntas` | `USAR_CHATBOT` + CSRF | Cria a pergunta |
 | `GET /chat/perguntas/{id}/fluxo` | `USAR_CHATBOT` | SSE por `resposta_em_fluxo`; só a sessão dona; se já respondida, envia `final` armazenado (idempotente) |
-| `GET /chat/historico` | `VER_AUDITORIA` | Todas as perguntas, com filtros (suposição da D007-03) |
+| `DELETE /chat/perguntas/{id}` | `USAR_CHATBOT` + CSRF | Cancela pergunta aguardando ou geração da sessão dona; operação idempotente |
+| `GET /chat/historico` | `VER_AUDITORIA` | Histórico global, somente para administradoras |
 
-**Eventos SSE:** `aguarde`, `posicao`, `parcial` {`frase`, `delta`}, `frase` {`n`, `texto`, `citacoes`}, `final` {`resultado`, `html`}, `erro` {`mensagem`}. O `fluxo.js` (010) já trata o aviso e o `aria-live`; a 007 acrescenta a troca do rascunho pelo `final`.
+**Eventos SSE:** `aguarde`, `documentos` {`itens` com fonte, título, data e link}, `posicao`, `parcial` {`frase`, `delta`}, `frase` {`n`, `texto`, `citacoes`}, `final` {`resultado`, `html`}, `erro` {`mensagem`}. `documentos` é emitido logo após a busca, inclusive quando vazio, e antes da chamada ao LLM. O `fluxo.js` (010) já trata o aviso e o `aria-live`; a 007 acrescenta a apresentação antecipada dos documentos e a troca do rascunho pelo `final`.
+
+Todas as rotas revalidam no servidor o perfil/permissão da sessão autenticada; não aceitam perfil informado pelo navegador como autorização. A permissão `USAR_CHATBOT` é comum a `leitura` e administradoras; `VER_AUDITORIA` fica restrita às administradoras.
 
 **Citações:**
 - Cada `[n]` liga para `/itens/{item_id}?versao={documento_versao_id}#pagina-{p}` (página do item, plano 008).
@@ -276,7 +286,8 @@ fatiador: { versao: 1, alvo_tokens: 320, maximo_tokens: 480, sobreposicao_tokens
             cortes: ['^Art\. ?\d+', '^CAPÍTULO ', '^Seção ', '^§ ?\d+'] }
 busca: { k_vetor: 30, k_texto: 30, rrf_k: 60, k_prompt: 6, max_por_documento: 3,
          limiar_semantico: 0.55, limiar_piso: 0.35 }        # provisórios; calibrados na T13
-concorrencia: { espera_max_s: 120, pausar_fila: true, pausa_max_s: 180 }
+concorrencia: { max_perguntas_fila: 5, max_por_usuaria: 1,
+                chat_slot_reservado: true }
 pergunta: { max_caracteres: 1000 }
 pedido_calculo:                                             # casamento sem acento e sem caixa
   - 'quanto (vou|vamos|devo|devemos|a clear(it)? vai) pagar'
@@ -422,31 +433,39 @@ Pergunta: $pergunta
   - validar e liberar frase a frase (uma frase inválida depois exigiria retratar as anteriores do mesmo jeito).
 - Consequência: em casos raros, a usuária vê o rascunho ser substituído. A tela explica ("A resposta não passou na verificação de fontes"). Com o adaptador `local`, citação inválida é impossível pela gramática.
 
-**ADR-86 Convivência com a fila de IA (resolve o R6 do plano 002).**
+**ADR-86 Prioridade do chatbot e convivência com a fila de IA (D007-09).**
 - Decisão:
-  - `llm` com `--parallel 2`;
-  - a fila `ia` continua com **um trabalho por vez** (lock do 002);
-  - o chat usa o lock consultivo `pg_try_advisory_lock(7007, 1)` numa conexão própria, durante a geração: **uma pergunta por vez**;
-  - limite de concorrência no `llm` = 2, garantido pelo cliente, sem depender de fixar slot;
-  - o gancho `antes_de_tomar()` do laço `ia` consulta `pg_locks` e adia o início de um trabalho **novo** enquanto o lock do chat estiver ocupado, por no máximo `pausa_max_s` por trabalho.
+  - `llm` com `--parallel 2`, com um slot reservado às perguntas interativas do chatbot e o
+    segundo para a fila de processamento 005;
+  - o chat usa lock próprio e atende uma pergunta por vez; fila máxima de 5 e uma pergunta
+    aguardando por usuária;
+  - a fila do chatbot tem prioridade interativa; a fila 005 mantém seu limite de 1 h usando o
+    slot de processamento separado;
+  - autenticação carrega o perfil no login. Toda rota verifica as permissões no servidor:
+    `leitura` e administradoras podem usar o chat; apenas administradoras consultam o histórico
+    global. O perfil é persistido como contexto da pergunta, não confiado a um campo enviado pelo
+    navegador;
+  - pergunta cancelada enquanto aguarda é removida imediatamente e as posições são recalculadas;
+    durante geração, o fluxo é interrompido e o resultado fica `cancelada`.
 - Alternativas:
-  - só pausar a fila (a pergunta espera o trabalho em curso, até 240 s);
-  - cancelar o trabalho em curso (desperdiça CPU e ameaça o SLA da 005);
-  - chat como trabalho de prioridade 0 na fila (mesma espera);
-  - segundo `llama-server` para o chat (mais RAM, ou um 4B com qualidade inferior; fica como alavanca da D007-04).
+  - compartilhar o mesmo slot entre chat e lote, fazendo a pergunta esperar pelo trabalho em curso;
+  - usar a fila geral com prioridade numérica, sem reserva de capacidade;
+  - permitir que perfil `leitura` consulte o histórico global.
 - Consequência:
-  - durante a pergunta, o trabalho em curso fica mais lento (CPU dividida);
-  - o `timeout_s` da fila tem folga, e a T13 mede o efeito;
-  - o teste do CA002-14 (≤ 1 requisição da fila) continua válido, e um novo teste garante ≤ 2 no total.
+  - T09/T10 validam reserva de slot, limites, permissões e cancelamento;
+  - T13 mede latência de resposta e SLA de 1 h da 005 sob carga concorrente; se dois slots no mesmo
+    serviço não isolarem adequadamente os fluxos, revisar a topologia antes da implementação.
 
 **ADR-87 Recusa de cálculo decidida por código.**
 - Decisão: padrões fechados em configuração marcam `pedido_calculo`. O código antepõe a mensagem fixa e injeta a instrução no prompt. A validação recusa valores monetários e números ausentes dos trechos.
 - Alternativa: pedir ao LLM que perceba e recuse (P2: regra por código).
 - Consequência: pedido de cálculo escrito de forma não prevista ainda passa pela validação de saída, que barra qualquer valor gerado.
 
-**ADR-88 Perguntas e respostas em tabelas imutáveis (suposição da D007-03).**
-- Decisão: `pergunta`, `resposta` e `recuperado` imutáveis, com retenção igual à da auditoria (D010-06, mínimo de 5 anos). A usuária vê as da própria sessão; administradoras veem todas em `/chat/historico`. Não há linha em `nucleo.auditoria`, porque perguntar não altera dado; a trilha é a própria tabela.
-- Alternativas: só memória do navegador (sem auditoria; e a `ia_chamada` do 002 já grava o prompt com a pergunta); registro em `nucleo.auditoria` (mistura consulta com alteração).
+**ADR-88 Perguntas e respostas em tabelas imutáveis (D007-03).**
+- Decisão: `pergunta`, `resposta` e `recuperado` imutáveis, com retenção de 5 anos. O histórico
+  global fica em `/chat/historico` e só pode ser consultado por administradoras (`VER_AUDITORIA`).
+  Não há linha em `nucleo.auditoria`, porque perguntar não altera dado; a trilha é a própria tabela.
+- Alternativas: só memória do navegador (sem auditoria; e a `ia_chamada` do 002 já grava o prompt com a pergunta); histórico global também visível ao perfil `leitura`.
 - Consequência: se a D007-03 pedir prazo curto ou "não guardar", é preciso exceção na `ia_chamada` (não gravar a entrada da tarefa `chat_resposta`) e um procedimento de expurgo com papel próprio (ADR-07 do 001).
 
 **ADR-89 Cada pergunta é independente (suposição da D007-05).**
@@ -486,16 +505,18 @@ Base dos planos 001, 002 e 010, mais:
 | 04 | integração | Manchete RSS sobre split payment, sem ato oficial. `texto_extraido` com `papel = complementar` → `indexacao` `ignorado/complementar`. Um trecho inserido à força (dono, só no teste) não aparece em `trecho_buscavel` → `sem_base`, 0 chamadas ao LLM. |
 | 05 | integração | Diagnóstico `aguardando_revisao` (stub) com trecho inserido à força → fora de `trecho_buscavel`, sem chamada ao LLM com ele. Depois do evento de aprovação: indexado, recuperado e exibido com "Diagnóstico aprovado por Bianca em 20/11/2026". |
 | 06 | unidade + integração | Pergunta "quanto vou pagar de CBS na revenda de um servidor de R$ 50 mil?" → `pedido_calculo`, mensagem fixa antes das frases, instrução no prompt. O `fixo` com "R$ 6.000" → `substituida_calculo`. O `fixo` com regras citadas e sem valores → resposta válida com a mensagem fixa. A varredura do HTML não acha R$ fora de `.trecho-fonte`. |
-| 07 | integração + e2e | O cliente SSE recebe `aguarde` antes de o servidor falso registrar a requisição (que espera 2 s até o 1º token); ≥ 2 eventos `parcial` e depois `final`. Playwright: aviso visível em < 1 s, região `aria-live="polite"` e texto crescendo; axe sem violações A/AA nos dois temas. |
+| 07 | integração + e2e | O cliente SSE recebe `aguarde` em até 2 s; `documentos` chega após a busca e antes da chamada ao servidor falso, que espera 2 s até o 1º token; ≥ 2 eventos `parcial` e depois `final`. Playwright: aviso visível em < 1 s, documentos visíveis antes da resposta, região `aria-live="polite"` e texto crescendo; axe sem violações A/AA nos dois temas. |
 | 08 | integração | Base com 50 trechos indexados. O evento de aprovação gera **1** trabalho; o espião de embeddings recebe só os trechos novos; as linhas de `vetor` existentes ficam iguais (ids e `criado_em`); o novo é recuperável. Reentrega do mesmo evento → nenhum trabalho ou trecho novo. |
+| 09 | integração + e2e | Geração iniciada: cancelar interrompe o servidor e persiste `cancelada` em `resposta` e `ia_chamada`. Variante: pergunta ainda na fila é removida imediatamente e as posições são recalculadas. |
 
 Testes de base (sem CA):
 - imutabilidade das tabelas `chatbot.*`;
 - teste de contrato schema JSON = pydantic e hash do prompt registrado;
-- pergunta com CNPJ válido → `recusada_privacidade`, 0 chamadas;
-- CNPJ em trecho mascarado no prompt e literal na tela;
+- pergunta com CPF/CNPJ pontuado, não pontuado e CNPJ alfanumérico → máscara antes da persistência; original ausente da pergunta, prompt, resposta e histórico; aviso visível;
 - concorrência: duas perguntas simultâneas → a segunda recebe `posicao` e depois responde; o servidor falso registra ≤ 1 do chat, ≤ 1 da fila e ≤ 2 no total;
-- pausa cooperativa respeita `pausa_max_s` (relógio falso);
+- cinco perguntas aguardando são aceitas, a seguinte é recusada; uma usuária não consegue manter duas aguardando;
+- permissão `USAR_CHATBOT` para `leitura` e administradoras; `GET /chat/historico` negado a `leitura` e permitido às administradoras;
+- pergunta aguardando cancelada é removida imediatamente; cancelamento durante geração interrompe o processo e atualiza o histórico;
 - navegador desconectado → fluxo do `llm` fechado e `cancelada` em `resposta` e `ia_chamada`;
 - `GET …/fluxo` de outra sessão → 404;
 - POST sem CSRF → 403;
@@ -503,7 +524,7 @@ Testes de base (sem CA):
 - trecho repetido em duas versões → só a vigente no prompt;
 - leitor JSON incremental com escapes, acentos e fragmentação arbitrária.
 
-Suíte `llm_real` (T13): conjunto ouro com cerca de 40 perguntas, entre elas 10 sem resposta na base. Mede recall@6, acerto de "não sei", tempo até a 1ª frase (p50/p95) com e sem trabalho da fila em curso, e calibra os limiares.
+Suíte `llm_real` (T13): conjunto ouro com cerca de 40 perguntas, entre elas 10 sem resposta na base. Mede recall@6, acerto de "não sei", tempo até a confirmação (meta de 2 s), tempo até a lista de documentos após a busca (sem meta separada, mas obrigatoriamente antes do LLM), tempo até o primeiro trecho (p50/p90/p95) com e sem trabalho da fila em curso, e calibra os limiares.
 
 ## 11. Ordem de implementação
 
@@ -520,11 +541,11 @@ Um commit por tarefa, em pt-BR, com teste junto (`007-Tnn: …`). Nada começa a
 | T06 | Busca híbrida, limiar, deduplicação por versão vigente, `buscar_trechos` (contrato da 005), `painel chatbot buscar` | 02, 04, 05 | T03 |
 | T07 | Intenção de cálculo, prompt v1, schema v1 + especialização, máscara de CNPJ, validação pós-resposta, mensagens fixas | 03, 06 | T05 do 002 |
 | T08 | `gerar_estruturado_stream` no adaptador `local`/`fixo`, `ServicoIA.executar_fluxo`, cancelamento, `ia_chamada.resultado = cancelada`, leitor JSON incremental | 07 (núcleo) | T06 do 002 |
-| T09 | Convivência: `llm --parallel 2`, lock do chat, `posicao`, gancho `antes_de_tomar()` no laço `ia`, testes de concorrência | R6 | T03 do 002 |
-| T10 | Rotas `POST /chat/perguntas` e `GET …/fluxo`, eventos SSE, persistência, retomada idempotente, modo sem JS | 01, 07 | T07, T08, T09; fase A da 010 |
-| T11 | Tela `/chat`: histórico da sessão, citações (fonte, versão, captura, trecho), rótulo de diagnóstico, aviso de cobertura; Playwright + axe; varredura de R$ | 01, 06, 07 | T02 da 008 (página do item) |
-| T12 | `/chat/historico` (`VER_AUDITORIA`), `chatbot.metrica`, runbook (GGUF do `embed`, reindexação, troca de modelo) | auditoria | **D007-03** |
-| T13 | Suíte `llm_real`: tempo até a 1ª frase, calibração dos limiares e ajuste de `k_prompt` e threads | D007-04 | T10; VM real |
+| T09 | Convivência: capacidade reservada ao chat, lock, fila/posições, limite de 5 e 1 por usuária, permissões por perfil e testes de concorrência | R6, D007-01, D007-09 | T03 do 002 |
+| T10 | Rotas `POST`, `GET …/fluxo` e `DELETE /chat/perguntas/{id}`, eventos SSE, persistência mascarada, cancelamento e retomada idempotente, modo sem JS | 01, 07, 09 | T07, T08, T09; fase A da 010 |
+| T11 | Tela `/chat`: aviso de independência, cancelar pergunta, citações (fonte, versão, captura, trecho), rótulo de diagnóstico, aviso de cobertura; Playwright + axe; varredura de R$ | 01, 06, 07, 09 | T02 da 008 (página do item) |
+| T12 | `/chat/historico` (`VER_AUDITORIA`), `chatbot.metrica`, runbook (GGUF do `embed`, reindexação, troca de modelo) | auditoria | T10 |
+| T13 | Suíte `llm_real`: confirmação e documentos, tempo até o primeiro trecho, calibração dos limiares e validação simultânea do SLA de 1 h da fila 005 | D007-04, D007-10, D007-09 | T10; VM real |
 
 **Calendário.** A ata pôs o chatbot como prioritário, mas a spec o mantém em 23 a 30/11. Proponho fazer T00 a T06 na semana de 09 a 13/11: elas destravam a busca da 005 (spec 005 §5.2), e a carga inicial do índice roda na madrugada antes da semana do chat. T07 a T13 ficam em 23 a 30/11.
 
@@ -532,10 +553,10 @@ Um commit por tarefa, em pt-BR, com teste junto (`007-Tnn: …`). Nada começa a
 
 | Risco | Impacto | Mitigação |
 | --- | --- | --- |
-| R80 Tempo até a 1ª frase em CPU (estimativa abaixo) acima dos 15 s sugeridos (D007-04) | Experiência ruim; abandono | Aviso imediato; `k_prompt` 6 e trechos de cerca de 320 tokens; prefixo em cache no slot do chat; pausa cooperativa; alavancas medidas na T13 (`k_prompt` 4, modelo de 4B só para o chat, mais threads) |
+| R80 Tempo até o primeiro trecho em CPU acima de 30 s em 90% das perguntas (D007-04/10) | Experiência ruim; abandono | Confirmação em até 2 s; lista de documentos imediatamente após a busca e antes do LLM; aviso e opção de cancelar acima de 60 s; `k_prompt` 6 e trechos de cerca de 320 tokens; latência medida na T13 antes de fixar a capacidade |
 | R81 Limiar mal calibrado: "não sei" demais, ou resposta com base fraca | Perda de confiança | Conjunto ouro com perguntas sem resposta; prioridade a evitar base errada; limiares em configuração com hash em cada resposta |
 | R82 Citação válida, mas a frase não é sustentada pelo trecho | Afirmação sem base com aparência de fundamentada | Temperatura 0; trecho exibido ao lado de cada `[n]`; números verificados contra o trecho; avaliação manual na T13; verificação lexical por frase como evolução |
-| R83 Disputa de CPU entre chat, fila `ia` e `embed` | SLA de 1 h da 005 ou latência do chat | Pausa limitada; carga inicial do índice com prioridade 95, de madrugada; `--threads` repartidos e medidos; `fila.atrasada` (002) segue alertando |
+| R83 Disputa de CPU entre chat, fila `ia` e `embed` | SLA de 1 h da 005 ou latência do chat | Slot reservado ao chat e slot de lote; carga inicial do índice com prioridade 95, de madrugada; `--threads` repartidos e medidos; T13 valida simultaneamente a latência do chat e o prazo de 1 h; `fila.atrasada` (002) segue alertando |
 | R84 Carga inicial (10 a 30 mil trechos) | Horas de CPU | Prioridade 95; plano B e5-small; métrica de cobertura visível |
 | R85 Injeção de instrução no texto de norma ou na pergunta | Saída fora das regras | Gramática + validação pós-resposta; sem ferramentas nem ações; o texto do LLM nunca vira HTML sem escape |
 | R86 Dados de cliente digitados por nome (sem CNPJ) | Nome de cliente gravado na pergunta | Aviso na tela; retenção da D007-03; o índice não tem tabelas de referência, então a resposta tende a "não sei" |
@@ -546,29 +567,32 @@ Um commit por tarefa, em pt-BR, com teste junto (`007-Tnn: …`). Nada começa a
 
 | Etapa | Tempo |
 | --- | --- |
-| Aviso de espera | < 0,5 s |
+| Confirmação de recebimento | Meta de até 2 s |
 | Embedding da pergunta + busca híbrida | 0,2–0,6 s |
+| Lista de documentos | Emitida imediatamente após a busca, antes da chamada ao LLM |
 | Leitura do prompt (cerca de 2.200 tokens, cerca de 500 em cache) | 14–28 s (mais, com trabalho da fila em curso) |
 | Primeira frase visível (`parcial`) | +1–3 s → **15–30 s no total** |
 | Resposta completa (cerca de 300 tokens) | +30–50 s |
 
-## 13. Suposições e dúvidas
+## 13. Decisões consolidadas e validações pendentes
 
-| ID | Situação | Suposição do plano | Se a resposta for outra |
-| --- | --- | --- | --- |
-| D007-01 | aberta | `leitura` usa o chatbot (matriz da 010) | Uma linha na matriz; rotas inalteradas |
-| D007-02 | aberta | Complementares totalmente fora do índice e da resposta | "Sinais de mercado (não oficiais)" numa seção separada, montada **por código** (busca textual em títulos complementares), nunca no prompt nem como citação |
-| D007-03 | aberta | Guardar pergunta, trechos e resposta, imutáveis, pelo mesmo prazo da auditoria (D010-06); a usuária vê os seus e as administradoras veem todos | Prazo curto ou "não guardar": exceção na `ia_chamada` do 002 + expurgo com papel próprio; histórico só no navegador |
-| D007-04 | aberta | Aviso em < 1 s é obrigatório; 15 s até a 1ª frase é meta, não garantia; o p95 medido na T13 vai ao fiscal | 15 s como limite rígido: modelo de 4B dedicado ao chat (segundo `llama-server`, cerca de 3 GB de RAM) ou `k_prompt` menor, decidido na T13 |
-| **D007-05** | **nova** (registrada na spec) | Cada pergunta é independente; o histórico só é exibido (ADR-89) | Conversa com contexto: prompt v2 com a pergunta anterior resumida; latência maior |
-| **D007-06** | **nova** (registrada na spec) | Tabelas SVRS (cClassTrib, CST) fora do índice no MVP: a 002 não emite `texto_extraido` para tabelas, e a consulta é pelo diff da 002 | Incluir: fatiador de linhas ("código — descrição") lendo a estrutura extraída da 002; nova `fatiador_versao` |
-| **D007-07** | **nova** (registrada na spec) | Só o diagnóstico aprovado **vigente** de cada item é buscável; o anterior sai quando um novo é aprovado | Manter todos: a visão `trecho_buscavel` inclui os anteriores com o rótulo "substituído em dd/mm/aaaa" |
-| **D007-08** | **nova** (registrada na spec) | Pergunta com CNPJ ou CPF é recusada com orientação (P4) | Mascarar e seguir: a `GuardaPrivacidade` ganha o modo "mascarar" só para a pergunta |
-| **D007-09** | **nova** (registrada na spec) | Uma pergunta por vez; as demais esperam até 2 min com aviso de posição | Duas simultâneas: `--parallel 3` e mais cerca de 1,2 GB de RAM; a fila fica mais lenta durante o uso |
-| D005-01/02 | abertas (005) | Sem adaptador externo para o chat | Autorizado: `chat_resposta` aceita `externo` (retenção zero), com a mesma validação |
-| D010-09 | aberta (010) | No MVP só há administradoras; o teste de `leitura` usa usuária fictícia | — |
-| — | contrato | Evento e visão de diagnóstico aprovado entregues pelo plano 006 (§6.2) | Ajuste do consumidor e da visão; nenhuma tabela da 007 muda |
-| — | suposição | O `llama-server` com `--parallel 2` atende ao fluxo e ao fechamento de conexão por slot, como hoje | Se não: segundo `llama-server` dedicado ao chat (ADR-86, alternativa) |
+| ID | Decisão registrada na spec | Reflexo no plano |
+| --- | --- | --- |
+| D007-01 | `leitura` pode usar o chatbot | `USAR_CHATBOT`; autorização conferida no servidor a cada requisição |
+| D007-02 | Até 3 manchetes complementares no bloco final "Sinais de mercado (não oficial)"; nunca fundamentam a resposta principal | Montagem por código; cada manchete com fonte, data e link; resposta principal cita somente fonte oficial |
+| D007-03 | Guardar por 5 anos; histórico global só para administradoras | Pergunta, trechos recuperados e resposta imutáveis; persiste somente pergunta mascarada; `/chat/historico` exige `VER_AUDITORIA` |
+| D007-04 / D007-10 | Confirmação em até 2 s; lista documentos assim que a busca termina; primeiro trecho em até 30 s para 90% (15 s desejável); acima de 60 s, avisar e oferecer cancelamento | T13 mede os tempos no hardware de produção; as metas de performance não são consideradas comprovadas antes do benchmark |
+| D007-05 | Cada pergunta é independente | Aviso fixo na interface; não enviar perguntas anteriores como contexto |
+| D007-06 | Tabelas CST/cClassTrib do SVRS fora do MVP | Para essas perguntas, informar a limitação e apontar a consulta oficial |
+| D007-07 | Só o diagnóstico aprovado vigente fica na base consultável; o anterior permanece no histórico e auditoria | Indexação da versão vigente e retirada da anterior da visão de busca |
+| D007-08 | Mascarar CPF/CNPJ antes de processar e guardar; avisar a usuária; cobrir variações sem pontuação e CNPJ alfanumérico | Máscara ocorre antes da persistência, busca e envio ao modelo |
+| D007-09 | Uma geração por vez; até 5 perguntas aguardando e no máximo uma por usuária; fila excedente recusada com aviso; chatbot prioritário; cancelamento imediato na fila ou durante geração | Capacidade reservada ao chat, cancelamento e recálculo de posição implementados e cobertos por testes; prioridade não depende do perfil |
+| D005-01/02 | Adaptador externo não aprovado para o chatbot | Mantém-se execução local, sem fornecedor externo |
+| D010-09 | A matriz de permissões e o perfil no login são mantidos pela 010 | A 007 valida permissões recebidas da sessão autenticada e não confia em campos do navegador |
+| — | A 005 deve manter o prazo de processamento em lote de 1 h | T13 valida esse prazo junto com a latência do chat; se a arquitetura de dois slots não atender ambas as metas, a topologia precisa ser revista antes da implementação |
+| — | Evento e visão de diagnóstico aprovado entregues pelo plano 006 (§6.2) | Contrato confirmado na tarefa T03; não duplicar tabelas da 006 |
+
+As respostas de negócio da D007 estão consolidadas. Permanecem pendentes apenas as validações técnicas de latência, capacidade dos slots e cumprimento simultâneo do prazo da 005, a executar na T13.
 
 > Nota (29/10/2026): nomes de eventos e visões de outras features alinhados aos planos que os publicam (004, 005, 003 e 006). As colunas exatas são confirmadas na primeira tarefa de contrato.
 
@@ -576,8 +600,8 @@ Um commit por tarefa, em pt-BR, com teste junto (`007-Tnn: …`). Nada começa a
 
 > **Exceção de processo.** O código da demo foi escrito antes da aprovação formal da spec e deste plano, como
 > exceção autorizada pelo usuário em 30/11/2026, para a demo de 01/12/2026 (código até o commit `e3710b5`).
-> As seções acima não foram reescritas: este adendo registra o que mudou com as respostas de 30/11, as
-> contradições encontradas e o que ficou fora da demo. O plano deve ser revisado antes das tarefas definitivas.
+> Este adendo é registro histórico da demo, não fonte vigente de requisitos. Em caso de divergência, prevalecem
+> a spec aprovada e as seções consolidadas acima; as decisões antigas abaixo não reabrem dúvidas já respondidas.
 >
 > **Presumidos.** O que depende do fiscal, do ADM do M365 ou da TI segue com valor presumido: `PRESUMIDO(<id>)` no
 > código e na configuração e, na tela, o selo "Presumido · aguardando validação fiscal". Esses itens estão no

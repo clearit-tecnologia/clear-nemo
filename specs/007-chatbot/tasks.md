@@ -66,47 +66,53 @@ Um commit por tarefa, em pt-BR, com teste junto (`007-Tnn: …`). Nada começa a
   - CA007-05 (integração): Diagnóstico `aguardando_revisao` (stub) com trecho inserido à força → fora de `trecho_buscavel`, sem chamada ao LLM com ele. Depois do evento de aprovação: indexado, recuperado e exibido com "Diagnóstico aprovado por Bianca em 20/11/2026".
 - **Depende de / bloqueio:** T03
 
-### T07 — Intenção de cálculo, prompt v1, schema v1 + especialização, máscara de CNPJ, validação pós-resposta, mensagens fixas
+### T07 — Intenção de cálculo, prompt v1, schema v1 + especialização, máscara de CPF/CNPJ, validação pós-resposta, mensagens fixas
 - **Entrega / CA:** 03, 06
 - **Testes:**
   - CA007-03 (unidade + integração): O `fixo` devolve `citacoes: [7]` com k = 5 → `substituida_citacao` e mensagem `sem_base`. Variantes: frase sem citação, JSON inválido. O corpo enviado ao servidor falso tem `items.enum = [1..5]`.
   - CA007-06 (unidade + integração): Pergunta "quanto vou pagar de CBS na revenda de um servidor de R$ 50 mil?" → `pedido_calculo`, mensagem fixa antes das frases, instrução no prompt. O `fixo` com "R$ 6.000" → `substituida_calculo`. O `fixo` com regras citadas e sem valores → resposta válida com a mensagem fixa. A varredura do HTML não acha R$ fora de `.trecho-fonte`.
 - **Depende de / bloqueio:** T05 do 002
 
-### T08 — `gerar_estruturado_stream` no adaptador `local`/`fixo`, `ServicoIA.executar_fluxo`, cancelamento, `ia_chamada.resultado = cancelada`, leitor JSON incremental
+### T08 — `gerar_estruturado_stream` no adaptador `local`/`fixo`, `ServicoIA.executar_fluxo`, cancelamento imediato, `ia_chamada.resultado = cancelada`, leitor JSON incremental
 - **Entrega / CA:** 07 (núcleo)
 - **Testes:**
-  - CA007-07 (integração + e2e): O cliente SSE recebe `aguarde` antes de o servidor falso registrar a requisição (que espera 2 s até o 1º token); ≥ 2 eventos `parcial` e depois `final`. Playwright: aviso visível em < 1 s, região `aria-live="polite"` e texto crescendo; axe sem violações A/AA nos dois temas.
+  - CA007-07 (integração + e2e): O cliente SSE recebe `aguarde` em até 2 s e `documentos` após a busca, mas antes da chamada ao servidor falso (que espera 2 s até o 1º token); ≥ 2 eventos `parcial` e depois `final`. Playwright: aviso visível em < 1 s, documentos visíveis antes da resposta, região `aria-live="polite"` e texto crescendo; axe sem violações A/AA nos dois temas.
+  - CA007-09 (integração): Com a geração iniciada, cancelar interrompe o servidor imediatamente e grava `cancelada` em `resposta` e `ia_chamada`.
 - **Depende de / bloqueio:** T06 do 002
 
-### T09 — Convivência: `llm --parallel 2`, lock do chat, `posicao`, gancho `antes_de_tomar()` no laço `ia`, testes de concorrência
-- **Entrega / CA:** R6
-- **Testes:** testes de base do plano §10 ligados a esta entrega.
+### T09 — Convivência: slot reservado ao chat, lock, fila/posições, limites e permissões por perfil
+- **Entrega / CA:** R6, D007-01, D007-09
+- **Testes:**
+  - Duas perguntas simultâneas: uma gera; a outra recebe posição e é atendida depois; não há mais de uma geração de chat por vez.
+  - Até cinco perguntas aguardando; a próxima é recusada com aviso; cada usuária mantém no máximo uma aguardando.
+  - `leitura` e administradoras usam o chat; apenas administradoras consultam o histórico global.
+  - Sob carga, o slot reservado ao chat não bloqueia o processamento em lote; a T13 verifica o SLA de uma hora da 005.
 - **Depende de / bloqueio:** T03 do 002
 
-### T10 — Rotas `POST /chat/perguntas` e `GET …/fluxo`, eventos SSE, persistência, retomada idempotente, modo sem JS
-- **Entrega / CA:** 01, 07
+### T10 — Rotas `POST`, `GET …/fluxo` e `DELETE /chat/perguntas/{id}`, eventos SSE, persistência mascarada, retomada idempotente, modo sem JS
+- **Entrega / CA:** 01, 07, 09
 - **Testes:**
   - CA007-01 (integração): Ato conjunto fictício sobre split payment (PDF reportlab → extração 002 → `texto_extraido` → indexação). O LLM `fixo` devolve uma frase com `[1]`. O `final` traz o link `/itens/<id>?versao=<dv>`, a fonte, o hash curto, a data de captura `dd/mm/aaaa` e o trecho; `recuperado.citado = true`; `resposta.resultado = respondida`.
-  - CA007-07 (integração + e2e): O cliente SSE recebe `aguarde` antes de o servidor falso registrar a requisição (que espera 2 s até o 1º token); ≥ 2 eventos `parcial` e depois `final`. Playwright: aviso visível em < 1 s, região `aria-live="polite"` e texto crescendo; axe sem violações A/AA nos dois temas.
+  - CA007-07 (integração + e2e): O cliente SSE recebe `aguarde` em até 2 s e `documentos` após a busca, mas antes da chamada ao servidor falso (que espera 2 s até o 1º token); ≥ 2 eventos `parcial` e depois `final`. Playwright: aviso visível em < 1 s, documentos visíveis antes da resposta, região `aria-live="polite"` e texto crescendo; axe sem violações A/AA nos dois temas.
+  - Pergunta ainda aguardando: `DELETE` remove-a imediatamente e recalcula as posições; só a sessão dona pode cancelar.
 - **Depende de / bloqueio:** T07, T08, T09; fase A da 010
 
-### T11 — Tela `/chat`: histórico da sessão, citações (fonte, versão, captura, trecho), rótulo de diagnóstico, aviso de cobertura; Playwright + axe; varredura de R$
+### T11 — Tela `/chat`: aviso de independência e cancelamento, citações (fonte, versão, captura, trecho), rótulo de diagnóstico, aviso de cobertura; Playwright + axe; varredura de R$
 - **Entrega / CA:** 01, 06, 07
 - **Testes:**
   - CA007-01 (integração): Ato conjunto fictício sobre split payment (PDF reportlab → extração 002 → `texto_extraido` → indexação). O LLM `fixo` devolve uma frase com `[1]`. O `final` traz o link `/itens/<id>?versao=<dv>`, a fonte, o hash curto, a data de captura `dd/mm/aaaa` e o trecho; `recuperado.citado = true`; `resposta.resultado = respondida`.
   - CA007-06 (unidade + integração): Pergunta "quanto vou pagar de CBS na revenda de um servidor de R$ 50 mil?" → `pedido_calculo`, mensagem fixa antes das frases, instrução no prompt. O `fixo` com "R$ 6.000" → `substituida_calculo`. O `fixo` com regras citadas e sem valores → resposta válida com a mensagem fixa. A varredura do HTML não acha R$ fora de `.trecho-fonte`.
-  - CA007-07 (integração + e2e): O cliente SSE recebe `aguarde` antes de o servidor falso registrar a requisição (que espera 2 s até o 1º token); ≥ 2 eventos `parcial` e depois `final`. Playwright: aviso visível em < 1 s, região `aria-live="polite"` e texto crescendo; axe sem violações A/AA nos dois temas.
+  - CA007-07 (integração + e2e): `documentos` aparece antes da primeira frase, com fonte, versão, data e link; aviso visível em < 1 s, texto crescente e axe sem violações A/AA nos dois temas.
 - **Depende de / bloqueio:** T02 da 008 (página do item)
 
-### T12 — `/chat/historico` (`VER_AUDITORIA`), `chatbot.metrica`, runbook (GGUF do `embed`, reindexação, troca de modelo)
+### T12 — Histórico global de administradoras (`VER_AUDITORIA`), `chatbot.metrica`, runbook (GGUF do `embed`, reindexação, troca de modelo)
 - **Entrega / CA:** auditoria
 - **Testes:** testes de base do plano §10 ligados a esta entrega.
-- **Depende de / bloqueio:** **D007-03**
+- **Depende de / bloqueio:** T10
 
-### T13 — Suíte `llm_real`: tempo até a 1ª frase, calibração dos limiares e ajuste de `k_prompt` e threads
-- **Entrega / CA:** D007-04
-- **Testes:** testes de base do plano §10 ligados a esta entrega.
+### T13 — Suíte `llm_real`: latência, calibração dos limiares e validação simultânea do SLA da fila 005
+- **Entrega / CA:** D007-04, D007-10
+- **Testes:** medir confirmação em até 2 s, emissão da lista de documentos após a busca e antes do LLM, primeiro trecho em até 30 s em 90% das perguntas (15 s como meta desejável), aviso/cancelamento após 60 s e processamento em lote dentro de 1 h sob carga concorrente.
 - **Depende de / bloqueio:** T10; VM real
 
 ## Cobertura dos critérios de aceite
@@ -121,6 +127,7 @@ Um commit por tarefa, em pt-BR, com teste junto (`007-Tnn: …`). Nada começa a
 | CA007-06 | T07, T11 |
 | CA007-07 | T08, T10, T11 |
 | CA007-08 | T04, T05 |
+| CA007-09 | T08, T10, T11 |
 
 ## Tarefas com dependência ou bloqueio
 
@@ -136,5 +143,5 @@ Um commit por tarefa, em pt-BR, com teste junto (`007-Tnn: …`). Nada começa a
 | T09 | T03 do 002 |
 | T10 | T07, T08, T09; fase A da 010 |
 | T11 | T02 da 008 (página do item) |
-| T12 | **D007-03** |
-| T13 | T10; VM real |
+| T12 | T10 |
+| T13 | T10; VM real; validar prazo de 1 h da 005 sob carga |
