@@ -1,11 +1,11 @@
 # Tarefas 006 — Revisão e plano de ação
 
-Status: **rascunho** · Spec: 006 (CHECKPOINT 1) · Plano: `plan.md` (rascunho) · Constituição: v1.1 ·
-Data: 29/10/2026 · Semana prevista na spec: 16/11 a 20/11 ·
-demo 01/12: implementado em modo demonstração (ver adendo do plano)
+Status: **aprovado; aguardando dependências técnicas** · Spec: 006 (aprovada) · Plano: `plan.md` (aprovado) · Constituição: v1.1 ·
+Data: 14/12/2026 · Semana prevista na spec: 16/11 a 20/11 (já passou) ·
+demo 01/12: validação demonstrativa, não corresponde à versão final nem ao MVP
 
-**Pré-requisito:** nenhuma tarefa começa antes da aprovação da spec 006 e do plano 006. As
-dependências de outros planos estão na coluna "Depende de / bloqueio" de cada tarefa.
+**Pré-requisito:** aprovação da spec 006 e do plano 006 atendida. As tarefas continuam bloqueadas
+pelas dependências de outras specs, listadas na coluna "Depende de / bloqueio" de cada tarefa.
 
 Gerado a partir das seções 10 e 11 do `plan.md`. Se o plano mudar, regenere este arquivo; não
 edite as tarefas à mão sem atualizar o plano (constituição, regra de processo 6).
@@ -29,9 +29,9 @@ Prioridade: T00 a T03 primeiro (independentes da 005), depois T04 a T07 assim qu
 - **Testes:**
   - CA006-16 (unidade + integração): `ordenar(A=+30, B=+10, C=-2)`, todas de esforço baixo → C, B, A; C com `comece_por_aqui` e motivo "atrasada há 2 dias; esforço baixo". A tela `/acoes` mostra a mesma ordem.
   - CA006-17 (unidade): A com esforço baixo e vencimento em 2 dias aparece antes de B com esforço alto e vencimento em 5 dias.
-  - CA006-18 (unidade): Na mesma faixa de urgência e fora da janela de 2 dias, menor esforço aparece primeiro; a sugestão de IA é exibida separadamente quando divergir da regra.
+  - CA006-18 (unidade + integração): Na mesma faixa de urgência e fora da janela de 2 dias, menor esforço aparece primeiro; a sugestão de IA é exibida separadamente quando divergir da regra.
   - Propriedades: resultado independente da ordem de entrada; determinístico; atrasadas sempre antes.
-- **Depende de / bloqueio:** — (pode começar já)
+- **Depende de / bloqueio:** aprovação formal da spec e do plano; sem dependência técnica.
 
 ### T01 — `NNNN_revisao.sql`: tabelas, gatilhos `exigir_aprovacao` e `validar_versao_acao`, visões, `acoes_para_lembrete`; teste de catálogo de imutabilidade
 - **Entrega / CA:** base
@@ -57,12 +57,12 @@ Prioridade: T00 a T03 primeiro (independentes da 005), depois T04 a T07 assim qu
   - CA006-03 (integração): Ajuste sem fundamento → 422 com a mensagem da 005; nenhuma versão nem decisão. Variações: trecho não literal; "R$" em `como_afeta`.
 - **Depende de / bloqueio:** contrato da 005 §6.1; D006-07
 
-### T05 — Geração de ações: pré-preenchimento, RN16 obrigatória, RN19 protegida, responsável formal e participantes
+### T05 — Geração de ações: pré-preenchimento, RN16 obrigatória, RN19 protegida e alocação a Bianca/Katiane
 - **Entrega / CA:** 05, 06, 07, 13
 - **Testes:**
   - CA006-05 (integração): Diagnóstico aguardando → POST de ações → 409. INSERT direto em `revisao.acao` → `P0002` (gatilho).
   - CA006-06 (integração): Versão aprovada com 3 itens em `o_que_fazer` → GET mostra 3 linhas com prazo = `prazo_sugerido_data` e esforço/justificativa definidos por ação; edição + POST → 3 ações nº 1 com os respectivos esforços.
-  - CA006-07 (integração): POST sem um responsável formal único → 422. Participantes relacionados podem ser múltiplos e não criam responsabilidades formais adicionais.
+  - CA006-07 (integração): POST sem responsável ou com pessoa que não seja Bianca/Katiane → 422; cada ação é atribuída a exatamente uma administradora.
   - CA006-13 (integração): `requer_juridico=true` → a linha RN16 aparece sem o botão remover; POST sem ela ou com o texto alterado → 422; cancelamento excepcional posterior é permitido com justificativa e fica na trilha imutável.
 - **Depende de / bloqueio:** T03; D006-01, D006-09, D006-10
 
@@ -73,20 +73,21 @@ Prioridade: T00 a T03 primeiro (independentes da 005), depois T04 a T07 assim qu
   - D006-14 (integração): Cancelamento excepcional da ação RN16 exige justificativa e grava uma nova mudança com autora, data/hora, estados anterior/novo e referência à decisão; registros anteriores permanecem consultáveis.
 - **Depende de / bloqueio:** T05; D006-08
 
-### T07 — Evidências (`receber_upload`, link), acordo conjunto das administradoras e conclusão; visão `juridico_pendente`
-- **Entrega / CA:** 10, 11, 14, 22
+### T07 — Evidências PDF/DOCX (`receber_upload`), antivírus fail-closed, acordo conjunto e conclusão
+- **Entrega / CA:** 10, 11, 14, 22, 24
 - **Testes:**
   - CA006-10 (integração): Concluir sem evidência → 422. INSERT direto de versão `concluida` → `P0002`.
-  - CA006-11/22 (integração): Upload de PDF + descrição; sem os registros de concordância de Katiane e Bianca, concluir é recusado. Com os dois registros, conclui; o `sha256` em `nucleo.arquivo` confere com os bytes; UPDATE em `evidencia` → `P0001`; auditoria registra upload e acordo.
-  - CA006-14 (integração): Ação RN16 com evidência só de link → concluir recusado (`exige_anexo`). Com PDF e acordo das duas administradoras → `concluida`; `juridico_pendente` vazia; a tela do diagnóstico deixa de mostrar "aguardando jurídico".
-- **Depende de / bloqueio:** T06; D006-05, D006-11
+  - CA006-11/22 (integração): Upload de PDF/DOCX + descrição; sem os registros vigentes de concordância de Katiane e Bianca, concluir é recusado. Com os dois registros, conclui; o `sha256` em `nucleo.arquivo` confere com os bytes; antivirus limpo obrigatório; atualização de evidência recusada; auditoria registra upload e acordo.
+  - CA006-14 (integração): Ação RN16 sem PDF/DOCX verificado → concluir recusado. Com arquivo limpo e acordo das duas administradoras → `concluida`; `juridico_pendente` vazia.
+  - CA006-24 (integração): PNG, link ou extensão falsa → recusa; antivírus indisponível ou resultado inconclusivo → upload bloqueado e nenhuma evidência criada.
+- **Depende de / bloqueio:** T06; D006-05; antivírus disponível; contrato de upload da 010
 
 ### T08 — Pedido de novo diagnóstico (`a_avaliar`) e substituição priorizada
 - **Entrega / CA:** base §5.5, 20
 - **Testes:** CA006-20: novo diagnóstico substitui o anterior, recebe prioridade e alerta o Fiscal; ações abertas do anterior ficam sinalizadas para reavaliação, sem alteração automática.
 - **Depende de / bloqueio:** `solicitar_novo` da 005
 
-### T09 — Telas de revisão: fila priorizada, responsável pela análise, alerta de substituição, histórico, aprovar, ajustar e descartar
+### T09 — Telas de revisão: fila priorizada, alocação da análise, alerta de substituição, histórico, aprovar, ajustar e descartar
 - **Entrega / CA:** 01–04, 15, 19–21
 - **Testes:**
   - CA006-01 (integração): POST aprovar sem justificativa → 422 em pt-BR e 0 linhas em `decisao`. Com justificativa → `aprovado`, auditoria com justificativa e evento `revisao.decidida`. Sessão `leitura` → 403 (`REVISAR_DIAGNOSTICO`).
@@ -96,39 +97,50 @@ Prioridade: T00 a T03 primeiro (independentes da 005), depois T04 a T07 assim qu
   - CA006-15 (integração + a11y): Fila com `baixa_confianca`, `a_avaliar` (com pendências) e contorno de licitação → o HTML contém cada texto e ícone com `aria-label`; axe sem violações A/AA nos dois temas.
   - CA006-19 (integração): Alocação do responsável pela análise registra e exibe quem alocou, para quem e quando.
   - CA006-20 (integração): Substituição alerta o Fiscal e sinaliza ações abertas para reavaliação, sem alterá-las.
-  - CA006-21 (integração): Inclusão, edição, alocação e encerramento de pessoas internas preservam histórico com autora e data/hora; fornecedor externo é recusado.
+  - CA006-21 (integração): Alocação, troca ou encerramento da pessoa responsável pela análise preserva autora, pessoa anterior/nova e data/hora.
 - **Depende de / bloqueio:** T03, T04; base web da 010 (fase A)
 
-### T10 — Telas de ações: gerar ações, plano com ordem sugerida, histórico e escalonamento auditado
-- **Entrega / CA:** 06, 07, 12–14, 16, D006-03
+### T10 — Telas de ações: gerar, alocar administradora, plano com ordem de regra e sugestão de IA
+- **Entrega / CA:** 06, 07, 12–14, 16, 18, 21, 23
 - **Testes:**
   - CA006-06 (integração): Versão aprovada com 3 itens em `o_que_fazer` → GET mostra 3 linhas com prazo = `prazo_sugerido_data` e esforço/justificativa definidos por ação; edição + POST → 3 ações nº 1 com os respectivos esforços.
-  - CA006-07 (integração): POST sem o responsável formal único → 422. Unidade: campos de participantes relacionados não criam nem substituem o responsável formal definido pela RN23.
+  - CA006-07/21 (integração): Cada ação exige exatamente uma administradora responsável; só Bianca ou Katiane são aceitas; troca registra a responsável anterior, nova, autora e data/hora.
   - CA006-12 (integração): Reprogramar com justificativa → versão `motivo=prazo`; auditoria com `antes.prazo`, `depois.prazo`, ator e data. Sem justificativa → 422 e CHECK no banco.
   - CA006-13 (integração): `requer_juridico=true` → a linha RN16 aparece sem o botão remover; POST sem ela ou com o texto alterado → 422; cancelamento excepcional posterior é permitido com justificativa e fica na trilha imutável.
   - CA006-14 (integração): Ação RN16 com evidência só de link → concluir recusado (`exige_anexo`). Com PDF e acordo das duas administradoras → `concluida`; `juridico_pendente` vazia; a tela do diagnóstico deixa de mostrar "aguardando jurídico".
   - CA006-16 (unidade + integração): `ordenar(A=+30, B=+10, C=-2)`, todas de esforço baixo → C, B, A; C com `comece_por_aqui` e motivo "atrasada há 2 dias; esforço baixo". A tela `/acoes` mostra a mesma ordem.
   - CA006-17/18 (unidade): vencimento em até 2 dias supera esforço; dentro da mesma faixa posterior, menor esforço aparece primeiro e a sugestão da IA permanece separada.
-  - D006-03 (integração): após acordo entre Katiane e Bianca fora do sistema, uma administradora pode registrar a anotação informativa, identificando ambas e a justificativa; não exige segunda confirmação, não altera status nem RN23 e não dispara escalonamento ao gestor no MVP. Alerta de atraso, sozinho, não registra acordo nem escalonamento.
-- **Depende de / bloqueio:** T05–T07
+  - CA006-18 (integração): sugestão IA usa apenas IDs de ações abertas existentes, traz motivo por ação e aparece separada; resposta inválida/indisponível não altera `ordenar()`.
+- **Depende de / bloqueio:** T05–T07, T14
 
 ### T11 — `Exportavel` de diagnósticos e ações
 - **Entrega / CA:** exportação (010)
 - **Testes:** testes de base do plano §10 ligados a esta entrega.
 - **Depende de / bloqueio:** T10 da 010
 
-### T12 — Integração do lembrete com a 009 (teste ponta a ponta com canais falsos)
-- **Entrega / CA:** 08, 09
+### T12 — Integração com a 009: lembrete D-3 e escalonamento na caixa de entrada
+- **Entrega / CA:** 08, 09, 23
 - **Testes:**
-  - CA006-08 (integração (006 + 009)): Ação `em_andamento` com prazo em 20/11/2026; relógio em 17/11 → `acoes_para_lembrete` a devolve; o despachante (009) entrega 1 lembrete; nova execução em 17/11 e 18/11 → nenhum novo; envio registrado em `alertas.entrega`. Fecha na T11 da 009.
+  - CA006-08 (integração (006 + 009)): Ação `em_andamento` com prazo em 20/11/2026; relógio em 17/11 → `acoes_para_lembrete` a devolve; o despachante (009) entrega 1 lembrete; nova execução em 17/11 e 18/11 → nenhum novo; envio registrado em `alertas.entrega`. Fecha na T17 da 009.
   - CA006-09 (integração): Ação concluída em 15/11; relógio em 17/11 → a função não a devolve; 0 alertas.
-- **Depende de / bloqueio:** T11 da 009
+  - CA006-23 (integração): depois de transcorridos 5 dias úteis completos desde o vencimento, sem contar fins de semana e feriados, a administradora atribuída recebe um aviso na caixa de entrada, uma vez por ação e prazo. Sem responsável ativo, Bianca e Katiane recebem o texto "Alguém precisa pegar essa atividade". Falha de entrega fica pendente e é reprocessada sem duplicar; e-mail não é enviado no MVP.
+- **Depende de / bloqueio:** T17 da 009
 
 ### T13 — Acessibilidade (axe, teclado, dois temas) das telas novas
 - **Entrega / CA:** 15
 - **Testes:**
   - CA006-15 (integração + a11y): Fila com `baixa_confianca`, `a_avaliar` (com pendências) e contorno de licitação → o HTML contém cada texto e ícone com `aria-label`; axe sem violações A/AA nos dois temas.
 - **Depende de / bloqueio:** T12 da 010
+
+### T14 — Sugestão de ordem por IA
+- **Entrega / CA:** 18
+- **Testes:** sugestão retorna somente IDs de ações abertas presentes na entrada, com uma justificativa por posição; saída inválida ou serviço indisponível não impede a ordem determinística e mostra aviso de indisponibilidade da sugestão.
+- **Depende de / bloqueio:** serviço local de IA (002); T05
+
+### T15 — Recomendação assistida do prazo de guarda
+- **Entrega / CA:** 25
+- **Testes:** recomendação de prazo superior a 5 anos inclui justificativa e fontes verificáveis; sem fontes válidas, não há recomendação; nenhuma alteração da guarda ocorre sem decisão explícita das administradoras.
+- **Depende de / bloqueio:** serviço local de IA (002); T07
 
 ## Cobertura dos critérios de aceite
 
@@ -156,22 +168,27 @@ Prioridade: T00 a T03 primeiro (independentes da 005), depois T04 a T07 assim qu
 | CA006-20 | T08, T09 |
 | CA006-21 | T09 |
 | CA006-22 | T07 |
+| CA006-23 | T12 |
+| CA006-24 | T07 |
+| CA006-25 | T15 |
 
 ## Tarefas com dependência ou bloqueio
 
 | Tarefa | Depende de / bloqueio |
 | --- | --- |
-| T00 | — (pode começar já) |
+| T00 | aprovação formal da spec e do plano; sem dependência técnica |
 | T01 | migração da 005 (`diagnostico.*`); antes dela, fixture de teste |
 | T02 | D006-05, D006-12 (padrões) |
 | T03 | T01 |
 | T04 | contrato da 005 §6.1; D006-07 |
 | T05 | T03; D006-01, D006-09, D006-10 |
 | T06 | T05; D006-08 |
-| T07 | T06; D006-05, D006-11 |
+| T07 | T06; D006-05; scanner antivírus disponível |
 | T08 | `solicitar_novo` da 005 |
 | T09 | T03, T04; base web da 010 (fase A) |
 | T10 | T05–T07 |
 | T11 | T10 da 010 |
-| T12 | T11 da 009 |
+| T12 | T17 da 009 |
 | T13 | T12 da 010 |
+| T14 | T05 do 002; T05 |
+| T15 | T05 do 002; T07 |

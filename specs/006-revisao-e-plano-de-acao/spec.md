@@ -1,6 +1,6 @@
 # Spec 006 — Revisão e plano de ação
 
-Status: **rascunho (CHECKPOINT 1)** · Requisitos: RF07, RF31, RF32, RF36, RN12, RN14, RN15, RN16, RN23, RN24 · Semana: 16/11 a 20/11
+Status: **aprovada em 14/12/2026** · Requisitos: RF07, RF31, RF32, RF36, RN12, RN14, RN15, RN16, RN23, RN24 · Semana: 16/11 a 20/11
 
 ## 1. Objetivo
 
@@ -12,7 +12,7 @@ responsável, prazo e status, lembrete 3 dias antes do vencimento e conclusão s
 
 - **Administradoras**: revisam diagnósticos, criam/gerem ações, concluem com evidência.
 - **Leitura**: consulta o plano.
-- **Responsável da ação**: ver D006-01. A ação mantém um único responsável formal, conforme RN23; outras pessoas relacionadas podem ser registradas com seus papéis e histórico, sem alterar a RN.
+- **Responsável da ação**: ver D006-01. No MVP, cada ação de verificação é atribuída a uma única administradora (Bianca ou Katiane), conforme RN23.
 
 ## 3. Rastreabilidade de requisitos
 
@@ -22,7 +22,7 @@ responsável, prazo e status, lembrete 3 dias antes do vencimento e conclusão s
 | RF32 | Geração de ações a partir do diagnóstico aprovado, com responsável e prazo sugeridos. |
 | RF36 | Plano de ação com responsável, prazo, status e lembrete 3 dias antes do vencimento. |
 | RN15 | Nada vira ação sem aprovação do fiscal. A parte "alerta à diretoria" não se aplica ao MVP. |
-| RN23 | Ação com um único responsável e prazo. O escalonamento ao gestor após 2 dias úteis não está no MVP (ver D006-03). |
+| RN23 | Ação com um único responsável e prazo. A RN23 oficial prevê escalonamento após 2 dias úteis; no MVP, o aviso será enviado depois de transcorridos 5 dias úteis completos desde o vencimento. Fins de semana e feriados não contam, conforme o calendário útil compartilhado. O prazo de 5 dias é uma decisão operacional do MVP e diverge dos 2 dias úteis oficiais; o texto da RN23 permanece inalterado (D006-03). |
 | RN24 | Ação só é concluída com evidência anexada. |
 | RN12 | Diagnóstico `a_avaliar` aparece com as pendências e permite pedir novo diagnóstico (§5.5). |
 | RF07 | Ordem sugerida de início das ações por prazo e esforço, indicando por onde começar (pedido do Fiscal na ata de 27/10/2026; §5.6). |
@@ -51,6 +51,8 @@ Referência: `referencia/requisitos-v1.0.md` (documento de requisitos v1.0). Esc
 - Um item pode receber novo diagnóstico (ex.: nova versão da norma); o anterior fica preservado.
 - Cada diagnóstico recebe uma pessoa responsável pela análise, alocada por uma das administradoras
   (Katiane ou Bianca). A alocação e suas alterações ficam registradas com autora e data/hora.
+- Cada ação é alocada por uma administradora a Bianca ou Katiane; a própria administradora pode
+  alocar a ação para si. A pessoa alocada é o responsável único da ação.
 - Quando um diagnóstico novo substituir outro, ele recebe prioridade para revisão e o sistema
   alerta o Fiscal sobre a substituição e a necessidade de avaliar o novo diagnóstico.
 - As ações ainda abertas relacionadas ao diagnóstico substituído devem ser reavaliadas.
@@ -58,27 +60,34 @@ Referência: `referencia/requisitos-v1.0.md` (documento de requisitos v1.0). Esc
 ### 5.2 Ações
 - Geradas a partir de `o_que_fazer` do diagnóstico **aprovado/ajustado**. A administradora
   confirma, edita, remove ou adiciona ações antes de criá-las.
-- Cada ação: descrição, **um único responsável formal**, prazo (data), **esforço** (`baixo` |
+- Cada ação: descrição, **uma única administradora responsável** (Bianca ou Katiane), prazo (data), **esforço** (`baixo` |
   `medio` | `alto`) e justificativa do esforço definidos por ação, status, diagnóstico de origem,
   item normativo de origem e fundamento. O esforço e sua justificativa podem ser editados antes da
   criação da ação. O esforço agregado do diagnóstico é o maior esforço entre suas ações (D006-10).
-  Outras pessoas relacionadas à demanda podem ser registradas
-  com seu papel, período de participação, autor e data/hora de cada alteração, sem substituir o
-  responsável formal (D006-01).
+  No MVP, as ações de verificação permanecem no time Fiscal; não são alocadas a pessoas de outras
+  áreas nem a fornecedores. Inclusão, troca e encerramento da alocação ficam no histórico.
 - Status: `a_fazer` → `em_andamento` → `concluida`; também `cancelada` (com justificativa).
   Atraso é derivado (`prazo < hoje` e não concluída/cancelada).
 - Mudança de prazo ou responsável exige justificativa e é auditada.
 
 ### 5.3 Lembretes
 - Lembrete **3 dias antes** do prazo, enviado pelo canal de alertas (spec 009) ao responsável.
-- Ação vencida e não concluída: aparece no resumo diário de atrasos e no resumo semanal. Isso é
-  um alerta informativo, não um escalonamento automático; qualquer decisão de escalonar exige
-  acordo entre Katiane e Bianca (D006-03).
+- Ação aberta com mais de 5 dias úteis completos de atraso é escalonada automaticamente pela caixa de
+  entrada da aplicação ao responsável alocado. Fins de semana e feriados não contam. Se não houver responsável
+  disponível, Bianca e Katiane recebem o aviso "Alguém precisa pegar essa atividade". O e-mail
+  fica para uma fase posterior. O envio é único por ação e vencimento; falhas e novas tentativas
+  ficam registradas pela spec 009 (D006-03).
+- Ação vencida também aparece nos resumos diário e semanal.
 
 ### 5.4 Conclusão com evidência
-- Só conclui com **ao menos uma evidência**: arquivo anexado (PDF, imagem, e-mail exportado,
-  planilha) e/ou link, mais descrição.
+- Só conclui com **ao menos uma evidência**: arquivo PDF ou DOCX anexado, com descrição.
+- O arquivo precisa passar pelo antivírus antes de ser aceito. Se o antivírus estiver
+  indisponível ou não confirmar a verificação, o envio é bloqueado; não há aceitação silenciosa
+  nem modo de bypass no MVP.
 - Evidências são arquivadas com hash e são imutáveis.
+- Links externos não são aceitos como evidência no MVP.
+- A guarda mínima é de 5 anos. A IA pode recomendar prazo superior com fontes verificáveis; as
+  administradoras tomam a decisão final, e a recomendação não altera a guarda automaticamente.
 - As administradoras (Katiane e Bianca) avaliam em conjunto se a evidência é suficiente. Se
   ambas concordarem que não é suficiente, a ação permanece aberta e a evidência precisa ser
   complementada; a avaliação e o acordo ficam registrados na auditoria. A conclusão exige o
@@ -106,7 +115,8 @@ Referência: `referencia/requisitos-v1.0.md` (documento de requisitos v1.0). Esc
      acima de 90 dias ou sem data;
   4. dentro da mesma faixa de urgência, menor esforço primeiro; em empate, prazo mais próximo e
      ordem de criação.
-- A IA pode produzir uma sugestão explicada com base em esforço e tempo, mas não altera a ordem
+- No MVP, a IA também produz uma sugestão explicada com base nas ações abertas, esforço e prazo,
+  mas não altera a ordem
   determinada pelas regras. Se divergir, a tela mostra a ordem do sistema e a sugestão da IA lado
   a lado, com os motivos; a decisão de trabalho continua humana.
 - A primeira ação da ordem do sistema é marcada **"Comece por aqui"**. Cada ação mostra o motivo
@@ -181,9 +191,9 @@ Quando a administradora abrir "Gerar ações",
 Então a ação "Submeter ao jurídico" está presente e a tentativa de removê-la é recusada.
 
 **CA006-14 — Manifestação do jurídico** (RN16, RN24)
-Dado a ação "Submeter ao jurídico" em andamento,
-Quando a administradora tentar concluí-la sem anexo,
-Então é recusada; com a manifestação anexada, é concluída e os contornos deixam de mostrar "aguardando jurídico".
+Dada a ação "Submeter ao jurídico" em andamento,
+Quando a administradora tentar concluí-la sem um arquivo PDF ou DOCX verificado,
+Então é recusada; com a manifestação anexada e aceita pelas duas administradoras, é concluída e os contornos deixam de mostrar "aguardando jurídico".
 
 **CA006-15 — Destaques da revisão** (RN12, RN14)
 Dado diagnósticos `baixa_confianca`, `a_avaliar` e com contorno de licitação na fila,
@@ -215,15 +225,31 @@ Dado um diagnóstico novo que substitui outro com ações ainda abertas,
 Quando o sistema registrar a substituição,
 Então o novo diagnóstico recebe prioridade e gera um aviso ao Fiscal; as ações abertas do diagnóstico anterior são sinalizadas para reavaliação e não são alteradas automaticamente.
 
-**CA006-21 — Histórico de participantes**
-Dada uma ação com pessoas relacionadas,
-Quando uma administradora incluir, editar, alocar ou encerrar um vínculo,
-Então a tela mostra quem realizou a mudança e quando, preservando as entradas anteriores.
+**CA006-21 — Histórico de alocação da ação**
+Dada uma ação atribuída a Bianca ou Katiane,
+Quando uma administradora alocar, trocar ou encerrar a alocação,
+Então o sistema preserva o histórico com autora, responsável anterior/nova e data/hora; a ação vigente permanece atribuída a uma única administradora.
 
 **CA006-22 — Acordo sobre evidência**
 Dada uma ação com evidência anexada,
 Quando Katiane e Bianca concordarem que a evidência é suficiente,
 Então o acordo de ambas é registrado e a ação pode ser concluída; sem esse acordo, a conclusão é recusada.
+
+**CA006-23 — Escalonamento automático para a administradora responsável** (RN23)
+Dada uma ação aberta com mais de 5 dias úteis completos de atraso,
+Quando a rotina da 009 processar os escalonamentos,
+Então a administradora alocada recebe um aviso na caixa de entrada da aplicação, uma única vez para aquele vencimento; fins de semana e feriados não contam e a entrega fica registrada.
+Se não houver responsável disponível, Bianca e Katiane recebem "Alguém precisa pegar essa atividade".
+
+**CA006-24 — Upload verificado e tipos permitidos** (D006-05)
+Dado um arquivo que não seja PDF ou DOCX, ou um antivírus indisponível,
+Quando a usuária tentar anexá-lo,
+Então o envio é recusado e nenhuma evidência é aceita.
+
+**CA006-25 — Recomendação de prazo de guarda**
+Dada uma evidência com guarda mínima de 5 anos,
+Quando a IA recomendar prazo superior,
+Então apresenta recomendação e fontes verificáveis para decisão das administradoras, sem alterar automaticamente a política de guarda.
 
 ## 7. Fora do escopo
 
@@ -233,31 +259,33 @@ Então o acordo de ambas é registrado e a ação pode ser concluída; sem esse 
 
 ## 8. Dúvidas em aberto
 
-- **D006-01** `[RESPONDIDA]` Como registrar pessoas de outras áreas e participantes de uma ação sem alterar as regras vigentes de responsabilidade e notificação?
+- **D006-01** `[RESPONDIDA]` Quem pode receber e alocar ações de verificação?
 
-  **Resposta:** Uma ação mantém um único responsável formal, conforme RN23. Também podem ser registradas outras pessoas relacionadas à demanda — por exemplo, quem participa, executa ou já executou parte do trabalho — com seu papel, área, período de participação e histórico de inclusão ou encerramento do vínculo. Esse registro organiza a participação sem criar responsáveis formais adicionais nem alterar as regras vigentes de notificação. Não incluir fornecedor externo. Nenhuma RN é alterada por esta resposta.
+  **Resposta (14/12/2026):** As ações de verificação permanecem no time Fiscal. Uma administradora pode alocar cada ação para Bianca ou Katiane, inclusive para si mesma. A pessoa alocada é a responsável única da ação, preservando a RN23; a alocação e suas alterações ficam auditadas. Não incluir responsáveis de outras áreas ou fornecedores.
 
 - **D006-02** `[RESPONDIDA]` Uma aprovação basta, ou alguns casos (ex.: `requer_juridico = true`) exigem aprovação das duas administradoras? — *Desde 29/10/2026, o jurídico é tratado por ação obrigatória (§5.5).*
 
   **Resposta:** A aprovação no sistema é exclusivamente do Fiscal; basta uma aprovação. A análise jurídica e sua decisão acontecem fora do sistema, em conversas e reuniões. Quando `requer_juridico = true`, continua existindo a ação obrigatória "Submeter ao jurídico", conforme §5.5.
 
-- **D006-03** `[RESPONDIDA]` Como tratar o escalonamento de uma ação vencida sem alterar a RN23?
+- **D006-03** `[RESPONDIDA]` Como tratar o escalonamento de uma ação vencida sem alterar o texto da RN23?
 
-  **Resposta:** O tratamento e qualquer decisão de escalonamento passam pelas administradoras
-  Katiane e Bianca, em acordo entre as duas. O acordo pode ocorrer fora do sistema; uma das
-  administradoras registra o resultado na auditoria, identificando ambas e a justificativa. Não
-  é necessária uma segunda confirmação no sistema. No MVP, esse registro é apenas informativo:
-  não executa nem dispara escalonamento ao gestor, que permanece fora do escopo conforme RN23.
-  Nenhum texto ou comportamento da RN23 é alterado.
+  **Resposta (14/12/2026):** O escalonamento automático entra no MVP. Como as ações ficam no time Fiscal,
+  uma administradora aloca a ação para Bianca ou Katiane; o aviso vai para a pessoa responsável.
+  Se não houver responsável disponível, ambas recebem "Alguém precisa pegar essa atividade".
+  O canal inicial é a caixa de entrada da aplicação; e-mail fica para uma fase posterior. O prazo
+  operacional foi definido como mais de 5 dias úteis completos após o vencimento; fins de semana e
+  feriados não contam. A RN23 oficial prevê 2 dias úteis, portanto o prazo de 5 dias é um desvio
+  operacional do MVP, embora use a mesma unidade. O alerta é deduplicado por ação e vencimento, com tentativas e
+  falhas registradas; não altera o status da ação.
 
 - **D006-04** ✅ **Resolvida**: a própria spec já exige justificativa na aprovação (CA006-01, Princípio 3).
 
 - **D006-05** `[RESPONDIDA]` Tipos e tamanho máximo de arquivo de evidência; prazo de guarda.
 
   **Resposta:**
-  - **Tipos aceitos:** PDF, PNG, JPG, DOCX, XLSX, CSV, TXT, EML e MSG (e-mails). Não aceitar executáveis, scripts nem arquivos compactados (ZIP, RAR), para evitar conteúdo que não possa ser verificado.
+  - **Tipos aceitos:** PDF e DOCX. Links externos não são aceitos como evidência no MVP.
   - **Tamanho máximo:** 25 MB por arquivo.
-  - **Integridade:** o sistema calcula e guarda o hash SHA-256 de cada arquivo no envio e passa o arquivo por antivírus antes de aceitar.
+  - **Integridade:** o sistema calcula e guarda o hash SHA-256 de cada arquivo no envio e passa o arquivo por antivírus antes de aceitar. Se o antivírus estiver indisponível, o envio é bloqueado.
   - **Prazo de guarda:** pelo menos 5 anos, alinhado à D001-09, contados da conclusão ou do cancelamento da ação. A IA analisa se há fundamento para prazo maior, considerando a legislação tributária vigente e notícias concretas e verificáveis. A recomendação deve apresentar suas fontes; a decisão final sobre estender a guarda cabe às administradoras.
 
 - **D006-06** ✅ **Resolvida** (documento v1.0): IDs confirmados: RF31, RF32, RF36, RN15, RN23 e RN24.
@@ -278,9 +306,9 @@ Então o acordo de ambas é registrado e a ação pode ser concluída; sem esse 
 
   **Resposta:** Sim. O esforço e sua justificativa são definidos em cada ação de `o_que_fazer`, conforme o schema atualizado da spec 005. O valor agregado `prioridade.esforco` é calculado por código como o maior esforço entre as ações; as ações não herdam um único valor agregado do diagnóstico.
 
-- **D006-11** `[RESPONDIDA]` Um link sozinho (sem arquivo) vale como evidência? Link não tem hash de conteúdo. Proposta: vale, mas o sistema guarda uma cópia da página quando possível.
+- **D006-11** `[RESPONDIDA]` Um link sozinho vale como evidência?
 
-  **Resposta:** O sistema salva uma cópia da página (PDF ou HTML) e guarda o hash dessa cópia. Se a cópia falhar (página com login, removida ou bloqueada), a evidência é aceita com a marca "link sem cópia", visível na revisão.
+  **Resposta (14/12/2026):** Não. No MVP, evidências são anexos PDF ou DOCX; links externos não são aceitos.
 
 - **D006-12** `[RESPONDIDA]` Prazo padrão da ação "Submeter ao jurídico". Proposta: 10 dias, editável.
 
@@ -297,9 +325,9 @@ Então o acordo de ambas é registrado e a ação pode ser concluída; sem esse 
   Não é necessária a confirmação da segunda administradora. A ação cancelada continua visível no diagnóstico como "cancelada pelo jurídico", fica destacada no histórico e entra no próximo resumo. Corrigir ou complementar o cancelamento cria uma nova mudança, nunca apaga a anterior.
 
 ### Decisões operacionais registradas
-As administradoras podem incluir, editar e encerrar vínculos de participantes e alocar a pessoa
-responsável pela análise. O histórico deve mostrar diretamente quem fez cada inclusão, edição,
-encerramento ou alocação, com data e hora.
+As administradoras podem alocar cada ação de verificação para si ou para a outra administradora.
+Também alocam a pessoa responsável pela análise do diagnóstico. O histórico mostra quem fez cada
+alocação, troca ou encerramento, para quem e quando. No MVP, as ações permanecem no time Fiscal.
 
 ### Decisão sobre substituição de diagnóstico
 Quando um diagnóstico novo substituir outro, ele recebe prioridade e o Fiscal é alertado para

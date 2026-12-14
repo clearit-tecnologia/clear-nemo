@@ -1,6 +1,6 @@
 # Plano 006 — Revisão e plano de ação
 
-Status: **rascunho** · Spec: 006 (CHECKPOINT 1) · Constituição: v1.1 · Base: planos 001, 002 e 010 · Data: 29/10/2026
+Status: **aprovado em 14/12/2026** · Spec: 006 · Constituição: v1.1 · Base: planos 001, 002 e 010 · Revisado: 14/12/2026
 
 > Este plano não muda a base técnica nem o texto de nenhuma RN. Reutiliza do plano 001 o banco, as migrações, `nucleo.tornar_imutavel()`, o outbox e a auditoria. Do plano 002, a fila `nucleo.trabalho` (pedido de novo diagnóstico). Do plano 010, a web, `exige(Permissao)`, `receber_upload`, `acesso.usuaria_vigente`, o padrão "correção = nova versão" (§5.4) e `Exportavel`. O contrato de diagnóstico e esforço por ação deve permanecer alinhado à spec e ao plano 005; divergências entre planos devem ser resolvidas antes do código.
 
@@ -14,8 +14,8 @@ Status: **rascunho** · Spec: 006 (CHECKPOINT 1) · Constituição: v1.1 · Base
   durante a consolidação de duplicidades (D006-09).
   A geração é negada no serviço **e** no banco quando não há aprovação (RN15).
 - **Responsabilidade rastreável.** Cada diagnóstico tem uma pessoa responsável pela análise,
-  alocada por uma administradora; cada ação mantém um responsável formal e pode registrar outras
-  pessoas relacionadas em vínculos históricos, sem alterar RN23 nem notificações.
+  alocada por uma administradora; cada ação é alocada por uma administradora a Bianca ou Katiane,
+  que se torna sua única responsável formal. A pessoa pode alocar a ação para si.
 - **Status das ações em histórico imutável.** Toda mudança (status, prazo, responsável, esforço, descrição) é uma nova linha em `revisao.acao_versao`. Esse é o padrão §5.4 do plano 010, e a escolha está justificada no ADR-62.
 - **Conclusão só com evidência aceita pelas duas administradoras**, garantida também por gatilho no
   banco. As evidências ficam em `nucleo.arquivo` (hash, somente leitura, cobertas pela verificação
@@ -26,6 +26,16 @@ Status: **rascunho** · Spec: 006 (CHECKPOINT 1) · Constituição: v1.1 · Base
   da IA é exibida separada e nunca substitui a ordem da regra (D006-13). A mesma função atende
   006, 008 e 009.
 - **Lembrete D-3:** a 006 define quais ações estão "devidas" (função SQL) e a 009 envia e deduplica.
+- **Escalonamento automático:** ações abertas com mais de 5 dias úteis completos de atraso geram um
+  aviso na caixa de entrada da aplicação para a administradora responsável. Fins de semana e feriados
+  não contam, conforme o calendário útil compartilhado.
+  Sem responsável disponível, o aviso vai para ambas com "Alguém precisa pegar essa atividade".
+  E-mail fica para fase posterior; a 009 registra entrega, falha e tentativas.
+- **Evidências:** somente PDF e DOCX; a verificação antivírus é obrigatória e falha fechada.
+  Links não são aceitos no MVP. A recomendação de prazo de guarda superior a 5 anos usa IA com
+  fontes verificáveis, mas a decisão permanece com as administradoras.
+- **Sugestão de ordem por IA:** incluída no MVP como recomendação separada da ordenação determinística;
+  indisponibilidade da IA não afeta a ordem por regra.
 - **Novo diagnóstico a pedido** para efeito `a_avaliar`, enfileirado pelo serviço da 005.
 - **Substituição de diagnóstico:** o novo recebe prioridade e alerta o Fiscal; ações abertas do
   anterior são sinalizadas para reavaliação, sem alteração automática.
@@ -44,7 +54,7 @@ Status: **rascunho** · Spec: 006 (CHECKPOINT 1) · Constituição: v1.1 · Base
 | `nucleo.arquivo` + `receber_upload` (010) | Evidências (hash SHA-256, gravadas uma vez, somente leitura) |
 | `nucleo.trabalho` (002) | Pedido de novo diagnóstico, enfileirado pelo serviço da 005 |
 | Base web (010): FastAPI + Jinja2, `exige()`, CSRF, `historico_versoes`, `Exportavel`, tema e acessibilidade | Telas de revisão e de plano de ação |
-| `acesso.usuaria_vigente` (010) | Lista de responsáveis formais elegíveis e pessoas autenticadas para alocação/participação (ADR-67) |
+| `acesso.usuaria_vigente` (010) | Confirma as identidades ativas de Bianca e Katiane para alocação das ações; as permissões de administradora são verificadas no servidor |
 | `nucleo.tempo` | "Hoje" em America/Sao_Paulo para atraso, ordem e lembrete |
 | Padrão de testes (001, 010) | Banco clonado de template, provedor OIDC falso, relógio injetável, axe |
 
@@ -66,9 +76,9 @@ Status: **rascunho** · Spec: 006 (CHECKPOINT 1) · Constituição: v1.1 · Base
 | P1 Fonte oficial é a verdade | O ajuste passa pelo validador da 005, que recusa fundamento de fonte `complementar`. A ação herda o fundamento por referência à versão aprovada, sem cópia editável. |
 | P2 A IA interpreta, não calcula | RN16, RN19, a recusa sem aprovação e a ordem sugerida são **código**, com motivo exibido (`regra_versao = ordem-v2`). Ajuste humano com R$ ou sem fundamento é recusado. A ação RN19 permanece quando duplicidades são consolidadas. |
 | P3 Humano no circuito | Nada vira ação sem decisão `aprovado` ou `ajustado`: serviço + gatilho no banco (CA006-05). Toda decisão exige justificativa e é auditada. A ação do jurídico é obrigatória e só é concluída com a manifestação anexada. O lembrete (alerta de plano) só existe para ação criada a partir de diagnóstico aprovado. |
-| P4 Privacidade | As evidências podem conter CNPJ e dados pessoais: ficam só no painel, acessíveis ao time fiscal, nunca entram em prompt (a 007 não as indexa) nem em alerta (o lembrete leva descrição, prazo e link). O download sai como `attachment`, com `nosniff`. |
+| P4 Privacidade | As evidências podem conter CNPJ e dados pessoais: ficam só no painel, acessíveis ao time fiscal, nunca entram em prompt (a 007 não as indexa) nem em alertas. O download sai como `attachment`, com `nosniff`. |
 | P5 Falhar alto | Regras violadas devolvem 422 ou 409 com mensagem em pt-BR. As violações que escapam do serviço são barradas por gatilho (`P0002`). Falha no pedido de novo diagnóstico aparece na tela e segue pelos eventos da 005. Não existe `except: pass`. |
-| P6 CPU primeiro | A 006 não chama IA. O novo diagnóstico vai para a fila `ia` da 002/005. A ordem sugerida é O(n log n) em memória. |
+| P6 CPU primeiro | A sugestão de ordem e a recomendação de guarda usam o serviço local de IA existente; nenhuma chamada a provedor externo. O novo diagnóstico vai para a fila `ia` da 002/005. A ordenação determinística é O(n log n) e continua disponível sem IA. |
 | P7 Rastreabilidade | Decisão, versão de diagnóstico, versão de ação e evidência são imutáveis. Corrigir = nova versão. A auditoria guarda antes e depois (prazo, responsável, status), usuária, data e justificativa. A evidência guarda hash. |
 | P8 Simplicidade | Nenhuma dependência nova, nenhum processo novo. A ordem é calculada na leitura, sem tabela nem rotina de recálculo. |
 | P9 pt-BR | Telas, mensagens, motivos da ordem, eventos e commits em pt-BR. `prazo` é `date`; "hoje" é a data de São Paulo; exibição em `dd/mm/aaaa`. |
@@ -83,7 +93,7 @@ flowchart LR
     SD -- "ajuste" --> S005["Serviço da 005: nova_versao_humana (validadores)"]
     R2["Gerar ações"] --> SG["revisao.geracao: o_que_fazer + RN16 + RN19"]
     R3["Plano de ação"] --> ORD["revisao.ordem.ordenar (função pura)"]
-    R4["Ação: status, prazo, responsável, evidência"] --> SA["revisao.acoes / evidencias"]
+    R4["Ação: status, prazo, administradora responsável, evidência"] --> SA["revisao.acoes / evidencias"]
     SA --> UP["receber_upload (010)"]
     R1 -- "a_avaliar: novo diagnóstico" --> SOL["Serviço da 005: solicitar_novo"]
   end
@@ -96,6 +106,8 @@ flowchart LR
   UP --> ARQ
   SOL -- "nucleo.trabalho (fila ia)" --> DB
   DB -- "revisao.acoes_para_lembrete(hoje)" --> F009["009 despachante: lembrete D-3"]
+  DB -- "revisao.acoes_para_escalonamento(hoje)" --> F009
+  F009 -- "aviso deduplicado" --> INBOX["Caixa de entrada da aplicação"]
   DB -- "visões + ordenar()" --> F008["008 bloco Plano de ação"]
   DB -- "revisao.decidida" --> F007["007: só diagnóstico aprovado entra no conhecimento"]
   INT["vigia: integridade (010)"] --> ARQ
@@ -122,8 +134,8 @@ Prazo, responsável, esforço e descrição podem mudar em `a_fazer` e `em_andam
 
 1. **Aprovar/descartar:** `POST /revisao/{diagnostico}/aprovar|descartar` com `exige(REVISAR_DIAGNOSTICO)` e justificativa. Numa transação: `INSERT revisao.decisao` (o UNIQUE por diagnóstico barra a decisão concorrente), auditoria e evento `revisao.decidida`.
 2. **Ajustar:** o formulário envia `numero_base`. O serviço da 005 valida e cria a versão `humano`, depois a 006 grava a decisão `ajustado` apontando para ela. Tudo numa transação, com auditoria `nova_versao` e `criar`. Erro de validação → 422 com as mensagens da 005 em pt-BR.
-3. **Gerar ações:** o `GET` pré-preenche a partir da versão aprovada. O `POST` recebe a lista final. O serviço confere: aprovação, RN16 presente e intacta, RN19 preservada quando aplicável, um responsável formal por ação, prazo preenchido e esforço da ação. Pessoas participantes podem ser registradas separadamente, sem se tornarem responsáveis formais. Depois grava `acao` + `acao_versao` nº 1, vínculos registrados, auditoria e evento.
-4. **Concluir:** anexar evidência (`receber_upload` → `revisao.evidencia`) e, em seguida, `POST /acoes/{id}/concluir`, que grava a versão `concluida`. O gatilho confere a evidência.
+3. **Gerar ações:** o `GET` pré-preenche a partir da versão aprovada. O `POST` recebe a lista final. O serviço confere: aprovação, RN16 presente e intacta, RN19 preservada quando aplicável, uma administradora responsável (Bianca ou Katiane) por ação, prazo preenchido e esforço da ação. Depois grava `acao` + `acao_versao` nº 1, histórico de alocação, auditoria e evento.
+4. **Concluir:** anexar evidência PDF/DOCX (`receber_upload` → validação de tipo, hash e antivírus → `revisao.evidencia`) e, em seguida, `POST /acoes/{id}/concluir`, que grava a versão `concluida`. Se a verificação de segurança estiver indisponível ou inconclusiva, o upload é recusado. O gatilho confere a evidência e o acordo vigente das duas administradoras.
 5. **Substituição:** quando houver um novo diagnóstico para item com diagnóstico aprovado anterior, a fila prioriza o novo e exibe um aviso interno ao Fiscal. As ações abertas do diagnóstico anterior recebem o sinal `reavaliacao_pendente`; nenhum status, responsável ou prazo é alterado automaticamente.
 
 ## 5. Modelo de dados
@@ -135,11 +147,13 @@ Schema `revisao`. Todas as tabelas são **imutáveis** (`nucleo.tornar_imutavel`
 | `decisao` | `id` uuid, `diagnostico_id` **UNIQUE** (FK 005), `versao_decidida_id` (FK `diagnostico.diagnostico_versao`), `item_id`, `decisao` (`aprovado`/`ajustado`/`descartado`), `justificativa` (CHECK `length(btrim(…)) >= 10`), `ator`, `ator_id`, `decidido_em`. CHECK: `ajustado` exige versão de origem `humano` (conferido no serviço; teste dedicado) |
 | `diagnostico_alocacao_evento` | Histórico append-only de alocação: diagnóstico, pessoa interna responsável pela análise, evento (`alocada`/`substituida`), autora, data/hora e referência à alocação anterior |
 | `acao` | `id` uuid, `diagnostico_id`, `diagnostico_versao_id` (versão aprovada), `item_id`, `origem` (`ia`/`regra_rn16`/`regra_rn19`/`humano`), `indice_o_que_fazer` NULL, `contornos` jsonb NULL (só RN16: textos dos contornos), `exige_anexo` bool (true em RN16), `criada_por`, `criada_em` |
-| `acao_versao` | `id`, `acao_id`, `numero` (UNIQUE com `acao_id`), `versao_anterior_id` NULL, `descricao`, `responsavel_ator_id`, `responsavel_email`, `responsavel_nome` (cópia no momento), `prazo` date, `esforco` (`baixo`/`medio`/`alto`), `justificativa_esforco`, `status` (`a_fazer`/`em_andamento`/`concluida`/`cancelada`), `motivo` (`criacao`/`status`/`prazo`/`responsavel`/`esforco`/`descricao`), `justificativa` NULL, `decisao_referenciada_id` NULL (FK `revisao.decisao`), `autor`, `autor_id`, `criado_em`. CHECK: `justificativa` obrigatória quando `motivo IN ('prazo','responsavel')` ou `status = 'cancelada'` ou volta para `a_fazer`; cancelamento de ação RN16 também exige `decisao_referenciada_id` |
-| `acao_pessoa_evento` | Histórico append-only de pessoas internas relacionadas: ação, pessoa vinculada a `acesso.usuaria_vigente`, papel, área, evento (`incluida`/`alterada`/`encerrada`), autoria, data/hora e valores anteriores/novos; fornecedor externo não pode ser incluído; não concede responsabilidade formal nem altera notificações (D006-01) |
-| `evidencia` | `id` uuid, `acao_id`, `tipo` (`arquivo`/`link`), `arquivo_sha256` NULL (FK `nucleo.arquivo`), `nome_original` NULL, `url` NULL (CHECK `^https://`), `descricao` NOT NULL, `autor`, `anexada_em`. CHECK: exatamente um entre `arquivo_sha256` e `url` |
+| `acao_versao` | `id`, `acao_id`, `numero` (UNIQUE com `acao_id`), `versao_anterior_id` NULL, `descricao`, `responsavel_ator_id` (FK para usuária administradora; Bianca ou Katiane), `responsavel_nome` (cópia no momento), `prazo` date, `esforco` (`baixo`/`medio`/`alto`), `justificativa_esforco`, `status` (`a_fazer`/`em_andamento`/`concluida`/`cancelada`), `motivo` (`criacao`/`status`/`prazo`/`responsavel`/`esforco`/`descricao`), `justificativa` NULL, `decisao_referenciada_id` NULL (FK `revisao.decisao`), `autor`, `autor_id`, `criado_em`. CHECK: justificativa obrigatória quando `motivo IN ('prazo','responsavel')`, `status = 'cancelada'`, ou conclusão direta de `a_fazer`; cancelamento RN16 também exige `decisao_referenciada_id` |
+| `acao_alocacao_evento` | Histórico append-only de alocação da ação a Bianca ou Katiane: pessoa anterior/nova, evento (`alocada`/`alterada`/`encerrada`), administradora autora e data/hora. Uma versão vigente deve ter exatamente uma responsável (RN23) |
+| `evidencia` | `id` uuid, `acao_id`, `arquivo_sha256` FK `nucleo.arquivo`, `nome_original`, `extensao` (`pdf`/`docx`), `antivirus_estado` (`limpo`), `descricao` NOT NULL, `autor`, `anexada_em`. Evidência só é criada após validação de tipo, hash e resultado limpo do antivírus |
 | `evidencia_avaliacao` | Histórico append-only por evidência e administradora: `id`, `evidencia_id`, `acao_id`, `administradora_id`, `numero` (UNIQUE com evidência e administradora), decisão (`suficiente`/`complementar`), observação, data/hora; a conclusão considera a decisão mais recente de cada administradora e exige concordância de Katiane e Bianca sobre a mesma evidência |
 | `pedido_diagnostico` | `id`, `item_id`, `diagnostico_origem_id`, `justificativa` (o que chegou), `trabalho_chave`, `ator`, `criado_em` |
+| `recomendacao_guarda` | `id`, `evidencia_id`, `prazo_recomendado`, `justificativa`, `fontes` (referências verificáveis), `modelo`, `prompt_versao`, `criado_em`, `decisao_admin_id`, `decidido_em`. A recomendação não modifica a retenção sem decisão administrativa |
+| `sugestao_ordem` | `id`, `gerada_em`, `modelo`, `prompt_versao`, `itens` (IDs de ações abertas e ordem sugerida), `justificativas`; saída consultiva, sem autoridade sobre `ordenar()` |
 
 **Garantias no banco** (defesa em profundidade; o serviço já valida antes):
 
@@ -185,10 +199,11 @@ para os casos críticos.
 
 - `revisao.diagnostico_situacao`: `diagnostico_id`, `item_id`, `estado` (`aguardando_revisao`/`aprovado`/`ajustado`/`descartado`), `versao_aprovada_id`, pessoa responsável pela análise vigente, `decidido_em`.
 - `revisao.fila_revisao`: diagnósticos `aguardando_revisao` com os destaques `baixa_confianca`, `contorno_contrato_licitacao`, `a_avaliar` + `pendencias_avaliacao`, `requer_juridico` + contornos, `rn19_prazo_esgotado` e `vigencia_pendente`, mais a relevância do item (004), substituição pendente e ações abertas a reavaliar. A substituição gera aviso interno persistente na tela da fila, sem fornecedor/canal externo. Ordem: substituições novas primeiro, depois relevância `alta`, depois data de criação.
-- `revisao.acao_vigente`: última versão por ação + `origem`, `exige_anexo`, `item_id`, `qtd_evidencias`. Atraso **não** é calculado na visão (depende de "hoje"): o Python usa `nucleo.tempo`.
+- `revisao.acao_vigente`: última versão por ação + `origem`, `exige_anexo`, `item_id`, `qtd_evidencias` e administradora responsável. Atraso **não** é calculado na visão (depende de "hoje"): o Python usa `nucleo.tempo`.
 - `revisao.juridico_pendente`: diagnósticos com ação RN16 não concluída e os contornos marcados "aguardando jurídico" (CA006-14).
-- `revisao.historico_item`: decisões, versões, pedidos, alocações, mudanças de participantes, avaliações de evidência e cancelamentos por `item_id` (CA006-04, CA006-19–22).
-- `revisao.acoes_para_lembrete(p_hoje date, p_dias int)`: ações vigentes `a_fazer`/`em_andamento` com `p_hoje BETWEEN prazo - p_dias AND prazo`. Devolve `acao_id`, `prazo`, `responsavel_email`, `responsavel_nome`, `descricao`, `item_id`. Quem consome é a 009.
+- `revisao.historico_item`: decisões, versões, pedidos, alocações, mudanças de responsável, avaliações de evidência e cancelamentos por `item_id` (CA006-04, CA006-19–22).
+- `revisao.acoes_para_lembrete(p_hoje date, p_dias int)`: ações vigentes `a_fazer`/`em_andamento` com `p_hoje BETWEEN prazo - p_dias AND prazo`. Devolve `acao_id`, `prazo`, `responsavel_ator_id`, `responsavel_nome`, `descricao`, `item_id`. Quem consome é a 009 pela caixa de entrada.
+- `revisao.acoes_para_escalonamento(p_hoje date)`: ações abertas com mais de 5 dias úteis completos de atraso, contados pelo calendário útil compartilhado (`nucleo.calendario`, que exclui fins de semana e feriados nacionais); inclui responsável atual e chave estável `escalonamento:<acao_id>:<prazo>`. Responsável ausente/inativo → Bianca e Katiane com a mensagem de atribuição. O resultado é consumido pela 009 e deduplicado no banco.
 
 ## 6. Contratos com outras features
 
@@ -214,7 +229,7 @@ para os casos críticos.
 ### 6.3 Para 008, 009 e 010
 
 - **008:** bloco "Plano de ação" e "Prioridades da semana" chamam `revisao.ordem.ordenar()` sobre `revisao.acao_vigente` (CA008-06), e a fila de revisão vem de `revisao.fila_revisao`.
-- **009:** `acoes_para_lembrete(hoje, dias)` todo dia. Chave de deduplicação `lembrete:<acao_id>:<prazo>`: uma vez por prazo, e uma reprogramação gera novo lembrete. Atrasadas entram no resumo diário e no semanal como alertas informativos; não são escalonadas automaticamente. Se houver acordo entre Katiane e Bianca para escalonar, uma delas pode registrar esse acordo na auditoria, identificando ambas e a justificativa, sem segunda confirmação no sistema (D006-03). No MVP, o registro é apenas informativo e não executa nem dispara escalonamento ao gestor, que segue fora do escopo conforme RN23; não altera status nem comportamento da RN. O resumo semanal usa `ordenar()` para "Comece por aqui".
+- **009:** `acoes_para_lembrete(hoje, dias)` todo dia. Chave de deduplicação `lembrete:<acao_id>:<prazo>`. Também consome `acoes_para_escalonamento(hoje)` e grava um aviso na caixa de entrada, com chave única `escalonamento:<acao_id>:<prazo>`. A entrega é persistida antes da apresentação; falhas são registradas e reprocessadas sem criar avisos duplicados. O e-mail fica fora do MVP. O escalonamento operacional ocorre após mais de 5 dias úteis completos, sem contar fins de semana e feriados. O resumo semanal usa `ordenar()` para "Comece por aqui".
 - **010:** `Exportavel` `diagnosticos` (item, efeito, decisão, data, autor) e `acoes` (descrição, responsável, prazo, esforço, status, atrasada, posição, motivo, item). As evidências entram na verificação de integridade sem nada novo.
 
 ### 6.4 Interface da ordem sugerida
@@ -232,7 +247,7 @@ Regra `ordem-v2` (D006-13):
 2. **Atrasadas** (`prazo < hoje`) primeiro, da mais antiga à mais recente; desempate por esforço crescente, `criada_em` e `id`.
 3. **Vencimento em até 2 dias** vem em seguida, antes de qualquer ação com prazo maior, independente do esforço; ordenar por prazo e depois por esforço crescente.
 4. As demais são agrupadas por urgência: até 30 dias, 31–90 dias e mais de 90 dias ou sem data. Dentro da faixa, menor esforço primeiro; desempate por prazo, `criada_em` e `id`.
-5. Motivos exibem prazo, urgência e esforço. Se a sugestão da IA divergir, ela aparece separada da ordem calculada por regra; não a substitui.
+5. Motivos exibem prazo, urgência e esforço. No MVP, o `ServicoIA` gera uma lista de IDs de ações abertas em ordem sugerida e uma justificativa curta por posição. A saída é validada contra os IDs recebidos; IDs ausentes ou duplicados invalidam a sugestão inteira. Ela aparece separada da ordem calculada por regra e nunca a substitui. Falha/indisponibilidade da IA deixa a ordenação por regra disponível e informa que a sugestão não foi gerada.
 6. A posição 1 recebe `comece_por_aqui`.
 
 A ordem é calculada em cada leitura com `hoje` de São Paulo, o que cobre "recalcular a cada mudança e na virada do dia" sem estado guardado.
@@ -250,10 +265,14 @@ lembrete: { dias_antes: 3 }                   # RF36
 juridico: { prazo_padrao_dias_uteis: 10 }     # D006-12
 justificativa: { minimo_caracteres: 10 }
 evidencia:                                    # D006-05
-  extensoes: [pdf, png, jpg, docx, xlsx, csv, txt, eml, msg]
+  extensoes: [pdf, docx]
   max_mb: 25
   guarda_minima_anos: 5
-  link_conta_como_evidencia: true             # D006-11; nunca para RN16
+  antivirus_indisponivel: bloquear
+escalonamento:
+  dias_uteis_apos_vencimento: 5                # calendário útil exclui fins de semana e feriados; decisão MVP D006-03
+  canal_mvp: caixa_entrada
+  email: fase_posterior
 ```
 
 Não há variável de ambiente nova. As permissões vêm da matriz da 010:
@@ -272,6 +291,7 @@ Não há variável de ambiente nova. As permissões vêm da matriz da 010:
 | `GET /acoes` (ordem sugerida, filtros por status, responsável e "minhas ações"), `GET /acoes/{id}` | `VER` |
 | `POST /acoes/{id}/status` · `/prazo` · `/responsavel` · `/esforco` · `/evidencias` · `/concluir` · `/cancelar` | `GERIR_ACOES` |
 | `GET /acoes/{id}/evidencias/{ev}` (download `attachment`) | `VER` |
+| `POST /acoes/{id}/recomendacao-guarda/decidir` | `GERIR_ACOES` |
 
 Os destaques (CA006-15) usam texto + ícone com `aria-label`, nunca só cor: "Baixa confiança", "A avaliar: <pendências>", "Contorno com contrato/licitação", "Exige manifestação do jurídico", "Prazo já esgotado pela RN19". "Comece por aqui" também é texto.
 
@@ -305,10 +325,10 @@ Os destaques (CA006-15) usam texto + ícone com `aria-label`, nunca só cor: "Ba
 - Decisão: gatilho em `acao_versao` (§5). A evidência é anexada antes da conclusão, em requisição própria, e a tela de concluir lista as evidências já anexadas.
 - Alternativa: anexo e conclusão na mesma requisição (formulário multiparte grande; repetir o upload se a conclusão falhar).
 
-**ADR-65 Ordem sugerida calculada na leitura, por função pura.**
+**ADR-65 Ordem determinística e sugestão consultiva de IA.**
 - Decisão: `ordenar()` em Python (§6.4), com atrasadas primeiro, depois vencimento em até 2 dias,
-  e as demais por faixa de urgência com menor esforço primeiro. A sugestão da IA é separada,
-  explicável e nunca substitui a ordem da regra (D006-13).
+  e as demais por faixa de urgência com menor esforço primeiro. No MVP, a IA também gera uma
+  sugestão ordenada, com justificativas, exibida separadamente; ela nunca substitui a regra.
 - Alternativas: colocar ações de maior esforço antes das que vencem em até 2 dias; usar a
   sugestão da IA como ordem executável. Ambas foram descartadas para preservar prioridade por prazo
   e decisão humana.
@@ -318,12 +338,20 @@ Os destaques (CA006-15) usam texto + ícone com `aria-label`, nunca só cor: "Ba
 - Decisão: função `acoes_para_lembrete(hoje, dias)`; a 009 deduplica por `lembrete:<acao>:<prazo>`. Se o despachante estiver parado em D-3, o lembrete sai quando ele voltar, até o próprio prazo.
 - Alternativa: a 006 publica `acao.lembrete_devido` por rotina própria (mais um laço e um agendador para a mesma coisa).
 
-**ADR-67 Responsabilidade formal e participantes da ação.**
-- Decisão: cada ação tem um responsável formal único, conforme RN23. Pessoas relacionadas podem
-  ser registradas à parte com papel, área e histórico de vínculo; o cadastro não cria
-  responsabilidades adicionais nem altera notificações (D006-01). O diagnóstico também tem uma
-  pessoa responsável pela análise, alocada por uma administradora, com autoria e horário
-  registrados.
+**ADR-69 Escalonamento automático para a caixa de entrada da aplicação.**
+- Decisão: a 009 consome ações abertas com mais de 5 dias úteis completos de atraso (fins de semana e feriados não contam) e cria um aviso idempotente na caixa de entrada da administradora alocada. Sem responsável disponível, cria um aviso para Bianca e outro para Katiane com "Alguém precisa pegar essa atividade". E-mail fica para fase posterior.
+- Cada ação/vencimento tem uma chave única; a tentativa, falha e eventual sucesso ficam na trilha. Uma falha de entrega não gera novo aviso lógico nem apaga o alerta pendente.
+- O prazo de 5 dias úteis (em vez dos 2 dias úteis da RN23) e o público restrito às administradoras são decisões de escopo do MVP; o texto da RN23 não é alterado.
+
+**ADR-70 Evidência validada e retenção deliberada.**
+- Decisão: apenas PDF/DOCX até 25 MB; verificar extensão, conteúdo real, hash e antivírus antes de criar a evidência. Scanner indisponível ou resultado inconclusivo bloqueia o upload. URL externa não é evidência.
+- A retenção mínima é de 5 anos. O `ServicoIA` local pode recomendar prazo maior com fontes verificáveis; a recomendação é registrada, mas somente decisão explícita das administradoras altera o prazo aplicável.
+- A sugestão de retenção não é uma decisão jurídica automatizada e não altera/exclui arquivos por conta própria.
+
+**ADR-67 Responsabilidade formal da ação restrita ao time Fiscal.**
+- Decisão: uma administradora aloca a ação a Bianca ou Katiane, inclusive a si mesma. A pessoa
+  alocada é a responsável única conforme RN23; a alteração mantém histórico. O diagnóstico também
+  tem uma pessoa responsável pela análise, alocada por uma administradora.
 
 **ADR-68 Novo diagnóstico a pedido pela fila da 005.**
 - Decisão: só para diagnóstico decidido com efeito `a_avaliar`. Exige justificativa ("o que chegou"), grava `pedido_diagnostico` e chama `solicitar_novo`. O diagnóstico anterior e as ações dele permanecem.
@@ -351,24 +379,24 @@ Base dos planos 001 e 010. Enquanto as tabelas reais da 005 não existirem, os d
 | 04 | integração | Descartar com justificativa → `descartado`; POST de ações → 409; `historico_item` mostra o descarte. |
 | 05 | integração | Diagnóstico aguardando → POST de ações → 409. INSERT direto em `revisao.acao` → `P0002` (gatilho). |
 | 06 | integração | Versão aprovada com 3 itens em `o_que_fazer` → GET mostra 3 linhas com prazo sugerido, esforço e justificativa definidos por item; edição + POST → 3 ações nº 1 com os valores correspondentes. |
-| 07 | integração | POST sem exatamente um responsável formal por ação → 422. Vários participantes relacionados são aceitos sem criar responsabilidade formal adicional nem alterar notificações. |
-| 08 | integração (006 + 009) | Ação `em_andamento` com prazo em 20/11/2026; relógio em 17/11 → `acoes_para_lembrete` a devolve; o despachante (009) entrega 1 lembrete; nova execução em 17/11 e 18/11 → nenhum novo; envio registrado em `alertas.entrega`. Fecha na T11 da 009. |
+| 07 | integração | POST sem uma administradora responsável por ação → 422. Só Bianca ou Katiane podem ser alocadas; troca exige justificativa e mantém histórico. |
+| 08 | integração (006 + 009) | Ação `em_andamento` com prazo em 20/11/2026; relógio em 17/11 → `acoes_para_lembrete` a devolve; o despachante (009) entrega 1 lembrete; nova execução em 17/11 e 18/11 → nenhum novo; envio registrado em `alertas.entrega`. Fecha na T17 da 009. |
 | 09 | integração | Ação concluída em 15/11; relógio em 17/11 → a função não a devolve; 0 alertas. |
 | 10 | integração | Concluir sem evidência → 422. INSERT direto de versão `concluida` → `P0002`. |
-| 11 | integração | Upload de PDF + descrição, depois registrar concordância de Katiane e Bianca sobre suficiência → concluir; o `sha256` em `nucleo.arquivo` confere com os bytes; UPDATE em `evidencia` → `P0001`; auditoria `upload` e `nova_versao`. Sem o acordo das duas, conclusão recusada. |
+| 11 | integração | Upload de PDF/DOCX + descrição, depois registrar concordância de Katiane e Bianca sobre suficiência → concluir; o `sha256` em `nucleo.arquivo` confere com os bytes; antivírus limpo obrigatório; extensão/tipo não permitido ou scanner indisponível → upload bloqueado; UPDATE em `evidencia` → `P0001`. Sem acordo, conclusão recusada. |
 | 12 | integração | Reprogramar com justificativa → versão `motivo=prazo`; auditoria com `antes.prazo`, `depois.prazo`, ator e data. Sem justificativa → 422 e CHECK no banco. |
 | 13 | integração | `requer_juridico=true` → a linha RN16 aparece sem o botão remover; POST sem ela ou com o texto alterado → 422. |
-| 14 | integração | Ação RN16 com evidência só de link → concluir recusado (`exige_anexo`). Com PDF e concordância registrada das duas administradoras sobre a evidência → `concluida`; `juridico_pendente` vazia; a tela do diagnóstico deixa de mostrar "aguardando jurídico". |
+| 14 | integração | Ação RN16 sem PDF/DOCX verificado → concluir recusado (`exige_anexo`). Com PDF/DOCX limpo e concordância registrada das duas administradoras → `concluida`; `juridico_pendente` vazia. |
 | 15 | integração + a11y | Fila com `baixa_confianca`, `a_avaliar` (com pendências) e contorno de licitação → o HTML contém cada texto e ícone com `aria-label`; axe sem violações A/AA nos dois temas. |
 | 16 | unidade + integração | `ordenar(A=+30, B=+10, C=-2)`, todas de esforço baixo → C, B, A; C com `comece_por_aqui` e motivo "atrasada há 2 dias; esforço baixo". A tela `/acoes` mostra a mesma ordem. |
 | 17 | unidade | `ordenar(A=baixo,+2; B=alto,+5)` → A, B; vencimento em até 2 dias tem prioridade independente do esforço. |
 | 18 | unidade | Na mesma faixa de urgência e fora da janela de 2 dias, menor esforço vem primeiro; validar também a sugestão IA separada quando divergir. |
 | 19 | integração | Uma administradora aloca a pessoa responsável pela análise; histórico exibe quem alocou, para quem e quando. |
 | 20 | integração + e2e | Diagnóstico novo para item com diagnóstico aprovado anterior: aparece primeiro na fila e gera aviso interno ao Fiscal; ações abertas do anterior ficam sinalizadas para reavaliação sem mudança automática. |
-| 21 | integração | Inclusão, edição, alocação e encerramento de vínculo de pessoa interna registram autora e data/hora e preservam entradas anteriores; tentativa de incluir fornecedor externo é recusada. |
+| 21 | integração | Alocar, trocar ou encerrar responsável da ação registra autora, pessoa anterior/nova e data/hora; só Bianca/Katiane podem receber a alocação e sempre há exatamente uma responsável vigente. |
 | 22 | integração | Conclusão é recusada se faltar o registro vigente de suficiência de Katiane ou Bianca para a mesma evidência; com os dois registros vigentes, concluir é permitido. Uma avaliação posterior `complementar` invalida a concordância anterior daquela administradora. |
 
-Testes de base (sem CA): imutabilidade de todas as tabelas `revisao.*` (também como dono); teste de cobertura de rotas (010); consolidação de duplicidades mantém a ação RN19 e preserva histórico; cancelamento excepcional da RN16 exige justificativa e referência à decisão, registra autoria, horário, estado anterior/novo e mantém todas as versões; escalonamento só é registrado após acordo das duas administradoras, uma delas pode registrar o resultado com ambas as identidades e justificativa, sem segunda confirmação no sistema e sem mudança de status/RN23; pedido de novo diagnóstico só para `a_avaliar` e idempotente; concorrência: duas decisões simultâneas → uma recebe "outra pessoa já decidiu"; download de evidência com `Content-Disposition: attachment` e `nosniff`.
+Testes de base (sem CA): imutabilidade das tabelas `revisao.*`; responsável da ação limitado a Bianca ou Katiane; alteração de responsável gera histórico; escalonamento após mais de 5 dias úteis completos, sem contar fins de semana e feriados, executado uma única vez por ação/vencimento; sem responsável, aviso chega a ambas com o texto acordado; falha da caixa de entrada não duplica aviso e mantém tentativa pendente; e-mail não é exigido no MVP; antivírus indisponível bloqueia o upload; recomendação de guarda apresenta fontes e não altera o prazo sem decisão administrativa; sugestão de IA só contém IDs de ações abertas existentes e falha sem afetar `ordenar()`; pedido de novo diagnóstico idempotente; concorrência de decisões; download de evidência com `Content-Disposition: attachment` e `nosniff`.
 
 ## 11. Ordem de implementação
 
@@ -377,19 +405,21 @@ Um commit por tarefa, em pt-BR, com teste junto. Nada começa antes da aprovaç�
 | # | Tarefa | CA / entrega | Bloqueio |
 | --- | --- | --- | --- |
 | T00 | `revisao.ordem.ordenar()` + testes de unidade e de propriedades | 16, 17, 18 | — (pode começar já) |
-| T01 | `NNNN_revisao.sql`: tabelas, gatilhos `exigir_aprovacao` e `validar_versao_acao`, visões, `acoes_para_lembrete`; teste de catálogo de imutabilidade | base | migração da 005 (`diagnostico.*`); antes dela, fixture de teste |
+| T01 | `NNNN_revisao.sql`: tabelas, gatilhos `exigir_aprovacao` e `validar_versao_acao`, visões, `acoes_para_lembrete` e `acoes_para_escalonamento`; teste de catálogo de imutabilidade | base | migração da 005 (`diagnostico.*`); antes dela, fixture de teste |
 | T02 | `config/revisao.yaml` + carregador validado | base | D006-05, D006-12 (padrões) |
 | T03 | Serviço de decisão: aprovar e descartar, auditoria, evento | 01, 04 | T01 |
 | T04 | Ajuste via `nova_versao_humana` + decisão `ajustado` | 02, 03 | contrato da 005 §6.1; D006-07 |
-| T05 | Geração de ações: pré-preenchimento, RN16 obrigatória, RN19 preservada, responsável formal e participantes | 05, 06, 07, 13 | T03; D006-01, D006-09, D006-10 |
+| T05 | Geração de ações: pré-preenchimento, RN16 obrigatória, RN19 preservada e alocação de responsável formal entre Bianca e Katiane | 05, 06, 07, 13 | T03; D006-01, D006-09, D006-10 |
 | T06 | Versões da ação: status, prazo, responsável, esforço; transições; justificativas | 12 | T05; D006-08 |
-| T07 | Evidências (`receber_upload`, link), avaliação conjunta das administradoras e conclusão; visão `juridico_pendente` | 10, 11, 14, 22 | T06; D006-05, D006-11 |
+| T07 | Evidências PDF/DOCX com antivírus fail-closed, avaliação conjunta das administradoras e conclusão; visão `juridico_pendente` | 10, 11, 14, 22, 24 | T06; antivírus disponível; D006-05 |
 | T08 | Pedido de novo diagnóstico (`a_avaliar`) | base §5.5 | `solicitar_novo` da 005 |
 | T09 | Telas de revisão: fila, alocação do responsável pela análise, alerta de substituição, reavaliação das ações abertas, histórico, aprovar, ajustar e descartar | 01–04, 15, 19–21 | T03, T04; base web da 010 (fase A) |
-| T10 | Telas de ações: gerar ações, plano com ordem sugerida e "Comece por aqui", detalhe da ação e registro auditado de escalonamento | 06, 07, 12–14, 16, D006-03 | T05–T07 |
+| T10 | Telas de ações: gerar ações, alocar Bianca/Katiane, plano com ordem determinística e sugestão de IA separada, detalhe e histórico | 06, 07, 12–14, 16, 18, 19, 23 | T05–T07, T14 |
 | T11 | `Exportavel` de diagnósticos e ações | exportação (010) | T10 da 010 |
-| T12 | Integração do lembrete com a 009 (teste ponta a ponta com canais falsos) | 08, 09 | T11 da 009 |
+| T12 | Integração com a 009: lembrete D-3 e escalonamento na caixa de entrada, deduplicação, retry e fallback para ambas | 08, 09, 23 | T17 da 009 |
 | T13 | Acessibilidade (axe, teclado, dois temas) das telas novas | 15 | T12 da 010 |
+| T14 | Serviço de sugestão de ordem por IA, schema restrito a IDs existentes e testes; falha não afeta regra | 18 | T05 do 002; T05 |
+| T15 | Recomendação assistida de guarda superior a 5 anos, com fontes verificáveis e decisão administrativa explícita | 25 | Serviço de IA local do 002; T07 |
 
 Prioridade: T00 a T03 primeiro (independentes da 005), depois T04 a T07 assim que o contrato da 005 estiver fixado.
 
@@ -399,10 +429,10 @@ Prioridade: T00 a T03 primeiro (independentes da 005), depois T04 a T07 assim qu
 | --- | --- | --- |
 | R1 A 005 ainda não tem plano; o contrato §6.1 pode mudar | Retrabalho no ajuste e na geração | Contrato explícito aqui; fixture de teste; revisão cruzada quando o plano 005 for escrito |
 | R2 Esforço único por diagnóstico | O desempate da RF07 não diferencia ações do mesmo diagnóstico | Esforço e justificativa por ação no schema da 005; resumo do diagnóstico = maior esforço entre as ações (D006-10) |
-| R3 Alocação e participação sem rastreabilidade | Não fica claro quem analisa ou quem participou da ação | Histórico imutável registra pessoa, papel, alocação/alteração, autora e data/hora (D006-01) |
+| R3 Alocação sem rastreabilidade | Não fica claro quem analisa ou quem é responsável pela ação | Histórico imutável registra pessoa, papel, alocação/alteração, autora e data/hora (D006-01) |
 | R4 Esforço passa à frente de ação que vence em até 2 dias | Ação urgente fica atrasada | Prazo de até 2 dias tem prioridade; sugestão da IA aparece separada (D006-13) |
 | R5 Evidências com dados pessoais ou de clientes | Exposição (LGPD) | Só o time fiscal acessa; nunca vão para IA nem alerta; download `attachment`; retenção pela D006-05 |
-| R6 Link como evidência não tem hash do conteúdo | Prova frágil em auditoria | Link nunca vale para RN16; D006-11; a descrição é obrigatória |
+| R6 Arquivo malicioso ou scanner indisponível | Malware armazenado ou evidência não verificada | Somente PDF/DOCX; verificar conteúdo, hash e antivírus; indisponibilidade bloqueia upload |
 | R7 Disco cresce com anexos | Falta de espaço | Limite de 25 MB; deduplicação por conteúdo (001); monitorar o volume |
 | R8 "Hoje" calculado em UTC por engano | Atraso e lembrete com um dia de erro | Sempre `nucleo.tempo.hoje_local()`; teste perto da meia-noite UTC (21h em São Paulo) |
 | R9 Decisão definitiva incomoda na prática | Pedido para "desfazer" | Novo diagnóstico a pedido; D006-08 |
@@ -411,15 +441,15 @@ Prioridade: T00 a T03 primeiro (independentes da 005), depois T04 a T07 assim qu
 
 | ID | Decisão vigente | Efeito no plano |
 | --- | --- | --- |
-| D006-01 | Um responsável formal por ação; participantes e pessoa responsável pela análise têm papéis e histórico; alocação pela administração, sem alterar notificações ou RN | Registrar pessoa, papel, área, período, autora e data/hora |
+| D006-01 | Uma administradora aloca cada ação para Bianca ou Katiane; a alocada é a única responsável formal. Responsável pela análise do diagnóstico também é alocada por uma administradora | Guardar alocação anterior/nova, autora e data/hora; sem responsáveis externos ao Fiscal |
 | D006-02 | Uma aprovação do Fiscal basta; análise jurídica é fora do sistema | Uma decisão por diagnóstico |
-| D006-03 | Acordo entre Katiane e Bianca pode ser registrado por uma delas, identificando ambas e a justificativa; no MVP é anotação informativa, sem executar escalonamento ao gestor nem mudar RN23 | `nucleo.auditoria` registra a anotação e autoria; não muda status e não dispara escalonamento |
-| D006-05 | Arquivos permitidos conforme spec 006, máximo 25 MB; guarda mínima de 5 anos | IA pode recomendar prazo maior com fontes sobre legislação tributária atual e notícias concretas; administradoras decidem |
+| D006-03 | Escalonamento automático entra no MVP após mais de 5 dias úteis completos de atraso; fins de semana e feriados não contam; caixa de entrada da aplicação; e-mail em fase posterior; responsável alocado recebe, ou ambas recebem fallback | 009 idempotente, com tentativas/falhas auditadas; texto da RN23 não muda; prazo do MVP difere dos 2 dias úteis oficiais e fica registrado como desvio de escopo |
+| D006-05 | Somente PDF/DOCX até 25 MB; antivírus obrigatório e fail-closed; guarda mínima de 5 anos | IA local pode recomendar prazo maior com fontes verificáveis; decisão explícita das administradoras; sem link como evidência |
 | D006-07 | `requer_juridico` herdado não pode ser removido | Validação na criação da versão humana |
 | D006-08 | Decisão final; ações concluídas/canceladas são terminais; concluir de `a_fazer` é permitido com evidência e justificativa | Travas de transição e testes |
 | D006-09 | RN19 é preservada ao consolidar duplicidades | Unir duplicadas à ação RN19 e manter trilha |
 | D006-10 | Esforço e justificativa por ação; esforço agregado do diagnóstico é o maior das ações | Alinhado ao schema atualizado da spec e do plano 005 |
-| D006-11 | Link pode ser evidência comum com cópia/hash quando possível; link não conclui RN16 | Registrar falha de cópia sem invalidar o link para ação comum |
+| D006-11 | Links externos não são aceitos como evidência no MVP | Evidência somente PDF/DOCX verificado |
 | D006-12 | Prazo padrão jurídico: 10 dias úteis, editável; se a vigência vier antes, 2 dias úteis antes dela | Função de prazo útil |
 | D006-13 | Regra: atrasadas, vencimento em até 2 dias, urgência (≤30, 31–90, >90/sem data) e menor esforço primeiro; IA sugere à parte | `ordem-v2`; CA006-17/18 |
 | D006-14 | RN16 pode ser cancelada excepcionalmente com justificativa, histórico e destaque; sem segunda aprovação | Não bloquear cancelamento no gatilho; auditar como nova versão |
@@ -440,6 +470,12 @@ Prioridade: T00 a T03 primeiro (independentes da 005), depois T04 a T07 assim qu
 >
 > **Ambiente da demo.** Banco separado `painel_demo`, só dados fictícios (`painel demo semear`, etapas 003 a 009),
 > `PAINEL_AMBIENTE=demo`, login de teste e IA pelo adaptador `fixo`. Roteiro: `docs/demo-roteiro.md`.
+
+### Registro histórico da demo (não representa decisões vigentes)
+
+As respostas abaixo foram registradas durante a validação da demo. As decisões atuais dos itens D006-01,
+D006-03, D006-05, D006-11 e D006-13 estão consolidadas nas seções anteriores e na tabela de decisões
+vigentes (§13); em caso de divergência, prevalecem aquelas decisões.
 
 ### Respostas de 30/11
 
