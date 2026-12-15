@@ -6,7 +6,7 @@ Status: **rascunho** · Spec: 010 (CHECKPOINT 1) · Constituição: v1.1 · Base
 
 ## 1. Resumo
 
-- **Web renderizada no servidor:** FastAPI + Jinja2, sem SPA e sem etapa de build de JavaScript. O JS é mínimo e progressivo: alternância de tema e streaming do chatbot. A web é um processo `web` novo da mesma imagem, servido por uvicorn.
+- **Web renderizada no servidor:** *(superado em 15/12/2026: a interface oficial é o React; ver ADR-01 e a atualização de 15/12/2026 no fim)* FastAPI + Jinja2, sem SPA e sem etapa de build de JavaScript. O JS é mínimo e progressivo: alternância de tema e streaming do chatbot. A web é um processo `web` novo da mesma imagem, servido por uvicorn.
 - **SSO por OIDC (fluxo de código + PKCE)** com Authlib, igual para o Entra ID e para um **provedor de teste falso**, que só existe em dev e no CI. Não há login local. Produção recusa subir com o provedor de teste. O perfil vem de app roles **ou** de grupos, escolhido por configuração (D010-01 segue em aberto).
 - **Sessão guardada no PostgreSQL:** o cookie só carrega um identificador opaco. A sessão expira por inatividade e por tempo máximo, o logout a revoga e o CSRF usa token por sessão mais conferência de `Origin`. Os tokens do Entra ID não são guardados depois do login.
 - **Autorização no servidor** por permissão declarada em cada rota, a partir da matriz da §5.2 da spec. Um teste falha se alguma rota não declarar permissão. Negação = 403 em pt-BR + auditoria + evento `seguranca.acesso_negado`.
@@ -246,7 +246,7 @@ Serviço `web`: mesma imagem, `command: painel web executar`, `depends_on: migra
 
 ## 8. Decisões técnicas (ADRs curtos)
 
-**ADR-01 Base web: FastAPI + Jinja2, renderização no servidor.**
+**ADR-01 Base web: FastAPI + Jinja2, renderização no servidor.** *(Revisto em 15/12/2026 pelo Kaike: a interface oficial passa a ser o React sobre a API `/api`. Ver "Atualização de 15/12/2026" no fim deste plano. O texto abaixo fica como histórico.)*
 - Contexto: as telas de 003, 006, 007 e 008 são formulários, tabelas, filtros e um chat com streaming; a equipe é pequena e o projeto é só Python.
 - Decisão: FastAPI com rotas síncronas e Jinja2. JS próprio mínimo (tema, streaming), sem etapa de build e com melhoria progressiva: formulários funcionam sem JS.
 - Alternativas: SPA React/Vite + API (Node no build, API e CSRF em duplicidade, estado no cliente, P8); Django (ORM e migrações conflitam com o ADR-02 do plano 001); Flask (viável, mas sem a injeção de dependências usada por `exige()` e sem a integração com pydantic e OpenAPI, útil para o RNF25 no futuro); htmx (adiado, mas pode entrar como arquivo único incorporado ao repositório se a 008 mostrar necessidade).
@@ -463,3 +463,23 @@ Um commit por tarefa, em pt-BR, com teste junto. Nada começa antes da aprovaç�
 
 Nenhum valor presumido próprio da fase A. As contas de teste não são de pessoas: as senhas ficam fora do
 repositório (`env/web.env` com hash e arquivo privado do usuário).
+
+## Atualização de 15/12/2026 — React como interface oficial (ADR-01 revisto)
+
+> Decisão do Kaike, dono desta spec, em 15/12/2026: "a prioridade é React agora". Registrada a pedido dele pelo
+> responsável pelas specs 008 e 009, que já a aplicaram no ADR-100 do plano 008. As demais seções deste plano não
+> foram reescritas.
+
+**ADR-01 (revisto) Interface: React sobre a API, base no servidor.**
+- Decisão: a interface oficial é o React (Vite, em `web/`), servido em `/app` e consumindo a API `/api` (JSON,
+  OpenAPI versionado, RNF25). Já existe no código desde 07/12/2026 (`api.criar_roteador()` e `rotas_app_react`).
+- O que continua no servidor: sessão, SSO, autorização (`exige()`), auditoria, erros em pt-BR e todas as regras de
+  negócio. O React não decide permissão, ordem, janela nem contagem.
+- Telas Jinja2: param de receber funcionalidade nova e saem conforme o React cobre cada feature (na 008, T12 do
+  plano 008).
+- Consequência para a P8 (simplicidade): o build passa a usar Node (Vite). É uma exceção ao que a §3 deste plano
+  dizia ("sem SPA, sem Node no build"), justificada pela decisão de produto.
+
+**A revisar na próxima revisão deste plano (dono: Kaike):** §1 e §3 (P8); §9 (dependências de front: React, Vite,
+Node no build); §10 e T12 (Playwright e axe rodando sobre o React); serviço web no Compose servindo o build do
+React; proteção contra CSRF nas rotas da API que alteram dados.
