@@ -24,7 +24,7 @@ responsável, prazo e status, lembrete 3 dias antes do vencimento e conclusão s
 | RN15 | Nada vira ação sem aprovação do fiscal. A parte "alerta à diretoria" não se aplica ao MVP. |
 | RN23 | Ação com um único responsável e prazo. A RN23 oficial prevê escalonamento após 2 dias úteis; no MVP, o aviso será enviado quando a ação aberta tiver mais de 5 dias úteis completos de atraso (contagem exata em D006-19). Fins de semana e feriados não contam, conforme o calendário útil compartilhado. O prazo de 5 dias é uma decisão operacional do MVP e diverge dos 2 dias úteis oficiais; o texto da RN23 permanece inalterado (D006-03). Há um segundo desvio: a RN23 oficial escala ao gestor da área, e no MVP o aviso vai para as duas administradoras, Bianca e Katiane (D006-16). |
 | RN24 | Ação só é concluída com evidência anexada. |
-| RN12 | Diagnóstico `a_avaliar` aparece com as pendências e permite pedir novo diagnóstico (§5.5). |
+| RN12 | Diagnóstico `a_avaliar` aparece com as pendências e permite pedir novo diagnóstico (§5.5). O pedido de novo diagnóstico fica para a próxima entrega (D006-25); até lá, o diagnóstico mostra as pendências. |
 | DIA-02 | Ordem sugerida de início das ações por prazo e esforço, indicando por onde começar (§5.6). ID local, já usado na spec 005: pedido do Fiscal na ata de 27/10/2026, que o ligou ao RF07. O RF07 do documento v1.0 trata de outra coisa (extrair data de vigência e prazos de adequação) e não é coberto por esta spec. A ata previa que a IA ordenasse as ações; pela D006-13, a ordem é calculada por código e a IA só sugere. |
 | RN14 | Diagnóstico de baixa confiança e contorno com contrato, licitação ou estrutura societária aparecem destacados na revisão (§5.5). O gatilho de impacto ≥ R$ 100 mil da RN14 oficial fica fora do MVP, porque o diagnóstico não traz valores em R$ (Princípio 2; D006-17). |
 | RN16 | Diagnóstico com `requer_juridico` gera a ação obrigatória "Submeter ao jurídico" (§5.5). |
@@ -89,17 +89,18 @@ Referência: `referencia/requisitos-v1.0.md` (documento de requisitos v1.0). Esc
   responsável disponível, o aviso traz o texto "Alguém precisa pegar essa atividade". O e-mail
   fica para uma fase posterior. O envio é único por ação, vencimento e destinatária; falhas e novas tentativas
   ficam registradas pela spec 009 (D006-03).
-- Ação vencida também aparece nos resumos diário e semanal.
+- Não há aviso no dia do vencimento; a ação vencida aparece nos resumos diário e semanal (D006-26).
 
 ### 5.4 Conclusão com evidência
 - Só conclui com **ao menos uma evidência**: arquivo PDF ou DOCX anexado, com descrição.
 - O arquivo precisa passar pelo antivírus antes de ser aceito. Se o antivírus estiver
   indisponível ou não confirmar a verificação, o envio é bloqueado; não há aceitação silenciosa
-  nem modo de bypass no MVP.
+  nem modo de bypass no MVP. O antivírus é local e offline, instalado na VM pela TI (D006-24).
 - Evidências são arquivadas com hash e são imutáveis.
 - Links externos não são aceitos como evidência no MVP.
 - A guarda mínima é de 5 anos, contados da conclusão ou do cancelamento da ação (D006-05). A IA pode recomendar prazo superior com fontes verificáveis; as
   administradoras tomam a decisão final, e a recomendação não altera a guarda automaticamente.
+  A recomendação pela IA fica para a próxima entrega (D006-25).
 - No MVP, a avaliação de que a evidência é suficiente é feita por Katiane e Bianca, em acordo,
   **fora do sistema**. O sistema não pede nem registra esse acordo: basta a evidência anexada e
   verificada para concluir a ação. A conclusão fica na auditoria com autora e data/hora (D006-21).
@@ -117,7 +118,7 @@ Referência: `referencia/requisitos-v1.0.md` (documento de requisitos v1.0). Esc
 - Se a ação for cancelada (D006-14), ela aparece com o rótulo "Jurídico cancelado — ver
   justificativa", e os contornos passam a "sem manifestação do jurídico" (D006-22).
 - Diagnóstico `a_avaliar`: a administradora pode pedir novo diagnóstico do item quando a
-  informação faltante chegar; o novo segue o fluxo do §5.1.
+  informação faltante chegar; o novo segue o fluxo do §5.1. *(Próxima entrega, D006-25.)*
 
 ### 5.6 Ordem sugerida de início (DIA-02)
 - O plano de ação mostra as ações abertas (`a_fazer` e `em_andamento`) numa **ordem sugerida de
@@ -176,7 +177,7 @@ Então a criação é recusada.
 **CA006-08 — Lembrete** (RF36)
 Dado uma ação `em_andamento` com prazo em 27/11/2026 (sexta-feira),
 Quando chegar 24/11/2026,
-Então o responsável recebe o lembrete uma única vez, e o envio é registrado.
+Então o responsável recebe o lembrete uma única vez, o envio é registrado e nenhum outro aviso sai em 27/11, dia do vencimento (D006-26).
 E, para uma ação com prazo em 01/12/2026 (terça-feira), cujo D-3 cai no sábado, o lembrete sai na sexta-feira 27/11/2026.
 
 **CA006-09 — Lembrete não repetido para concluída** (RF36)
@@ -260,7 +261,7 @@ Dado um arquivo que não seja PDF ou DOCX, ou um antivírus indisponível,
 Quando a usuária tentar anexá-lo,
 Então o envio é recusado e nenhuma evidência é aceita.
 
-**CA006-25 — Recomendação de prazo de guarda**
+**CA006-25 — Recomendação de prazo de guarda** *(próxima entrega, D006-25)*
 Dada uma evidência com guarda mínima de 5 anos,
 Quando a IA recomendar prazo superior,
 Então apresenta recomendação e fontes verificáveis para decisão das administradoras, sem alterar automaticamente a política de guarda.
@@ -273,6 +274,8 @@ Então apresenta recomendação e fontes verificáveis para decisão das adminis
 - Gatilho de impacto ≥ R$ 100 mil da RN14 (D006-17).
 - Intermediação com TI ou outras áreas nas ações da RN19 (D006-15).
 - Registro, no sistema, do acordo das administradoras sobre a suficiência da evidência; o acordo acontece fora do sistema (D006-21).
+- Nesta entrega (até 23/12/2026), sem pedido de novo diagnóstico para `a_avaliar` e sem recomendação de guarda pela IA (CA006-25); os dois ficam para a próxima entrega (D006-25).
+- Aviso no dia do vencimento (D006-26).
 
 ## 8. Dúvidas em aberto
 
@@ -379,6 +382,22 @@ Então apresenta recomendação e fontes verificáveis para decisão das adminis
 - **D006-23** `[RESPONDIDA]` Como é sugerido o responsável na geração de ações? O RF32 oficial exige responsável **e** prazo sugeridos, mas o schema da spec 005 traz só `area_sugerida`. Proposta: sugerir a pessoa responsável pela análise do diagnóstico (§5.1), editável antes da criação; incluir a verificação no CA006-06.
 
   **Resposta (15/12/2026):** Por padrão, o responsável sugerido é a Bianca, que depois faz a alocação.
+
+- **D006-24** `[RESPONDIDA]` Há antivírus disponível na VM? A §5.4 manda bloquear o envio de evidência quando o antivírus estiver indisponível, e a conclusão exige evidência. Hoje o código da demo não tem antivírus e grava cada arquivo como "sem verificação". Sem antivírus, nenhuma ação pode ser concluída. Proposta: a TI instala um antivírus local e offline na VM (por exemplo, ClamAV) antes de 23/12/2026.
+
+  **Resposta (15/12/2026):** Seguir com a proposta: a TI instala um antivírus local e offline na VM antes de 23/12/2026.
+
+- **D006-25** `[RESPONDIDA]` O que entra até 23/12/2026? Comparado à spec, faltam no código: mudar prazo ou responsável depois de criada a ação (CA006-12, CA006-21), responsável pela análise do diagnóstico (CA006-19), substituição de diagnóstico (CA006-20), pedido de novo diagnóstico para `a_avaliar` (§5.5), recomendação de guarda pela IA (CA006-25) e inclusão de ação nova na geração (§5.2). Além disso, é preciso corrigir o que já existe: responsável única, Bianca sugerida, escalonamento para as duas, lembrete no dia útil anterior e evidência só PDF/DOCX. Proposta: até 23/12, as correções e os três primeiros itens que faltam (mudar prazo/responsável, incluir ação nova, responsável pela análise); substituição, novo diagnóstico e recomendação de guarda logo depois.
+
+  **Resposta (15/12/2026):** Entram até 23/12/2026 as correções e os itens 1 a 4: mudar prazo ou responsável, incluir ação nova na geração, responsável pela análise do diagnóstico e substituição de diagnóstico. O pedido de novo diagnóstico para `a_avaliar` e a recomendação de guarda pela IA ficam para a próxima entrega.
+
+- **D006-26** `[RESPONDIDA]` Mantém o alerta "vence hoje"? O código manda um segundo aviso no dia do vencimento, que a spec não prevê (§5.3 fala só do lembrete D-3, uma única vez, e do escalonamento). Proposta: retirar; a ação vencida já aparece nos resumos diário e semanal.
+
+  **Resposta (15/12/2026):** Seguir com a proposta: não há aviso no dia do vencimento.
+
+- **D006-27** `[RESPONDIDA]` O que fazer com as ações já gravadas na demo? Elas têm executor de outras áreas, evidências por link e tipos de arquivo que a spec não aceita. Proposta: são só dados de demonstração; apagar e recriar a demo com as regras aprovadas.
+
+  **Resposta (15/12/2026):** Apagar as ações da demo e montar uma nova semente com as regras aprovadas.
 
 ### Decisões operacionais registradas
 As administradoras podem alocar cada ação de verificação para si ou para a outra administradora.

@@ -21,6 +21,7 @@ Regras para todas as tarefas:
 
 Um commit por tarefa, em pt-BR, com teste junto. Nada começa antes da aprovação da spec 006 e deste plano.
 Prioridade: T00 a T03 primeiro (independentes da 005), depois T04 a T07 assim que o contrato da 005 estiver fixado.
+Até 23/12/2026 entram todas as tarefas, exceto T08 e T15, que ficam para a próxima entrega (D006-25).
 
 ## Tarefas
 
@@ -57,11 +58,11 @@ Prioridade: T00 a T03 primeiro (independentes da 005), depois T04 a T07 assim qu
   - CA006-03 (integração): Ajuste sem fundamento → 422 com a mensagem da 005; nenhuma versão nem decisão. Variações: trecho não literal; "R$" em `como_afeta`.
 - **Depende de / bloqueio:** contrato da 005 §6.1; D006-07
 
-### T05 — Geração de ações: pré-preenchimento, RN16 obrigatória, RN19 protegida e alocação a Bianca/Katiane
+### T05 — Geração de ações: pré-preenchimento, inclusão de ação nova, RN16 obrigatória, RN19 protegida e alocação a Bianca/Katiane
 - **Entrega / CA:** 05, 06, 07, 13
 - **Testes:**
   - CA006-05 (integração): Diagnóstico aguardando → POST de ações → 409. INSERT direto em `revisao.acao` → `P0002` (gatilho).
-  - CA006-06 (integração): Versão aprovada com 3 itens em `o_que_fazer` → GET mostra 3 linhas com prazo = `prazo_sugerido_data`, Bianca como responsável sugerida e esforço/justificativa definidos por ação; edição + POST → 3 ações nº 1 com os respectivos esforços.
+  - CA006-06 (integração): Versão aprovada com 3 itens em `o_que_fazer` → GET mostra 3 linhas com prazo = `prazo_sugerido_data`, Bianca como responsável sugerida e esforço/justificativa definidos por ação; edição + POST → 3 ações nº 1 com os respectivos esforços. Uma 4ª linha incluída pela administradora (origem `humano`) é criada com as mesmas regras (§5.2, D006-25).
   - CA006-07 (integração): POST sem responsável ou com pessoa que não seja Bianca/Katiane → 422; cada ação é atribuída a exatamente uma administradora.
   - CA006-13 (integração): `requer_juridico=true` → a linha RN16 aparece sem o botão remover; POST sem ela ou com o texto alterado → 422; cancelamento excepcional posterior é permitido com justificativa e fica na trilha imutável.
 - **Depende de / bloqueio:** T03; D006-01, D006-09, D006-10
@@ -80,10 +81,10 @@ Prioridade: T00 a T03 primeiro (independentes da 005), depois T04 a T07 assim qu
   - CA006-11/22 (integração): Upload de PDF/DOCX + descrição; uma administradora conclui sem registro de concordância da outra (D006-21); o `sha256` em `nucleo.arquivo` confere com os bytes; antivirus limpo obrigatório; atualização de evidência recusada; auditoria registra upload e conclusão.
   - CA006-14 (integração): Ação RN16 sem PDF/DOCX verificado → concluir recusado. Com arquivo limpo → `concluida`; `juridico_pendente` vazia.
   - CA006-24 (integração): PNG, link ou extensão falsa → recusa; antivírus indisponível ou resultado inconclusivo → upload bloqueado e nenhuma evidência criada.
-- **Depende de / bloqueio:** T06; D006-05; antivírus disponível; contrato de upload da 010
+- **Depende de / bloqueio:** T06; D006-05; antivírus local e offline instalado na VM pela TI (D006-24); contrato de upload da 010
 
 ### T08 — Pedido de novo diagnóstico (`a_avaliar`) e substituição priorizada
-- **Entrega / CA:** base §5.5, 20
+- **Entrega / CA:** base §5.5, 20. O pedido de novo diagnóstico fica para a próxima entrega (D006-25); a substituição (CA006-20) entra até 23/12/2026.
 - **Testes:** CA006-20: novo diagnóstico substitui o anterior, recebe prioridade e alerta o Fiscal; ações abertas do anterior ficam sinalizadas para reavaliação, sem alteração automática.
 - **Depende de / bloqueio:** `solicitar_novo` da 005
 
@@ -121,7 +122,7 @@ Prioridade: T00 a T03 primeiro (independentes da 005), depois T04 a T07 assim qu
 ### T12 — Integração com a 009: lembrete D-3 e escalonamento na caixa de entrada
 - **Entrega / CA:** 08, 09, 23
 - **Testes:**
-  - CA006-08 (integração (006 + 009)): Ação `em_andamento` com prazo em 27/11/2026; relógio em 24/11 → `acoes_para_lembrete` a devolve; o despachante (009) entrega 1 lembrete; nova execução em 24/11 e 25/11 → nenhum novo; ação com prazo em 01/12/2026 (D-3 no sábado) → lembrete em 27/11; envio registrado em `alertas.entrega`. Fecha na T17 da 009.
+  - CA006-08 (integração (006 + 009)): Ação `em_andamento` com prazo em 27/11/2026; relógio em 24/11 → `acoes_para_lembrete` a devolve; o despachante (009) entrega 1 lembrete; nova execução em 24/11, 25/11 e 27/11 (dia do vencimento) → nenhum novo aviso (D006-26); ação com prazo em 01/12/2026 (D-3 no sábado) → lembrete em 27/11; envio registrado em `alertas.entrega`. Fecha na T17 da 009.
   - CA006-09 (integração): Ação concluída em 22/11, prazo em 27/11; relógio em 24/11 → a função não a devolve; 0 alertas.
   - CA006-23 (integração): prazo em 07/12/2026; relógio em 14/12 → nenhum aviso; relógio em 15/12 (6º dia útil) → Bianca e Katiane recebem um aviso na caixa de entrada indicando a responsável, uma vez por ação, prazo e destinatária. Sem responsável ativo, o aviso traz o texto "Alguém precisa pegar essa atividade". Falha de entrega fica pendente e é reprocessada sem duplicar; e-mail não é enviado no MVP.
 - **Depende de / bloqueio:** T17 da 009
@@ -137,10 +138,15 @@ Prioridade: T00 a T03 primeiro (independentes da 005), depois T04 a T07 assim qu
 - **Testes:** sugestão retorna somente IDs de ações abertas presentes na entrada, com uma justificativa por posição; saída inválida ou serviço indisponível não impede a ordem determinística e mostra aviso de indisponibilidade da sugestão.
 - **Depende de / bloqueio:** serviço local de IA (002); T05
 
-### T15 — Recomendação assistida do prazo de guarda
+### T15 — Recomendação assistida do prazo de guarda *(próxima entrega, D006-25)*
 - **Entrega / CA:** 25
 - **Testes:** recomendação de prazo superior a 5 anos inclui justificativa e fontes verificáveis; sem fontes válidas, não há recomendação; nenhuma alteração da guarda ocorre sem decisão explícita das administradoras.
 - **Depende de / bloqueio:** serviço local de IA (002); T07
+
+### T16 — Nova semente da demo
+- **Entrega / CA:** base (D006-27)
+- **Testes:** apagar as ações da demo e recriá-las com as regras aprovadas: cada ação com uma única responsável (Bianca ou Katiane), evidências só PDF/DOCX verificadas pelo antivírus, sem links nem outras áreas; a semente roda de novo sem duplicar.
+- **Depende de / bloqueio:** T05–T07
 
 ## Cobertura dos critérios de aceite
 
@@ -170,7 +176,7 @@ Prioridade: T00 a T03 primeiro (independentes da 005), depois T04 a T07 assim qu
 | CA006-22 | T07 |
 | CA006-23 | T12 |
 | CA006-24 | T07 |
-| CA006-25 | T15 |
+| CA006-25 | T15 (próxima entrega) |
 
 ## Tarefas com dependência ou bloqueio
 
@@ -183,7 +189,7 @@ Prioridade: T00 a T03 primeiro (independentes da 005), depois T04 a T07 assim qu
 | T04 | contrato da 005 §6.1; D006-07 |
 | T05 | T03; D006-01, D006-09, D006-10 |
 | T06 | T05; D006-08 |
-| T07 | T06; D006-05; scanner antivírus disponível |
+| T07 | T06; D006-05; antivírus local e offline na VM (D006-24) |
 | T08 | `solicitar_novo` da 005 |
 | T09 | T03, T04; base web da 010 (fase A) |
 | T10 | T05–T07 |
@@ -191,4 +197,5 @@ Prioridade: T00 a T03 primeiro (independentes da 005), depois T04 a T07 assim qu
 | T12 | T17 da 009 |
 | T13 | T12 da 010 |
 | T14 | T05 do 002; T05 |
-| T15 | T05 do 002; T07 |
+| T15 | T05 do 002; T07 (próxima entrega, D006-25) |
+| T16 | T05–T07 (D006-27) |

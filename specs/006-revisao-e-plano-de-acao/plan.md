@@ -33,11 +33,11 @@ Status: **aprovado em 14/12/2026** · Spec: 006 · Constituição: v1.1 · Base:
   Sem responsável disponível, o aviso traz "Alguém precisa pegar essa atividade".
   E-mail fica para fase posterior; a 009 registra entrega, falha e tentativas.
 - **Evidências:** somente PDF e DOCX; a verificação antivírus é obrigatória e falha fechada.
-  Links não são aceitos no MVP. A recomendação de prazo de guarda superior a 5 anos usa IA com
+  Links não são aceitos no MVP. O antivírus é local e offline, instalado na VM pela TI antes de 23/12/2026 (D006-24). A recomendação de prazo de guarda superior a 5 anos (próxima entrega, D006-25) usa IA com
   fontes verificáveis, mas a decisão permanece com as administradoras.
 - **Sugestão de ordem por IA:** incluída no MVP como recomendação separada da ordenação determinística;
   indisponibilidade da IA não afeta a ordem por regra.
-- **Novo diagnóstico a pedido** para efeito `a_avaliar`, enfileirado pelo serviço da 005.
+- **Novo diagnóstico a pedido** para efeito `a_avaliar`, enfileirado pelo serviço da 005 (próxima entrega, D006-25).
 - **Substituição de diagnóstico:** o novo recebe prioridade e alerta o Fiscal; ações abertas do
   anterior são sinalizadas para reavaliação, sem alteração automática.
 - Telas renderizadas no servidor sobre a base web da 010, sem JS obrigatório.
@@ -407,19 +407,21 @@ Um commit por tarefa, em pt-BR, com teste junto. Nada começa antes da aprovaç�
 | T02 | `config/revisao.yaml` + carregador validado | base | D006-05, D006-12 (padrões) |
 | T03 | Serviço de decisão: aprovar e descartar, auditoria, evento | 01, 04 | T01 |
 | T04 | Ajuste via `nova_versao_humana` + decisão `ajustado` | 02, 03 | contrato da 005 §6.1; D006-07 |
-| T05 | Geração de ações: pré-preenchimento, RN16 obrigatória, RN19 preservada e alocação de responsável formal entre Bianca e Katiane | 05, 06, 07, 13 | T03; D006-01, D006-09, D006-10 |
+| T05 | Geração de ações: pré-preenchimento, inclusão de ação nova, RN16 obrigatória, RN19 preservada e alocação de responsável formal entre Bianca e Katiane | 05, 06, 07, 13 | T03; D006-01, D006-09, D006-10 |
 | T06 | Versões da ação: status, prazo, responsável, esforço; transições; justificativas | 12 | T05; D006-08 |
 | T07 | Evidências PDF/DOCX com antivírus fail-closed e conclusão; visão `juridico_pendente` | 10, 11, 14, 22, 24 | T06; antivírus disponível; D006-05 |
-| T08 | Pedido de novo diagnóstico (`a_avaliar`) | base §5.5 | `solicitar_novo` da 005 |
+| T08 | Pedido de novo diagnóstico (`a_avaliar`) — próxima entrega (D006-25) | base §5.5 | `solicitar_novo` da 005 |
 | T09 | Telas de revisão: fila, alocação do responsável pela análise, alerta de substituição, reavaliação das ações abertas, histórico, aprovar, ajustar e descartar | 01–04, 15, 19–21 | T03, T04; base web da 010 (fase A) |
 | T10 | Telas de ações: gerar ações, alocar Bianca/Katiane, plano com ordem determinística e sugestão de IA separada, detalhe e histórico | 06, 07, 12–14, 16, 18, 19, 23 | T05–T07, T14 |
 | T11 | `Exportavel` de diagnósticos e ações | exportação (010) | T10 da 010 |
 | T12 | Integração com a 009: lembrete D-3 e escalonamento na caixa de entrada, deduplicação, retry e fallback para ambas | 08, 09, 23 | T17 da 009 |
 | T13 | Acessibilidade (axe, teclado, dois temas) das telas novas | 15 | T12 da 010 |
 | T14 | Serviço de sugestão de ordem por IA, schema restrito a IDs existentes e testes; falha não afeta regra | 18 | T05 do 002; T05 |
-| T15 | Recomendação assistida de guarda superior a 5 anos, com fontes verificáveis e decisão administrativa explícita | 25 | Serviço de IA local do 002; T07 |
+| T15 | Recomendação assistida de guarda superior a 5 anos, com fontes verificáveis e decisão administrativa explícita — próxima entrega (D006-25) | 25 | Serviço de IA local do 002; T07 |
+| T16 | Nova semente da demo: apagar as ações da demo e recriá-las com as regras aprovadas (responsável única, evidência só PDF/DOCX verificada, sem links) | base | T05–T07 (D006-27) |
 
 Prioridade: T00 a T03 primeiro (independentes da 005), depois T04 a T07 assim que o contrato da 005 estiver fixado.
+Até 23/12/2026 entram todas as tarefas, exceto T08 e T15, que ficam para a próxima entrega (D006-25). A substituição de diagnóstico (CA006-20) entra até 23/12, na T09.
 
 ## 12. Riscos
 
@@ -442,7 +444,7 @@ Prioridade: T00 a T03 primeiro (independentes da 005), depois T04 a T07 assim qu
 | D006-01 | Uma administradora aloca cada ação para Bianca ou Katiane; a alocada é a única responsável formal. Responsável pela análise do diagnóstico também é alocada por uma administradora | Guardar alocação anterior/nova, autora e data/hora; sem responsáveis externos ao Fiscal |
 | D006-02 | Uma aprovação do Fiscal basta; análise jurídica é fora do sistema | Uma decisão por diagnóstico |
 | D006-03 | Escalonamento automático entra no MVP após mais de 5 dias úteis completos de atraso; fins de semana e feriados não contam; caixa de entrada da aplicação; e-mail em fase posterior; as duas administradoras recebem, com a indicação da responsável (D006-16), no 6º dia útil (D006-19) | 009 idempotente, com tentativas/falhas auditadas; texto da RN23 não muda; prazo do MVP difere dos 2 dias úteis oficiais e fica registrado como desvio de escopo |
-| D006-05 | Somente PDF/DOCX até 25 MB; antivírus obrigatório e fail-closed; guarda mínima de 5 anos | IA local pode recomendar prazo maior com fontes verificáveis; decisão explícita das administradoras; sem link como evidência |
+| D006-05 | Somente PDF/DOCX até 25 MB; antivírus obrigatório e fail-closed, local e offline na VM (D006-24); guarda mínima de 5 anos | IA local pode recomendar prazo maior com fontes verificáveis; decisão explícita das administradoras; sem link como evidência |
 | D006-07 | `requer_juridico` herdado não pode ser removido | Validação na criação da versão humana |
 | D006-08 | Decisão final; ações concluídas/canceladas são terminais; concluir de `a_fazer` é permitido com evidência e justificativa | Travas de transição e testes |
 | D006-09 | RN19 é preservada ao consolidar duplicidades | Unir duplicadas à ação RN19 e manter trilha |
