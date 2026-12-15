@@ -1,7 +1,7 @@
 # Tarefas 007 — Chatbot
 
 Status: **rascunho** · Spec: 007 (CHECKPOINT 1) · Plano: `plan.md` (rascunho) · Constituição: v1.1 ·
-Data: 29/10/2026 · Semana prevista na spec: 23/11 a 30/11 ·
+Data: 29/10/2026 · Prazo: até 23/12/2026 ·
 demo 01/12: implementado em modo demonstração (ver adendo do plano)
 
 **Pré-requisito:** nenhuma tarefa começa antes da aprovação da spec 007 e do plano 007. As
@@ -20,7 +20,7 @@ Regras para todas as tarefas:
 ## Ordem e calendário (do plano)
 
 Um commit por tarefa, em pt-BR, com teste junto (`007-Tnn: …`). Nada começa antes da aprovação da spec 007 e deste plano.
-**Calendário.** A ata pôs o chatbot como prioritário, mas a spec o mantém em 23 a 30/11. Proponho fazer T00 a T06 na semana de 09 a 13/11: elas destravam a busca da 005 (spec 005 §5.2), e a carga inicial do índice roda na madrugada antes da semana do chat. T07 a T13 ficam em 23 a 30/11.
+**Calendário.** Prazo definido pela liderança em 15/12/2026: até 23/12/2026. T00 a T06 vêm primeiro: elas destravam a busca da 005 (spec 005 §5.2), e a carga inicial do índice roda na madrugada antes das tarefas do chat (T07 a T13).
 
 ## Tarefas
 
@@ -59,18 +59,22 @@ Um commit por tarefa, em pt-BR, com teste junto (`007-Tnn: …`). Nada começa a
 - **Depende de / bloqueio:** T09/T11 do 002; evento da 006 (stub até lá)
 
 ### T06 — Busca híbrida, limiar, deduplicação por versão vigente, `buscar_trechos` (contrato da 005), `painel chatbot buscar`
-- **Entrega / CA:** 02, 04, 05
+- **Entrega / CA:** 02, 04, 05, 16
 - **Testes:**
   - CA007-02 (unidade + integração): Base sem IPVA; pergunta "regras do IPVA". Nenhum candidato acima do limiar → texto exato da mensagem `sem_base`; espião do LLM com **0** chamadas; `resultado = sem_base_limiar`. Unidade: tabela de casos do critério de recuperado.
   - CA007-04 (integração): Manchete RSS sobre split payment, sem ato oficial. `texto_extraido` com `papel = complementar` → `indexacao` `ignorado/complementar`. Um trecho inserido à força (dono, só no teste) não aparece em `trecho_buscavel` → `sem_base`, 0 chamadas ao LLM.
   - CA007-05 (integração): Diagnóstico `aguardando_revisao` (stub) com trecho inserido à força → fora de `trecho_buscavel`, sem chamada ao LLM com ele. Depois do evento de aprovação: indexado, recuperado e exibido com "Diagnóstico aprovado por Bianca em 20/11/2026".
+  - CA007-16 (integração): versões 1.20 e 1.30 de uma NT; trecho que só existe na 1.20 fica fora de `trecho_buscavel`; trecho igual nas duas é citado pela 1.30 (D007-21).
 - **Depende de / bloqueio:** T03
 
-### T07 — Intenção de cálculo, prompt v1, schema v1 + especialização, máscara de CPF/CNPJ, validação pós-resposta, mensagens fixas
-- **Entrega / CA:** 03, 06
+### T07 — Intenção de cálculo e de consulta CST/cClassTrib, prompt v1, schema v1 + especialização, máscara de CPF/CNPJ e de nomes de clientes/fornecedores, validação pós-resposta, mensagens fixas
+- **Entrega / CA:** 03, 06, 10, 14, 15
 - **Testes:**
   - CA007-03 (unidade + integração): O `fixo` devolve `citacoes: [7]` com k = 5 → `substituida_citacao` e mensagem `sem_base`. Variantes: frase sem citação, JSON inválido. O corpo enviado ao servidor falso tem `items.enum = [1..5]`.
   - CA007-06 (unidade + integração): Pergunta "quanto vou pagar de CBS na revenda de um servidor de R$ 50 mil?" → `pedido_calculo`, mensagem fixa antes das frases, instrução no prompt. O `fixo` com "R$ 6.000" → `substituida_calculo`. O `fixo` com regras citadas e sem valores → resposta válida com a mensagem fixa. A varredura do HTML não acha R$ fora de `.trecho-fonte`.
+  - CA007-10 (integração): Pergunta sobre cClassTrib → intenção `tabelas_svrs` por padrões de `config/chatbot.yaml`; mensagem fixa de limitação com o link SVRS configurado (D001-12); 0 chamadas ao LLM e 0 trechos CST/cClassTrib no prompt.
+  - CA007-14 (unidade + integração): CPF sem pontuação, CNPJ com pontuação e CNPJ alfanumérico → mascarados antes da busca, do prompt e da gravação; aviso à usuária; valor original ausente de `pergunta`, `ia_chamada` e logs.
+  - CA007-15 (unidade + integração): nome de cliente do setor público presente na tabela de referência → trocado por "[cliente do setor público]" pela consulta local; a lista não é enviada ao índice nem à IA; nome não reconhecido permanece (D007-18).
 - **Depende de / bloqueio:** T05 do 002
 
 ### T08 — `gerar_estruturado_stream` no adaptador `local`/`fixo`, `ServicoIA.executar_fluxo`, cancelamento imediato, `ia_chamada.resultado = cancelada`, leitor JSON incremental
@@ -81,10 +85,11 @@ Um commit por tarefa, em pt-BR, com teste junto (`007-Tnn: …`). Nada começa a
 - **Depende de / bloqueio:** T06 do 002
 
 ### T09 — Convivência: slot reservado ao chat, lock, fila/posições, limites e permissões por perfil
-- **Entrega / CA:** R6, D007-01, D007-09
+- **Entrega / CA:** 11, 12, 13; R6, D007-01, D007-09
 - **Testes:**
   - Duas perguntas simultâneas: uma gera; a outra recebe posição e é atendida depois; não há mais de uma geração de chat por vez.
-  - Até cinco perguntas aguardando; a próxima é recusada com aviso; cada usuária mantém no máximo uma aguardando.
+  - CA007-11/12 (integração): até cinco perguntas aguardando; a próxima é recusada com aviso e registrada como recusada por fila cheia; cada usuária mantém no máximo uma aguardando, e a segunda dela é recusada.
+  - CA007-13 (integração): cancelar a pergunta na posição 2 a retira da fila na hora, registra `cancelada` e move a da posição 3 para a 2.
   - `leitura` e administradoras usam o chat; apenas administradoras consultam o histórico global.
   - Sob carga, o slot reservado ao chat não bloqueia o processamento em lote; a T13 verifica o SLA de uma hora da 005.
 - **Depende de / bloqueio:** T03 do 002
@@ -111,8 +116,8 @@ Um commit por tarefa, em pt-BR, com teste junto (`007-Tnn: …`). Nada começa a
 - **Depende de / bloqueio:** T10
 
 ### T13 — Suíte `llm_real`: latência, calibração dos limiares e validação simultânea do SLA da fila 005
-- **Entrega / CA:** D007-04, D007-10
-- **Testes:** medir confirmação em até 2 s, emissão da lista de documentos após a busca e antes do LLM, primeiro trecho em até 30 s em 90% das perguntas (15 s como meta desejável), aviso/cancelamento após 60 s e processamento em lote dentro de 1 h sob carga concorrente.
+- **Entrega / CA:** CA007-17; D007-04, D007-10, D007-19
+- **Testes:** CA007-17: suíte inteira na VM só com CPU; GPU apenas por configuração, sem mudança de código. Medir como referência, sem bloquear a entrega: confirmação de recebimento, emissão da lista de documentos após a busca e antes do LLM, tempo até o primeiro trecho e aviso/cancelamento. Obrigatório: processamento em lote dentro de 1 h sob carga concorrente.
 - **Depende de / bloqueio:** T10; VM real
 
 ## Cobertura dos critérios de aceite
@@ -128,6 +133,14 @@ Um commit por tarefa, em pt-BR, com teste junto (`007-Tnn: …`). Nada começa a
 | CA007-07 | T08, T10, T11 |
 | CA007-08 | T04, T05 |
 | CA007-09 | T08, T10, T11 |
+| CA007-10 | T07, T11 |
+| CA007-11 | T09 |
+| CA007-12 | T09 |
+| CA007-13 | T09, T10 |
+| CA007-14 | T07, T10 |
+| CA007-15 | T07 |
+| CA007-16 | T06 |
+| CA007-17 | T13 |
 
 ## Tarefas com dependência ou bloqueio
 
