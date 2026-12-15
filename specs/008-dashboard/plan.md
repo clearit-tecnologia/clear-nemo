@@ -141,7 +141,7 @@ ação por (`status`, `prazo`). A T11 (desempenho) confirma ou acrescenta.
 | 002 | `classificacao.fila_revisao`, `item_situacao`, datas vigentes | Existe |
 | 003 | Perfil vigente (temas), Mapa de Benefícios e sugestões pendentes | Existe (`/mapa`) |
 | 004 | `relevancia.feed` (papel, relevância, em avaliação, linha de base, sinal do ato oficial), descartados e sinalizações | Existe |
-| 005/006 | `diagnostico.vigente` (`nivel`), `diagnostico.situacao` (`estado_revisao`), efeito e pendências do aprovado; **marca de substituição** do diagnóstico (D008-12) | Substituição: confirmar coluna com o responsável pela 005/006 |
+| 005/006 | `diagnostico.vigente` (`nivel`), `diagnostico.situacao` (`estado_revisao`), efeito e pendências do aprovado; **marca de substituição** do diagnóstico (D008-12) | Substituição: formato combinado (Kaike, 15/12/2026): `substitui_diagnostico_id` (uuid, opcional, aponta para o diagnóstico anterior do mesmo item) em `diagnostico.vigente`/`situacao` e no payload de `diagnostico.gerado`; entregue com a substituição de diagnóstico da 006 (CA006-20, T09 da 006, até 23/12/2026; D006-25) |
 | 006 | `revisao.acao_vigente` e a **ordem sugerida** (§5.6) como função Python | Existe; a 008 chama, não recalcula |
 
 ### 6.2 Rotas e permissões
@@ -267,7 +267,7 @@ Um commit por tarefa, em pt-BR, com teste junto. Nada começa antes da aprovaç�
 | Fiscal muda janela ou ordem das Prioridades no futuro | Retrabalho pequeno | Regras isoladas em funções puras (validadas em 15/12/2026) |
 | RNF04 estourado com 12 meses de DOU | Página lenta | Limites por bloco, índices; alavanca: visão materializada (ADR-91) |
 | R$ em título de fonte reprova o CA008-11 | Falso positivo | ADR-95 corrigido (T01) |
-| Não há hoje coluna que marque "diagnóstico que substitui outro" (conferido em 15/12 nas migrações 0016 e 0017) | D008-12 sem dado | Combinar com a 005/006 antes da T02 |
+| Não há hoje coluna que marque "diagnóstico que substitui outro" (conferido em 15/12 nas migrações 0016 e 0017) | D008-12 sem dado | Formato combinado em 15/12/2026; a T02 espera a T09 da 006 (até 23/12) |
 | Original HTML de portal executado na origem do painel | XSS | CSP `sandbox`, anexo e `nosniff` (ADR-92) |
 
 ## 13. Suposições e dúvidas em aberto
@@ -277,4 +277,4 @@ Um commit por tarefa, em pt-BR, com teste junto. Nada começa antes da aprovaç�
 | D008-02, D008-05 | respondidas (fiscal, 15/12/2026) | Janela de 7 dias para frente; ordem do ADR-96 | — |
 | — | respondida (Kaike, 15/12/2026) | Interface oficial: React (ADR-100). O ADR-01 do plano 010 precisa ser revisto | Responsável pela 010 |
 | — | respondida (Kaike, 15/12/2026) | "Resumo do dia" entra como implementado (DSH-12) | — |
-| D008-12 | contrato | Há uma marca de "substitui diagnóstico anterior" legível nas visões da 005/006 | Responsável pela 005/006 |
+| D008-12 | combinado (Kaike, 15/12/2026) | `substitui_diagnostico_id` (uuid, opcional, aponta para o diagnóstico anterior do mesmo item) em `diagnostico.vigente`/`situacao` e no payload de `diagnostico.gerado` | Time de IA (equipe ClearAI), com a T09 da 006 |

@@ -55,8 +55,8 @@ marcador `PRESUMIDO(fis-d008)` do código e o selo da tela.
     espiã: chamada, não recalculada); o diagnóstico logo depois das atrasadas, com o selo "substitui diagnóstico
     anterior".
   - `/prioridades` lista o mesmo conteúdo do bloco, sem o limite de 15.
-- **Depende de / bloqueio:** marca de "substitui diagnóstico anterior" legível nas visões da 005/006 (D008-12;
-  não existe hoje, conferido nas migrações 0016 e 0017)
+- **Depende de / bloqueio:** marca `substitui_diagnostico_id` (uuid, opcional, aponta para o diagnóstico anterior do mesmo item) em `diagnostico.vigente`/`situacao` e no payload de `diagnostico.gerado`
+  (D008-12; formato combinado em 15/12/2026), entregue com a substituição de diagnóstico da 006 (CA006-20, T09 da 006, até 23/12/2026; D006-25)
 
 ### T03 — Feeds: filtros por efeito, fonte e relevância; selo Congresso e evento de tramitação
 - **Entrega / CA:** 02, 14, 15, 22
@@ -198,7 +198,7 @@ marcador `PRESUMIDO(fis-d008)` do código e o selo da tela.
 
 | Tarefa | Depende de / bloqueio |
 | --- | --- |
-| T02 | marca de substituição da 005/006 (D008-12) |
+| T02 | `substitui_diagnostico_id`, com a T09 da 006 (até 23/12) |
 | T06 | contratos 003, 004 e 006 (existem) |
 | T08 | T02, T05, T06 |
 | T11 | T10 |

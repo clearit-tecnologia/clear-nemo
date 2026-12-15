@@ -216,9 +216,9 @@ hora; o fiscal recebe na hora.
 | --- | --- | --- |
 | 001 (vigia) | `coleta.sem_sucesso_24h`, `coleta.fonte_em_silencio` (já publicados); **novos** `coleta.processo_retomado` e `fila.normalizada`; `processo_parado` com `despachante` | Os novos entram nas tarefas desta feature (T07) |
 | 004 | `relevancia.avaliada` com `relevancia_final`, `linha_de_base`, `gatilho` (`reavaliacao_diaria`), trilha | Já publicado |
-| 005 | `diagnostico.gerado` com `diagnostico_id`; texto do pré-diagnóstico lido de `diagnostico.vigente` (`conteudo`: `efeito`, `como_afeta`, `o_que_fazer`, `fundamento`) para o complemento (C3); **evento novo** de estimativa da fila acima de 1 h e de normalização (D005-01) | Texto: já existe. Evento da fila e marca: combinar com o time de IA (equipe ClearAI, Kaike 15/12). Marca de "substitui diagnóstico anterior" (também pedida pela D008-12): não existe hoje. |
+| 005 | `diagnostico.gerado` com `diagnostico_id`; texto do pré-diagnóstico lido de `diagnostico.vigente` (`conteudo`: `efeito`, `como_afeta`, `o_que_fazer`, `fundamento`) para o complemento (C3); **evento novo** de estimativa da fila acima de 1 h e de normalização (D005-01) | Texto: já existe. Formatos combinados (Kaike, 15/12/2026): marca `substitui_diagnostico_id` (uuid, opcional, aponta para o diagnóstico anterior do mesmo item) em `diagnostico.vigente`/`situacao` e no payload de `diagnostico.gerado`, entregue com a substituição de diagnóstico da 006 (CA006-20, T09 da 006, até 23/12/2026; D006-25); eventos `diagnostico.fila_atrasando` (itens na fila, estimativa do mais atrasado, horário) e `diagnostico.fila_normalizada`, na próxima entrega. |
 | 006 | `revisao.acoes_para_lembrete(p_hoje, p_dias)` e `revisao.acoes_para_escalonamento(p_hoje)`; ações atrasadas continuam disponíveis para os resumos | Contratos definidos no plano 006; T17 implementa consumo e entrega |
-| 010 | **Evento `seguranca.login_recusado`** (hoje a recusa só vai à auditoria, em `auditoria_web.login_recusado`); alerta de vencimento do certificado só se a D010-10 for confirmada | Combinar com o responsável pela 010 |
+| 010 | **Evento `seguranca.login_recusado`** (hoje a recusa só vai à auditoria, em `auditoria_web.login_recusado`); alerta de vencimento do certificado só se a D010-10 for confirmada | Formato combinado (Kaike, 15/12/2026): evento no outbox com conta, origem (IP), provedor, motivo e horário, sem senha nem token; próxima entrega |
 
 ### 6.3 Conteúdo por tipo
 
@@ -481,7 +481,7 @@ Um commit por tarefa, em pt-BR, com teste junto. Nada começa antes da aprovaç�
 | D009-07 | parcial (Kaike, 09/12 e 15/12) | Destino da equipe ClearAI = e-mail de alerta, sem canal do Teams; endereço a informar | Equipe ClearAI, na próxima entrega |
 | D009-08 | próxima entrega (fase 2, Kaike 15/12/2026) | Conta de serviço dona dos fluxos | ADM do M365 |
 | C4 | presumido | Operacionais da equipe ClearAI retidos até as 8h do dia útil; segurança na hora | Equipe ClearAI, na próxima entrega |
-| §6.2 | contrato | 005: evento da estimativa da fila (D005-01) e marca de substituição; 010: evento `seguranca.login_recusado` | Time de IA (equipe ClearAI), que recebe os alertas de segurança e de observabilidade (Kaike, 15/12/2026) |
+| §6.2 | combinado (Kaike, 15/12/2026) | Formatos da §6.2: `substitui_diagnostico_id`; `diagnostico.fila_atrasando`/`fila_normalizada`; `seguranca.login_recusado` | Time de IA (equipe ClearAI), que recebe os alertas de segurança e de observabilidade |
 | D010-10 | aguarda ADM do M365 | Alerta de vencimento do certificado do login 30 dias antes: só se confirmado | ADM do M365 |
 | — | suposição | Tipo de evento sem regra é falha (alerta à equipe ClearAI), nunca "envia para todos" | — |
 

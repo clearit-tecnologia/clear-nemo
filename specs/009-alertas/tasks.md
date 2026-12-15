@@ -70,7 +70,8 @@ numeração do plano.
 - **Entrega / CA:** CA006-08, CA006-09
 - **Testes:**
   - CA006-08 (integração 006 + 009): ação `em_andamento` com prazo em 27/11/2026; relógio em 24/11 → 1 lembrete à
-    responsável; nova execução em 24/11 e 25/11 → nenhum novo; prazo em 01/12/2026 (D-3 no sábado) → lembrete em
+    responsável; nova execução em 24/11, 25/11 e 27/11 (dia do vencimento) → nenhum
+    novo (sem "vence hoje", D006-26); prazo em 01/12/2026 (D-3 no sábado) → lembrete em
     27/11; envio registrado em `alertas.entrega`.
   - CA006-09 (integração): ação concluída antes do D-3 → 0 lembretes.
   - Sem CA: `vence_hoje` não é usado; ações atrasadas aparecem nos resumos diário e semanal.
@@ -150,8 +151,8 @@ numeração do plano.
 - **Entrega / CA:** base (spec §5.1, plano §6.1)
 - **Testes:** `diagnostico.gerado` de um diagnóstico que substitui outro → 0 alertas imediatos e 1 linha no
   resumo diário do fiscal com o selo "substitui diagnóstico anterior"; nada vai à equipe ClearAI.
-- **Depende de / bloqueio:** T09; marca de "substitui diagnóstico anterior" da 005/006 (plano §6.2; a mesma da
-  D008-12)
+- **Depende de / bloqueio:** T09; `substitui_diagnostico_id` no payload de `diagnostico.gerado` (plano §6.2;
+  formato combinado em 15/12/2026), entregue com a substituição de diagnóstico da 006 (CA006-20, T09 da 006, até 23/12/2026; D006-25)
 
 ## Fase 2 — próxima entrega (standby)
 
@@ -178,13 +179,15 @@ Estas tarefas não entram nesta entrega. Ficam listadas para a numeração e a c
 - **Testes:**
   - CA009-13 (integração): cinco `seguranca.login_recusado` da mesma conta em 10 min → 1 alerta à equipe ClearAI
     com tipo, conta, origem e horário; 0 ao fiscal.
-- **Depende de / bloqueio:** evento publicado pela 010 (plano §6.2), combinado com o time de IA (equipe ClearAI)
+- **Depende de / bloqueio:** evento `seguranca.login_recusado` publicado pela 010 (plano §6.2; formato combinado
+  em 15/12/2026: conta, origem, provedor, motivo e horário)
 
 ### T15 — Alerta antecipado da fila de diagnóstico
 - **Entrega / CA:** D005-01
 - **Testes:** evento de estimativa da fila acima do limite → 1 alerta operacional à equipe ClearAI por episódio;
   normalização encerra o episódio.
-- **Depende de / bloqueio:** evento publicado pela 005 (D005-01), combinado com o time de IA (equipe ClearAI)
+- **Depende de / bloqueio:** eventos `diagnostico.fila_atrasando` e `diagnostico.fila_normalizada` publicados pela
+  005 (D005-01; formato combinado em 15/12/2026)
 
 ### T16 — Runbook + `alertas testar` + homologação no tenant
 - **Entrega / CA:** implantação
@@ -225,7 +228,7 @@ Estas tarefas não entram nesta entrega. Ficam listadas para a numeração e a c
 | T09 | T08 |
 | T10 | T08 |
 | T17 | T08; `revisao.acoes_para_escalonamento` da 006 |
-| T18 | T09; marca de substituição da 005/006 |
+| T18 | T09; `substitui_diagnostico_id`, com a T09 da 006 (até 23/12) |
 | T12 | D009-04, aplicativo no Entra ID, e-mail de alerta (fase 2) |
 | T13 | D009-01, D009-08 (fase 2) |
 | T14 | evento da 010 (fase 2) |
