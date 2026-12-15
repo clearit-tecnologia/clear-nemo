@@ -1,6 +1,6 @@
 # Plano 009 — Alertas
 
-Status: **rascunho v2 (revisão de 09/12/2026)** · Spec: 009 (CHECKPOINT 1, atualizada em 09/12/2026) · Constituição: v1.2 · Base: planos 001, 002 e 010 e o código da demo (`migracoes/0019_alertas.sql`, `src/painel/alertas/`) · Integração real com Teams e e-mail **em standby** (Kaike, 09/12/2026)
+Status: **rascunho v2 (revisão de 09/12/2026; atualizado em 14/12 e 15/12/2026)** · Spec: 009 (CHECKPOINT 1, atualizada em 09/12/2026) · Constituição: v1.2 · Base: planos 001, 002 e 010 e o código da demo (`migracoes/0019_alertas.sql`, `src/painel/alertas/`) · Integração real com Teams e e-mail **em standby** (Kaike, 09/12/2026)
 
 > **Sobre esta revisão.** Esta versão substitui o plano de 29/10/2026 e o adendo de 01/12/2026 (commit `0a04f39`;
 > cópia de trabalho em git). Ela parte do que a demo já implementou, incorpora as resoluções C2 a C5 de 30/11, as
@@ -23,7 +23,7 @@ Status: **rascunho v2 (revisão de 09/12/2026)** · Spec: 009 (CHECKPOINT 1, atu
 | Horário da equipe ClearAI | Envio 24×7 | Operacionais retidos até as 8h do dia útil; segurança sempre na hora | C4 (presumido, já na demo) |
 | Resumo diário / fim de semana | 17h, todos os dias (suposição) | Dias úteis, 17h; o fim de semana entra no semanal de segunda | D009-02 |
 | Novos tipos | — | Silêncio da fonte, bloqueio de fonte, resumo da linha de base, diff de NT que falhou, eventos da spec 003 | D009-12, D009-13, D001-14 |
-| Lembretes | D-3 ao responsável | D-3 ao acompanhante fiscal; vencidas só nos resumos, sem alerta individual nem escalada | D006-01, D006-03, spec 006 §5.3 |
+| Lembretes e escalonamentos | D-3 e aviso após vencimento | D-3 à administradora responsável; escalonamento após mais de 5 dias úteis completos na caixa de entrada da aplicação (não conta fins de semana e feriados); e-mail futuro | D006-01, D006-03, spec 006 §5.3 |
 
 ## 1. Resumo
 
@@ -62,7 +62,7 @@ Status: **rascunho v2 (revisão de 09/12/2026)** · Spec: 009 (CHECKPOINT 1, atu
 | `corpo.py` + `modelos/*.j2` | Corpo texto/HTML, guarda de privacidade, blocos para o React | Ajustar: modelo do complemento com texto; modelos novos |
 | `entrega.py` | Entregador com tentativas 1/2/4 min, conferência da lista, guarda no envio | Ajustar: troca de canal na falha (CA009-05), `canal_falhou`/`canal_normalizado` |
 | `resumos.py` | Prévias do diário e do semanal (`previa = true`) | Ajustar: envio real pela agenda; fim de semana no semanal; contagem de `baixa` |
-| `lembretes.py` | `lembrete_d3`, `vence_hoje`, `escalar` | Ajustar: só `lembrete_d3` (§6.4, §14) |
+| `lembretes.py` | `lembrete_d3`, `vence_hoje`, `escalar` | Manter `lembrete_d3`; implementar `escalar` no canal caixa de entrada (§6.4); não usar `vence_hoje` |
 | `consultas.py` | Tela `/alertas` só da lista `fiscal` | Ajustar: aviso "falha no envio" (CA009-05) |
 | `canais/arquivo.py` | .eml com `In-Reply-To`/`References` | Mantém (dev, CI e homologação) |
 | `canais/base.py` | Interface `Canal` | Ajustar: devolver `id_mensagem` e aceitar `responder_a` (C3) |
@@ -96,7 +96,7 @@ Status: **rascunho v2 (revisão de 09/12/2026)** · Spec: 009 (CHECKPOINT 1, atu
 | --- | --- |
 | P1 Fonte oficial é a verdade | O alerta mostra o papel do item ("sinal de mercado — ato oficial ainda não localizado"; "proposição legislativa — ainda não é norma"), lido de `coleta.item`. |
 | P2 A IA interpreta, não calcula | A 009 não chama IA. O complemento reproduz o texto do pré-diagnóstico já gerado pela 005, sem acrescentar nada, e com a marca "aguardando revisão — não é conclusão". |
-| P3 Humano no circuito | O pré-diagnóstico chega marcado como não revisado e leva ao painel para revisar. Lembretes só de ações aprovadas (006). Nenhuma escalada automática (D006-03). |
+| P3 Humano no circuito | O pré-diagnóstico chega marcado como não revisado e leva ao painel para revisar. Lembretes e escalonamentos só se aplicam a ações aprovadas (006); escalonamento é aviso informativo na caixa de entrada e não altera estado da ação. |
 | P4 Privacidade | Modelos só com campos permitidos; `GuardaPrivacidade` na gravação e no envio (`bloqueado_privacidade`). Certificado do Graph e URLs do Workflows só como `SecretStr` em env ou cofre; o destino é registrado pelo nome lógico. |
 | P5 Falhar alto | Falha de canal → tentativas → outro canal → aviso no painel + alerta à equipe ClearAI. Tipo sem regra → `alertas.sem_rota`. Despachante parado → o vigia avisa. Produção não sobe com lista ativa vazia ou canal sem configuração. |
 | P6 CPU primeiro | E/S leve, um envio por vez, timeouts curtos. |
@@ -116,7 +116,7 @@ flowchart LR
     VIG["vigia: 24 h, silêncio, batimentos, fila"] -- "sem_sucesso_24h, fonte_em_silencio, processo_parado/retomado, fila.*" --> DB
     subgraph DSP["despachante (novo)"]
       MOT["motor: regras, travas, dedup, episódios, rajada"]
-      AGE["agenda: diário, semanal, lembretes, janelas"]
+      AGE["agenda: diário, semanal, lembretes, escalonamentos, janelas"]
       ENT["entregador: tentativas, troca de canal"]
     end
     DB[("PostgreSQL: nucleo, alertas + visões 004/005/006")]
@@ -142,7 +142,8 @@ flowchart LR
    (o evento só é marcado; o conteúdo vem do estado na hora do resumo) ou sem alerta.
 4. Grava `alertas.alerta` (um por lista, `chave_dedup` UNIQUE), `alerta_evento`, as entregas agendadas (uma por
    canal, com `agendada_para` = `momento_entrega`, C4) e o `evento_consumo`, numa única transação, num savepoint
-   por evento.
+   por evento. A entrega `caixa_entrada` e seu estado de sucesso também são gravados na transação local; a chave
+   única do alerta torna segura a repetição do consumidor.
 5. O entregador pega as entregas vencidas, confere os destinatários contra a lista vigente, passa o corpo pela
    guarda, envia, grava uma nova linha em `alertas.entrega` e agenda a nova tentativa se for o caso.
 
@@ -156,7 +157,7 @@ flowchart LR
 
 | Mudança | Conteúdo |
 | --- | --- |
-| `alerta.tipo_alerta` | Acrescenta `resumo_linha_de_base`, `silencio_fonte`, `infraestrutura`, `situacao_ativacao`, `despachante_parado`, `canal` |
+| `alerta.tipo_alerta` | Acrescenta `resumo_linha_de_base`, `silencio_fonte`, `infraestrutura`, `situacao_ativacao`, `despachante_parado`, `canal`, `escalonamento_acao` |
 | `alertas.lista_versao` | `id`, `lista`, `numero` (UNIQUE com a lista), `permitidos` text[], `autor`, `justificativa`, `criado_em`; visão `lista_vigente`. O `destinatario.endereco` ativo precisa estar em `permitidos` da versão vigente (conferido na sincronização e no envio) |
 | `alertas.ativacao` | `id`, `ativado_em`, `eventos_ignorados`, `episodios_abertos`, `ator`, `justificativa` |
 | `alertas.falha_envio_aberta` (visão) | Alertas da lista `fiscal` com `falha_definitiva` num canal e sem sucesso posterior no mesmo canal; base do aviso "Falha no envio pelo Teams em dd/mm/aaaa hh:mm" (CA009-05) |
@@ -170,6 +171,7 @@ flowchart LR
 | Episódio | `ep:<episodio_id>:abertura` / `ep:<episodio_id>:normalizacao` |
 | Resumos | `diario:<aaaa-mm-dd>` / `semanal:<aaaa-Www>` / `linha_de_base:<fonte>` |
 | Lembrete | `lembrete:<acao_id>:<prazo>:lembrete_d3` |
+| Escalonamento de ação | `escalonamento:<acao_id>:<prazo>` (único por ação e vencimento; reprogramação cria nova chave) |
 | Despachante parado | `despachante_parado:<batimento_ultimo_em>` (mesma chave no vigia e no despachante) |
 
 ## 6. Regras e contratos
@@ -186,6 +188,7 @@ Travas fixas no código (`conferir_trava`) e no banco. "Demo" diz o que já est�
 | `diagnostico.gerado` | fiscal | complemento **com o texto do pré-diagnóstico** se o item já teve alerta `alta`; senão resumo diário | `complemento:<diag>` | ajustar (C3) |
 | `classificacao.extracao_falhou`, `classificacao.pendente`, `classificacao.diff_nt_falhou`, `relevancia.pendente`, `diagnostico.falhou` | fiscal | imediato (falha de processamento) | `<tipo>:<item>` | ok |
 | `classificacao.vigencia_nao_identificada` | fiscal | resumo diário (contagem pela fila de revisão) | — | ok |
+| `diagnostico.gerado` de um diagnóstico que substitui outro | fiscal | resumo diário, com o selo "substitui diagnóstico anterior" | — | **novo** (spec 006 §5.1; depende da marca de substituição, §6.2) |
 | `coleta.falha` | — | sem alerta (só painel) | — | ok |
 | `coleta.sem_sucesso_24h` / `coleta.fonte_normalizada` | fiscal + equipe ClearAI | abertura / normalização | `falha:<fonte>` | ok |
 | `coleta.fonte_em_silencio` | fiscal: resumo diário; equipe ClearAI: aviso operacional | episódio até o próximo item novo da fonte | `silencio:<fonte>` | ajustar (só fiscal hoje) |
@@ -213,8 +216,8 @@ hora; o fiscal recebe na hora.
 | --- | --- | --- |
 | 001 (vigia) | `coleta.sem_sucesso_24h`, `coleta.fonte_em_silencio` (já publicados); **novos** `coleta.processo_retomado` e `fila.normalizada`; `processo_parado` com `despachante` | Os novos entram nas tarefas desta feature (T07) |
 | 004 | `relevancia.avaliada` com `relevancia_final`, `linha_de_base`, `gatilho` (`reavaliacao_diaria`), trilha | Já publicado |
-| 005 | `diagnostico.gerado` com `diagnostico_id`; texto do pré-diagnóstico lido de `diagnostico.vigente` (`conteudo`: `efeito`, `como_afeta`, `o_que_fazer`, `fundamento`) para o complemento (C3); **evento novo** de estimativa da fila acima de 1 h e de normalização (D005-01) | Texto: já existe. Evento da fila: combinar com o responsável pela 005 |
-| 006 | `painel.revisao.consultas.acoes_para_alertas(con, hoje)` com a situação de prazo; ações atrasadas para os resumos | Já existe |
+| 005 | `diagnostico.gerado` com `diagnostico_id`; texto do pré-diagnóstico lido de `diagnostico.vigente` (`conteudo`: `efeito`, `como_afeta`, `o_que_fazer`, `fundamento`) para o complemento (C3); **evento novo** de estimativa da fila acima de 1 h e de normalização (D005-01) | Texto: já existe. Evento da fila e marca: combinar com o time de IA (equipe ClearAI, Kaike 15/12). Marca de "substitui diagnóstico anterior" (também pedida pela D008-12): não existe hoje. |
+| 006 | `revisao.acoes_para_lembrete(p_hoje, p_dias)` e `revisao.acoes_para_escalonamento(p_hoje)`; ações atrasadas continuam disponíveis para os resumos | Contratos definidos no plano 006; T17 implementa consumo e entrega |
 | 010 | **Evento `seguranca.login_recusado`** (hoje a recusa só vai à auditoria, em `auditoria_web.login_recusado`); alerta de vencimento do certificado só se a D010-10 for confirmada | Combinar com o responsável pela 010 |
 
 ### 6.3 Conteúdo por tipo
@@ -237,15 +240,26 @@ hora; o fiscal recebe na hora.
   atrasadas, diagnósticos pendentes, fontes com falha na semana.
 - **Resumo da linha de base:** por fonte, uma vez: itens `alta` da linha de base publicados nos últimos 30 dias
   (janela e corte parametrizáveis, D001-14).
-- **Lembrete D-3:** descrição da ação, prazo, item, link; ao acompanhante fiscal.
+- **Lembrete D-3:** descrição da ação, prazo, item e link para a administradora responsável.
+- **Escalonamento:** aviso na caixa de entrada da administradora responsável após mais de 5 dias úteis completos
+  de atraso (fins de semana e feriados não contam); sem administradora ativa, aviso para Bianca e Katiane com
+  "Alguém precisa pegar essa atividade". E-mail fica para fase posterior.
 - Limite do cartão do Teams (~28 KB): truncar com "ver o restante no painel"; o e-mail leva a versão completa.
 
-### 6.4 Lembretes (D006-01, D006-03, spec 006 §5.3)
+### 6.4 Lembretes e escalonamento (D006-01, D006-03, spec 006 §5.3)
 
-- Só o **lembrete D-3**, ao acompanhante fiscal da ação.
-- Ação vencida: aparece em destaque no resumo diário e no semanal; **sem** alerta individual e **sem** escalada
-  à outra administradora (a spec 006 diz que é informativo e que escalar exige acordo entre as duas). A demo tem
-  `vence_hoje` e `escalar`, que saem (§14, aprovado em 09/12/2026).
+- O **lembrete D-3** vai à administradora responsável pela ação.
+- Ação aberta com mais de 5 dias úteis completos de atraso: criar aviso persistente na caixa de entrada da
+  aplicação para a administradora alocada. Fins de semana e feriados não contam conforme o calendário útil
+  compartilhado. O prazo do MVP difere dos 2 dias úteis previstos pela RN23 oficial; não altera o texto da RN23.
+- O consumidor agendado consulta `revisao.acoes_para_escalonamento(p_hoje)` da 006 e cria o alerta no canal
+  `caixa_entrada`; não depende de evento de domínio ou de envio por canal externo.
+- Se não houver administradora responsável ativa, enviar para Bianca e Katiane com a mensagem
+  "Alguém precisa pegar essa atividade".
+- Chave idempotente `escalonamento:<acao_id>:<prazo>`; persistir o aviso antes de mostrá-lo. Falha de
+  processamento mantém o aviso pendente, registra tentativas e reprocessa sem criar outra notificação.
+  E-mail não faz parte deste MVP e poderá ser adicionado posteriormente.
+- Atrasadas continuam aparecendo nos resumos diários e semanais.
 
 ## 7. Canais e configuração
 
@@ -254,6 +268,11 @@ hora; o fiscal recebe na hora.
 `Canal.enviar(alerta, destinatarios, responder_a: str | None) -> Resultado(resultado, codigo, detalhe,
 id_mensagem)`. O entregador não conhece o transporte. `responder_a` é o `id_mensagem` da entrega bem-sucedida do
 alerta pai no mesmo canal.
+
+O canal interno `caixa_entrada` grava notificações destinadas a identidades autenticadas da aplicação; usa
+`ator_id`, não endereços de e-mail. A gravação é idempotente pela chave de deduplicação do alerta e não depende
+do Graph ou do Teams. O alerta fica disponível na caixa de entrada da aplicação e sua leitura usa
+`alertas.leitura`; a entrega registra sucesso ou falha em `alertas.entrega`.
 
 ### 7.2 E-mail pelo Microsoft Graph (fase 2)
 
@@ -278,7 +297,7 @@ alerta pai no mesmo canal.
 | Variável | Uso | Ausente ou inválida |
 | --- | --- | --- |
 | `ALERTAS_ATIVO` | `false` até a ativação (§7.6) | `false`: o motor não roda; nada se perde |
-| `ALERTAS_CANAIS` | `arquivo` (padrão em dev e demo) / `email_graph,teams_workflows` | produção não sobe só com `arquivo` |
+| `ALERTAS_CANAIS` | `arquivo,caixa_entrada` (dev/demo) / `caixa_entrada,email_graph,teams_workflows` | o MVP pode operar com `caixa_entrada`; canais externos dependem da fase M365 |
 | `ALERTAS_SAIDA_DIR` | Pasta do canal `arquivo` | usa `ARQUIVOS_DIR/alertas` |
 | `EMAIL_REMETENTE` | E-mail de alerta | não sobe com `email_graph` |
 | `GRAPH_TENANT_ID`, `GRAPH_CLIENT_ID`, `GRAPH_CERTIFICADO` (caminho), `GRAPH_CERTIFICADO_SENHA` (`SecretStr`) | App do e-mail | não sobe com `email_graph` |
@@ -396,7 +415,10 @@ fixture. **Nenhum teste usa tenant ou caixa real.**
 | 14 | `linha_de_base_concluida` com 2 `alta` recentes e 1 antigo → 1 resumo com os 2; 0 imediatos | novo |
 | 15 | `diagnostico.gerado` com alerta pai → complemento com o texto e a marca; e-mail com `In-Reply-To`; Teams com `responder_a` = id do pai; sem fluxo "responder" → mensagem nova "continuação de" | novo (demo manda só o link) |
 
-Testes de base: toda regra existe (contrato); linha de base → 0 imediatos; ativação com 1.000 eventos antigos → 0
+Testes de base: toda regra existe (contrato); linha de base → 0 imediatos; escalonamento de ação é persistido e
+idempotente; sem responsável ativo notifica as duas administradoras; falha de processamento não duplica o aviso;
+contagem exclui sábado, domingo e feriados; e-mail não é requerido para a notificação de escalonamento;
+ativação com 1.000 eventos antigos → 0
 envios e 1 "situação na ativação" por episódio aberto; despachante parado → o vigia envia 1 alerta e o despachante
 não duplica ao voltar; `processo_retomado`, `fila.normalizada` e `ia.normalizada` encerram os episódios; rajada
 (30 `alta` em 15 min → 10 + 1); segunda instância de cada laço falha ao obter o lock; operacional da equipe às 22h
@@ -413,7 +435,7 @@ Um commit por tarefa, em pt-BR, com teste junto. Nada começa antes da aprovaç�
 | T01 | Migração `00NN_alertas_v2.sql` (§5) + esquemas dos eventos novos (§2.3) | base | — |
 | T02 | Regras: infraestrutura, credenciais, silêncio para a equipe ClearAI, linha de base, eventos `alertas.*` (§6.1) | 07, 10, 11 | T01 |
 | T03 | Complemento com o texto do pré-diagnóstico (C3) + `responder_a` na interface `Canal` | 15 | — |
-| T04 | Lembretes: só D-3 ao acompanhante; remover `vence_hoje` e `escalar` | CA006-08 | — |
+| T04 | Lembrete D-3 à administradora responsável; manter atrasos nos resumos | CA006-08 | — |
 | T05 | Listas: `config/alertas.yaml` + `alertas sincronizar` + `lista_versao` + conferência no envio | 04, 12 | — |
 | T06 | Entregador: troca de canal, `canal_falhou`/`canal_normalizado`, `falha_envio_aberta` + aviso no painel e no React | 05 | T01 |
 | T07 | Vigia: `processo_retomado`, `fila.normalizada`, batimento do despachante e envio de último recurso | base, P5 | T01 |
@@ -421,6 +443,7 @@ Um commit por tarefa, em pt-BR, com teste junto. Nada começa antes da aprovaç�
 | T09 | Agenda: diário (dias úteis), semanal com o fim de semana, resumo da linha de base, envio real das prévias | 02, 03, 14 | T08 |
 | T10 | Ativação + "situação na ativação" | ativação | T08 |
 | T11 | Segredos: `SecretStr`, filtro de log, validação de host, travas de produção | 09 | — |
+| T17 | Canal `caixa_entrada`, persistência e deduplicação de escalonamentos da 006; fallback para Bianca e Katiane; retries sem duplicidade; testes após mais de 5 dias úteis completos, excluindo fins de semana e feriados | CA009-16 | T08; função `revisao.acoes_para_escalonamento` da 006 |
 
 **Fase 2 — integração real (standby até validar a coleta, Kaike 09/12/2026):**
 
@@ -452,23 +475,26 @@ Um commit por tarefa, em pt-BR, com teste junto. Nada começa antes da aprovaç�
 | --- | --- | --- | --- |
 | D009-01 | aguarda ADM do M365 | Workflows liberado no tenant, com resposta síncrona (id da mensagem) e fluxo de resposta | ADM do M365 |
 | D009-04 | aguarda ADM do M365 | App do Graph com certificado, `Mail.Send` restrito ao e-mail de alerta | ADM do M365 |
-| D009-07 | parcial (Kaike, 09/12) | Destino da equipe ClearAI = e-mail de alerta, sem canal do Teams; endereço a informar | Equipe ClearAI |
+| D009-07 | parcial (Kaike, 09/12 e 15/12) | Destino da equipe ClearAI = e-mail de alerta, sem canal do Teams; endereço a informar | Equipe ClearAI, na próxima entrega |
 | D009-08 | aguarda ADM do M365 | Conta de serviço dona dos fluxos | ADM do M365 |
-| C4 | presumido | Operacionais da equipe ClearAI retidos até as 8h do dia útil; segurança na hora | Equipe ClearAI |
-| §6.2 | contrato | 005: evento da estimativa da fila (D005-01); 010: evento `seguranca.login_recusado` | Responsáveis pela 005 e pela 010 |
+| C4 | presumido | Operacionais da equipe ClearAI retidos até as 8h do dia útil; segurança na hora | Equipe ClearAI, na próxima entrega |
+| §6.2 | contrato | 005: evento da estimativa da fila (D005-01) e marca de substituição; 010: evento `seguranca.login_recusado` | Time de IA (equipe ClearAI), que recebe os alertas de segurança e de observabilidade (Kaike, 15/12/2026) |
 | D010-10 | aguarda ADM do M365 | Alerta de vencimento do certificado do login 30 dias antes: só se confirmado | ADM do M365 |
 | — | suposição | Tipo de evento sem regra é falha (alerta à equipe ClearAI), nunca "envia para todos" | — |
 
-## 14. Decisões técnicas desta revisão
+## 14. Decisões técnicas da revisão de 09/12/2026 (histórico)
 
 ✅ **Aprovadas pelo responsável pela spec em 09/12/2026**, como decisões de forma, sem consulta ao fiscal
 (orientação do Kaike de 08/12/2026). A spec 009 foi ajustada no §5.1 e no §9.1.
 
+O item 2 abaixo foi superado pela decisão posterior D006-03: o escalonamento após mais de 5 dias úteis
+completos entra no MVP e é implementado nesta revisão (§6.4, T17). O texto antigo é mantido somente como
+histórico da demo.
+
 1. **Silêncio da fonte para a equipe ClearAI** (D009-12): o fiscal vê no resumo diário, como a demo já faz; a
    equipe ClearAI, que não tem resumo diário, recebe um aviso operacional por episódio (até chegar item novo),
    dentro do horário do C4. A linha "Silêncio da fonte" do §5.1 da spec foi ajustada.
-2. **Lembretes só D-3** (§6.4): sair com o `vence_hoje` e o `escalar` da demo, para seguir a spec 006 §5.3 e a
-   D006-03 (vencida é informativa, nos resumos; escalar exige acordo entre as administradoras). A spec 009 foi
-   ajustada (§5.1 e §9.1).
+2. **Decisão histórica: lembretes só D-3** (§6.4): sair com o `vence_hoje` e o `escalar` da demo. Essa decisão
+   foi substituída pela D006-03, que inclui escalonamento automático após mais de 5 dias úteis no MVP.
 3. **Regras em Python, sem YAML de rotas** (ADR-72) e **entrega por `alertas.entrega`, sem `nucleo.trabalho`**
    (ADR-71): manter o que a demo fez, em vez de voltar ao desenho de 29/10.

@@ -1,6 +1,6 @@
 # Spec 008 — Dashboard
 
-Status: **rascunho (CHECKPOINT 1)**, atualizada em 08/12 e 09/12/2026 (ver §9) · Requisitos: DSH-01 a DSH-11 (locais); RNF23, RNF24 · Semana: 16/11 a 20/11 (já passou; novo prazo a definir)
+Status: **rascunho (CHECKPOINT 1)**, atualizada em 08/12, 09/12 e 15/12/2026 (ver §9) · Requisitos: DSH-01 a DSH-12 (locais); RNF04, RNF23, RNF24 · Interface: React (`/app`) sobre a API `/api` (Kaike, 15/12/2026)
 
 ## 1. Objetivo
 
@@ -19,6 +19,10 @@ sem gráficos em R$.
 O documento v1.0 descreve o dashboard na seção 9, sem IDs, e com escopo financeiro (R$) fora do
 MVP acordado. Os critérios usam IDs locais `DSH-xx`. Requisitos oficiais relacionados: **RNF24**
 (DSH-07, DSH-08), **RNF23** (DSH-09, WCAG 2.1 AA) e RNF04 (carga em até 3 s).
+
+**Desvio do RNF07:** o documento v1.0 prevê os perfis diretoria, fiscal, TI, comercial, jurídico e
+auditor. No MVP, só o time fiscal acessa o painel (Princípio 4), com os perfis administradora e
+leitura; o CA008-12 cobre o perfil leitura nesse sentido.
 Referência: `referencia/requisitos-v1.0.md`.
 
 | ID local | Descrição |
@@ -34,6 +38,7 @@ Referência: `referencia/requisitos-v1.0.md`.
 | DSH-09 | Responsivo (desktop e celular), tema claro e escuro, WCAG 2.1 AA (RNF23) |
 | DSH-10 | Sem gráficos/valores em R$ |
 | DSH-11 | Cartão "Pendências de processamento", só para administradoras (D008-07) |
+| DSH-12 | "Resumo do dia" na tela de início (implementado; Kaike, 15/12/2026) |
 
 ## 4. Histórias de usuário
 
@@ -54,11 +59,15 @@ Referência: `referencia/requisitos-v1.0.md`.
    de base) com data de referência na janela ou prazo vencido, diagnósticos aguardando revisão e
    ações abertas com prazo na janela ou atrasadas. Ordem (D008-05, presumida): atrasadas primeiro,
    depois prazo (sem prazo no fim), depois relevância, depois data de criação (a mais antiga
-   primeiro). Cada linha mostra o tipo (item, diagnóstico ou ação).
+   primeiro). Cada linha mostra o tipo (item, diagnóstico ou ação). A D008-05 decide como itens,
+   diagnósticos e ações se intercalam; **entre as ações**, vale a ordem sugerida de início da spec
+   006 §5.6, a mesma do bloco "Plano de ação" (D008-11). Diagnóstico que substitui outro aparece logo
+   depois das atrasadas, com o selo "substitui diagnóstico anterior" (D008-12, spec 006 §5.1).
 2. **Feed Governo** (oficial) e **Feed Mercado** (complementar), visualmente distintos; Mercado
    com o aviso "fonte complementar — não fundamenta diagnóstico" e o indicador "ato oficial
    encontrado / buscando". No Feed Governo, item com diagnóstico aprovado mostra o **efeito**
    (positivo, negativo, misto, neutro ou "a avaliar", com as pendências), com filtro por efeito.
+   Os dois feeds têm também filtros por fonte e por relevância (D008-13, documento v1.0 seção 9).
    No Feed Mercado, proposições da Câmara e do Senado aparecem com o selo "Congresso — ainda não
    é norma", a situação atual e os eventos de tramitação relevantes.
    Itens ainda em avaliação aparecem no Feed Governo com o selo "em avaliação" e não entram nas
@@ -84,12 +93,20 @@ Referência: `referencia/requisitos-v1.0.md`.
    (vigência não identificada, classificação pendente, tipo de documento "outro"), a linha de base
    agrupada, as falhas de extração de texto e de geração de diagnóstico, as fontes em silêncio
    (D001-16) e as fontes suspensas por bloqueio (D001-17). Cada contagem leva à lista correspondente.
+10. **Resumo do dia** (DSH-12) — na tela de início: saudação e até 7 frases sobre o que mudou desde a
+   última visita da pessoa (sem visita anterior, nas últimas 24 h): itens novos de relevância `alta`, tramitação
+   (andamento citado literalmente, com o aviso de que proposição ainda não é norma), vigências próximas,
+   revisões, ações, alertas e coleta. Montado por código, sem IA e sem valores em R$; cada frase leva ao item ou
+   à tela correspondente (RNF24). Já implementado na demo; entra nesta spec como está (Kaike, 15/12/2026).
 
 ### 5.2 Requisitos gerais
 - **Toda tela** mostra "Atualizado em dd/mm/aaaa hh:mm (horário de São Paulo)" — momento da última
   coleta bem-sucedida — e um aviso se alguma fonte está `com_falha`.
 - **Toda informação** é clicável até: item normativo → fonte original (URL), versão (hash), data
   de captura → diagnóstico (se houver).
+- **Toda contagem** exibida (novidades por tema, contagens por relevância, Zona Franca, Pendências,
+  Descartados) leva à lista dos itens que a compõem, e cada item da lista segue a regra acima
+  (RNF24: a fonte de cada número).
 - Responsivo (≥ 360 px de largura), tema claro e escuro (segue o sistema, com alternância manual).
 - **Sem gráficos ou valores em R$.** Contagens e prazos são permitidos. Títulos e ementas das fontes
   podem conter "R$": são exibidos como citação, marcados como texto literal da fonte (D008-06).
@@ -99,6 +116,8 @@ Referência: `referencia/requisitos-v1.0.md`.
   por cor (relevância e status também por texto ou ícone).
 - Identidade visual: marca **"Nemo por ClearIT"** (logo, favicon e títulos), confirmada em 09/12/2026 (D008-03).
 - Textos em pt-BR; datas `dd/mm/aaaa`.
+- Interface oficial: React (`/app`), consumindo a API `/api` documentada em OpenAPI (Kaike, 15/12/2026).
+  As telas Jinja2 da demo saem depois que o React cobrir todos os blocos (plano 008).
 
 ## 6. Critérios de aceite
 
@@ -202,6 +221,27 @@ Quando o dashboard for aberto,
 Então o Feed Governo mostra o item novo e o bloco recolhido "Linha de base (3 itens)", e os itens da linha de base
 não aparecem nas Prioridades nem nos cartões por tema.
 
+**CA008-20 — Contagem leva aos itens** (DSH-08, RNF24)
+Dado o cartão "Split payment" com contagem 3,
+Quando a fiscal clicar na contagem,
+Então vê a lista com os 3 itens, cada um com link para fonte, versão e data de captura.
+
+**CA008-21 — Ações e substituições nas Prioridades** (DSH-01, D008-11, D008-12)
+Dado 3 ações abertas na janela, 1 delas atrasada, e 1 diagnóstico que substitui outro, aguardando revisão,
+Quando a fiscal abrir o dashboard,
+Então as ações aparecem nas Prioridades na mesma ordem relativa do bloco "Plano de ação" (spec 006 §5.6), e o
+diagnóstico aparece logo depois das atrasadas, com o selo "substitui diagnóstico anterior".
+
+**CA008-22 — Filtros do feed** (DSH-02, D008-13)
+Dado itens de duas fontes e de relevâncias `alta` e `media` no Feed Governo,
+Quando a fiscal filtrar por uma fonte e pela relevância `alta`,
+Então só aparecem os itens `alta` daquela fonte, e o mesmo filtro funciona no Feed Mercado.
+
+**CA008-23 — Resumo do dia** (DSH-12, RNF24, Princípio 2)
+Dado 2 itens novos de relevância `alta` e 1 ação vencendo desde a última visita da fiscal,
+Quando ela abrir a tela de início,
+Então o resumo mostra uma frase para cada um, sem valores em R$, e cada frase leva ao item ou à ação.
+
 ## 7. Fora do escopo
 
 - Gráficos financeiros e impacto em R$.
@@ -215,7 +255,7 @@ não aparecem nas Prioridades nem nos cartões por tema.
 
 - **D008-02** `[PRESUMIDA — AGUARDA VALIDAÇÃO FISCAL]` "Prioridades da semana": semana corrente (segunda a domingo) ou últimos 7 dias corridos?
 
-  **Resposta proposta:** nenhuma das duas. Como o bloco trata de prioridades, a janela olha para frente: tudo o que está atrasado mais o que vence nos **próximos 7 dias corridos**, a partir de hoje. A janela móvel evita o bloco quase vazio no domingo e cheio na segunda, e é coerente com a janela de 7 dias da ordem de início (D006-13).
+  **Resposta proposta:** nenhuma das duas. Como o bloco trata de prioridades, a janela olha para frente: tudo o que está atrasado mais o que vence nos **próximos 7 dias corridos**, a partir de hoje. A janela móvel evita o bloco quase vazio no domingo e cheio na segunda, e é coerente com a janela de 7 dias da ordem de início (D006-13). *(Nota de 15/12/2026: a regra final da D006-13 não tem mais janela de 7 dias; usa 2 dias e faixas de 30 e 90 dias. Justificativa atualizada em 15/12/2026: a janela de 7 dias corridos vem do próprio nome do bloco, "da semana", e não da 006; a ordem entre as ações segue a 006, ver D008-11.)*
 
   **Decisão de 30/11/2026 (presumida):** adotada a resposta proposta, aplicada no §5.1 e no CA008-01 e implementada como `PRESUMIDO(fis-d008)`. Fica para validação do fiscal porque define o que conta como prioridade da semana (prioridade de negócio).
 
@@ -273,7 +313,19 @@ não aparecem nas Prioridades nem nos cartões por tema.
 
   **Decisão técnica de 09/12/2026, sem consulta ao fiscal (orientação do Kaike: só vai ao fiscal o que é necessariamente dele):** seguir a resposta proposta. Criado o CA008-16. Ficou fora da demo de 01/12; entra nas tarefas definitivas.
 
-## 9. Atualização de 08/12 e 09/12/2026
+- **D008-11** `[RESPONDIDA]` Em "Prioridades da semana", as ações seguem a ordem da spec 006? Hoje a mesma ação aparece em ordens diferentes na mesma tela: no bloco "Plano de ação", pela ordem da 006 §5.6 (atrasadas, até 2 dias, faixas de 30 e 90 dias, menor esforço); nas Prioridades, pela D008-05 (atrasadas, prazo, relevância, criação). Proposta: entre as ações, as Prioridades usam a mesma ordem da 006; a D008-05 só decide como itens, diagnósticos e ações se intercalam.
+
+  **Decisão técnica de 15/12/2026, sem consulta ao fiscal (orientação do Kaike: só vai ao fiscal o que é necessariamente dele):** seguir a proposta. É alinhamento com uma regra já decidida na spec 006. Aplicada no §5.1 e no CA008-21.
+
+- **D008-12** `[RESPONDIDA]` Diagnóstico que substitui outro vem primeiro nas Prioridades? A spec 006 §5.1 diz que ele recebe prioridade para revisão, mas, pela D008-05, diagnóstico não tem prazo e cai para o fim da lista. Proposta: sim, ele aparece logo depois das atrasadas, com o selo "substitui diagnóstico anterior".
+
+  **Decisão técnica de 15/12/2026, sem consulta ao fiscal (orientação do Kaike: só vai ao fiscal o que é necessariamente dele):** seguir a proposta, coerente com a spec 006 §5.1. Aplicada no §5.1 e no CA008-21.
+
+- **D008-13** `[RESPONDIDA]` O feed ganha filtros por fonte e por relevância? O documento v1.0 (seção 9) pede filtros por fonte, relevância e efeito; a spec só tem o filtro por efeito. Proposta: sim, incluir os dois filtros no Feed Governo e no Feed Mercado.
+
+  **Decisão técnica de 15/12/2026, sem consulta ao fiscal (orientação do Kaike: só vai ao fiscal o que é necessariamente dele):** seguir a proposta; o documento v1.0 já pede os filtros. Aplicada no §5.1 e no CA008-22.
+
+## 9. Atualização de 08/12, 09/12 e 15/12/2026
 
 Alinha a spec às respostas de 30/11/2026, registradas no adendo de 01/12 do plano 008, e ao código da demo
 (`src/painel/dashboard/`), que já segue essas respostas.
@@ -291,8 +343,10 @@ Alinha a spec às respostas de 30/11/2026, registradas no adendo de 01/12 do pla
 ### 9.2 O que falta para a aprovação
 
 - **Validação do fiscal:** D008-02 e D008-05 (`PRESUMIDO(fis-d008)`), por definirem o que é prioridade.
-- **Plano 008:** revisar antes das tarefas definitivas. O §13 ("últimos 7 dias"), o ADR-96 (ordem), o ADR-97
-  (cartões por configuração) e o ADR-99 (funções SQL no schema `dashboard`) divergem desta spec ou da demo; ver o adendo de 01/12.
-- **Teste do CA008-11:** hoje só ignora `<span class="trecho-fonte">`, mas as telas marcam a citação com `<q>` e
-  `<figure>`; um título com "R$" reprovaria o teste por engano. Corrigir na revisão do plano.
-- **Novo prazo:** a semana prevista (16/11 a 20/11) já passou.
+- Em 15/12/2026: D008-11 a D008-13 respondidas como decisões técnicas (alinhamento com a spec 006 e com o
+  documento v1.0), sem consulta ao fiscal; aplicadas no §5.1 e nos CA008-21 e CA008-22.
+- **Plano 008:** revisado em 15/12/2026 (v2, a partir da demo). Falta aprovar; as tarefas definitivas vêm depois.
+  A correção do teste do CA008-11 é a T01 do plano.
+- Em 15/12/2026, respostas do Kaike: a interface oficial é o React (§5.2); o "Resumo do dia" entra como está
+  implementado (DSH-12, §5.1 item 10, CA008-23); as datas de semana prevista eram da demo e saíram da spec.
+

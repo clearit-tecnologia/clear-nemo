@@ -1,6 +1,6 @@
 # Spec 009 — Alertas
 
-Status: **rascunho (CHECKPOINT 1)**, revisada em 30/11/2026 e atualizada em 09/12/2026 (ver §9; plano revisado em 09/12/2026) · Integração real com Teams e e-mail **em standby** (Kaike, 09/12/2026): aguarda validar como a coleta (scraping) vai chegar · Requisitos: RF34, RF35, RN21, RNF02, ALR-01, ALR-02 · Semana prevista: 16/11 a 20/11 (já passou; novo prazo a definir)
+Status: **rascunho (CHECKPOINT 1)**, revisada em 30/11/2026 e atualizada em 09/12 e 15/12/2026 (ver §9; plano revisado em 09/12/2026) · Integração real com Teams e e-mail **em standby** (Kaike, 09/12/2026): aguarda validar como a coleta (scraping) vai chegar · Requisitos: RF34, RF35, RN21, RNF02, ALR-01, ALR-02
 
 ## 1. Objetivo
 
@@ -24,7 +24,7 @@ alertas de conteúdo. A TI interna e o SOC não recebem alertas (ata de 27/10/20
 
 | ID | Descrição nesta spec |
 | --- | --- |
-| RF34 | Alertas por Teams e e-mail; relevância alta entregue em até 15 min. |
+| RF34 | Alertas por Teams e e-mail; relevância alta entregue em até 15 min. **Desvio registrado:** o documento v1.0 põe o RF34 como prioridade Alta (MVP, fase 1), mas a ligação real com Teams e e-mail está em standby por decisão do Kaike (09/12 e 15/12/2026); até lá, os alertas ficam no painel e em arquivo `.eml`. |
 | RF35 | Resumo semanal para o fiscal, toda segunda-feira até 9h. |
 | RN21 | Cadência por relevância: alta imediata, média em resumo diário. O documento também inclui o responsável da área e manda a baixa no resumo semanal; no MVP só o fiscal recebe (ALR-01). |
 | ALR-01 | Alertas de conteúdo (normas, diagnósticos, resumos, lembretes) restritos ao time fiscal. |
@@ -53,7 +53,10 @@ Referência: `referencia/requisitos-v1.0.md` (documento de requisitos v1.0). Esc
 | Evento de segurança ou integridade | specs 001 §6.9 e 010 (login falho, acesso negado, falha de credencial, hash divergente, bloqueio de fonte pela D001-17) | Teams + e-mail para a **equipe ClearAI** (bloqueio de fonte: ver D009-12) | imediato, com agrupamento |
 | Falha de processamento | Princípio 5 (specs 002, 004, 005): texto não extraível, classificação ou diagnóstico pendente, diff de NT que falhou | Teams + e-mail para o fiscal | imediato, com agrupamento |
 | Falha de infraestrutura de processamento | IA indisponível, fila atrasada, processo parado (planos 001 e 002) | Teams + e-mail para o fiscal **e a equipe ClearAI** | imediato, com agrupamento |
-| Lembrete de ação | D-3 do prazo (spec 006), ao acompanhante fiscal da ação (D006-01). Ação vencida não gera alerta individual nem escalada: aparece nos resumos diário e semanal (D006-03, spec 006 §5.3) | Teams + e-mail | 1× por ação |
+| Fila de diagnóstico atrasando | a estimativa da fila de diagnóstico indica que algum item vai passar de 1 h, antes do `diagnostico.atrasado` (D005-01) | e-mail para a **equipe ClearAI**; o atraso também aparece no cartão de pendências do dashboard (D008-07) | aviso, com agrupamento até a fila normalizar; dentro do horário da equipe (C4) |
+| Diagnóstico substituto | pré-diagnóstico novo que substitui outro (spec 006 §5.1) | fiscal: no resumo diário, com o selo "substitui diagnóstico anterior" e o link para revisar (decisão técnica de 15/12/2026, sem consulta ao fiscal) | resumo diário |
+| Lembrete de ação | D-3 do prazo (spec 006), à administradora responsável pela ação | Caixa de entrada da aplicação | 1× por ação e prazo |
+| Escalonamento de ação | Ação aberta com mais de 5 dias úteis completos de atraso; fins de semana e feriados não contam (decisão MVP D006-03) | Caixa de entrada da aplicação, à administradora alocada; sem responsável ativo, Bianca e Katiane recebem "Alguém precisa pegar essa atividade" | 1× por ação e vencimento; e-mail fica para fase posterior |
 | Resumo da linha de base | fim da primeira coleta completa de cada fonte: itens da linha de base com relevância `alta` publicados nos últimos 30 dias (D001-14, ajuste A; janela e corte parametrizáveis) | Teams + e-mail para o fiscal | 1× por fonte |
 
 ### 5.2 Conteúdo
@@ -75,12 +78,16 @@ Referência: `referencia/requisitos-v1.0.md` (documento de requisitos v1.0). Esc
 - Duas listas fechadas e configuráveis: **fiscal** (alertas de conteúdo e falhas de coleta) e
   **equipe ClearAI** (só alertas operacionais). Endereço fora da lista permitida de cada uma é
   recusado (ALR-01, ALR-02).
+- O escalonamento de ações da 006 é um fluxo separado da matriz de alertas por relevância: o
+  destinatário é a administradora atribuída à ação. Se a atribuição não estiver disponível ou
+  ativa, o aviso de caixa de entrada vai para Bianca e Katiane com o texto de atribuição acordado.
+  Essa notificação não é enviada por e-mail no MVP.
 - E-mail de alerta (a equipe vai criar; endereço a informar): recebe os alertas operacionais da equipe
   ClearAI (D009-07) e é o **remetente de todos os alertas**, do fiscal e da equipe (D009-04). Enviar
   por ele não muda as listas: o fiscal segue recebendo só o que é dele, e a equipe ClearAI só os
   operacionais (Princípio 10).
 - Teams via Workflows (Power Automate) ou bot (D009-01): os conectores e webhooks de entrada do
-  Office 365 foram retirados em maio/2026. E-mail via SMTP corporativo ou Microsoft Graph (D009-04).
+  Office 365 foram retirados em maio/2026. E-mail pelo Microsoft Graph, com certificado (C5, D009-04); o SMTP foi descartado.
 
 ### 5.4 Confiabilidade
 - Cada envio é registrado (tipo, canal, destinatário, horário, sucesso/falha).
@@ -174,6 +181,12 @@ Quando o complemento for enviado,
 Então ele traz o texto do pré-diagnóstico marcado "aguardando revisão — não é conclusão" e o link para revisar,
 chega na mesma conversa do Teams e no mesmo assunto do e-mail, e vai só à lista do fiscal.
 
+**CA009-16 — Escalonamento de ação na caixa de entrada** (D006-03, RN23)
+Dada uma ação aberta com mais de 5 dias úteis completos de atraso,
+Quando a rotina de alertas for executada,
+Então um aviso persistente é criado na caixa de entrada da administradora alocada, uma única vez por ação e vencimento; fins de semana e feriados não contam.
+Se não houver administradora responsável ativa, Bianca e Katiane recebem "Alguém precisa pegar essa atividade". Falhas de processamento mantêm o aviso pendente e são reprocessadas sem duplicá-lo; e-mail não é enviado no MVP.
+
 ## 7. Fora do escopo
 
 - Alertas de conteúdo para a equipe ClearAI; qualquer alerta para TI interna, SOC, diretoria ou fornecedores.
@@ -218,9 +231,9 @@ chega na mesma conversa do Teams e no mesmo assunto do e-mail, e vai só à list
 
 - **D009-05** ✅ **Resolvida** (documento v1.0): RF34 define até 15 minutos para o alerta de relevância alta. CA009-01 atualizado.
 
-- **D009-06** `[RESPONDIDA]` Lembretes de ação para responsável fora do time fiscal (ver D006-01).
+- **D009-06** ✅ **Resolvida** — Lembretes e escalonamentos de ação (ver D006-01 e D006-03).
 
-  **Resposta proposta:** segue a D006-01. No MVP, responsáveis de outras áreas não recebem lembretes; os lembretes vão ao acompanhante fiscal da ação, que faz a cobrança.
+  **Decisão:** ações são alocadas exclusivamente entre Bianca e Katiane; a administradora alocada recebe o lembrete D-3 e o escalonamento. Não há destinatários de outras áreas no MVP. O escalonamento usa a caixa de entrada da aplicação; e-mail fica para fase posterior. Sem responsável ativo, ambas recebem "Alguém precisa pegar essa atividade".
 
 - **D009-07** `[RESPONDIDA]` Qual o e-mail e o canal do Teams da equipe ClearAI para os alertas operacionais? A equipe recebe também fora do horário comercial (RNF01: 8h às 20h, dias úteis)?
 
@@ -233,6 +246,8 @@ chega na mesma conversa do Teams e no mesmo assunto do e-mail, e vai só à list
   **Observação** Essa depende de conversa com o ADM do M365
 
   🟡 **Resposta do Kaike de 09/12/2026:** a equipe vai criar um **e-mail de alerta** para os alertas operacionais, e esse mesmo e-mail é o **remetente de todos os alertas** ("inclusive vai para os outros", esclarecido no mesmo dia). Falta: o endereço; se haverá canal do Teams da equipe; e a confirmação da retenção até as 8h, que segue presumida.
+
+  🟡 **Resposta do Kaike de 15/12/2026:** o endereço do e-mail de alerta, o canal do Teams da equipe e a confirmação da retenção até as 8h ficam para a próxima entrega. Segue presumido (`c4-horario-clearai`, `m365-clearai`).
 
 - **D009-08** `[PROPOSTA — AGUARDA ADMINISTRADOR DO M365]` Qual conta é dona dos fluxos do Workflows (Power Automate)? Se a pessoa sair da empresa, o fluxo para.
 
@@ -283,18 +298,17 @@ já está decidido. O que ainda é proposta fica registrado em §9.2 e entra no 
 | D001-14 (linha de base, ajuste A) | Respondida e implementada (`coleta.linha_de_base_concluida`) | Novo tipo "Resumo da linha de base" (§5.1), regra de reaparecimento e alteração (§5.4) e CA009-14 |
 | Spec 002 | Implementada (`classificacao.diff_nt_falhou`) | Diff de NT que falhou entra como falha de processamento (§5.1) |
 | Spec 003 | Implementada (eventos `perfil.*`, `mapa.*`, `referencia.*`) | Nova dúvida D009-13 |
-| D006-01 e D006-03 (09/12/2026) | Respondidas na spec 006 | Lembrete D-3 ao acompanhante fiscal; ação vencida só nos resumos, sem alerta individual nem escalada (§5.1) |
+| D006-01 e D006-03 | Decisões do MVP aplicadas na spec 006 | Lembrete D-3 e escalonamento na caixa de entrada para a administradora alocada; após mais de 5 dias úteis completos de atraso, sem contar fins de semana e feriados, com fallback para ambas se não houver responsável ativo (§5.1). E-mail fica para fase posterior. |
 | D009-12 (09/12/2026) | Decisão técnica, sem consulta ao fiscal | Silêncio da fonte: fiscal no resumo diário; equipe ClearAI com aviso operacional por episódio (§5.1) |
+| D005-01 (resolvida em 09/12/2026) | Respondida na spec 005 | Novo tipo "Fila de diagnóstico atrasando" à equipe ClearAI (§5.1). Depende de um evento novo da 005 (plano 009 §6.2) |
+| D010-07, D010-08 e D010-13 (15/12/2026) | Respondidas na spec 010 | Links do fiscal só abrem na VPN, o que reforça o Workflows em vez do bot (D009-01). Com a atribuição obrigatória ("Sim"), o CA009-13 cobre só contas com papel recusadas pelo próprio painel; tentativas barradas no Entra ID ficam fora do MVP. Verificação de integridade às 03:00 de São Paulo, sem tipo de alerta novo |
+| Respostas do Kaike (15/12/2026) | Respondidas | Datas de semana prevista eram da demo e saíram. Os alertas de segurança e de observabilidade vão ao time de IA (equipe ClearAI), como já previsto; as dependências com a 005 e a 010 (§6.2 do plano) se combinam com esse time. E-mail de alerta, Teams da equipe e horário das 8h ficam para a próxima entrega. Novo tipo "Diagnóstico substituto" no resumo diário (§5.1) |
 
 ### 9.2 Impacto de propostas de outras specs (aplicar quando confirmadas)
 
 | Proposta | O que muda nesta spec se for confirmada |
 | --- | --- |
-| D005-01 (fila de diagnóstico) | Novo alerta operacional à equipe ClearAI quando a estimativa da fila indicar que algum item vai passar de 1 h (antes do `diagnostico.atrasado`, que continua indo ao fiscal) |
 | D010-10 (certificado no login) | Novo alerta operacional à equipe ClearAI 30 dias antes do vencimento do certificado do aplicativo |
-| D010-08 = "Sim" (atribuição obrigatória) | Conta sem papel é barrada no Entra ID e o painel não vê a tentativa. O CA009-13 continua valendo só para contas com papel recusadas pelo próprio painel (ex.: token sem MFA, D010-03). As tentativas barradas ficam nos logs de entrada do Entra ID e só gerariam alerta com um coletor novo (Graph `AuditLog.Read.All`), fora do MVP |
-| D010-07 (só rede interna/VPN) | Os links dos alertas do fiscal só abrem na VPN, inclusive no celular. O bot do Teams exigiria um endpoint alcançável pela Microsoft, o que reforça o Workflows (D009-01) |
-| D010-13 (verificação de integridade) | Nada muda no tipo de alerta (falha de integridade já vai à equipe ClearAI, §5.1). Horário em São Paulo (C1 resolvido) |
 
 ### 9.3 Conflitos a resolver antes da aprovação
 
