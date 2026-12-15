@@ -53,7 +53,7 @@ no histórico ao final do documento.
 - **Regras de negócio são aplicadas por código, de forma explicável; a IA pode sugerir, não
   decidir.** Isso vale, entre outras, para: elevação de relevância por prazo (RN10, RN22),
   encaminhamento obrigatório ao jurídico (RN16), ação de adequação a nova NT (RN19), matriz de
-  prioridade e ordem sugerida de início das ações (RF07). Quando a regra e a IA divergem, vale a
+  prioridade e ordem sugerida de início das ações (DIA-02). Quando a regra e a IA divergem, vale a
   regra, e a divergência é registrada.
 - Quando não há base para dizer o efeito de uma mudança, a IA usa `a_avaliar` e **diz o que
   falta** (RN12). Nunca preenche a lacuna com suposição.

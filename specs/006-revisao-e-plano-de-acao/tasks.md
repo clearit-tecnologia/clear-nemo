@@ -1,7 +1,7 @@
 # Tarefas 006 — Revisão e plano de ação
 
 Status: **aprovado; aguardando dependências técnicas** · Spec: 006 (aprovada) · Plano: `plan.md` (aprovado) · Constituição: v1.1 ·
-Data: 14/12/2026 · Semana prevista na spec: 16/11 a 20/11 (já passou) ·
+Data: 14/12/2026 · Prazo: até 23/12/2026 ·
 demo 01/12: validação demonstrativa, não corresponde à versão final nem ao MVP
 
 **Pré-requisito:** aprovação da spec 006 e do plano 006 atendida. As tarefas continuam bloqueadas
@@ -28,8 +28,8 @@ Prioridade: T00 a T03 primeiro (independentes da 005), depois T04 a T07 assim qu
 - **Entrega / CA:** 16, 17
 - **Testes:**
   - CA006-16 (unidade + integração): `ordenar(A=+30, B=+10, C=-2)`, todas de esforço baixo → C, B, A; C com `comece_por_aqui` e motivo "atrasada há 2 dias; esforço baixo". A tela `/acoes` mostra a mesma ordem.
-  - CA006-17 (unidade): A com esforço baixo e vencimento em 2 dias aparece antes de B com esforço alto e vencimento em 5 dias.
-  - CA006-18 (unidade + integração): Na mesma faixa de urgência e fora da janela de 2 dias, menor esforço aparece primeiro; a sugestão de IA é exibida separadamente quando divergir da regra.
+  - CA006-17 (unidade): A com esforço alto e vencimento em 2 dias aparece antes de B com esforço baixo e vencimento em 5 dias.
+  - CA006-18 (unidade + integração): Na mesma faixa de urgência e fora da janela de 2 dias, A (esforço baixo, vence em 12 dias) aparece antes de B (esforço alto, vence em 10 dias); a sugestão de IA é exibida separadamente quando divergir da regra.
   - Propriedades: resultado independente da ordem de entrada; determinístico; atrasadas sempre antes.
 - **Depende de / bloqueio:** aprovação formal da spec e do plano; sem dependência técnica.
 
@@ -61,7 +61,7 @@ Prioridade: T00 a T03 primeiro (independentes da 005), depois T04 a T07 assim qu
 - **Entrega / CA:** 05, 06, 07, 13
 - **Testes:**
   - CA006-05 (integração): Diagnóstico aguardando → POST de ações → 409. INSERT direto em `revisao.acao` → `P0002` (gatilho).
-  - CA006-06 (integração): Versão aprovada com 3 itens em `o_que_fazer` → GET mostra 3 linhas com prazo = `prazo_sugerido_data` e esforço/justificativa definidos por ação; edição + POST → 3 ações nº 1 com os respectivos esforços.
+  - CA006-06 (integração): Versão aprovada com 3 itens em `o_que_fazer` → GET mostra 3 linhas com prazo = `prazo_sugerido_data`, Bianca como responsável sugerida e esforço/justificativa definidos por ação; edição + POST → 3 ações nº 1 com os respectivos esforços.
   - CA006-07 (integração): POST sem responsável ou com pessoa que não seja Bianca/Katiane → 422; cada ação é atribuída a exatamente uma administradora.
   - CA006-13 (integração): `requer_juridico=true` → a linha RN16 aparece sem o botão remover; POST sem ela ou com o texto alterado → 422; cancelamento excepcional posterior é permitido com justificativa e fica na trilha imutável.
 - **Depende de / bloqueio:** T03; D006-01, D006-09, D006-10
@@ -73,12 +73,12 @@ Prioridade: T00 a T03 primeiro (independentes da 005), depois T04 a T07 assim qu
   - D006-14 (integração): Cancelamento excepcional da ação RN16 exige justificativa e grava uma nova mudança com autora, data/hora, estados anterior/novo e referência à decisão; registros anteriores permanecem consultáveis.
 - **Depende de / bloqueio:** T05; D006-08
 
-### T07 — Evidências PDF/DOCX (`receber_upload`), antivírus fail-closed, acordo conjunto e conclusão
+### T07 — Evidências PDF/DOCX (`receber_upload`), antivírus fail-closed e conclusão
 - **Entrega / CA:** 10, 11, 14, 22, 24
 - **Testes:**
   - CA006-10 (integração): Concluir sem evidência → 422. INSERT direto de versão `concluida` → `P0002`.
-  - CA006-11/22 (integração): Upload de PDF/DOCX + descrição; sem os registros vigentes de concordância de Katiane e Bianca, concluir é recusado. Com os dois registros, conclui; o `sha256` em `nucleo.arquivo` confere com os bytes; antivirus limpo obrigatório; atualização de evidência recusada; auditoria registra upload e acordo.
-  - CA006-14 (integração): Ação RN16 sem PDF/DOCX verificado → concluir recusado. Com arquivo limpo e acordo das duas administradoras → `concluida`; `juridico_pendente` vazia.
+  - CA006-11/22 (integração): Upload de PDF/DOCX + descrição; uma administradora conclui sem registro de concordância da outra (D006-21); o `sha256` em `nucleo.arquivo` confere com os bytes; antivirus limpo obrigatório; atualização de evidência recusada; auditoria registra upload e conclusão.
+  - CA006-14 (integração): Ação RN16 sem PDF/DOCX verificado → concluir recusado. Com arquivo limpo → `concluida`; `juridico_pendente` vazia.
   - CA006-24 (integração): PNG, link ou extensão falsa → recusa; antivírus indisponível ou resultado inconclusivo → upload bloqueado e nenhuma evidência criada.
 - **Depende de / bloqueio:** T06; D006-05; antivírus disponível; contrato de upload da 010
 
@@ -103,11 +103,11 @@ Prioridade: T00 a T03 primeiro (independentes da 005), depois T04 a T07 assim qu
 ### T10 — Telas de ações: gerar, alocar administradora, plano com ordem de regra e sugestão de IA
 - **Entrega / CA:** 06, 07, 12–14, 16, 18, 21, 23
 - **Testes:**
-  - CA006-06 (integração): Versão aprovada com 3 itens em `o_que_fazer` → GET mostra 3 linhas com prazo = `prazo_sugerido_data` e esforço/justificativa definidos por ação; edição + POST → 3 ações nº 1 com os respectivos esforços.
+  - CA006-06 (integração): Versão aprovada com 3 itens em `o_que_fazer` → GET mostra 3 linhas com prazo = `prazo_sugerido_data`, Bianca como responsável sugerida e esforço/justificativa definidos por ação; edição + POST → 3 ações nº 1 com os respectivos esforços.
   - CA006-07/21 (integração): Cada ação exige exatamente uma administradora responsável; só Bianca ou Katiane são aceitas; troca registra a responsável anterior, nova, autora e data/hora.
   - CA006-12 (integração): Reprogramar com justificativa → versão `motivo=prazo`; auditoria com `antes.prazo`, `depois.prazo`, ator e data. Sem justificativa → 422 e CHECK no banco.
   - CA006-13 (integração): `requer_juridico=true` → a linha RN16 aparece sem o botão remover; POST sem ela ou com o texto alterado → 422; cancelamento excepcional posterior é permitido com justificativa e fica na trilha imutável.
-  - CA006-14 (integração): Ação RN16 com evidência só de link → concluir recusado (`exige_anexo`). Com PDF e acordo das duas administradoras → `concluida`; `juridico_pendente` vazia; a tela do diagnóstico deixa de mostrar "aguardando jurídico".
+  - CA006-14 (integração): Ação RN16 com evidência só de link → concluir recusado (`exige_anexo`). Com PDF → `concluida`; `juridico_pendente` vazia; a tela do diagnóstico deixa de mostrar "aguardando jurídico".
   - CA006-16 (unidade + integração): `ordenar(A=+30, B=+10, C=-2)`, todas de esforço baixo → C, B, A; C com `comece_por_aqui` e motivo "atrasada há 2 dias; esforço baixo". A tela `/acoes` mostra a mesma ordem.
   - CA006-17/18 (unidade): vencimento em até 2 dias supera esforço; dentro da mesma faixa posterior, menor esforço aparece primeiro e a sugestão da IA permanece separada.
   - CA006-18 (integração): sugestão IA usa apenas IDs de ações abertas existentes, traz motivo por ação e aparece separada; resposta inválida/indisponível não altera `ordenar()`.
@@ -121,9 +121,9 @@ Prioridade: T00 a T03 primeiro (independentes da 005), depois T04 a T07 assim qu
 ### T12 — Integração com a 009: lembrete D-3 e escalonamento na caixa de entrada
 - **Entrega / CA:** 08, 09, 23
 - **Testes:**
-  - CA006-08 (integração (006 + 009)): Ação `em_andamento` com prazo em 20/11/2026; relógio em 17/11 → `acoes_para_lembrete` a devolve; o despachante (009) entrega 1 lembrete; nova execução em 17/11 e 18/11 → nenhum novo; envio registrado em `alertas.entrega`. Fecha na T17 da 009.
-  - CA006-09 (integração): Ação concluída em 15/11; relógio em 17/11 → a função não a devolve; 0 alertas.
-  - CA006-23 (integração): depois de transcorridos 5 dias úteis completos desde o vencimento, sem contar fins de semana e feriados, a administradora atribuída recebe um aviso na caixa de entrada, uma vez por ação e prazo. Sem responsável ativo, Bianca e Katiane recebem o texto "Alguém precisa pegar essa atividade". Falha de entrega fica pendente e é reprocessada sem duplicar; e-mail não é enviado no MVP.
+  - CA006-08 (integração (006 + 009)): Ação `em_andamento` com prazo em 27/11/2026; relógio em 24/11 → `acoes_para_lembrete` a devolve; o despachante (009) entrega 1 lembrete; nova execução em 24/11 e 25/11 → nenhum novo; ação com prazo em 01/12/2026 (D-3 no sábado) → lembrete em 27/11; envio registrado em `alertas.entrega`. Fecha na T17 da 009.
+  - CA006-09 (integração): Ação concluída em 22/11, prazo em 27/11; relógio em 24/11 → a função não a devolve; 0 alertas.
+  - CA006-23 (integração): prazo em 07/12/2026; relógio em 14/12 → nenhum aviso; relógio em 15/12 (6º dia útil) → Bianca e Katiane recebem um aviso na caixa de entrada indicando a responsável, uma vez por ação, prazo e destinatária. Sem responsável ativo, o aviso traz o texto "Alguém precisa pegar essa atividade". Falha de entrega fica pendente e é reprocessada sem duplicar; e-mail não é enviado no MVP.
 - **Depende de / bloqueio:** T17 da 009
 
 ### T13 — Acessibilidade (axe, teclado, dois temas) das telas novas

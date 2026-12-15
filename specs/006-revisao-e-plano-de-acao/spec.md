@@ -1,6 +1,6 @@
 # Spec 006 — Revisão e plano de ação
 
-Status: **aprovada em 14/12/2026** · Requisitos: RF07, RF31, RF32, RF36, RN12, RN14, RN15, RN16, RN23, RN24 · Semana: 16/11 a 20/11
+Status: **aprovada em 15/12/2026** · Requisitos: DIA-02, RF31, RF32, RF36, RN12, RN14, RN15, RN16, RN23, RN24 · Prazo: até 23/12/2026
 
 ## 1. Objetivo
 
@@ -19,14 +19,14 @@ responsável, prazo e status, lembrete 3 dias antes do vencimento e conclusão s
 | ID | Descrição nesta spec |
 | --- | --- |
 | RF31 | Revisão do diagnóstico: aprovar, ajustar ou descartar com justificativa. |
-| RF32 | Geração de ações a partir do diagnóstico aprovado, com responsável e prazo sugeridos. |
+| RF32 | Geração de ações a partir do diagnóstico aprovado, com responsável e prazo sugeridos. O responsável sugerido é sempre Bianca, que realoca depois se for o caso (D006-23). |
 | RF36 | Plano de ação com responsável, prazo, status e lembrete 3 dias antes do vencimento. |
 | RN15 | Nada vira ação sem aprovação do fiscal. A parte "alerta à diretoria" não se aplica ao MVP. |
-| RN23 | Ação com um único responsável e prazo. A RN23 oficial prevê escalonamento após 2 dias úteis; no MVP, o aviso será enviado depois de transcorridos 5 dias úteis completos desde o vencimento. Fins de semana e feriados não contam, conforme o calendário útil compartilhado. O prazo de 5 dias é uma decisão operacional do MVP e diverge dos 2 dias úteis oficiais; o texto da RN23 permanece inalterado (D006-03). |
+| RN23 | Ação com um único responsável e prazo. A RN23 oficial prevê escalonamento após 2 dias úteis; no MVP, o aviso será enviado quando a ação aberta tiver mais de 5 dias úteis completos de atraso (contagem exata em D006-19). Fins de semana e feriados não contam, conforme o calendário útil compartilhado. O prazo de 5 dias é uma decisão operacional do MVP e diverge dos 2 dias úteis oficiais; o texto da RN23 permanece inalterado (D006-03). Há um segundo desvio: a RN23 oficial escala ao gestor da área, e no MVP o aviso vai para as duas administradoras, Bianca e Katiane (D006-16). |
 | RN24 | Ação só é concluída com evidência anexada. |
 | RN12 | Diagnóstico `a_avaliar` aparece com as pendências e permite pedir novo diagnóstico (§5.5). |
-| RF07 | Ordem sugerida de início das ações por prazo e esforço, indicando por onde começar (pedido do Fiscal na ata de 27/10/2026; §5.6). |
-| RN14 | Diagnóstico de baixa confiança e contorno com contrato ou licitação aparecem destacados na revisão (§5.5). |
+| DIA-02 | Ordem sugerida de início das ações por prazo e esforço, indicando por onde começar (§5.6). ID local, já usado na spec 005: pedido do Fiscal na ata de 27/10/2026, que o ligou ao RF07. O RF07 do documento v1.0 trata de outra coisa (extrair data de vigência e prazos de adequação) e não é coberto por esta spec. A ata previa que a IA ordenasse as ações; pela D006-13, a ordem é calculada por código e a IA só sugere. |
+| RN14 | Diagnóstico de baixa confiança e contorno com contrato, licitação ou estrutura societária aparecem destacados na revisão (§5.5). O gatilho de impacto ≥ R$ 100 mil da RN14 oficial fica fora do MVP, porque o diagnóstico não traz valores em R$ (Princípio 2; D006-17). |
 | RN16 | Diagnóstico com `requer_juridico` gera a ação obrigatória "Submeter ao jurídico" (§5.5). |
 
 Referência: `referencia/requisitos-v1.0.md` (documento de requisitos v1.0). Escopo e prioridade seguem o acordado com o cliente (ver `validacao-requisitos.md`, seção 0). IDs com prefixo local (ex.: `FLT-01`) não existem no documento e são escopo acordado.
@@ -60,22 +60,34 @@ Referência: `referencia/requisitos-v1.0.md` (documento de requisitos v1.0). Esc
 ### 5.2 Ações
 - Geradas a partir de `o_que_fazer` do diagnóstico **aprovado/ajustado**. A administradora
   confirma, edita, remove ou adiciona ações antes de criá-las.
+- Na geração, toda ação vem com **Bianca** como responsável sugerida. Bianca, ou Katiane, pode
+  alterar antes da criação ou realocar depois, com justificativa e histórico (D006-23).
 - Cada ação: descrição, **uma única administradora responsável** (Bianca ou Katiane), prazo (data), **esforço** (`baixo` |
   `medio` | `alto`) e justificativa do esforço definidos por ação, status, diagnóstico de origem,
   item normativo de origem e fundamento. O esforço e sua justificativa podem ser editados antes da
   criação da ação. O esforço agregado do diagnóstico é o maior esforço entre suas ações (D006-10).
   No MVP, as ações de verificação permanecem no time Fiscal; não são alocadas a pessoas de outras
   áreas nem a fornecedores. Inclusão, troca e encerramento da alocação ficam no histórico.
+  Isso vale também para a ação gerada pela RN19, que a regra oficial destina à TI: ela fica com
+  Bianca ou Katiane, e a intermediação com a TI ou outra área é feita fora do sistema (D006-15).
 - Status: `a_fazer` → `em_andamento` → `concluida`; também `cancelada` (com justificativa).
+  É permitido concluir direto de `a_fazer`, com as mesmas exigências de evidência (D006-08).
+  `concluida` e `cancelada` são estados finais.
   Atraso é derivado (`prazo < hoje` e não concluída/cancelada).
 - Mudança de prazo ou responsável exige justificativa e é auditada.
 
 ### 5.3 Lembretes
-- Lembrete **3 dias antes** do prazo, enviado pelo canal de alertas (spec 009) ao responsável.
+- Lembrete **3 dias corridos antes** do prazo, enviado pelo canal de alertas (spec 009) ao responsável.
+  Se esse dia não for dia útil, o lembrete sai no dia útil anterior, conforme o calendário útil
+  compartilhado (D006-20). Exemplo: prazo na terça-feira 01/12/2026 → D-3 cai no sábado 28/11 →
+  lembrete na sexta-feira 27/11/2026.
 - Ação aberta com mais de 5 dias úteis completos de atraso é escalonada automaticamente pela caixa de
-  entrada da aplicação ao responsável alocado. Fins de semana e feriados não contam. Se não houver responsável
-  disponível, Bianca e Katiane recebem o aviso "Alguém precisa pegar essa atividade". O e-mail
-  fica para uma fase posterior. O envio é único por ação e vencimento; falhas e novas tentativas
+  entrada da aplicação para **as duas administradoras**, Bianca e Katiane, com a indicação de quem
+  é a responsável (D006-16). Fins de semana e feriados não contam. O aviso sai no 6º dia útil após o
+  vencimento (D006-19). Exemplo: prazo na segunda-feira 07/12/2026; os dias úteis completos de
+  atraso são 08, 09, 10, 11 e 14/12; o aviso sai na terça-feira 15/12/2026. Se não houver
+  responsável disponível, o aviso traz o texto "Alguém precisa pegar essa atividade". O e-mail
+  fica para uma fase posterior. O envio é único por ação, vencimento e destinatária; falhas e novas tentativas
   ficam registradas pela spec 009 (D006-03).
 - Ação vencida também aparece nos resumos diário e semanal.
 
@@ -86,33 +98,35 @@ Referência: `referencia/requisitos-v1.0.md` (documento de requisitos v1.0). Esc
   nem modo de bypass no MVP.
 - Evidências são arquivadas com hash e são imutáveis.
 - Links externos não são aceitos como evidência no MVP.
-- A guarda mínima é de 5 anos. A IA pode recomendar prazo superior com fontes verificáveis; as
+- A guarda mínima é de 5 anos, contados da conclusão ou do cancelamento da ação (D006-05). A IA pode recomendar prazo superior com fontes verificáveis; as
   administradoras tomam a decisão final, e a recomendação não altera a guarda automaticamente.
-- As administradoras (Katiane e Bianca) avaliam em conjunto se a evidência é suficiente. Se
-  ambas concordarem que não é suficiente, a ação permanece aberta e a evidência precisa ser
-  complementada; a avaliação e o acordo ficam registrados na auditoria. A conclusão exige o
-  registro do acordo das administradoras de que a evidência é suficiente.
+- No MVP, a avaliação de que a evidência é suficiente é feita por Katiane e Bianca, em acordo,
+  **fora do sistema**. O sistema não pede nem registra esse acordo: basta a evidência anexada e
+  verificada para concluir a ação. A conclusão fica na auditoria com autora e data/hora (D006-21).
 
 ### 5.5 Destaques da revisão e jurídico obrigatório (RN12, RN14, RN16)
 - Na fila de revisão, recebem destaque (texto e ícone, não só cor): diagnóstico `baixa_confianca`;
-  contorno com `contrato` ou `licitacao`; diagnóstico `a_avaliar`, com as pendências.
+  contorno com `contrato`, `licitacao` ou `estrutura_societaria`; diagnóstico `a_avaliar`, com as
+  pendências.
 - Diagnóstico com `requer_juridico = true` mostra o aviso "Exige manifestação do jurídico" e os
   contornos que motivaram (spec 005 §5.9).
 - Ao gerar as ações desse diagnóstico, o sistema inclui a ação **"Submeter ao jurídico: <contornos>"**,
   que **não pode ser removida**. Ela segue as regras das demais ações (responsável único, prazo,
   lembrete) e só é concluída com a manifestação do jurídico anexada como evidência (RN24).
 - Até essa ação ser concluída, os contornos que a motivaram aparecem como "aguardando jurídico".
+- Se a ação for cancelada (D006-14), ela aparece com o rótulo "Jurídico cancelado — ver
+  justificativa", e os contornos passam a "sem manifestação do jurídico" (D006-22).
 - Diagnóstico `a_avaliar`: a administradora pode pedir novo diagnóstico do item quando a
   informação faltante chegar; o novo segue o fluxo do §5.1.
 
-### 5.6 Ordem sugerida de início (RF07)
+### 5.6 Ordem sugerida de início (DIA-02)
 - O plano de ação mostra as ações abertas (`a_fazer` e `em_andamento`) numa **ordem sugerida de
   início**, calculada por código e explicável:
   1. ações atrasadas primeiro, ordenadas pela data de vencimento mais antiga;
   2. ações que vencem em até 2 dias em seguida, antes das que vencem depois desse prazo,
      independentemente do esforço;
-  3. para as demais ações, urgência por proximidade do prazo: até 30 dias, de 31 a 90 dias e
-     acima de 90 dias ou sem data;
+  3. para as demais ações, urgência por proximidade do **prazo da ação** (não da vigência da
+     norma; D006-18): até 30 dias, de 31 a 90 dias e acima de 90 dias ou sem data;
   4. dentro da mesma faixa de urgência, menor esforço primeiro; em empate, prazo mais próximo e
      ordem de criação.
 - No MVP, a IA também produz uma sugestão explicada com base nas ações abertas, esforço e prazo,
@@ -120,8 +134,7 @@ Referência: `referencia/requisitos-v1.0.md` (documento de requisitos v1.0). Esc
   determinada pelas regras. Se divergir, a tela mostra a ordem do sistema e a sugestão da IA lado
   a lado, com os motivos; a decisão de trabalho continua humana.
 - A primeira ação da ordem do sistema é marcada **"Comece por aqui"**. Cada ação mostra o motivo
-  da posição. A ordem é recalculada quando prazo, esforço ou status muda e na virada do dia.
-- A ordem é recalculada a cada mudança de prazo, esforço ou status e na virada do dia.
+  da posição. A ordem é recalculada a cada mudança de prazo, esforço ou status e na virada do dia.
 
 ## 6. Critérios de aceite
 
@@ -153,7 +166,7 @@ Então a operação é negada.
 **CA006-06 — Geração de ações** (RF32)
 Dado um diagnóstico aprovado com três itens em `o_que_fazer`,
 Quando a administradora abrir "Gerar ações",
-Então vê três ações pré-preenchidas com prazo sugerido, que pode editar antes de criar.
+Então vê três ações pré-preenchidas com prazo sugerido e Bianca como responsável sugerida, que pode editar antes de criar.
 
 **CA006-07 — Responsável único** (RN23)
 Dado uma ação sendo criada,
@@ -161,9 +174,10 @@ Quando forem informados dois responsáveis ou nenhum,
 Então a criação é recusada.
 
 **CA006-08 — Lembrete** (RF36)
-Dado uma ação `em_andamento` com prazo em 20/11/2026,
-Quando chegar 17/11/2026,
+Dado uma ação `em_andamento` com prazo em 27/11/2026 (sexta-feira),
+Quando chegar 24/11/2026,
 Então o responsável recebe o lembrete uma única vez, e o envio é registrado.
+E, para uma ação com prazo em 01/12/2026 (terça-feira), cujo D-3 cai no sábado, o lembrete sai na sexta-feira 27/11/2026.
 
 **CA006-09 — Lembrete não repetido para concluída** (RF36)
 Dado uma ação concluída antes de D-3,
@@ -177,8 +191,8 @@ Então a operação é recusada.
 
 **CA006-11 — Conclusão com evidência** (RN24)
 Dado uma ação com PDF anexado e descrição,
-Quando Katiane e Bianca registrarem acordo de que a evidência é suficiente e a ação for concluída,
-Então o status vira `concluida`, a evidência fica arquivada com hash e a auditoria registra; sem o acordo das duas, a conclusão é recusada.
+Quando a administradora concluir a ação,
+Então o status vira `concluida`, a evidência fica arquivada com hash e a auditoria registra a conclusão com autora e data/hora.
 
 **CA006-12 — Reprogramação auditada** (RN23)
 Dado uma ação,
@@ -193,27 +207,27 @@ Então a ação "Submeter ao jurídico" está presente e a tentativa de removê-
 **CA006-14 — Manifestação do jurídico** (RN16, RN24)
 Dada a ação "Submeter ao jurídico" em andamento,
 Quando a administradora tentar concluí-la sem um arquivo PDF ou DOCX verificado,
-Então é recusada; com a manifestação anexada e aceita pelas duas administradoras, é concluída e os contornos deixam de mostrar "aguardando jurídico".
+Então é recusada; com a manifestação anexada e verificada, é concluída e os contornos deixam de mostrar "aguardando jurídico".
 
 **CA006-15 — Destaques da revisão** (RN12, RN14)
-Dado diagnósticos `baixa_confianca`, `a_avaliar` e com contorno de licitação na fila,
+Dado diagnósticos `baixa_confianca`, `a_avaliar`, com contorno de licitação e com contorno de estrutura societária na fila,
 Quando a administradora abrir a revisão,
 Então cada um aparece com o destaque correspondente em texto e ícone.
 
-**CA006-16 — Ordem por prazo** (RF07)
+**CA006-16 — Ordem por prazo** (DIA-02)
 Dado as ações abertas A (vence em 30 dias), B (vence em 10 dias) e C (atrasada), todas de esforço baixo,
 Quando o plano de ação for exibido,
 Então a ordem é C, B, A, e C aparece com "Comece por aqui" e o motivo.
 
-**CA006-17 — Prazo de até 2 dias tem prioridade** (RF07)
-Dadas duas ações abertas, A (esforço baixo, vence em 2 dias) e B (esforço alto, vence em 5 dias),
+**CA006-17 — Prazo de até 2 dias tem prioridade** (DIA-02)
+Dadas duas ações abertas, A (esforço alto, vence em 2 dias) e B (esforço baixo, vence em 5 dias),
 Quando o plano de ação for exibido,
-Então A aparece antes de B, ainda que B tenha maior esforço, e os motivos deixam claras as prioridades por prazo e esforço.
+Então A aparece antes de B, ainda que A tenha maior esforço, e os motivos deixam claras as prioridades por prazo e esforço.
 
-**CA006-18 — Menor esforço dentro da mesma faixa de urgência** (RF07)
-Dadas duas ações abertas na mesma faixa de urgência e fora da janela de 2 dias, A (esforço baixo, vence em 10 dias) e B (esforço alto, vence em 12 dias),
+**CA006-18 — Menor esforço dentro da mesma faixa de urgência** (DIA-02)
+Dadas duas ações abertas na mesma faixa de urgência e fora da janela de 2 dias, A (esforço baixo, vence em 12 dias) e B (esforço alto, vence em 10 dias),
 Quando o plano de ação for exibido,
-Então A aparece antes de B pela regra, e a tela pode apresentar a sugestão da IA separadamente caso ela recomende outra ordem.
+Então A aparece antes de B pela regra, ainda que B vença antes, e a tela pode apresentar a sugestão da IA separadamente caso ela recomende outra ordem.
 
 **CA006-19 — Alocação do responsável pela análise**
 Dado um diagnóstico aguardando revisão,
@@ -230,16 +244,16 @@ Dada uma ação atribuída a Bianca ou Katiane,
 Quando uma administradora alocar, trocar ou encerrar a alocação,
 Então o sistema preserva o histórico com autora, responsável anterior/nova e data/hora; a ação vigente permanece atribuída a uma única administradora.
 
-**CA006-22 — Acordo sobre evidência**
-Dada uma ação com evidência anexada,
-Quando Katiane e Bianca concordarem que a evidência é suficiente,
-Então o acordo de ambas é registrado e a ação pode ser concluída; sem esse acordo, a conclusão é recusada.
+**CA006-22 — Conclusão sem registro de acordo no sistema** (D006-21)
+Dada uma ação com evidência PDF ou DOCX anexada e verificada,
+Quando uma administradora concluir a ação,
+Então a conclusão é aceita sem pedir avaliação ou concordância da outra administradora; a tela não oferece registro de acordo sobre a evidência.
 
-**CA006-23 — Escalonamento automático para a administradora responsável** (RN23)
-Dada uma ação aberta com mais de 5 dias úteis completos de atraso,
-Quando a rotina da 009 processar os escalonamentos,
-Então a administradora alocada recebe um aviso na caixa de entrada da aplicação, uma única vez para aquele vencimento; fins de semana e feriados não contam e a entrega fica registrada.
-Se não houver responsável disponível, Bianca e Katiane recebem "Alguém precisa pegar essa atividade".
+**CA006-23 — Escalonamento automático para as duas administradoras** (RN23)
+Dada uma ação aberta com prazo em 07/12/2026 (segunda-feira),
+Quando a rotina da 009 processar os escalonamentos em 14/12/2026 e em 15/12/2026,
+Então nada é enviado em 14/12; em 15/12, Bianca e Katiane recebem um aviso na caixa de entrada da aplicação, indicando a responsável, uma única vez para aquele vencimento; fins de semana e feriados não contam e a entrega fica registrada.
+Se não houver responsável disponível, o aviso traz "Alguém precisa pegar essa atividade".
 
 **CA006-24 — Upload verificado e tipos permitidos** (D006-05)
 Dado um arquivo que não seja PDF ou DOCX, ou um antivírus indisponível,
@@ -256,6 +270,9 @@ Então apresenta recomendação e fontes verificáveis para decisão das adminis
 - Integração com ferramentas de tarefas externas (Planner, ClickUp, Jira).
 - Workflow de aprovação em múltiplos níveis.
 - Envio automático de briefing ao fornecedor.
+- Gatilho de impacto ≥ R$ 100 mil da RN14 (D006-17).
+- Intermediação com TI ou outras áreas nas ações da RN19 (D006-15).
+- Registro, no sistema, do acordo das administradoras sobre a suficiência da evidência; o acordo acontece fora do sistema (D006-21).
 
 ## 8. Dúvidas em aberto
 
@@ -270,7 +287,8 @@ Então apresenta recomendação e fontes verificáveis para decisão das adminis
 - **D006-03** `[RESPONDIDA]` Como tratar o escalonamento de uma ação vencida sem alterar o texto da RN23?
 
   **Resposta (14/12/2026):** O escalonamento automático entra no MVP. Como as ações ficam no time Fiscal,
-  uma administradora aloca a ação para Bianca ou Katiane; o aviso vai para a pessoa responsável.
+  uma administradora aloca a ação para Bianca ou Katiane; o aviso vai para a pessoa responsável
+  (destinatário alterado pela D006-16: o aviso vai para as duas administradoras).
   Se não houver responsável disponível, ambas recebem "Alguém precisa pegar essa atividade".
   O canal inicial é a caixa de entrada da aplicação; e-mail fica para uma fase posterior. O prazo
   operacional foi definido como mais de 5 dias úteis completos após o vencimento; fins de semana e
@@ -322,7 +340,45 @@ Então apresenta recomendação e fontes verificáveis para decisão das adminis
 
   **Resposta:** Sim, excepcionalmente. A ação não pode ser removida nem apagada do histórico, mas pode ser cancelada com justificativa obrigatória. O cancelamento cria um novo registro de mudança na trilha da ação, com usuário, data/hora, estado anterior, estado novo (`cancelada`), justificativa e referência à decisão, sem alterar os registros anteriores. O usuário pode consultar o histórico completo na tela da ação e ver quem mudou o status e por quê.
 
-  Não é necessária a confirmação da segunda administradora. A ação cancelada continua visível no diagnóstico como "cancelada pelo jurídico", fica destacada no histórico e entra no próximo resumo. Corrigir ou complementar o cancelamento cria uma nova mudança, nunca apaga a anterior.
+  Não é necessária a confirmação da segunda administradora. A ação cancelada continua visível no diagnóstico como "cancelada pelo jurídico" (rótulo substituído por "Jurídico cancelado — ver justificativa" na D006-22), fica destacada no histórico e entra no próximo resumo. Corrigir ou complementar o cancelamento cria uma nova mudança, nunca apaga a anterior.
+
+- **D006-15** `[RESPONDIDA]` Quem é o responsável pela ação gerada pela RN19? A RN19 oficial gera a ação "para TI", mas a §5.2 e a D006-01 restringem o responsável a Bianca ou Katiane e proíbem outras áreas. Proposta: a ação fica atribuída a uma administradora, que acompanha a entrega da TI; a descrição da ação deixa explícito que a execução é da TI.
+
+  **Resposta (15/12/2026):** No caso fica só com a Katiane e a Bianca mesmo; se a decisão precisar de algum intermediário, isso é tratado fora do sistema.
+
+- **D006-16** `[RESPONDIDA]` O escalonamento pode ir para a própria responsável? A RN23 oficial escala ao gestor da área. No MVP o aviso vai para a administradora alocada, que já recebeu o lembrete de D-3, o que funciona como um segundo lembrete. Proposta: confirmar o desvio, ou enviar o aviso para as duas administradoras (responsável e a outra).
+
+  **Resposta (15/12/2026):** Enviar para as duas administradoras.
+
+- **D006-17** `[RESPONDIDA]` O gatilho de impacto ≥ R$ 100 mil da RN14 entra no MVP? O Princípio 2 proíbe valores em R$ no diagnóstico, então não há dado para aplicar o gatilho. Proposta: registrar como fora do MVP, mantendo os demais gatilhos da RN14.
+
+  **Resposta (15/12/2026):** Seguir com a proposta: fora do MVP.
+
+- **D006-18** `[RESPONDIDA]` Qual é a base das faixas de urgência da ordem de início? A spec 005 (D005-03) conta os cortes de 30 e 90 dias até a **vigência da norma**; a §5.6 conta até o **prazo da ação**; a ata pede ordenar "por vigência e esforço". Proposta: na ordem de início das ações, usar o prazo da ação (é o que vence de fato), mantendo a vigência para a prioridade do diagnóstico na spec 005.
+
+  **Resposta (15/12/2026):** Seguir com a proposta: prazo da ação na ordem de início; vigência na prioridade do diagnóstico (spec 005).
+
+- **D006-19** `[RESPONDIDA]` Em que dia útil o escalonamento dispara? "Mais de 5 dias úteis completos de atraso" admite duas leituras. Proposta, com exemplo: ação com prazo na segunda-feira 07/12/2026; os dias úteis completos de atraso são 08, 09, 10, 11 e 14/12; o aviso sai no 6º dia útil, terça-feira 15/12/2026.
+
+  **Resposta (15/12/2026):** Seguir com a proposta: o aviso sai no 6º dia útil após o vencimento.
+
+- **D006-20** `[RESPONDIDA]` O lembrete de 3 dias antes conta dias corridos ou úteis? O escalonamento usa dias úteis. Se D-3 cair em fim de semana ou feriado, o lembrete é antecipado para o dia útil anterior? Observação: o CA006-08 usa prazo em 20/11/2026, feriado nacional (Dia da Consciência Negra). Proposta: dias corridos; se D-3 não for dia útil, enviar no dia útil anterior; trocar o exemplo do CA006-08 por uma data que não seja feriado.
+
+  **Resposta (15/12/2026):** Seguir com a proposta: dias corridos, recuando para o dia útil anterior; exemplo do CA006-08 trocado.
+
+- **D006-21** `[RESPONDIDA]` O que acontece quando as administradoras discordam sobre a suficiência da evidência, ou quando uma delas está ausente? A §5.4 só trata o caso em que as duas acham a evidência insuficiente. Exigir as duas bloqueia a conclusão na ausência de uma delas, o que contrasta com a D006-02 ("basta uma aprovação") e a D006-14 (sem confirmação da segunda administradora). Proposta: sem acordo, a ação permanece aberta e aparece no resumo como "evidência em discussão"; não há substituição por terceiros no MVP.
+
+  **Resposta (15/12/2026):** Para o MVP, o acordo entre as duas é feito fora do sistema.
+
+  **Confirmação (15/12/2026):** Basta anexar a evidência; o acordo fica só fora do sistema. O sistema não exige nem registra a concordância das duas para concluir a ação.
+
+- **D006-22** `[RESPONDIDA]` Ação "Submeter ao jurídico" cancelada: (a) o rótulo "cancelada pelo jurídico" (D006-14) é adequado, já que quem cancela é uma administradora? (b) os contornos continuam como "aguardando jurídico" ou passam a outro estado? Proposta: rótulo "Jurídico cancelado — ver justificativa" e contornos marcados como "sem manifestação do jurídico".
+
+  **Resposta (15/12/2026):** Seguir com a proposta.
+
+- **D006-23** `[RESPONDIDA]` Como é sugerido o responsável na geração de ações? O RF32 oficial exige responsável **e** prazo sugeridos, mas o schema da spec 005 traz só `area_sugerida`. Proposta: sugerir a pessoa responsável pela análise do diagnóstico (§5.1), editável antes da criação; incluir a verificação no CA006-06.
+
+  **Resposta (15/12/2026):** Por padrão, o responsável sugerido é a Bianca, que depois faz a alocação.
 
 ### Decisões operacionais registradas
 As administradoras podem alocar cada ação de verificação para si ou para a outra administradora.
