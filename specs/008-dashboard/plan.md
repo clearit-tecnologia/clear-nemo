@@ -5,7 +5,7 @@ Status: **rascunho v2 (revisão de 15/12/2026, com as respostas do Kaike do mesm
 > **Sobre esta revisão.** Esta versão substitui o plano de 29/10/2026 e o adendo de 01/12/2026 (versão anterior
 > no git, commit `0a04f39`). Ela parte do que a demo já implementou e incorpora as respostas e decisões da spec 008
 > (D008-02 a D008-13), a marca "Nemo por ClearIT" (D008-03) e a ordem final da spec 006 (D006-13). O que segue em
-> aberto está na §13. As tarefas definitivas (`tasks.md`) são reescritas depois da aprovação deste plano.
+> aberto está na §13. As tarefas definitivas (`tasks.md`) foram reescritas em 15/12/2026 a partir das §10 e §11.
 
 ## 0. O que mudou em relação à versão de 29/10
 
@@ -14,8 +14,8 @@ Status: **rascunho v2 (revisão de 15/12/2026, com as respostas do Kaike do mesm
 | Interface | Só Jinja2 no servidor (ADR-01 do plano 010 descartou SPA) | **React (`/app`) sobre a API `/api`**, interface oficial; as telas Jinja2 da demo saem quando o React cobrir todos os blocos (ADR-100) | Kaike, 15/12/2026 |
 | Resumo do dia | — | Bloco 10 (DSH-12), como implementado na demo | Kaike, 15/12/2026 |
 | Regras em SQL | Schema `dashboard` com funções `prioridades`, `linha_tempo`, `cartoes_tema` (ADR-99) | Consultas e regras em Python (`dashboard/consultas.py` e `servico.py`), com "hoje" explícito; a 009 reusa o serviço Python | Demo; ADR-99 revisto |
-| Janela das Prioridades | Últimos 7 dias | Atrasadas + de hoje até hoje + 7 dias corridos | D008-02 (presumida) |
-| Ordem das Prioridades | Atrasada → relevância → prazo → mais recente | Atrasada → prazo → relevância → criação; entre ações, a ordem da 006 §5.6; diagnóstico substituto logo depois das atrasadas | D008-05 (presumida), D008-11, D008-12 |
+| Janela das Prioridades | Últimos 7 dias | Atrasadas + de hoje até hoje + 7 dias corridos | D008-02 (validada pelo fiscal em 15/12/2026) |
+| Ordem das Prioridades | Atrasada → relevância → prazo → mais recente | Atrasada → prazo → relevância → criação; entre ações, a ordem da 006 §5.6; diagnóstico substituto logo depois das atrasadas | D008-05 (validada pelo fiscal em 15/12/2026), D008-11, D008-12 |
 | Cartões por tema | Seis fixos em `config/dashboard.yaml` | Dinâmicos pelo Perfil Fiscal vigente (os seis primeiro); sem novidades → recolhidos | D008-04 (já na demo) |
 | Pendências | Saúde da coleta e do processamento num bloco | Cartão "Pendências de processamento" só para administradoras (DSH-11) + bloco de saúde da coleta | D008-07 (já na demo) |
 | Linha de base | Oculta por padrão | Bloco recolhido "Linha de base (N itens)" nos feeds; fora das Prioridades e dos cartões | D008-08 (já na demo) |
@@ -47,7 +47,7 @@ Status: **rascunho v2 (revisão de 15/12/2026, com as respostas do Kaike do mesm
 
 | Bloco (spec §5.1) | Estado na demo | Nesta versão |
 | --- | --- | --- |
-| 1 Prioridades da semana | Janela D008-02 e ordem D008-05 (`PRESUMIDO(fis-d008)`), limite 15 | Ajustar: ordem da 006 entre as ações (D008-11) e diagnóstico substituto com selo (D008-12) |
+| 1 Prioridades da semana | Janela D008-02 e ordem D008-05 (`PRESUMIDO(fis-d008)`), limite 15 | Ajustar: ordem da 006 entre as ações (D008-11) e diagnóstico substituto com selo (D008-12); tirar o `PRESUMIDO(fis-d008)` e o selo (validadas em 15/12/2026) |
 | 2 Feeds Governo e Mercado | Resumo no dashboard com contagens, "em avaliação" e linha de base recolhida; página `/feed` com filtro por tema | Ajustar: filtros por efeito, fonte e relevância (D008-13, CA008-14, CA008-22); selo Congresso e evento de tramitação (CA008-15) |
 | 3 Zona Franca | Fora da demo (o Mapa da 003 existe em `/mapa`) | Novo: bloco no dashboard lendo o Mapa e as sugestões da 003 |
 | 4 Cartões por tema | Dinâmicos pelo Perfil (D008-04), recolhidos sem novidades, link da contagem | Ajustar: diagnósticos pendentes por tema e lista da contagem (CA008-20) |
@@ -165,8 +165,8 @@ Botões de decisão são links para as rotas das features donas, exibidos só co
 
 ## 7. Configuração
 
-Constantes no `servico.py` (janela de 7 dias, limite de 15 nas Prioridades, os seis temas padrão), com o selo
-`PRESUMIDO(fis-d008)` na tela para janela e ordem. Não há `config/dashboard.yaml`: os temas vêm do Perfil
+Constantes no `servico.py` (janela de 7 dias, limite de 15 nas Prioridades, os seis temas padrão). Janela e ordem
+foram validadas pelo fiscal em 15/12/2026; o selo `PRESUMIDO(fis-d008)` sai da tela na T02. Não há `config/dashboard.yaml`: os temas vêm do Perfil
 (D008-04), e mudar janela ou ordem é decisão do fiscal, registrada na spec e no código. Identidade visual: marca
 "Nemo por ClearIT" nos tokens e no logo do React e da `base.html` (D008-03); o contraste é reverificado pelo axe.
 
@@ -190,8 +190,8 @@ GET e nas respostas da API. Hoje o teste só remove `<span>`, o que reprovaria p
 
 **ADR-96 Ordem das Prioridades** (revisto). Chave: atrasada primeiro → diagnóstico que substitui outro → prazo
 (sem prazo no fim) → relevância → criação (mais antiga primeiro) → id. Entre duas ações, vale a posição na ordem
-sugerida da 006 (D008-11). Cada linha mostra o tipo e o motivo da posição. Janela e ordem com
-`PRESUMIDO(fis-d008)` até a validação do fiscal.
+sugerida da 006 (D008-11). Cada linha mostra o tipo e o motivo da posição. Janela e ordem validadas
+pelo fiscal (Bianca e Katiane) em 15/12/2026.
 
 **ADR-97 Cartões dinâmicos pelo Perfil** (revisto; já na demo). Os seis da spec primeiro, depois os demais na
 ordem do Perfil; sem novidades nos últimos 7 dias → recolhidos.
@@ -246,7 +246,7 @@ Um commit por tarefa, em pt-BR, com teste junto. Nada começa antes da aprovaç�
 | # | Tarefa | CA | Bloqueio |
 | --- | --- | --- | --- |
 | T01 | Conferir `/api/estado` sem renovar sessão; corrigir o teste de R$ (todo `.trecho-fonte`, rotas e API) | 11 | — |
-| T02 | Prioridades: ordem da 006 entre ações, diagnóstico substituto com selo, página `/prioridades` | 01, 21 | coluna de substituição (§6.1) |
+| T02 | Prioridades: ordem da 006 entre ações, diagnóstico substituto com selo, página `/prioridades`; tirar `PRESUMIDO(fis-d008)` e o selo da tela | 01, 21 | coluna de substituição (§6.1) |
 | T03 | Feeds: filtros por efeito, fonte e relevância; selo Congresso e evento | 02, 14, 15, 22 | — |
 | T04 | Cartões: diagnósticos pendentes por tema; contagem leva à lista | 04, 20 | — |
 | T05 | Linha do tempo + `/vigencias` | 05 | — |
@@ -256,14 +256,15 @@ Um commit por tarefa, em pt-BR, com teste junto. Nada começa antes da aprovaç�
 | T09 | Acessibilidade e celular no React (Playwright + axe, 360/375 px, dois temas, teclado) | 09, 10, 13 | — |
 | T10 | Semeador de 12 meses + medição | 16 | — |
 | T11 | Desempenho: índices nas features donas; decisão sobre visão materializada (ADR-91) | 16 | T10 |
-| T12 | Remover as telas Jinja2 do dashboard (rotas, templates e testes) | — | T08, T09 |
+| T12 | Remover as telas Jinja2 do dashboard (rotas, templates e testes) | — | T08, T09, T13 |
+| T13 | Testes de aceite dos blocos que a demo já implementou, na API e no React: "Atualizado em" e aviso de falha, perfil `leitura` (inclui POST direto → 403), Pendências, "em avaliação", linha de base e Resumo do dia | 07, 12, 17, 18, 19, 23 | — |
 
 ## 12. Riscos
 
 | Risco | Impacto | Mitigação |
 | --- | --- | --- |
 | Telas Jinja2 ficam esquecidas e divergem do React até a remoção | Confusão sobre o que vale | Nenhuma funcionalidade nova no Jinja2; remoção na T12 |
-| Fiscal muda janela ou ordem das Prioridades | Retrabalho pequeno | Regras isoladas em funções puras; selo de presumido na tela |
+| Fiscal muda janela ou ordem das Prioridades no futuro | Retrabalho pequeno | Regras isoladas em funções puras (validadas em 15/12/2026) |
 | RNF04 estourado com 12 meses de DOU | Página lenta | Limites por bloco, índices; alavanca: visão materializada (ADR-91) |
 | R$ em título de fonte reprova o CA008-11 | Falso positivo | ADR-95 corrigido (T01) |
 | Não há hoje coluna que marque "diagnóstico que substitui outro" (conferido em 15/12 nas migrações 0016 e 0017) | D008-12 sem dado | Combinar com a 005/006 antes da T02 |
@@ -273,7 +274,7 @@ Um commit por tarefa, em pt-BR, com teste junto. Nada começa antes da aprovaç�
 
 | ID | Situação | Suposição deste plano | Quem resolve |
 | --- | --- | --- | --- |
-| D008-02, D008-05 | presumidas (`fis-d008`) | Janela de 7 dias para frente; ordem do ADR-96 | Fiscal (Bianca e Katiane) |
+| D008-02, D008-05 | respondidas (fiscal, 15/12/2026) | Janela de 7 dias para frente; ordem do ADR-96 | — |
 | — | respondida (Kaike, 15/12/2026) | Interface oficial: React (ADR-100). O ADR-01 do plano 010 precisa ser revisto | Responsável pela 010 |
 | — | respondida (Kaike, 15/12/2026) | "Resumo do dia" entra como implementado (DSH-12) | — |
 | D008-12 | contrato | Há uma marca de "substitui diagnóstico anterior" legível nas visões da 005/006 | Responsável pela 005/006 |

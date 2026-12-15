@@ -1,13 +1,13 @@
 # Plano 009 — Alertas
 
-Status: **rascunho v2 (revisão de 09/12/2026; atualizado em 14/12 e 15/12/2026)** · Spec: 009 (CHECKPOINT 1, atualizada em 09/12/2026) · Constituição: v1.2 · Base: planos 001, 002 e 010 e o código da demo (`migracoes/0019_alertas.sql`, `src/painel/alertas/`) · Integração real com Teams e e-mail **em standby** (Kaike, 09/12/2026)
+Status: **rascunho v2 (revisão de 09/12/2026; atualizado em 14/12 e 15/12/2026)** · Spec: 009 (CHECKPOINT 1, atualizada em 09/12 e 15/12/2026) · Constituição: v1.2 · Base: planos 001, 002 e 010 e o código da demo (`migracoes/0019_alertas.sql`, `src/painel/alertas/`) · Integração real com Teams e e-mail **em standby** (Kaike, 09/12/2026)
 
 > **Sobre esta revisão.** Esta versão substitui o plano de 29/10/2026 e o adendo de 01/12/2026 (commit `0a04f39`;
 > cópia de trabalho em git). Ela parte do que a demo já implementou, incorpora as resoluções C2 a C5 de 30/11, as
 > respostas do Kaike de 09/12 (C3 reaberto, e-mail de alerta como remetente, standby da integração) e as decisões
 > já fechadas em outras specs (D001-14, D001-16, D001-17, D004-13, D005-01, D006-01, D006-03, D010-07, D010-08).
 > O que segue em aberto está na §13. As decisões técnicas desta revisão, aprovadas em 09/12/2026,
-> estão na §14. As tarefas definitivas (`tasks.md`) são reescritas depois da aprovação deste plano.
+> estão na §14. As tarefas definitivas (`tasks.md`) foram reescritas em 15/12/2026 a partir das §10 e §11.
 
 ## 0. O que mudou em relação à versão de 29/10
 
@@ -418,6 +418,8 @@ fixture. **Nenhum teste usa tenant ou caixa real.**
 Testes de base: toda regra existe (contrato); linha de base → 0 imediatos; escalonamento de ação é persistido e
 idempotente; sem responsável ativo notifica as duas administradoras; falha de processamento não duplica o aviso;
 contagem exclui sábado, domingo e feriados; e-mail não é requerido para a notificação de escalonamento;
+diagnóstico que substitui outro → 0 imediatos e uma linha no resumo diário do fiscal com o selo "substitui
+diagnóstico anterior";
 ativação com 1.000 eventos antigos → 0
 envios e 1 "situação na ativação" por episódio aberto; despachante parado → o vigia envia 1 alerta e o despachante
 não duplica ao voltar; `processo_retomado`, `fila.normalizada` e `ia.normalizada` encerram os episódios; rajada
@@ -444,6 +446,7 @@ Um commit por tarefa, em pt-BR, com teste junto. Nada começa antes da aprovaç�
 | T10 | Ativação + "situação na ativação" | ativação | T08 |
 | T11 | Segredos: `SecretStr`, filtro de log, validação de host, travas de produção | 09 | — |
 | T17 | Canal `caixa_entrada`, persistência e deduplicação de escalonamentos da 006; fallback para Bianca e Katiane; retries sem duplicidade; testes após mais de 5 dias úteis completos, excluindo fins de semana e feriados | CA009-16 | T08; função `revisao.acoes_para_escalonamento` da 006 |
+| T18 | Diagnóstico substituto no resumo diário do fiscal, com o selo "substitui diagnóstico anterior" (§6.1) | base | T09; marca de substituição da 005/006 (§6.2) |
 
 **Fase 2 — integração real (standby até validar a coleta, Kaike 09/12/2026):**
 
@@ -473,10 +476,10 @@ Um commit por tarefa, em pt-BR, com teste junto. Nada começa antes da aprovaç�
 
 | ID | Situação | Suposição deste plano | Quem resolve |
 | --- | --- | --- | --- |
-| D009-01 | aguarda ADM do M365 | Workflows liberado no tenant, com resposta síncrona (id da mensagem) e fluxo de resposta | ADM do M365 |
-| D009-04 | aguarda ADM do M365 | App do Graph com certificado, `Mail.Send` restrito ao e-mail de alerta | ADM do M365 |
+| D009-01 | próxima entrega (fase 2, Kaike 15/12/2026) | Workflows liberado no tenant, com resposta síncrona (id da mensagem) e fluxo de resposta | ADM do M365 |
+| D009-04 | próxima entrega (fase 2, Kaike 15/12/2026) | App do Graph com certificado, `Mail.Send` restrito ao e-mail de alerta | ADM do M365 |
 | D009-07 | parcial (Kaike, 09/12 e 15/12) | Destino da equipe ClearAI = e-mail de alerta, sem canal do Teams; endereço a informar | Equipe ClearAI, na próxima entrega |
-| D009-08 | aguarda ADM do M365 | Conta de serviço dona dos fluxos | ADM do M365 |
+| D009-08 | próxima entrega (fase 2, Kaike 15/12/2026) | Conta de serviço dona dos fluxos | ADM do M365 |
 | C4 | presumido | Operacionais da equipe ClearAI retidos até as 8h do dia útil; segurança na hora | Equipe ClearAI, na próxima entrega |
 | §6.2 | contrato | 005: evento da estimativa da fila (D005-01) e marca de substituição; 010: evento `seguranca.login_recusado` | Time de IA (equipe ClearAI), que recebe os alertas de segurança e de observabilidade (Kaike, 15/12/2026) |
 | D010-10 | aguarda ADM do M365 | Alerta de vencimento do certificado do login 30 dias antes: só se confirmado | ADM do M365 |

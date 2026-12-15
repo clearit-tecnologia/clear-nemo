@@ -54,10 +54,10 @@ Referência: `referencia/requisitos-v1.0.md`.
 ## 5. Requisitos funcionais detalhados
 
 ### 5.1 Blocos
-1. **Prioridades da semana** — janela para frente (D008-02, presumida): tudo o que está atrasado
+1. **Prioridades da semana** — janela para frente (D008-02, validada pelo fiscal): tudo o que está atrasado
    mais o que vence de hoje até hoje + 7 dias corridos. Entram itens oficiais `alta` (fora da linha
    de base) com data de referência na janela ou prazo vencido, diagnósticos aguardando revisão e
-   ações abertas com prazo na janela ou atrasadas. Ordem (D008-05, presumida): atrasadas primeiro,
+   ações abertas com prazo na janela ou atrasadas. Ordem (D008-05, validada pelo fiscal): atrasadas primeiro,
    depois prazo (sem prazo no fim), depois relevância, depois data de criação (a mais antiga
    primeiro). Cada linha mostra o tipo (item, diagnóstico ou ação). A D008-05 decide como itens,
    diagnósticos e ações se intercalam; **entre as ações**, vale a ordem sugerida de início da spec
@@ -127,7 +127,7 @@ Dado 2 itens `alta` com data de referência nos próximos 7 dias, 1 diagnóstico
 1 ação vencendo em 3 dias e 1 ação atrasada,
 Quando a fiscal abrir o dashboard,
 Então os 5 aparecem em "Prioridades da semana", a atrasada primeiro e os demais por prazo, relevância
-e data de criação, cada um com o seu tipo (D008-02 e D008-05, presumidas).
+e data de criação, cada um com o seu tipo (D008-02 e D008-05).
 
 **CA008-02 — Governo × Mercado** (DSH-02, Princípio 1)
 Dado itens oficiais e complementares,
@@ -254,11 +254,13 @@ Então o resumo mostra uma frase para cada um, sem valores em R$, e cada frase l
 
 - **D008-01** ✅ **Resolvida** (documento v1.0): o dashboard está na seção 9, sem IDs. Relacionados: RNF04, RNF23 e RNF24. Os IDs locais DSH-xx continuam valendo.
 
-- **D008-02** `[PRESUMIDA — AGUARDA VALIDAÇÃO FISCAL]` "Prioridades da semana": semana corrente (segunda a domingo) ou últimos 7 dias corridos?
+- **D008-02** `[RESPONDIDA]` "Prioridades da semana": semana corrente (segunda a domingo) ou últimos 7 dias corridos?
 
   **Resposta proposta:** nenhuma das duas. Como o bloco trata de prioridades, a janela olha para frente: tudo o que está atrasado mais o que vence nos **próximos 7 dias corridos**, a partir de hoje. A janela móvel evita o bloco quase vazio no domingo e cheio na segunda, e é coerente com a janela de 7 dias da ordem de início (D006-13). *(Nota de 15/12/2026: a regra final da D006-13 não tem mais janela de 7 dias; usa 2 dias e faixas de 30 e 90 dias. Justificativa atualizada em 15/12/2026: a janela de 7 dias corridos vem do próprio nome do bloco, "da semana", e não da 006; a ordem entre as ações segue a 006, ver D008-11.)*
 
   **Decisão de 30/11/2026 (presumida):** adotada a resposta proposta, aplicada no §5.1 e no CA008-01 e implementada como `PRESUMIDO(fis-d008)`. Fica para validação do fiscal porque define o que conta como prioridade da semana (prioridade de negócio).
+
+  ✅ **Validação do fiscal de 15/12/2026: Bianca e Katiane confirmaram a resposta proposta (opção "a").** A janela é tudo o que está atrasado mais o que vence nos próximos 7 dias corridos. O marcador `PRESUMIDO(fis-d008)` e o selo na tela saem do código na T02 do plano.
 
 - **D008-03** `[RESPONDIDA]` Há identidade visual da ClearIT (cores, logo, fonte) a seguir?
 
@@ -274,11 +276,13 @@ Então o resumo mostra uma frase para cada um, sem valores em R$, e cada frase l
 
   **Decisão de 30/11/2026:** seguir a resposta proposta. Aplicada no §5.1 e no CA008-04.
 
-- **D008-05** `[PRESUMIDA — AGUARDA VALIDAÇÃO FISCAL]` Como ordenar "Prioridades da semana", que mistura itens, diagnósticos e ações? Proposta do plano 008: atrasadas, depois por prazo, depois por relevância.
+- **D008-05** `[RESPONDIDA]` Como ordenar "Prioridades da semana", que mistura itens, diagnósticos e ações? Proposta do plano 008: atrasadas, depois por prazo, depois por relevância.
 
   **Resposta proposta:** sim, seguir a proposta. Desempate final: data de criação (mais antiga primeiro). Cada linha mostra o tipo (item, diagnóstico ou ação), para a usuária distinguir o que está vendo.
 
   **Decisão de 30/11/2026 (presumida):** adotada a resposta proposta, aplicada no §5.1 e no CA008-01 e implementada como `PRESUMIDO(fis-d008)`. Fica para validação do fiscal pelo mesmo motivo da D008-02. O ADR-96 do plano 008 diverge e será revisto na revisão do plano.
+
+  ✅ **Validação do fiscal de 15/12/2026: Bianca e Katiane confirmaram a resposta proposta (opção "a").** O prazo vem antes da relevância. O ADR-96 do plano v2 (15/12/2026) já segue esta ordem.
 
 - **D008-06** `[RESPONDIDA]` Títulos e ementas das fontes podem conter "R$". Eles contam como texto citado (permitido) no teste do CA008-11? Proposta: sim, marcados como texto literal da fonte.
 
@@ -343,7 +347,7 @@ Alinha a spec às respostas de 30/11/2026, registradas no adendo de 01/12 do pla
 
 ### 9.2 O que falta para a aprovação
 
-- **Validação do fiscal:** D008-02 e D008-05 (`PRESUMIDO(fis-d008)`), por definirem o que é prioridade.
+- **Validação do fiscal:** ✅ D008-02 e D008-05 confirmadas por Bianca e Katiane em 15/12/2026 (opção "a" nas duas).
 - Em 15/12/2026: D008-11 a D008-13 respondidas como decisões técnicas (alinhamento com a spec 006 e com o
   documento v1.0), sem consulta ao fiscal; aplicadas no §5.1 e nos CA008-21 e CA008-22.
 - **Plano 008:** revisado em 15/12/2026 (v2, a partir da demo). Falta aprovar; as tarefas definitivas vêm depois.

@@ -1,166 +1,233 @@
 # Tarefas 009 — Alertas
 
-Status: **rascunho** · Spec: 009 (CHECKPOINT 1) · Plano: `plan.md` (rascunho) · Constituição: v1.1 ·
-Data: 29/10/2026 · Semana prevista na spec: 16/11 a 20/11 ·
-demo 01/12: implementado em modo demonstração (ver adendo do plano)
+Status: **rascunho para aprovação** · Spec: 009 (CHECKPOINT 1, atualizada em 15/12/2026) · Plano: `plan.md` (rascunho v2, 09/12/2026, atualizado em 15/12/2026) · Constituição: v1.2 ·
+Data: 15/12/2026 · Prazo: a definir na aprovação ·
+demo 01/12: validação demonstrativa, não corresponde à versão final nem ao MVP
 
-**Pré-requisito:** nenhuma tarefa começa antes da aprovação da spec 009 e do plano 009. As
-dependências de outros planos estão na coluna "Depende de / bloqueio" de cada tarefa.
+**Pré-requisito:** nenhuma tarefa começa antes da aprovação da spec 009 e do plano 009. As tarefas também
+podem estar bloqueadas por dependências de outras specs, listadas na coluna "Depende de / bloqueio" de cada uma.
 
-Gerado a partir das seções 10 e 11 do `plan.md`. Se o plano mudar, regenere este arquivo; não
-edite as tarefas à mão sem atualizar o plano (constituição, regra de processo 6).
+Gerado a partir das seções 10 e 11 do `plan.md` (v2). Substitui a versão de 29/10/2026, que seguia o plano
+anterior (SMTP, fila `nucleo.trabalho` e rotas em YAML). Se o plano mudar, regenere este arquivo; não edite as
+tarefas à mão sem atualizar o plano (constituição, regra de processo 6).
 
 Regras para todas as tarefas:
-- **Um commit por tarefa**, em pt-BR, com o ID (ex.: `009-T00: ...`).
+- **Um commit por tarefa**, em pt-BR, com o ID (ex.: `009-T01: ...`).
 - Teste antes ou junto com o código; a tarefa só está pronta com os testes listados passando.
-- Nenhum teste usa LLM real, portal real, tenant real ou canal real (Teams/e-mail): use os
-  adaptadores `fixo`, os servidores falsos e o relógio injetável dos planos 001, 002 e 010.
+- Nenhum teste usa LLM real, portal real, tenant real ou canal real (Teams/e-mail): use o canal `arquivo`
+  (.eml), o servidor HTTP falso que imita o Graph e o Workflows, e o relógio injetável dos planos 001, 002 e 010.
 - Se a implementação contradisser a spec ou o plano: parar, atualizar o documento e avisar.
 
-## Ordem e calendário (do plano)
+## Ordem (do plano)
 
 Um commit por tarefa, em pt-BR, com teste junto. Nada começa antes da aprovação da spec 009 e deste plano.
-Prioridade: T00 a T07 e T12 primeiro (falhas operacionais e de segurança já acumuladas desde a 001), depois T08 a T11 e T13 (ativação no fim da semana de 16 a 20/11).
 
-## Tarefas
+- **Fase 1 — sem depender do M365** (T01 a T11, T17 e T18): começa depois da aprovação. Os alertas ficam no
+  painel e em arquivo `.eml`.
+- **Fase 2 — integração real** (T12 a T16): **próxima entrega**. A ligação com Teams e e-mail está em standby até
+  validar como a coleta vai chegar (Kaike, 09/12 e 15/12/2026). Desvio do RF34 registrado na spec.
 
-### T00 — `NNNN_alertas.sql` (schema, visões) + CHECK de `nucleo.trabalho.fila` com `alertas` + esquemas `coleta.processo_retomado`, `fila.normalizada`, `alertas.*`
-- **Entrega / CA:** base
-- **Testes:** testes de base do plano §10 ligados a esta entrega.
-- **Depende de / bloqueio:** T00 da 002, T04 do 001
+A T17 fecha a T12 da spec 006 (escalonamento de ação). Os números T12 a T16 ficaram com a fase 2 para manter a
+numeração do plano.
 
-### T01 — `config/alertas.yaml` + `alertas sincronizar` (listas, rotas, travas, auditoria)
-- **Entrega / CA:** 04, 11 (parte), 12
-- **Testes:**
-  - CA009-04 (integração): `ativos` da `fiscal` com `diretoria@clearit.com.br` → `sincronizar` recusa com mensagem pt-BR; nenhuma `lista_versao` nova. Envio a destino fora da lista vigente (lista alterada no meio) → `recusado_lista`.
-  - CA009-11 (integração): `relevancia.avaliada` `alta` + `classificacao.extracao_falhou` → só a lista `fiscal` tem alertas. Unidade: rota de `conteudo` para `equipe_clearai` no YAML → `sincronizar` recusa; a trava no código também recusa se o YAML for contornado.
-  - CA009-12 (integração): `diretoria@clearit.com.br` em `equipe_clearai.ativos` → recusado.
-- **Depende de / bloqueio:** D009-07 (lista vazia em dev)
+## Fase 1 — tarefas
 
-### T02 — Rotas + travas por categoria + teste de contrato sobre todos os tipos
-- **Entrega / CA:** 11
-- **Testes:**
-  - CA009-11 (integração): `relevancia.avaliada` `alta` + `classificacao.extracao_falhou` → só a lista `fiscal` tem alertas. Unidade: rota de `conteudo` para `equipe_clearai` no YAML → `sincronizar` recusa; a trava no código também recusa se o YAML for contornado.
+### T01 — Migração `00NN_alertas_v2.sql` + esquemas dos eventos novos
+- **Entrega / CA:** base (plano §2.3 e §5)
+- **Testes:** a migração cria os tipos de alerta novos, a ativação e a versão das listas; os esquemas de
+  `coleta.processo_retomado`, `fila.normalizada`, `alertas.canal_falhou`, `alertas.canal_normalizado`,
+  `alertas.bloqueado_privacidade` e `alertas.sem_rota` validam payloads de exemplo e recusam payloads inválidos;
+  `processo_parado.processo` aceita `despachante`.
 - **Depende de / bloqueio:** —
 
-### T03 — Render: modelos Jinja2 (fiscal, equipe ClearAI), cartão adaptável, `GuardaPrivacidade` na saída
-- **Entrega / CA:** 06, 10 (conteúdo)
+### T02 — Regras novas: infraestrutura, credenciais, silêncio para a equipe ClearAI, linha de base, eventos `alertas.*`
+- **Entrega / CA:** 06, 07, 10, 11 (plano §6.1)
 - **Testes:**
-  - CA009-06 (integração + unidade): Tabelas de referência fictícias com CNPJs e razões sociais; gera um alerta de cada tipo com fixtures; nenhum CNPJ nem razão social em `assunto`, `corpo_*` e `cartao`. Unidade: um título com CNPJ válido → `bloqueado_privacidade`, sem envio.
-  - CA009-10 (integração): `coleta.falha` com `parser`/`seletor_ausente` → as duas listas recebem; o corpo da equipe ClearAI tem fonte, URL, tipo, tentativas e último sucesso, sem link e sem texto da página.
+  - CA009-07 (integração): quatro `coleta.falha` → 0 alertas (a fonte aparece `com_falha` no painel);
+    `coleta.sem_sucesso_24h` → 1 alerta por lista; `fonte_normalizada` → 1 aviso por lista.
+  - CA009-10 (integração): falha de parser por mais de 24 h → fiscal e equipe ClearAI recebem; o corpo da equipe
+    tem fonte, URL, tipo de falha, tentativas e último sucesso, sem link e sem texto de norma.
+  - CA009-11 (integração): `relevancia.avaliada` `alta` + `classificacao.extracao_falhou` → só a lista `fiscal`
+    recebe; regra de `conteudo` para `equipe_clearai` → `TravaViolada` no código e CHECK no banco.
+  - CA009-06 (integração): os tipos novos passam pela `GuardaPrivacidade`; fixtures com CNPJ e razão social → 0
+    ocorrências no conteúdo.
+  - Teste de contrato: todo tipo de evento publicado tem regra; tipo sem regra é falha alta à equipe ClearAI,
+    nunca "envia para todos"; silêncio da fonte → 1 aviso por episódio à equipe ClearAI, no horário do C4.
+- **Depende de / bloqueio:** T01
+
+### T03 — Complemento com o texto do pré-diagnóstico (C3) + `responder_a` na interface `Canal`
+- **Entrega / CA:** 06, 15
+- **Testes:**
+  - CA009-15 (integração, canal `arquivo`): `diagnostico.gerado` com alerta pai → complemento com o texto do
+    pré-diagnóstico (`efeito`, `como_afeta`, `o_que_fazer`, `fundamento`) marcado "aguardando revisão — não é
+    conclusão" e o link para revisar; .eml com `In-Reply-To`/`References` do pai; só à lista `fiscal`.
+  - Unidade: `Canal.enviar` devolve `id_mensagem` e aceita `responder_a`; canal sem resposta → mensagem nova
+    "continuação de".
+  - CA009-06 (unidade): o complemento passa pela `GuardaPrivacidade`; título com CNPJ → `bloqueado_privacidade`.
 - **Depende de / bloqueio:** —
 
-### T04 — Canal e-mail `smtp` (STARTTLS, XOAUTH2 opcional) + SMTP falso
-- **Entrega / CA:** 05 (parte)
-- **Testes:**
-  - CA009-05 (integração): Workflows falso fora do ar → 4 tentativas (`trabalho_tentativa`), e-mail entregue, `falha_envio_aberta` com Teams; a `base.html` mostra "Falha no envio pelo Teams"; `alertas.canal_falhou` → equipe ClearAI por e-mail; entrega posterior com sucesso no Teams → aviso some e sai `canal_normalizado`.
-- **Depende de / bloqueio:** D009-04 (só produção)
-
-### T05 — Canal Teams `workflows` + servidor falso
-- **Entrega / CA:** 05 (parte)
-- **Testes:**
-  - CA009-05 (integração): Workflows falso fora do ar → 4 tentativas (`trabalho_tentativa`), e-mail entregue, `falha_envio_aberta` com Teams; a `base.html` mostra "Falha no envio pelo Teams"; `alertas.canal_falhou` → equipe ClearAI por e-mail; entrega posterior com sucesso no Teams → aviso some e sai `canal_normalizado`.
-- **Depende de / bloqueio:** D009-01 (só produção)
-
-### T06 — Entregador (fila `alertas`, tentativas, conferência da lista, `canal_falhou`/`normalizado`, `falha_envio_aberta`) + aviso na `base.html`
-- **Entrega / CA:** 05, 09
-- **Testes:**
-  - CA009-05 (integração): Workflows falso fora do ar → 4 tentativas (`trabalho_tentativa`), e-mail entregue, `falha_envio_aberta` com Teams; a `base.html` mostra "Falha no envio pelo Teams"; `alertas.canal_falhou` → equipe ClearAI por e-mail; entrega posterior com sucesso no Teams → aviso some e sai `canal_normalizado`.
-  - CA009-09 (integração): Settings com URL do Workflows, senha SMTP e segredo do Graph falsos; busca nos logs (`caplog`), `entrega.detalhe`, `alerta.*`, `evento.payload` e `auditoria` → 0 ocorrências; `repr(settings)` mascarado; variável ausente em produção → não sobe.
-- **Depende de / bloqueio:** T04, T05; `base.html` (010 T01)
-
-### T07 — Consumidor: dedup, episódios, janelas, normalização, ordem fora de sequência, rajada
-- **Entrega / CA:** 07, 08, 10, 13
-- **Testes:**
-  - CA009-07 (integração): 4 `coleta.falha` da mesma fonte → 1 alerta por lista e 3 `episodio_evento`; `coleta.fonte_normalizada` → 1 aviso por lista e episódio encerrado. `sem_sucesso_24h` com o episódio aberto → suprimido.
-  - CA009-08 (integração): Item `alta` já alertado + `coleta.ocorrencia_adicionada` e nova `relevancia.avaliada` `alta` (elevação diária) → nenhum alerta novo (UNIQUE `alta:<item>`).
-  - CA009-10 (integração): `coleta.falha` com `parser`/`seletor_ausente` → as duas listas recebem; o corpo da equipe ClearAI tem fonte, URL, tipo, tentativas e último sucesso, sem link e sem texto da página.
-  - CA009-13 (integração): 5 `seguranca.login_recusado` da mesma conta em 10 min → 1 alerta à equipe ClearAI (tipo, conta, origem, horário); 0 ao fiscal; o 6º evento 2 h depois → novo episódio.
-- **Depende de / bloqueio:** T02, T03
-
-### T08 — Alta imediato + complemento de diagnóstico
-- **Entrega / CA:** 01
-- **Testes:**
-  - CA009-01 (integração): Evento `relevancia.avaliada` `alta` com o relógio em T. O despachante (laços em teste) entrega Teams e e-mail às duas administradoras com o link `/itens/<id>`; `entrega.terminada_em - evento.ocorrido_em ≤ 15 min` também no pior caso (Teams falha 3× e passa na 4ª).
-- **Depende de / bloqueio:** contrato da 004/005 (§6.2); D009-03
-
-### T09 — Agenda + resumo diário
-- **Entrega / CA:** 02
-- **Testes:**
-  - CA009-02 (integração): Três `relevancia.avaliada` `media` no dia → 0 alertas imediatos; às 17h (relógio) → 1 alerta `diario:<data>` com os três; nova execução → nada.
-- **Depende de / bloqueio:** D009-02
-
-### T10 — Resumo semanal
-- **Entrega / CA:** 03
-- **Testes:**
-  - CA009-03 (integração): Segunda 07h00 → `semanal:<semana>` criado; canais falsos com uma falha temporária → entregue antes das 09h00; despachante iniciado às 09h30 → sai assim mesmo e o atraso é registrado.
-- **Depende de / bloqueio:** `ordenar()` (006 T00); D009-10
-
-### T11 — Lembretes D-3 (006)
+### T04 — Lembrete D-3 à administradora responsável; atrasos nos resumos
 - **Entrega / CA:** CA006-08, CA006-09
-- **Testes:** testes de base do plano §10 ligados a esta entrega.
-- **Depende de / bloqueio:** 006 T01
-
-### T12 — Processo `despachante` (3 laços, locks, batimentos), serviço no Compose; `vigia`: batimento do despachante, envio de último recurso, `processo_retomado`, `fila.normalizada`
-- **Entrega / CA:** base, P5
-- **Testes:** testes de base do plano §10 ligados a esta entrega.
-- **Depende de / bloqueio:** T06, T07
-
-### T13 — `alertas ativar` + "situação na ativação"
-- **Entrega / CA:** ativação
-- **Testes:** testes de base do plano §10 ligados a esta entrega.
-- **Depende de / bloqueio:** T12
-
-### T14 — Segredos: `SecretStr`, filtro de log, validação de host da URL, travas de produção
-- **Entrega / CA:** 09
 - **Testes:**
-  - CA009-09 (integração): Settings com URL do Workflows, senha SMTP e segredo do Graph falsos; busca nos logs (`caplog`), `entrega.detalhe`, `alerta.*`, `evento.payload` e `auditoria` → 0 ocorrências; `repr(settings)` mascarado; variável ausente em produção → não sobe.
-- **Depende de / bloqueio:** —
+  - CA006-08 (integração 006 + 009): ação `em_andamento` com prazo em 27/11/2026; relógio em 24/11 → 1 lembrete à
+    responsável; nova execução em 24/11 e 25/11 → nenhum novo; prazo em 01/12/2026 (D-3 no sábado) → lembrete em
+    27/11; envio registrado em `alertas.entrega`.
+  - CA006-09 (integração): ação concluída antes do D-3 → 0 lembretes.
+  - Sem CA: `vence_hoje` não é usado; ações atrasadas aparecem nos resumos diário e semanal.
+- **Depende de / bloqueio:** `revisao.acoes_para_lembrete` da 006
 
-### T15 — (Condicional) Canal `graph` e/ou `bot`
+### T05 — Listas: `config/alertas.yaml` + `alertas sincronizar` + `lista_versao` + conferência no envio
+- **Entrega / CA:** 04, 12
+- **Testes:**
+  - CA009-04 (integração): `diretoria@clearit.com.br` nos ativos da `fiscal` → `sincronizar` recusa com mensagem
+    pt-BR e nenhuma `lista_versao` nova; lista alterada entre o agendamento e o envio → `recusado_lista`.
+  - CA009-12 (integração): `diretoria@clearit.com.br` em `equipe_clearai.ativos` → recusado.
+  - Sem CA: cada sincronização gera auditoria; o YAML guarda só as listas (as rotas ficam em `regras.py`).
+- **Depende de / bloqueio:** — (lista da equipe ClearAI vazia até o e-mail de alerta existir, D009-07)
+
+### T06 — Entregador: troca de canal, `canal_falhou`/`canal_normalizado`, aviso de falha no painel e no React
 - **Entrega / CA:** 05
 - **Testes:**
-  - CA009-05 (integração): Workflows falso fora do ar → 4 tentativas (`trabalho_tentativa`), e-mail entregue, `falha_envio_aberta` com Teams; a `base.html` mostra "Falha no envio pelo Teams"; `alertas.canal_falhou` → equipe ClearAI por e-mail; entrega posterior com sucesso no Teams → aviso some e sai `canal_normalizado`.
-- **Depende de / bloqueio:** D009-04 = Graph / D009-01 = bot
+  - CA009-05 (integração, canais falsos): canal Teams falso fora do ar → 4 tentativas (1, 2 e 4 min), o outro
+    canal entrega, `falha_envio_aberta` registrada, o painel e o React mostram "Falha no envio pelo Teams" e
+    `alertas.canal_falhou` vai à equipe ClearAI; sucesso posterior → o aviso some e sai `canal_normalizado`.
+- **Depende de / bloqueio:** T01
 
-### T16 — Runbook: Workflows com conta de serviço, relay/OAuth ou Graph, `alertas testar`, rotação
+### T07 — Vigia: `processo_retomado`, `fila.normalizada`, batimento do despachante, envio de último recurso
+- **Entrega / CA:** base, Princípio 5
+- **Testes:** despachante parado → o vigia envia 1 alerta direto e o despachante não duplica ao voltar;
+  `processo_retomado`, `fila.normalizada` e `ia.normalizada` encerram os episódios.
+- **Depende de / bloqueio:** T01
+
+### T08 — Processo `despachante` (motor, agenda, entregador; locks; batimentos) + Compose
+- **Entrega / CA:** base; 08 (regressão)
+- **Testes:**
+  - Segunda instância de cada laço falha ao obter o lock; cada laço publica o seu batimento `despachante:*`;
+    o serviço sobe no Compose com healthcheck.
+  - CA009-08 (integração, pelo despachante): item `alta` já alertado + nova ocorrência de outra fonte + elevação
+    diária → nenhum alerta imediato novo.
+  - Rajada (regressão do C2): 30 `alta` em 15 min → 10 individuais + 1 agrupado.
+  - C4: operacional da equipe ClearAI às 22h → `agendada_para` às 8h do dia útil seguinte; segurança na hora.
+- **Depende de / bloqueio:** T02, T06
+
+### T09 — Agenda: diário em dias úteis, semanal com o fim de semana, resumo da linha de base, envio real das prévias
+- **Entrega / CA:** 02, 03, 14
+- **Testes:**
+  - CA009-02 (integração): três `media` no dia → 0 imediatos; às 17h de dia útil → 1 resumo `diario:<data>` com os
+    três; sábado → nada.
+  - CA009-03 (integração): segunda às 7h → `semanal:<semana>` com o que houve no fim de semana, entregue antes das
+    9h; despachante às 9h30 → sai e registra o atraso.
+  - CA009-14 (integração): `linha_de_base_concluida` com 200 itens, 2 `alta` dos últimos 30 dias e 1 `alta` de 90
+    dias → 1 resumo com os 2 recentes; 0 imediatos.
+  - Sem CA: relevância `baixa` entra no semanal só como contagem (D009-10); linha de base fora dos resumos,
+    só como contagem (D009-09).
+- **Depende de / bloqueio:** T08
+
+### T10 — Ativação + "situação na ativação"
+- **Entrega / CA:** ativação (plano §7.6)
+- **Testes:** ativação com 1.000 eventos antigos → 0 envios e 1 "situação na ativação" por episódio ainda
+  aberto; com `ALERTAS_ATIVO=false`, os eventos ficam guardados sem perda.
+- **Depende de / bloqueio:** T08
+
+### T11 — Segredos: `SecretStr`, filtro de log, validação de host, travas de produção
+- **Entrega / CA:** 09
+- **Testes:**
+  - CA009-09 (integração): certificado e URLs falsos → 0 ocorrências em logs, `entrega.detalhe`, `alerta.*`,
+    `evento.payload` e auditoria; `repr(settings)` mascarado; host fora da lista → recusado.
+- **Depende de / bloqueio:** —
+
+### T17 — Canal `caixa_entrada`: escalonamento de ações da 006
+- **Entrega / CA:** 16; CA006-23
+- **Testes:**
+  - CA009-16 / CA006-23 (integração): prazo em 07/12/2026; relógio em 14/12 → nenhum aviso; relógio em 15/12
+    (6º dia útil) → 1 aviso persistente na caixa de entrada da administradora alocada, uma vez por ação e prazo
+    (chave `escalonamento:<acao_id>:<prazo>`); feriado no intervalo não conta. Sem responsável ativo → Bianca e
+    Katiane recebem "Alguém precisa pegar essa atividade". Falha de processamento → o aviso fica pendente e é
+    reprocessado sem duplicar. Nenhum e-mail é enviado.
+- **Depende de / bloqueio:** T08; `revisao.acoes_para_escalonamento` da 006
+
+### T18 — Diagnóstico substituto no resumo diário do fiscal
+- **Entrega / CA:** base (spec §5.1, plano §6.1)
+- **Testes:** `diagnostico.gerado` de um diagnóstico que substitui outro → 0 alertas imediatos e 1 linha no
+  resumo diário do fiscal com o selo "substitui diagnóstico anterior"; nada vai à equipe ClearAI.
+- **Depende de / bloqueio:** T09; marca de "substitui diagnóstico anterior" da 005/006 (plano §6.2; a mesma da
+  D008-12)
+
+## Fase 2 — próxima entrega (standby)
+
+Estas tarefas não entram nesta entrega. Ficam listadas para a numeração e a cobertura não se perderem.
+
+### T12 — Canal `email_graph` com certificado
+- **Entrega / CA:** 01, 05
+- **Testes:**
+  - CA009-01 (integração, Graph falso): `relevancia.avaliada` `alta` → e-mail com link para o item, enviado pelo
+    e-mail de alerta, em até 15 min também no pior caso (3 falhas e sucesso na 4ª tentativa).
+  - CA009-05 (integração): Graph falso com 429 e 5xx → novas tentativas e troca de canal.
+- **Depende de / bloqueio:** D009-04 e aplicativo no Entra ID (administrador do M365); e-mail de alerta criado
+
+### T13 — Canal `teams_workflows` (publicar com id + responder)
+- **Entrega / CA:** 01, 05, 15
+- **Testes:**
+  - CA009-01 (integração, Workflows falso): o mesmo alerta chega no Teams com link.
+  - CA009-15 (integração): complemento com `responder_a` = id da mensagem pai; sem o fluxo "responder" → mensagem
+    nova "continuação de".
+- **Depende de / bloqueio:** D009-01, D009-08 (administrador do M365)
+
+### T14 — `seguranca.login_recusado` roteado
+- **Entrega / CA:** 13
+- **Testes:**
+  - CA009-13 (integração): cinco `seguranca.login_recusado` da mesma conta em 10 min → 1 alerta à equipe ClearAI
+    com tipo, conta, origem e horário; 0 ao fiscal.
+- **Depende de / bloqueio:** evento publicado pela 010 (plano §6.2), combinado com o time de IA (equipe ClearAI)
+
+### T15 — Alerta antecipado da fila de diagnóstico
+- **Entrega / CA:** D005-01
+- **Testes:** evento de estimativa da fila acima do limite → 1 alerta operacional à equipe ClearAI por episódio;
+  normalização encerra o episódio.
+- **Depende de / bloqueio:** evento publicado pela 005 (D005-01), combinado com o time de IA (equipe ClearAI)
+
+### T16 — Runbook + `alertas testar` + homologação no tenant
 - **Entrega / CA:** implantação
-- **Testes:** testes de base do plano §10 ligados a esta entrega.
-- **Depende de / bloqueio:** D009-01, D009-04, D009-07, D009-08
+- **Testes:** `alertas testar` envia uma mensagem de teste por canal e lista configurada; o runbook cobre
+  rotação de certificado e da URL do Workflows.
+- **Depende de / bloqueio:** T12, T13
 
 ## Cobertura dos critérios de aceite
 
 | CA | Tarefas |
 | --- | --- |
-| CA009-01 | T08 |
+| CA009-01 | T12, T13 (fase 2) |
 | CA009-02 | T09 |
-| CA009-03 | T10 |
-| CA009-04 | T01 |
-| CA009-05 | T04, T05, T06, T15 |
-| CA009-06 | T03 |
-| CA009-07 | T07 |
-| CA009-08 | T07 |
-| CA009-09 | T06, T14 |
-| CA009-10 | T03, T07 |
-| CA009-11 | T01, T02 |
-| CA009-12 | T01 |
-| CA009-13 | T07 |
+| CA009-03 | T09 |
+| CA009-04 | T05 |
+| CA009-05 | T06 (canais falsos); T12, T13 (fase 2) |
+| CA009-06 | T02, T03 |
+| CA009-07 | T02 |
+| CA009-08 | T08 |
+| CA009-09 | T11 |
+| CA009-10 | T02 |
+| CA009-11 | T02 |
+| CA009-12 | T05 |
+| CA009-13 | T14 (fase 2) |
+| CA009-14 | T09 |
+| CA009-15 | T03 (e-mail em arquivo); T13 (Teams, fase 2) |
+| CA009-16 | T17 |
 
 ## Tarefas com dependência ou bloqueio
 
 | Tarefa | Depende de / bloqueio |
 | --- | --- |
-| T00 | T00 da 002, T04 do 001 |
-| T01 | D009-07 (lista vazia em dev) |
-| T04 | D009-04 (só produção) |
-| T05 | D009-01 (só produção) |
-| T06 | T04, T05; `base.html` (010 T01) |
-| T07 | T02, T03 |
-| T08 | contrato da 004/005 (§6.2); D009-03 |
-| T09 | D009-02 |
-| T10 | `ordenar()` (006 T00); D009-10 |
-| T11 | 006 T01 |
-| T12 | T06, T07 |
-| T13 | T12 |
-| T15 | D009-04 = Graph / D009-01 = bot |
-| T16 | D009-01, D009-04, D009-07, D009-08 |
+| T02 | T01 |
+| T04 | `revisao.acoes_para_lembrete` da 006 |
+| T06 | T01 |
+| T07 | T01 |
+| T08 | T02, T06 |
+| T09 | T08 |
+| T10 | T08 |
+| T17 | T08; `revisao.acoes_para_escalonamento` da 006 |
+| T18 | T09; marca de substituição da 005/006 |
+| T12 | D009-04, aplicativo no Entra ID, e-mail de alerta (fase 2) |
+| T13 | D009-01, D009-08 (fase 2) |
+| T14 | evento da 010 (fase 2) |
+| T15 | evento da 005 (fase 2) |
+| T16 | T12, T13 (fase 2) |
