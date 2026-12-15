@@ -39,7 +39,8 @@ Status: **aprovado em 14/12/2026** · Spec: 006 · Constituição: v1.1 · Base:
   indisponibilidade da IA não afeta a ordem por regra.
 - **Novo diagnóstico a pedido** para efeito `a_avaliar`, enfileirado pelo serviço da 005 (próxima entrega, D006-25).
 - **Substituição de diagnóstico:** o novo recebe prioridade e alerta o Fiscal; ações abertas do
-  anterior são sinalizadas para reavaliação, sem alteração automática.
+  anterior são sinalizadas para reavaliação, sem alteração automática. A substituição é lida do campo
+  `substitui_diagnostico_id` (uuid, opcional, aponta para o diagnóstico anterior do mesmo item), formato combinado com o Kaike em 15/12/2026 e usado também pela 007, 008 e 009.
 - Telas renderizadas no servidor sobre a base web da 010, sem JS obrigatório.
 
 ## 2. Contexto técnico
@@ -137,7 +138,7 @@ Prazo, responsável, esforço e descrição podem mudar em `a_fazer` e `em_andam
 2. **Ajustar:** o formulário envia `numero_base`. O serviço da 005 valida e cria a versão `humano`, depois a 006 grava a decisão `ajustado` apontando para ela. Tudo numa transação, com auditoria `nova_versao` e `criar`. Erro de validação → 422 com as mensagens da 005 em pt-BR.
 3. **Gerar ações:** o `GET` pré-preenche a partir da versão aprovada, com Bianca como responsável sugerida em todas as ações (D006-23). O `POST` recebe a lista final. O serviço confere: aprovação, RN16 presente e intacta, RN19 preservada quando aplicável, uma administradora responsável (Bianca ou Katiane) por ação, prazo preenchido e esforço da ação. Depois grava `acao` + `acao_versao` nº 1, histórico de alocação, auditoria e evento.
 4. **Concluir:** anexar evidência PDF/DOCX (`receber_upload` → validação de tipo, hash e antivírus → `revisao.evidencia`) e, em seguida, `POST /acoes/{id}/concluir`, que grava a versão `concluida`. Se a verificação de segurança estiver indisponível ou inconclusiva, o upload é recusado. O gatilho confere a existência de evidência verificada; não há registro de acordo das administradoras (D006-21).
-5. **Substituição:** quando houver um novo diagnóstico para item com diagnóstico aprovado anterior, a fila prioriza o novo e exibe um aviso interno ao Fiscal. As ações abertas do diagnóstico anterior recebem o sinal `reavaliacao_pendente`; nenhum status, responsável ou prazo é alterado automaticamente.
+5. **Substituição:** o diagnóstico novo traz `substitui_diagnostico_id` (§6.1). Quando o diagnóstico apontado estava aprovado ou ajustado, a fila prioriza o novo e exibe um aviso interno ao Fiscal (regra proposta na D006-28). As ações abertas do diagnóstico anterior recebem o sinal `reavaliacao_pendente`; nenhum status, responsável ou prazo é alterado automaticamente.
 
 ## 5. Modelo de dados
 
@@ -213,6 +214,7 @@ para os casos críticos.
 | Novo diagnóstico | `solicitar_novo(con, item_id, motivo, ator) -> chave_trabalho`, idempotente pela chave `diagnostico:<item>:pedido:<n>`, com prioridade da fila `ia` igual à relevância do item |
 | `o_que_fazer` | Itens com `acao`, `prazo_sugerido_data` (NULL se a vigência estiver pendente), `area_sugerida`, `origem` (`ia`/`regra_rn19`), `esforco` e `justificativa_esforco` por item; `prioridade.esforco` agregado é o maior esforço entre as ações |
 | Eventos | `diagnostico.gerado`, `diagnostico.falhou`, `diagnostico.atrasado` (consumidos pela 009) |
+| Substituição | `substitui_diagnostico_id` (uuid, opcional, aponta para o diagnóstico anterior do mesmo item) em `diagnostico.vigente`, em `diagnostico.situacao` e no payload do `diagnostico.gerado`. Formato combinado com o Kaike em 15/12/2026; consumido pela 006 (T09), 007, 008 (T02) e 009 (T18). Quem cria o campo e quando ele é preenchido: D006-29 e D006-28 |
 
 ### 6.2 Eventos publicados (categoria `conteudo`, `versao_esquema = 1`, payload só com ids)
 
@@ -411,7 +413,7 @@ Um commit por tarefa, em pt-BR, com teste junto. Nada começa antes da aprovaç�
 | T06 | Versões da ação: status, prazo, responsável, esforço; transições; justificativas | 12 | T05; D006-08 |
 | T07 | Evidências PDF/DOCX com antivírus fail-closed e conclusão; visão `juridico_pendente` | 10, 11, 14, 22, 24 | T06; antivírus disponível; D006-05 |
 | T08 | Pedido de novo diagnóstico (`a_avaliar`) — próxima entrega (D006-25) | base §5.5 | `solicitar_novo` da 005 |
-| T09 | Telas de revisão: fila, alocação do responsável pela análise, alerta de substituição, reavaliação das ações abertas, histórico, aprovar, ajustar e descartar | 01–04, 15, 19–21 | T03, T04; base web da 010 (fase A) |
+| T09 | Telas de revisão: fila, alocação do responsável pela análise, alerta de substituição (pelo `substitui_diagnostico_id`), reavaliação das ações abertas, histórico, aprovar, ajustar e descartar | 01–04, 15, 19–21 | T03, T04; base web da 010 (fase A) |
 | T10 | Telas de ações: gerar ações, alocar Bianca/Katiane, plano com ordem determinística e sugestão de IA separada, detalhe e histórico | 06, 07, 12–14, 16, 18, 19, 23 | T05–T07, T14 |
 | T11 | `Exportavel` de diagnósticos e ações | exportação (010) | T10 da 010 |
 | T12 | Integração com a 009: lembrete D-3 e escalonamento na caixa de entrada, deduplicação, retry e fallback para ambas | 08, 09, 23 | T17 da 009 |
@@ -453,6 +455,7 @@ Até 23/12/2026 entram todas as tarefas, exceto T08 e T15, que ficam para a pró
 | D006-12 | Prazo padrão jurídico: 10 dias úteis, editável; se a vigência vier antes, 2 dias úteis antes dela | Função de prazo útil |
 | D006-13 | Regra: atrasadas, vencimento em até 2 dias, urgência (≤30, 31–90, >90/sem data) e menor esforço primeiro; IA sugere à parte | `ordem-v2`; CA006-17/18 |
 | D006-14 | RN16 pode ser cancelada excepcionalmente com justificativa, histórico e destaque; sem segunda aprovação | Não bloquear cancelamento no gatilho; auditar como nova versão |
+| 15/12/2026 (Kaike) | Substituição marcada por `substitui_diagnostico_id` (uuid, opcional, aponta para o diagnóstico anterior do mesmo item) em `diagnostico.vigente`/`situacao` e no payload do `diagnostico.gerado` | T09 lê o campo; 008 (T02) e 009 (T18) dependem dele; pendentes D006-28 e D006-29 |
 | — | Contratos de eventos, autenticação e notificações continuam sujeitos aos planos 005, 009 e 010 | Revisar compatibilidade antes da implementação |
 
 > Nota (29/10/2026): nomes de eventos e visões de outras features alinhados aos planos que os publicam (004, 005, 003 e 006). As colunas exatas são confirmadas na primeira tarefa de contrato.

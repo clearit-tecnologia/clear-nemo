@@ -399,6 +399,10 @@ Então apresenta recomendação e fontes verificáveis para decisão das adminis
 
   **Resposta (15/12/2026):** Apagar as ações da demo e montar uma nova semente com as regras aprovadas.
 
+- **D006-28** `[PRECISA ESCLARECER]` *(Com o Vinicius.)* Quando o diagnóstico novo conta como substituição? O formato combinado com o Kaike em 15/12/2026 é o campo `substitui_diagnostico_id`, que aponta para o diagnóstico anterior do mesmo item. A §5.1 não diz se o anterior precisa estar aprovado. Proposta: o campo sempre aponta para o anterior, em qualquer estado; a prioridade na fila, o aviso ao Fiscal e a reavaliação das ações (CA006-20) só valem quando o anterior estava aprovado ou ajustado, que é quando existem ações.
+
+- **D006-29** `[PRECISA ESCLARECER]` *(Com o Vinicius.)* Quem cria o campo `substitui_diagnostico_id`? Ele fica em `diagnostico.vigente`, `diagnostico.situacao` e no evento `diagnostico.gerado`, e é preenchido na geração do diagnóstico (spec 005). O Vinicius se ofereceu para fazer. Proposta: o Vinicius cria o campo na 005; a T09 da 006 usa o campo para a fila, o aviso e a reavaliação. A T02 da 008 e a T18 da 009 dependem dele.
+
 ### Decisões operacionais registradas
 As administradoras podem alocar cada ação de verificação para si ou para a outra administradora.
 Também alocam a pessoa responsável pela análise do diagnóstico. O histórico mostra quem fez cada

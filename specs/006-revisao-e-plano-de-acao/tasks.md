@@ -84,8 +84,8 @@ Até 23/12/2026 entram todas as tarefas, exceto T08 e T15, que ficam para a pró
 - **Depende de / bloqueio:** T06; D006-05; antivírus local e offline instalado na VM pela TI (D006-24); contrato de upload da 010
 
 ### T08 — Pedido de novo diagnóstico (`a_avaliar`) e substituição priorizada
-- **Entrega / CA:** base §5.5, 20. O pedido de novo diagnóstico fica para a próxima entrega (D006-25); a substituição (CA006-20) entra até 23/12/2026.
-- **Testes:** CA006-20: novo diagnóstico substitui o anterior, recebe prioridade e alerta o Fiscal; ações abertas do anterior ficam sinalizadas para reavaliação, sem alteração automática.
+- **Entrega / CA:** base §5.5. Próxima entrega (D006-25). A substituição (CA006-20) passou para a T09, que entra até 23/12/2026.
+- **Testes:** pedido de novo diagnóstico para `a_avaliar` com justificativa, idempotente pela chave do trabalho.
 - **Depende de / bloqueio:** `solicitar_novo` da 005
 
 ### T09 — Telas de revisão: fila priorizada, alocação da análise, alerta de substituição, histórico, aprovar, ajustar e descartar
@@ -97,9 +97,9 @@ Até 23/12/2026 entram todas as tarefas, exceto T08 e T15, que ficam para a pró
   - CA006-04 (integração): Descartar com justificativa → `descartado`; POST de ações → 409; `historico_item` mostra o descarte.
   - CA006-15 (integração + a11y): Fila com `baixa_confianca`, `a_avaliar` (com pendências) e contorno de licitação → o HTML contém cada texto e ícone com `aria-label`; axe sem violações A/AA nos dois temas.
   - CA006-19 (integração): Alocação do responsável pela análise registra e exibe quem alocou, para quem e quando.
-  - CA006-20 (integração): Substituição alerta o Fiscal e sinaliza ações abertas para reavaliação, sem alterá-las.
+  - CA006-20 (integração): Diagnóstico novo com `substitui_diagnostico_id` apontando para um aprovado do mesmo item → aparece primeiro na fila, gera aviso ao Fiscal e as ações abertas do anterior ficam sinalizadas para reavaliação, sem alteração. Com `substitui_diagnostico_id` nulo → nenhum aviso. Comportamento quando o anterior não estava aprovado: conforme a D006-28.
   - CA006-21 (integração): Alocação, troca ou encerramento da pessoa responsável pela análise preserva autora, pessoa anterior/nova e data/hora.
-- **Depende de / bloqueio:** T03, T04; base web da 010 (fase A)
+- **Depende de / bloqueio:** T03, T04; base web da 010 (fase A); campo `substitui_diagnostico_id` em `diagnostico.vigente`/`situacao` e no `diagnostico.gerado` (D006-29). A T02 da 008 e a T18 da 009 esperam esta tarefa.
 
 ### T10 — Telas de ações: gerar, alocar administradora, plano com ordem de regra e sugestão de IA
 - **Entrega / CA:** 06, 07, 12–14, 16, 18, 21, 23
@@ -171,7 +171,7 @@ Até 23/12/2026 entram todas as tarefas, exceto T08 e T15, que ficam para a pró
 | CA006-17 | T00, T10 |
 | CA006-18 | T00, T10 |
 | CA006-19 | T09 |
-| CA006-20 | T08, T09 |
+| CA006-20 | T09 |
 | CA006-21 | T09 |
 | CA006-22 | T07 |
 | CA006-23 | T12 |
@@ -190,8 +190,8 @@ Até 23/12/2026 entram todas as tarefas, exceto T08 e T15, que ficam para a pró
 | T05 | T03; D006-01, D006-09, D006-10 |
 | T06 | T05; D006-08 |
 | T07 | T06; D006-05; antivírus local e offline na VM (D006-24) |
-| T08 | `solicitar_novo` da 005 |
-| T09 | T03, T04; base web da 010 (fase A) |
+| T08 | `solicitar_novo` da 005 (próxima entrega, D006-25) |
+| T09 | T03, T04; base web da 010 (fase A); campo `substitui_diagnostico_id` (D006-29) |
 | T10 | T05–T07 |
 | T11 | T10 da 010 |
 | T12 | T17 da 009 |
