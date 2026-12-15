@@ -1,6 +1,6 @@
 # Spec 009 — Alertas
 
-Status: **rascunho (CHECKPOINT 1)**, revisada em 30/11/2026 e atualizada em 09/12 e 15/12/2026 (ver §9; plano revisado em 09/12/2026) · Integração real com Teams e e-mail **em standby** (Kaike, 09/12/2026): aguarda validar como a coleta (scraping) vai chegar · Requisitos: RF34, RF35, RN21, RNF02, ALR-01, ALR-02
+Status: **aprovada em 15/12/2026** (Kaike) · Prazo: até 23/12/2026 (fase 1) · Revisada em 30/11/2026 e atualizada em 09/12 e 15/12/2026 (ver §9; plano revisado em 09/12/2026) · Integração real com Teams e e-mail **em standby** (Kaike, 09/12/2026): aguarda validar como a coleta (scraping) vai chegar · Requisitos: RF34, RF35, RN21, RNF02, ALR-01, ALR-02
 
 ## 1. Objetivo
 

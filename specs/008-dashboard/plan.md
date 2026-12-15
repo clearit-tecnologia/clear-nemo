@@ -1,6 +1,6 @@
 # Plano 008 — Dashboard
 
-Status: **rascunho v2 (revisão de 15/12/2026, com as respostas do Kaike do mesmo dia)** · Spec: 008 (CHECKPOINT 1, atualizada em 15/12/2026) · Constituição: v1.2 · Base: planos 001, 002 e 010 e o código da demo (`src/painel/dashboard/`, `src/painel/web/`, `web/`)
+Status: **aprovado em 15/12/2026** (Kaike; v2, revisão de 15/12/2026) · Spec: 008 (aprovada) · Prazo: até 23/12/2026 · Constituição: v1.2 · Base: planos 001, 002 e 010 e o código da demo (`src/painel/dashboard/`, `src/painel/web/`, `web/`)
 
 > **Sobre esta revisão.** Esta versão substitui o plano de 29/10/2026 e o adendo de 01/12/2026 (versão anterior
 > no git, commit `0a04f39`). Ela parte do que a demo já implementou e incorpora as respostas e decisões da spec 008
@@ -166,7 +166,7 @@ Botões de decisão são links para as rotas das features donas, exibidos só co
 ## 7. Configuração
 
 Constantes no `servico.py` (janela de 7 dias, limite de 15 nas Prioridades, os seis temas padrão). Janela e ordem
-foram validadas pelo fiscal em 15/12/2026; o selo `PRESUMIDO(fis-d008)` sai da tela na T02. Não há `config/dashboard.yaml`: os temas vêm do Perfil
+foram validadas pelo fiscal em 15/12/2026; o selo `PRESUMIDO(fis-d008)` sai da tela na T01. Não há `config/dashboard.yaml`: os temas vêm do Perfil
 (D008-04), e mudar janela ou ordem é decisão do fiscal, registrada na spec e no código. Identidade visual: marca
 "Nemo por ClearIT" nos tokens e no logo do React e da `base.html` (D008-03); o contraste é reverificado pelo axe.
 
@@ -245,8 +245,8 @@ Um commit por tarefa, em pt-BR, com teste junto. Nada começa antes da aprovaç�
 
 | # | Tarefa | CA | Bloqueio |
 | --- | --- | --- | --- |
-| T01 | Conferir `/api/estado` sem renovar sessão; corrigir o teste de R$ (todo `.trecho-fonte`, rotas e API) | 11 | — |
-| T02 | Prioridades: ordem da 006 entre ações, diagnóstico substituto com selo, página `/prioridades`; tirar `PRESUMIDO(fis-d008)` e o selo da tela | 01, 21 | coluna de substituição (§6.1) |
+| T01 | Conferir `/api/estado` sem renovar sessão; corrigir o teste de R$ (todo `.trecho-fonte`, rotas e API); tirar `PRESUMIDO(fis-d008)` e o selo das Prioridades (D008-02 e D008-05 validadas em 15/12/2026; saiu da T02, que está bloqueada) | 01, 11 | — |
+| T02 | Prioridades: ordem da 006 entre ações, diagnóstico substituto com selo, página `/prioridades` | 01, 21 | coluna de substituição (§6.1) |
 | T03 | Feeds: filtros por efeito, fonte e relevância; selo Congresso e evento | 02, 14, 15, 22 | — |
 | T04 | Cartões: diagnósticos pendentes por tema; contagem leva à lista | 04, 20 | — |
 | T05 | Linha do tempo + `/vigencias` | 05 | — |

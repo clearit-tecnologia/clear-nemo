@@ -1,11 +1,11 @@
 # Tarefas 008 — Dashboard
 
-Status: **rascunho para aprovação** · Spec: 008 (CHECKPOINT 1, atualizada em 15/12/2026) · Plano: `plan.md` (rascunho v2, 15/12/2026) · Constituição: v1.2 ·
-Data: 15/12/2026 · Prazo: a definir na aprovação ·
+Status: **aprovado em 15/12/2026** (Kaike) · Spec: 008 (aprovada) · Plano: `plan.md` (aprovado) · Constituição: v1.2 ·
+Data: 15/12/2026 · Prazo: até 23/12/2026 ·
 demo 01/12: validação demonstrativa, não corresponde à versão final nem ao MVP
 
-**Pré-requisito:** nenhuma tarefa começa antes da aprovação da spec 008 e do plano 008. As tarefas também
-podem estar bloqueadas por dependências de outras specs, listadas na coluna "Depende de / bloqueio" de cada uma.
+**Pré-requisito:** aprovação da spec 008 e do plano 008 atendida em 15/12/2026. As tarefas continuam
+podendo estar bloqueadas por dependências de outras specs, listadas na coluna "Depende de / bloqueio" de cada uma.
 
 Gerado a partir das seções 10 e 11 do `plan.md` (v2). Substitui a versão de 29/10/2026, que seguia o plano
 anterior (Jinja2 e funções SQL). Se o plano mudar, regenere este arquivo; não edite as tarefas à mão sem
@@ -26,22 +26,25 @@ Um commit por tarefa, em pt-BR, com teste junto. Nada começa antes da aprovaç�
 Prioridade: T01, T03 a T07, T10 e T13 primeiro (sem bloqueio). A T02 espera a marca de substituição da
 005/006. A T08 fecha o React e a T12 remove o Jinja2 por último.
 
-Janela e ordem das Prioridades (D008-02 e D008-05) foram validadas pelo fiscal em 15/12/2026. A T02 tira o
+Janela e ordem das Prioridades (D008-02 e D008-05) foram validadas pelo fiscal em 15/12/2026. A T01 tira o
 marcador `PRESUMIDO(fis-d008)` do código e o selo da tela.
 
 ## Tarefas
 
-### T01 — `/api/estado` sem renovar a sessão; teste de R$ removendo todo `.trecho-fonte`
-- **Entrega / CA:** 11; ADR-94, ADR-95
+### T01 — `/api/estado` sem renovar a sessão; teste de R$ removendo todo `.trecho-fonte`; sem o selo de presumido
+- **Entrega / CA:** 01 (selo), 11; ADR-94, ADR-95
 - **Testes:**
   - CA008-11 (integração + React): semeador com "R$" em trechos de norma, em título de manchete e em ementa.
     Varredura de todas as rotas GET e das respostas da API, removendo **todo** elemento com a classe
     `trecho-fonte` (`span`, `q`, `blockquote`, `figure`) com lxml: 0 ocorrências. Teste negativo: R$ fora da
     marcação → falha. O teste do React (`web/src/testes/sem-reais.test.tsx`) segue a mesma regra.
   - Sem CA: chamar `/api/estado` não altera `ultimo_uso_em` da sessão (D010-03).
+  - D008-02 e D008-05 validadas pelo fiscal (15/12/2026): as Prioridades (Jinja2 e React) não têm mais
+    `data-presumido="fis-d008"` nem o selo; `PRESUMIDO(fis-d008)` some de `dashboard/servico.py` (o teste
+    `test_dashboard_administradora` passa a conferir a ausência). Saiu da T02, que está bloqueada.
 - **Depende de / bloqueio:** —
 
-### T02 — Prioridades: ordem da 006 entre ações, diagnóstico substituto com selo, página `/prioridades`; sem o selo de presumido
+### T02 — Prioridades: ordem da 006 entre ações, diagnóstico substituto com selo, página `/prioridades`
 - **Entrega / CA:** 01, 21; ADR-96
 - **Testes:**
   - CA008-01 (unidade + integração): 2 itens `alta` com data de referência nos próximos 7 dias, 1 diagnóstico
@@ -52,8 +55,6 @@ marcador `PRESUMIDO(fis-d008)` do código e o selo da tela.
     espiã: chamada, não recalculada); o diagnóstico logo depois das atrasadas, com o selo "substitui diagnóstico
     anterior".
   - `/prioridades` lista o mesmo conteúdo do bloco, sem o limite de 15.
-  - O bloco não tem mais `data-presumido="fis-d008"` nem o selo; `PRESUMIDO(fis-d008)` some de
-    `dashboard/servico.py` (o teste `test_dashboard_administradora` passa a conferir a ausência).
 - **Depende de / bloqueio:** marca de "substitui diagnóstico anterior" legível nas visões da 005/006 (D008-12;
   não existe hoje, conferido nas migrações 0016 e 0017)
 
@@ -169,7 +170,7 @@ marcador `PRESUMIDO(fis-d008)` do código e o selo da tela.
 
 | CA | Tarefas |
 | --- | --- |
-| CA008-01 | T02 |
+| CA008-01 | T01 (selo), T02 |
 | CA008-02 | T03 |
 | CA008-03 | T06, T08 |
 | CA008-04 | T04 |

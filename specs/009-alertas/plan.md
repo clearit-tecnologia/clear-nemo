@@ -1,6 +1,6 @@
 # Plano 009 — Alertas
 
-Status: **rascunho v2 (revisão de 09/12/2026; atualizado em 14/12 e 15/12/2026)** · Spec: 009 (CHECKPOINT 1, atualizada em 09/12 e 15/12/2026) · Constituição: v1.2 · Base: planos 001, 002 e 010 e o código da demo (`migracoes/0019_alertas.sql`, `src/painel/alertas/`) · Integração real com Teams e e-mail **em standby** (Kaike, 09/12/2026)
+Status: **aprovado em 15/12/2026** (Kaike; v2, revisão de 09/12/2026, atualizado em 14/12 e 15/12/2026) · Spec: 009 (aprovada) · Prazo: até 23/12/2026 (fase 1) · Constituição: v1.2 · Base: planos 001, 002 e 010 e o código da demo (`migracoes/0019_alertas.sql`, `src/painel/alertas/`) · Integração real com Teams e e-mail **em standby** (Kaike, 09/12/2026)
 
 > **Sobre esta revisão.** Esta versão substitui o plano de 29/10/2026 e o adendo de 01/12/2026 (commit `0a04f39`;
 > cópia de trabalho em git). Ela parte do que a demo já implementou, incorpora as resoluções C2 a C5 de 30/11, as

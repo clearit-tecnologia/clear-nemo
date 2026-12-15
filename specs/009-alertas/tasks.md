@@ -1,11 +1,11 @@
 # Tarefas 009 — Alertas
 
-Status: **rascunho para aprovação** · Spec: 009 (CHECKPOINT 1, atualizada em 15/12/2026) · Plano: `plan.md` (rascunho v2, 09/12/2026, atualizado em 15/12/2026) · Constituição: v1.2 ·
-Data: 15/12/2026 · Prazo: a definir na aprovação ·
+Status: **aprovado em 15/12/2026** (Kaike) · Spec: 009 (aprovada) · Plano: `plan.md` (aprovado) · Constituição: v1.2 ·
+Data: 15/12/2026 · Prazo: até 23/12/2026 (fase 1; fase 2 na próxima entrega) ·
 demo 01/12: validação demonstrativa, não corresponde à versão final nem ao MVP
 
-**Pré-requisito:** nenhuma tarefa começa antes da aprovação da spec 009 e do plano 009. As tarefas também
-podem estar bloqueadas por dependências de outras specs, listadas na coluna "Depende de / bloqueio" de cada uma.
+**Pré-requisito:** aprovação da spec 009 e do plano 009 atendida em 15/12/2026. As tarefas continuam
+podendo estar bloqueadas por dependências de outras specs, listadas na coluna "Depende de / bloqueio" de cada uma.
 
 Gerado a partir das seções 10 e 11 do `plan.md` (v2). Substitui a versão de 29/10/2026, que seguia o plano
 anterior (SMTP, fila `nucleo.trabalho` e rotas em YAML). Se o plano mudar, regenere este arquivo; não edite as

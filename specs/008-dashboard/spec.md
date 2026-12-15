@@ -1,6 +1,6 @@
 # Spec 008 — Dashboard
 
-Status: **rascunho (CHECKPOINT 1)**, atualizada em 08/12, 09/12 e 15/12/2026 (ver §9) · Requisitos: DSH-01 a DSH-12 (locais); RNF04, RNF23, RNF24 · Interface: React (`/app`) sobre a API `/api` (Kaike, 15/12/2026)
+Status: **aprovada em 15/12/2026** (Kaike), atualizada em 08/12, 09/12 e 15/12/2026 (ver §9) · Prazo: até 23/12/2026 · Requisitos: DSH-01 a DSH-12 (locais); RNF04, RNF23, RNF24 · Interface: React (`/app`) sobre a API `/api` (Kaike, 15/12/2026)
 
 ## 1. Objetivo
 
@@ -260,7 +260,7 @@ Então o resumo mostra uma frase para cada um, sem valores em R$, e cada frase l
 
   **Decisão de 30/11/2026 (presumida):** adotada a resposta proposta, aplicada no §5.1 e no CA008-01 e implementada como `PRESUMIDO(fis-d008)`. Fica para validação do fiscal porque define o que conta como prioridade da semana (prioridade de negócio).
 
-  ✅ **Validação do fiscal de 15/12/2026: Bianca e Katiane confirmaram a resposta proposta (opção "a").** A janela é tudo o que está atrasado mais o que vence nos próximos 7 dias corridos. O marcador `PRESUMIDO(fis-d008)` e o selo na tela saem do código na T02 do plano.
+  ✅ **Validação do fiscal de 15/12/2026: Bianca e Katiane confirmaram a resposta proposta (opção "a").** A janela é tudo o que está atrasado mais o que vence nos próximos 7 dias corridos. O marcador `PRESUMIDO(fis-d008)` e o selo na tela saem do código na T01 do plano.
 
 - **D008-03** `[RESPONDIDA]` Há identidade visual da ClearIT (cores, logo, fonte) a seguir?
 
@@ -347,6 +347,7 @@ Alinha a spec às respostas de 30/11/2026, registradas no adendo de 01/12 do pla
 
 ### 9.2 O que falta para a aprovação
 
+- ✅ **Aprovada pelo Kaike em 15/12/2026**, com o plano e as tarefas; prazo de implementação até 23/12/2026.
 - **Validação do fiscal:** ✅ D008-02 e D008-05 confirmadas por Bianca e Katiane em 15/12/2026 (opção "a" nas duas).
 - Em 15/12/2026: D008-11 a D008-13 respondidas como decisões técnicas (alinhamento com a spec 006 e com o
   documento v1.0), sem consulta ao fiscal; aplicadas no §5.1 e nos CA008-21 e CA008-22.
