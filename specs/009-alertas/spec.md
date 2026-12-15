@@ -24,7 +24,7 @@ alertas de conteúdo. A TI interna e o SOC não recebem alertas (ata de 27/10/20
 
 | ID | Descrição nesta spec |
 | --- | --- |
-| RF34 | Alertas por Teams e e-mail; relevância alta entregue em até 15 min. **Desvio registrado:** o documento v1.0 põe o RF34 como prioridade Alta (MVP, fase 1), mas a ligação real com Teams e e-mail está em standby por decisão do Kaike (09/12 e 15/12/2026); até lá, os alertas ficam no painel e em arquivo `.eml`. |
+| RF34 | Alertas por Teams e e-mail; relevância alta entregue em até 15 min. **Desvio registrado:** o documento v1.0 põe o RF34 como prioridade Alta (MVP, fase 1), mas a ligação real com Teams e e-mail está em standby por decisão do Kaike (09/12 e 15/12/2026); até lá, os alertas ficam no painel e em arquivo `.eml`. Em 15/12/2026 o Kaike confirmou que basta o registro deste desvio. |
 | RF35 | Resumo semanal para o fiscal, toda segunda-feira até 9h. |
 | RN21 | Cadência por relevância: alta imediata, média em resumo diário. O documento também inclui o responsável da área e manda a baixa no resumo semanal; no MVP só o fiscal recebe (ALR-01). |
 | ALR-01 | Alertas de conteúdo (normas, diagnósticos, resumos, lembretes) restritos ao time fiscal. |
@@ -196,7 +196,7 @@ Se não houver administradora responsável ativa, Bianca e Katiane recebem "Algu
 
 ## 8. Dúvidas em aberto
 
-- **D009-01** `[PROPOSTA — AGUARDA ADMINISTRADOR DO M365]` Teams: webhook de um canal do time fiscal ou mensagem direta para cada uma? Webhooks de entrada do Office 365 estão sendo descontinuados; o caminho suportado é Workflows (Power Automate) ou bot — qual está disponível no tenant da ClearIT? — *Atualização (plano 009): os conectores do Office 365 foram retirados de 18 a 22/05/2026 (aviso MC1181996). Restam Workflows ou bot; mensagem direta a uma pessoa só pelo bot. Confirmar com o administrador do Microsoft 365.*
+- **D009-01** `[PROPOSTA — PRÓXIMA ENTREGA]` *(integração real com Teams e e-mail fica para a próxima entrega, Kaike 15/12/2026; não bloqueia esta aprovação)* Teams: webhook de um canal do time fiscal ou mensagem direta para cada uma? Webhooks de entrada do Office 365 estão sendo descontinuados; o caminho suportado é Workflows (Power Automate) ou bot — qual está disponível no tenant da ClearIT? — *Atualização (plano 009): os conectores do Office 365 foram retirados de 18 a 22/05/2026 (aviso MC1181996). Restam Workflows ou bot; mensagem direta a uma pessoa só pelo bot. Confirmar com o administrador do Microsoft 365.*
 
   **Resposta proposta:** no MVP, publicar em um **canal do time fiscal via Workflows (Power Automate)**. É o caminho mais simples, não exige registrar um bot e atende ao time pequeno (Bianca e Katiane). Mensagem direta para cada pessoa fica para versão futura, se houver necessidade, porque exige bot.
   **Confirmar com o administrador do M365:** se o Workflows está liberado no tenant e qual canal será usado.
@@ -217,7 +217,7 @@ Se não houver administradora responsável ativa, Bianca e Katiane recebem "Algu
 
   ✅ **Resposta do Kaike de 09/12/2026:** reabrir o C3 e seguir a forma proposta: o complemento leva o texto do pré-diagnóstico, marcado "aguardando revisão — não é conclusão", e vai na mesma conversa do Teams. Ver §9.3, C3.
 
-- **D009-04** `[PROPOSTA — AGUARDA ADMINISTRADOR DO M365]` E-mail: SMTP corporativo ou Microsoft Graph? Remetente? — *Atualização (plano 009): o SMTP AUTH com autenticação básica no Exchange Online fica desativado por padrão no fim de 12/2026 (aviso MC786329); isso pesa a favor do Graph. Confirmar com o administrador do Microsoft 365.*
+- **D009-04** `[PROPOSTA — PRÓXIMA ENTREGA]` *(integração real com Teams e e-mail fica para a próxima entrega, Kaike 15/12/2026; não bloqueia esta aprovação)* E-mail: SMTP corporativo ou Microsoft Graph? Remetente? — *Atualização (plano 009): o SMTP AUTH com autenticação básica no Exchange Online fica desativado por padrão no fim de 12/2026 (aviso MC786329); isso pesa a favor do Graph. Confirmar com o administrador do Microsoft 365.*
 
   **Resposta proposta:** Microsoft Graph. O SMTP com autenticação básica deixa de funcionar daqui a cerca de um mês, antes mesmo de o sistema entrar em produção.
   - **Remetente:** caixa compartilhada dedicada (sugestão: `painelfiscal@clearit.com.br`), e não uma caixa pessoal.
@@ -249,7 +249,7 @@ Se não houver administradora responsável ativa, Bianca e Katiane recebem "Algu
 
   🟡 **Resposta do Kaike de 15/12/2026:** o endereço do e-mail de alerta, o canal do Teams da equipe e a confirmação da retenção até as 8h ficam para a próxima entrega. Segue presumido (`c4-horario-clearai`, `m365-clearai`).
 
-- **D009-08** `[PROPOSTA — AGUARDA ADMINISTRADOR DO M365]` Qual conta é dona dos fluxos do Workflows (Power Automate)? Se a pessoa sair da empresa, o fluxo para.
+- **D009-08** `[PROPOSTA — PRÓXIMA ENTREGA]` *(integração real com Teams e e-mail fica para a próxima entrega, Kaike 15/12/2026; não bloqueia esta aprovação)* Qual conta é dona dos fluxos do Workflows (Power Automate)? Se a pessoa sair da empresa, o fluxo para.
 
   **Resposta proposta:** uma conta de serviço dedicada, não pessoal, com a licença necessária, tendo como coproprietárias as administradoras do sistema e um integrante da equipe ClearAI. As credenciais e a lista de fluxos ficam documentadas.
 

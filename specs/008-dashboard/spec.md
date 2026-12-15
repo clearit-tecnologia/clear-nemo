@@ -84,7 +84,8 @@ Referência: `referencia/requisitos-v1.0.md`.
 5. **Linha do tempo de vigências** — datas de vigência e prazos (002) em ordem cronológica, com
    destaque para os próximos 30 dias e para "vigência não identificada".
 6. **Plano de ação** — ações por status, responsável e prazo, na **ordem sugerida de início**
-   com o destaque "Comece por aqui" (spec 006 §5.6); filtro "minhas ações".
+   com o destaque "Comece por aqui" (spec 006 §5.6); filtro "minhas ações". O filtro por status fica na
+   tela de ações; o filtro por área do documento v1.0 (seção 9) fica fora do MVP (Kaike, 15/12/2026).
 7. **Descartados** — aba recolhida (spec 004). Mesmo recolhida, mostra a quantidade de
    descartados com **sinalização de prazo** aguardando decisão do fiscal (spec 004 §5.4).
 8. **Saúde da coleta** — estado de cada fonte (último sucesso, falha atual).
@@ -349,4 +350,6 @@ Alinha a spec às respostas de 30/11/2026, registradas no adendo de 01/12 do pla
   A correção do teste do CA008-11 é a T01 do plano.
 - Em 15/12/2026, respostas do Kaike: a interface oficial é o React (§5.2); o "Resumo do dia" entra como está
   implementado (DSH-12, §5.1 item 10, CA008-23); as datas de semana prevista eram da demo e saíram da spec.
+- Em 15/12/2026, segunda resposta do Kaike ("Pode e Finaliza"): filtro por área do bloco Plano de ação fora do
+  MVP (§5.1 item 6); "time de IA" = equipe ClearAI, confirmado pelo responsável pela spec.
 
