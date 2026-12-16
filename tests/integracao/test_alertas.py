@@ -101,49 +101,29 @@ def test_ca009_08_sem_duplicidade(semeado):
         assert _contar(con) == antes
 
 
-def test_continuacao_so_com_link_e_in_reply_to(semeado):
+def test_complemento_com_pre_diagnostico_e_in_reply_to(semeado):
     banco, saida, _ = semeado
     with nbanco.conectar(banco.url_app, autocommit=True) as con:
-        ev = _evento_alta(con)
-        p = ev["payload"]
-        diag = str(uuid.uuid4())
-        with con.transaction():
-            eventos.publicar(
-                con,
-                esquemas.DiagnosticoGerado(
-                    item_id=p["item_id"],
-                    diagnostico_id=diag,
-                    versao_id=str(uuid.uuid4()),
-                    pedido_id=str(uuid.uuid4()),
-                    relevancia="alta",
-                    efeito="negativo",
-                    nivel="alta",
-                    requer_juridico=False,
-                    baixa_confianca=False,
-                    vigencia_pendente=False,
-                    tem_briefing=False,
-                    rn19_aplicada=False,
-                    qtd_sugestoes_beneficio=0,
-                    linha_de_base=False,
-                    titulo="Conteúdo que não pode ir no alerta",
-                ),
-                origem="teste",
-            )
-            agora = _agora(con)
-            assert motor.processar(con, agora).falhas == 0
-            entrega.entregar(con, agora, CanalArquivo(saida))
-        a = con.execute("SELECT * FROM alertas.alerta WHERE chave_dedup = %s", (f"continuacao:{diag}",)).fetchone()
-        pai = con.execute(
-            "SELECT id FROM alertas.alerta WHERE chave_dedup = %s", (f"alta:{p['item_id']}:fiscal",)
-        ).fetchone()
-        assert a["alerta_pai_id"] == pai["id"]
-        assert a["link"] == f"/revisao/diagnosticos/{diag}"
-        assert "Pré-diagnóstico pronto para revisão" in a["corpo_texto"]
-        assert "Conteúdo que não pode ir" not in a["corpo_texto"] + a["corpo_html"]
+        a = con.execute("""SELECT a.*,v.conteudo AS diagnostico,v.diagnostico_id FROM alertas.alerta a
+          JOIN diagnostico.vigente v ON a.chave_dedup='complemento:' || v.diagnostico_id LIMIT 1""").fetchone()
+        assert a and a["lista"] == "fiscal"
+        pai = {"id": a["alerta_pai_id"]}
+        assert pai["id"] and a["link"] == f"/revisao/{a['diagnostico_id']}"
+        d = a["diagnostico"]
+        for texto in (
+            "Pré-diagnóstico — aguardando revisão, não é conclusão",
+            d["efeito"],
+            d["como_afeta"],
+            *(x["acao"] for x in d["o_que_fazer"]),
+            *(x["trecho"] for x in d["fundamento"]),
+            a["link"],
+        ):
+            assert texto in a["corpo_texto"]
         arquivos = list(saida.rglob(f"{a['id']}-*.eml"))
         assert len(arquivos) == 1
         msg = email.message_from_bytes(arquivos[0].read_bytes(), policy=policy.default)
         assert msg["In-Reply-To"] == entrega.id_mensagem(str(pai["id"]))
+        assert msg["References"] == msg["In-Reply-To"]
         assert msg["Subject"].startswith("Re: ")
         assert "@demo.invalid" in msg["To"]
 

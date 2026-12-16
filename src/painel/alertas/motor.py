@@ -339,17 +339,22 @@ def _continuacao(con: psycopg.Connection, ev: Mapping[str, Any], agora: datetime
     pai = alerta_alta_do_item(con, p["item_id"])
     if pai is None:
         return "resumo_diario"  # sem alerta `alta` do item: o diagnóstico entra no resumo diário
-    link = f"/revisao/diagnosticos/{p['diagnostico_id']}"
-    titulo = "Pré-diagnóstico pronto para revisão"
-    # C3: só o aviso e o link; nenhum conteúdo da IA no alerta (Princípio 3).
-    corpo = c.renderizar(c.Dados(titulo=titulo, link=url_painel(link), link_rotulo="Abrir a revisão"))
+    diag = con.execute(
+        "SELECT conteudo FROM diagnostico.vigente WHERE diagnostico_id=%s AND item_id=%s",
+        (p["diagnostico_id"], p["item_id"]),
+    ).fetchone()
+    if not diag:
+        return "diagnostico_nao_vigente"
+    link = f"/revisao/{p['diagnostico_id']}"
+    titulo = c.CABECALHO
+    corpo = c.complemento(p["titulo"], diag["conteudo"], url_painel(link))
     _, criado = gravar(
         con,
         NovoAlerta(
             tipo_alerta="continuacao_diagnostico",
             categoria="conteudo",
             lista="fiscal",
-            chave_dedup=f"continuacao:{p['diagnostico_id']}",
+            chave_dedup=f"complemento:{p['diagnostico_id']}",
             titulo=titulo,
             corpo=corpo,
             link=link,

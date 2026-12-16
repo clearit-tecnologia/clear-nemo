@@ -75,6 +75,7 @@ numeração do plano.
     "continuação de".
   - CA009-06 (unidade): o complemento passa pela `GuardaPrivacidade`; título com CNPJ → `bloqueado_privacidade`.
 - **Depende de / bloqueio:** —
+- **Resultado (16/12/2026):** Complemento pela versão vigente, guarda, resposta pelo ID confirmado do canal e alternativa sem resposta. E-mail completo, cartão limitado a 28 KB. 12 testes passaram.
 
 ### T04 — Lembrete D-3 à administradora responsável; atrasos nos resumos
 - **Entrega / CA:** CA006-08, CA006-09

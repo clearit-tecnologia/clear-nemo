@@ -28,9 +28,10 @@ class Envio:
     destino: str | None = None  # o que identifica a entrega (caminho relativo, nome lógico); nunca segredo
     codigo: str | None = None
     detalhe: str | None = None
+    id_mensagem: str | None = None
 
 
 class Canal(Protocol):
     nome: str
 
-    def enviar(self, mensagem: Mensagem) -> Envio: ...
+    def enviar(self, mensagem: Mensagem, responder_a: str | None = None) -> Envio: ...

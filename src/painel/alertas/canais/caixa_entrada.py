@@ -16,5 +16,5 @@ NOME = "caixa_entrada"
 class CanalCaixaEntrada:
     nome = NOME
 
-    def enviar(self, mensagem: Mensagem) -> Envio:
+    def enviar(self, mensagem: Mensagem, responder_a: str | None = None) -> Envio:
         return Envio("sucesso", destino=f"{NOME}:{mensagem.lista}")

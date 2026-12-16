@@ -27,7 +27,7 @@ _ESTILO = re.compile(r"\sstyle\s*=", re.I)
 # através de `/` e `-` e, por acaso (~0,8% por link), lê "itens/cee40682-8" como CNPJ alfanumérico válido. O id é
 # gerado pelo sistema, não é dado de cliente: só ele sai do texto conferido; o resto do corpo é conferido igual.
 _ID_EM_LINK = re.compile(
-    r"/(?P<rota>itens|acoes|revisao/diagnosticos)/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+    r"/(?P<rota>itens|acoes|revisao(?:/diagnosticos)?)/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
     r"(?![0-9A-Za-z])"
 )
 
@@ -176,3 +176,25 @@ def blocos(html: str | None) -> dict[str, object] | None:
             elif _texto_de(el):
                 (secao["paragrafos"] if secao is not None else paragrafos).append(_texto_de(el))
     return saida
+
+
+CABECALHO = "Pré-diagnóstico — aguardando revisão, não é conclusão"
+
+
+def complemento(titulo: str, dados: dict, link: str | None) -> Corpo:
+    conferir(titulo)
+    campos = (
+        ("Efeito", dados["efeito"]),
+        ("Como afeta", dados["como_afeta"]),
+        ("O que fazer", " • ".join(x["acao"] for x in dados["o_que_fazer"])),
+        ("Fundamentos", " • ".join(f"{x['fonte']}: {x['trecho']}" for x in dados["fundamento"])),
+    )
+    return renderizar(Dados(CABECALHO, titulo, campos, link, "Abrir a revisão"))
+
+
+def texto_cartao(texto: str, link: str, limite: int = 28_000) -> str:
+    dados = texto.encode()
+    if len(dados) <= limite:
+        return texto
+    fim = f"… ver o restante no painel — {link}"
+    return dados[: max(0, limite - len(fim.encode()))].decode(errors="ignore") + fim

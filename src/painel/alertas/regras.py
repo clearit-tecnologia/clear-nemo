@@ -99,7 +99,7 @@ def _relevancia(p: Mapping[str, Any]) -> tuple[Destino, ...]:
 
 
 def _diagnostico(_: Mapping[str, Any]) -> tuple[Destino, ...]:
-    # C3: continuação do alerta `alta` só com "pronto para revisão" + link; sem alerta pai, vai ao resumo diário.
+    # C3: continuação do alerta `alta` com o pré-diagnóstico e o link; sem alerta pai, vai ao resumo diário.
     return (Destino("fiscal", "continuacao", "continuacao_diagnostico", "conteudo"),)
 
 

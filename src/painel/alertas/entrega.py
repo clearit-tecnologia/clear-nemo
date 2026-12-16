@@ -12,6 +12,7 @@ from __future__ import annotations
 import logging
 from collections import Counter
 from collections.abc import Mapping
+from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -89,6 +90,12 @@ def _registrar(
     return resultado
 
 
+def _assunto_resposta(linha: Mapping[str, Any], responder_a: str | None) -> str:
+    if linha["titulo_pai"] and not responder_a:
+        return f"Continuação de {linha['titulo_pai']}"
+    return assunto(linha, linha["titulo_pai"])
+
+
 def entregar(con: psycopg.Connection, agora: datetime, canal: Canal, *, limite: int = 200) -> Counter:
     """Envia o que venceu no `canal`. Cada alerta num savepoint: um envio que falha não impede os demais."""
     contagem: Counter = Counter()
@@ -121,23 +128,36 @@ def entregar(con: psycopg.Connection, agora: datetime, canal: Canal, *, limite: 
                     contagem["bloqueado_privacidade"] += 1
                     continue
                 id_msg = id_mensagem(str(linha["id"]))
+                responder_a = None
+                if linha["pai_id"] and getattr(canal, "aceita_resposta", False):
+                    pai = con.execute(
+                        """SELECT id_mensagem FROM alertas.situacao_entrega
+                         WHERE alerta_id=%s AND canal=%s AND resultado IN ('sucesso','aceito')""",
+                        (linha["pai_id"], canal.nome),
+                    ).fetchone()
+                    responder_a = pai["id_mensagem"] if pai else None
+                texto = linha["corpo_texto"]
+                if canal.nome == "teams_workflows" and linha["link"]:
+                    texto = c.texto_cartao(texto, linha["link"])
                 mensagem = Mensagem(
                     alerta_id=str(linha["id"]),
                     lista=linha["lista"],
-                    assunto=assunto(linha, linha["titulo_pai"]),
-                    texto=linha["corpo_texto"],
+                    assunto=_assunto_resposta(linha, responder_a),
+                    texto=texto,
                     html=linha["corpo_html"],
                     destinatarios=dest,
                     criado_em=linha["criado_em"],
                     id_mensagem=id_msg,
-                    em_resposta_a=id_mensagem(str(linha["pai_id"])) if linha["pai_id"] else None,
+                    em_resposta_a=responder_a,
                 )
                 try:
-                    envio = canal.enviar(mensagem)
+                    envio = canal.enviar(mensagem, responder_a=responder_a)
+                    if linha["pai_id"] and not responder_a:
+                        envio = replace(envio, detalhe="Continuação enviada como mensagem nova.")
                 except Exception as erro:  # o canal não pode derrubar o entregador; fica registrado e tenta de novo
                     log.exception("falha no canal de entrega", extra={"alerta": str(linha["id"]), "canal": canal.nome})
                     envio = Envio("falha_temporaria", linha["lista"], codigo=type(erro).__name__)
-                resultado = _registrar(con, linha, envio, tentativa, agora, id_msg)
+                resultado = _registrar(con, linha, envio, tentativa, agora, envio.id_mensagem)
                 contagem[resultado] += 1
                 if resultado == "falha_definitiva":
                     log.error("entrega falhou de vez", extra={"alerta": str(linha["id"]), "canal": canal.nome})
