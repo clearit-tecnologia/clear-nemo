@@ -23,8 +23,8 @@ Regras para todas as tarefas:
 ## Ordem (do plano)
 
 Um commit por tarefa, em pt-BR, com teste junto. Nada começa antes da aprovação da spec 008 e deste plano.
-Prioridade: T01, T03 a T07, T10 e T13 primeiro (sem bloqueio). A T02 espera a marca de substituição da
-005/006. A T08 fecha o React e a T12 remove o Jinja2 por último.
+Prioridade: T01, T03 a T07, T10 e T13 primeiro (sem bloqueio). A T02 espera o campo de substituição,
+que o Vinicius cria na 005. A T08 fecha o React e a T12 remove o Jinja2 por último.
 
 Janela e ordem das Prioridades (D008-02 e D008-05) foram validadas pelo fiscal em 15/12/2026. A T01 tira o
 marcador `PRESUMIDO(fis-d008)` do código e o selo da tela.
@@ -53,10 +53,11 @@ marcador `PRESUMIDO(fis-d008)` do código e o selo da tela.
   - CA008-21 (unidade + integração): 3 ações abertas na janela (1 atrasada) e 1 diagnóstico que substitui outro,
     aguardando revisão → as ações na mesma ordem relativa do bloco "Plano de ação" (`ordem_sugerida()` da 006,
     espiã: chamada, não recalculada); o diagnóstico logo depois das atrasadas, com o selo "substitui diagnóstico
-    anterior".
+    anterior". Diagnóstico que aponta para um anterior não aprovado nem ajustado → ordem comum, sem selo
+    (D006-28).
   - `/prioridades` lista o mesmo conteúdo do bloco, sem o limite de 15.
 - **Depende de / bloqueio:** marca `substitui_diagnostico_id` (uuid, opcional, aponta para o diagnóstico anterior do mesmo item) em `diagnostico.vigente`/`situacao` e no payload de `diagnostico.gerado`
-  (D008-12; formato combinado em 15/12/2026), entregue com a substituição de diagnóstico da 006 (CA006-20, T09 da 006, até 23/12/2026; D006-25)
+  (D008-12; formato combinado em 15/12/2026), criado na 005 pelo Vinicius (D006-29, combinado com a Ágatha em 15/12/2026)
 
 ### T03 — Feeds: filtros por efeito, fonte e relevância; selo Congresso e evento de tramitação
 - **Entrega / CA:** 02, 14, 15, 22
@@ -198,7 +199,7 @@ marcador `PRESUMIDO(fis-d008)` do código e o selo da tela.
 
 | Tarefa | Depende de / bloqueio |
 | --- | --- |
-| T02 | `substitui_diagnostico_id`, com a T09 da 006 (até 23/12) |
+| T02 | `substitui_diagnostico_id` na 005 (Vinicius, D006-29) |
 | T06 | contratos 003, 004 e 006 (existem) |
 | T08 | T02, T05, T06 |
 | T11 | T10 |

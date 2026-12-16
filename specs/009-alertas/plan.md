@@ -188,7 +188,7 @@ Travas fixas no código (`conferir_trava`) e no banco. "Demo" diz o que já est�
 | `diagnostico.gerado` | fiscal | complemento **com o texto do pré-diagnóstico** se o item já teve alerta `alta`; senão resumo diário | `complemento:<diag>` | ajustar (C3) |
 | `classificacao.extracao_falhou`, `classificacao.pendente`, `classificacao.diff_nt_falhou`, `relevancia.pendente`, `diagnostico.falhou` | fiscal | imediato (falha de processamento) | `<tipo>:<item>` | ok |
 | `classificacao.vigencia_nao_identificada` | fiscal | resumo diário (contagem pela fila de revisão) | — | ok |
-| `diagnostico.gerado` de um diagnóstico que substitui outro | fiscal | resumo diário, com o selo "substitui diagnóstico anterior" | — | **novo** (spec 006 §5.1; depende da marca de substituição, §6.2) |
+| `diagnostico.gerado` com `substitui_diagnostico_id` apontando para um diagnóstico aprovado ou ajustado (D006-28) | fiscal | resumo diário, com o selo "substitui diagnóstico anterior" | — | **novo** (spec 006 §5.1; depende da marca de substituição, §6.2) |
 | `coleta.falha` | — | sem alerta (só painel) | — | ok |
 | `coleta.sem_sucesso_24h` / `coleta.fonte_normalizada` | fiscal + equipe ClearAI | abertura / normalização | `falha:<fonte>` | ok |
 | `coleta.fonte_em_silencio` | fiscal: resumo diário; equipe ClearAI: aviso operacional | episódio até o próximo item novo da fonte | `silencio:<fonte>` | ajustar (só fiscal hoje) |
@@ -216,7 +216,7 @@ hora; o fiscal recebe na hora.
 | --- | --- | --- |
 | 001 (vigia) | `coleta.sem_sucesso_24h`, `coleta.fonte_em_silencio` (já publicados); **novos** `coleta.processo_retomado` e `fila.normalizada`; `processo_parado` com `despachante` | Os novos entram nas tarefas desta feature (T07) |
 | 004 | `relevancia.avaliada` com `relevancia_final`, `linha_de_base`, `gatilho` (`reavaliacao_diaria`), trilha | Já publicado |
-| 005 | `diagnostico.gerado` com `diagnostico_id`; texto do pré-diagnóstico lido de `diagnostico.vigente` (`conteudo`: `efeito`, `como_afeta`, `o_que_fazer`, `fundamento`) para o complemento (C3); **evento novo** de estimativa da fila acima de 1 h e de normalização (D005-01) | Texto: já existe. Formatos combinados (Kaike, 15/12/2026): marca `substitui_diagnostico_id` (uuid, opcional, aponta para o diagnóstico anterior do mesmo item) em `diagnostico.vigente`/`situacao` e no payload de `diagnostico.gerado`, entregue com a substituição de diagnóstico da 006 (CA006-20, T09 da 006, até 23/12/2026; D006-25); eventos `diagnostico.fila_atrasando` (itens na fila, estimativa do mais atrasado, horário) e `diagnostico.fila_normalizada`, na próxima entrega. |
+| 005 | `diagnostico.gerado` com `diagnostico_id`; texto do pré-diagnóstico lido de `diagnostico.vigente` (`conteudo`: `efeito`, `como_afeta`, `o_que_fazer`, `fundamento`) para o complemento (C3); **evento novo** de estimativa da fila acima de 1 h e de normalização (D005-01) | Texto: já existe. Formatos combinados (Kaike, 15/12/2026): marca `substitui_diagnostico_id` (uuid, opcional, aponta para o diagnóstico anterior do mesmo item) em `diagnostico.vigente`/`situacao` e no payload de `diagnostico.gerado`, criado na 005 pelo Vinicius (D006-29, combinado com a Ágatha em 15/12/2026); eventos `diagnostico.fila_atrasando` (itens na fila, estimativa do mais atrasado, horário) e `diagnostico.fila_normalizada`, na próxima entrega. |
 | 006 | `revisao.acoes_para_lembrete(p_hoje, p_dias)` e `revisao.acoes_para_escalonamento(p_hoje)`; ações atrasadas continuam disponíveis para os resumos | Contratos definidos no plano 006; T17 implementa consumo e entrega |
 | 010 | **Evento `seguranca.login_recusado`** (hoje a recusa só vai à auditoria, em `auditoria_web.login_recusado`); alerta de vencimento do certificado só se a D010-10 for confirmada | Formato combinado (Kaike, 15/12/2026): evento no outbox com conta, origem (IP), provedor, motivo e horário, sem senha nem token; próxima entrega |
 
@@ -418,8 +418,8 @@ fixture. **Nenhum teste usa tenant ou caixa real.**
 Testes de base: toda regra existe (contrato); linha de base → 0 imediatos; escalonamento de ação é persistido e
 idempotente; sem responsável ativo notifica as duas administradoras; falha de processamento não duplica o aviso;
 contagem exclui sábado, domingo e feriados; e-mail não é requerido para a notificação de escalonamento;
-diagnóstico que substitui outro → 0 imediatos e uma linha no resumo diário do fiscal com o selo "substitui
-diagnóstico anterior";
+diagnóstico que substitui outro aprovado → 0 imediatos e uma linha no resumo diário do fiscal com o selo "substitui
+diagnóstico anterior"; anterior não aprovado → sem linha de substituição;
 ativação com 1.000 eventos antigos → 0
 envios e 1 "situação na ativação" por episódio aberto; despachante parado → o vigia envia 1 alerta e o despachante
 não duplica ao voltar; `processo_retomado`, `fila.normalizada` e `ia.normalizada` encerram os episódios; rajada
@@ -446,7 +446,7 @@ Um commit por tarefa, em pt-BR, com teste junto. Nada começa antes da aprovaç�
 | T10 | Ativação + "situação na ativação" | ativação | T08 |
 | T11 | Segredos: `SecretStr`, filtro de log, validação de host, travas de produção | 09 | — |
 | T17 | Canal `caixa_entrada`, persistência e deduplicação de escalonamentos da 006; fallback para Bianca e Katiane; retries sem duplicidade; testes após mais de 5 dias úteis completos, excluindo fins de semana e feriados | CA009-16 | T08; função `revisao.acoes_para_escalonamento` da 006 |
-| T18 | Diagnóstico substituto no resumo diário do fiscal, com o selo "substitui diagnóstico anterior" (§6.1) | base | T09; marca de substituição da 005/006 (§6.2) |
+| T18 | Diagnóstico substituto no resumo diário do fiscal, com o selo "substitui diagnóstico anterior" (§6.1) | base | T09; `substitui_diagnostico_id` na 005 (Vinicius, D006-29) |
 
 **Fase 2 — integração real (standby até validar a coleta, Kaike 09/12/2026):**
 

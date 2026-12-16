@@ -141,7 +141,7 @@ ação por (`status`, `prazo`). A T11 (desempenho) confirma ou acrescenta.
 | 002 | `classificacao.fila_revisao`, `item_situacao`, datas vigentes | Existe |
 | 003 | Perfil vigente (temas), Mapa de Benefícios e sugestões pendentes | Existe (`/mapa`) |
 | 004 | `relevancia.feed` (papel, relevância, em avaliação, linha de base, sinal do ato oficial), descartados e sinalizações | Existe |
-| 005/006 | `diagnostico.vigente` (`nivel`), `diagnostico.situacao` (`estado_revisao`), efeito e pendências do aprovado; **marca de substituição** do diagnóstico (D008-12) | Substituição: formato combinado (Kaike, 15/12/2026): `substitui_diagnostico_id` (uuid, opcional, aponta para o diagnóstico anterior do mesmo item) em `diagnostico.vigente`/`situacao` e no payload de `diagnostico.gerado`; entregue com a substituição de diagnóstico da 006 (CA006-20, T09 da 006, até 23/12/2026; D006-25) |
+| 005/006 | `diagnostico.vigente` (`nivel`), `diagnostico.situacao` (`estado_revisao`), efeito e pendências do aprovado; **marca de substituição** do diagnóstico (D008-12) | Substituição: formato combinado (Kaike, 15/12/2026): `substitui_diagnostico_id` (uuid, opcional, aponta para o diagnóstico anterior do mesmo item) em `diagnostico.vigente`/`situacao` e no payload de `diagnostico.gerado`; criado na 005 pelo Vinicius (D006-29, combinado com a Ágatha em 15/12/2026) |
 | 006 | `revisao.acao_vigente` e a **ordem sugerida** (§5.6) como função Python | Existe; a 008 chama, não recalcula |
 
 ### 6.2 Rotas e permissões
@@ -188,7 +188,7 @@ React; a consulta não pode renovar a sessão (D010-03) — conferir na T01.
 `trecho-fonte` (`span`, `q`, `blockquote`, `figure`), com lxml, e procura "R$" no restante, em todas as rotas
 GET e nas respostas da API. Hoje o teste só remove `<span>`, o que reprovaria por engano um título com "R$".
 
-**ADR-96 Ordem das Prioridades** (revisto). Chave: atrasada primeiro → diagnóstico que substitui outro → prazo
+**ADR-96 Ordem das Prioridades** (revisto). Chave: atrasada primeiro → diagnóstico que substitui outro aprovado ou ajustado (D006-28) → prazo
 (sem prazo no fim) → relevância → criação (mais antiga primeiro) → id. Entre duas ações, vale a posição na ordem
 sugerida da 006 (D008-11). Cada linha mostra o tipo e o motivo da posição. Janela e ordem validadas
 pelo fiscal (Bianca e Katiane) em 15/12/2026.
@@ -220,7 +220,7 @@ Base de 001, 002 e 010; semeador de 12 meses (`painel dev semear --meses 12`); r
 
 | CA | Como testar | Demo |
 | --- | --- | --- |
-| 01, 21 | 2 itens `alta` na janela, 1 diagnóstico aguardando, 1 diagnóstico substituto, 3 ações (1 atrasada) → ordem do ADR-96; ações na mesma ordem relativa do bloco "Plano de ação"; selo do substituto | parcial (ordem D008-05) |
+| 01, 21 | 2 itens `alta` na janela, 1 diagnóstico aguardando, 1 diagnóstico substituto (anterior aprovado), 1 com anterior não aprovado (sem selo), 3 ações (1 atrasada) → ordem do ADR-96; ações na mesma ordem relativa do bloco "Plano de ação"; selo do substituto | parcial (ordem D008-05) |
 | 02, 15 | Cada id só no feed do seu papel; avisos do Mercado; proposição com evento de plenário só no Mercado, com selo e evento | parcial |
 | 03 | Mapa versão 0 + item da Suframa → 4 benefícios "Em dúvida" e o item | novo |
 | 04, 20 | 3 itens `split_payment` (1 descartado) → cartão mostra 2; clicar na contagem lista os 2, cada um com fonte, versão e captura; tema novo do Perfil vira cartão | parcial |
@@ -246,7 +246,7 @@ Um commit por tarefa, em pt-BR, com teste junto. Nada começa antes da aprovaç�
 | # | Tarefa | CA | Bloqueio |
 | --- | --- | --- | --- |
 | T01 | Conferir `/api/estado` sem renovar sessão; corrigir o teste de R$ (todo `.trecho-fonte`, rotas e API); tirar `PRESUMIDO(fis-d008)` e o selo das Prioridades (D008-02 e D008-05 validadas em 15/12/2026; saiu da T02, que está bloqueada) | 01, 11 | — |
-| T02 | Prioridades: ordem da 006 entre ações, diagnóstico substituto com selo, página `/prioridades` | 01, 21 | coluna de substituição (§6.1) |
+| T02 | Prioridades: ordem da 006 entre ações, diagnóstico substituto com selo, página `/prioridades` | 01, 21 | `substitui_diagnostico_id` na 005 (D006-29) |
 | T03 | Feeds: filtros por efeito, fonte e relevância; selo Congresso e evento | 02, 14, 15, 22 | — |
 | T04 | Cartões: diagnósticos pendentes por tema; contagem leva à lista | 04, 20 | — |
 | T05 | Linha do tempo + `/vigencias` | 05 | — |
@@ -267,7 +267,7 @@ Um commit por tarefa, em pt-BR, com teste junto. Nada começa antes da aprovaç�
 | Fiscal muda janela ou ordem das Prioridades no futuro | Retrabalho pequeno | Regras isoladas em funções puras (validadas em 15/12/2026) |
 | RNF04 estourado com 12 meses de DOU | Página lenta | Limites por bloco, índices; alavanca: visão materializada (ADR-91) |
 | R$ em título de fonte reprova o CA008-11 | Falso positivo | ADR-95 corrigido (T01) |
-| Não há hoje coluna que marque "diagnóstico que substitui outro" (conferido em 15/12 nas migrações 0016 e 0017) | D008-12 sem dado | Formato combinado em 15/12/2026; a T02 espera a T09 da 006 (até 23/12) |
+| Não há hoje coluna que marque "diagnóstico que substitui outro" (conferido em 15/12 nas migrações 0016 e 0017) | D008-12 sem dado | Formato combinado em 15/12/2026; o Vinicius cria o campo na 005 antes da T02 (D006-29) |
 | Original HTML de portal executado na origem do painel | XSS | CSP `sandbox`, anexo e `nosniff` (ADR-92) |
 
 ## 13. Suposições e dúvidas em aberto
@@ -277,4 +277,4 @@ Um commit por tarefa, em pt-BR, com teste junto. Nada começa antes da aprovaç�
 | D008-02, D008-05 | respondidas (fiscal, 15/12/2026) | Janela de 7 dias para frente; ordem do ADR-96 | — |
 | — | respondida (Kaike, 15/12/2026) | Interface oficial: React (ADR-100). O ADR-01 do plano 010 precisa ser revisto | Responsável pela 010 |
 | — | respondida (Kaike, 15/12/2026) | "Resumo do dia" entra como implementado (DSH-12) | — |
-| D008-12 | combinado (Kaike, 15/12/2026) | `substitui_diagnostico_id` (uuid, opcional, aponta para o diagnóstico anterior do mesmo item) em `diagnostico.vigente`/`situacao` e no payload de `diagnostico.gerado` | Time de IA (equipe ClearAI), com a T09 da 006 |
+| D008-12 | combinado (Kaike, 15/12/2026) | `substitui_diagnostico_id` (uuid, opcional, aponta para o diagnóstico anterior do mesmo item) em `diagnostico.vigente`/`situacao` e no payload de `diagnostico.gerado` | Vinicius, na 005 (D006-29); selo só com anterior aprovado ou ajustado (D006-28) |

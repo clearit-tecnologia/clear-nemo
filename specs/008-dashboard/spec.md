@@ -63,6 +63,7 @@ Referência: `referencia/requisitos-v1.0.md`.
    diagnósticos e ações se intercalam; **entre as ações**, vale a ordem sugerida de início da spec
    006 §5.6, a mesma do bloco "Plano de ação" (D008-11). Diagnóstico que substitui outro aparece logo
    depois das atrasadas, com o selo "substitui diagnóstico anterior" (D008-12, spec 006 §5.1).
+   Só conta como substituição quando o diagnóstico anterior estava aprovado ou ajustado (mesma regra da 006, D006-28).
 2. **Feed Governo** (oficial) e **Feed Mercado** (complementar), visualmente distintos; Mercado
    com o aviso "fonte complementar — não fundamenta diagnóstico" e o indicador "ato oficial
    encontrado / buscando". No Feed Governo, item com diagnóstico aprovado mostra o **efeito**
@@ -228,10 +229,12 @@ Quando a fiscal clicar na contagem,
 Então vê a lista com os 3 itens, cada um com link para fonte, versão e data de captura.
 
 **CA008-21 — Ações e substituições nas Prioridades** (DSH-01, D008-11, D008-12)
-Dado 3 ações abertas na janela, 1 delas atrasada, e 1 diagnóstico que substitui outro, aguardando revisão,
+Dado 3 ações abertas na janela, 1 delas atrasada, 1 diagnóstico que substitui outro aprovado, aguardando revisão, e
+1 diagnóstico que aponta para um anterior não aprovado,
 Quando a fiscal abrir o dashboard,
 Então as ações aparecem nas Prioridades na mesma ordem relativa do bloco "Plano de ação" (spec 006 §5.6), e o
-diagnóstico aparece logo depois das atrasadas, com o selo "substitui diagnóstico anterior".
+primeiro diagnóstico aparece logo depois das atrasadas, com o selo "substitui diagnóstico anterior"; o segundo segue a
+ordem comum, sem selo.
 
 **CA008-22 — Filtros do feed** (DSH-02, D008-13)
 Dado itens de duas fontes e de relevâncias `alta` e `media` no Feed Governo,
@@ -325,6 +328,8 @@ Então o resumo mostra uma frase para cada um, sem valores em R$, e cada frase l
 - **D008-12** `[RESPONDIDA]` Diagnóstico que substitui outro vem primeiro nas Prioridades? A spec 006 §5.1 diz que ele recebe prioridade para revisão, mas, pela D008-05, diagnóstico não tem prazo e cai para o fim da lista. Proposta: sim, ele aparece logo depois das atrasadas, com o selo "substitui diagnóstico anterior".
 
   **Decisão técnica de 15/12/2026, sem consulta ao fiscal (orientação do Kaike: só vai ao fiscal o que é necessariamente dele):** seguir a proposta, coerente com a spec 006 §5.1. Aplicada no §5.1 e no CA008-21.
+
+  **Complemento de 15/12/2026 (decisão técnica do responsável pela spec, alinhada com a Ágatha na D006-28):** a marca é o campo `substitui_diagnostico_id`, que sempre aponta para o diagnóstico anterior do item. O selo e a posição só valem quando o anterior estava aprovado ou ajustado, como a prioridade na fila da 006. Aplicado no §5.1 e no CA008-21.
 
 - **D008-13** `[RESPONDIDA]` O feed ganha filtros por fonte e por relevância? O documento v1.0 (seção 9) pede filtros por fonte, relevância e efeito; a spec só tem o filtro por efeito. Proposta: sim, incluir os dois filtros no Feed Governo e no Feed Mercado.
 

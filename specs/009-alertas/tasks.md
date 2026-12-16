@@ -149,10 +149,11 @@ numeração do plano.
 
 ### T18 — Diagnóstico substituto no resumo diário do fiscal
 - **Entrega / CA:** base (spec §5.1, plano §6.1)
-- **Testes:** `diagnostico.gerado` de um diagnóstico que substitui outro → 0 alertas imediatos e 1 linha no
-  resumo diário do fiscal com o selo "substitui diagnóstico anterior"; nada vai à equipe ClearAI.
+- **Testes:** `diagnostico.gerado` com `substitui_diagnostico_id` apontando para um diagnóstico aprovado ou
+  ajustado → 0 alertas imediatos e 1 linha no resumo diário do fiscal com o selo "substitui diagnóstico anterior";
+  nada vai à equipe ClearAI. Anterior não aprovado nem ajustado, ou campo nulo → sem linha de substituição (D006-28).
 - **Depende de / bloqueio:** T09; `substitui_diagnostico_id` no payload de `diagnostico.gerado` (plano §6.2;
-  formato combinado em 15/12/2026), entregue com a substituição de diagnóstico da 006 (CA006-20, T09 da 006, até 23/12/2026; D006-25)
+  formato combinado em 15/12/2026), criado na 005 pelo Vinicius (D006-29, combinado com a Ágatha em 15/12/2026)
 
 ## Fase 2 — próxima entrega (standby)
 
@@ -228,7 +229,7 @@ Estas tarefas não entram nesta entrega. Ficam listadas para a numeração e a c
 | T09 | T08 |
 | T10 | T08 |
 | T17 | T08; `revisao.acoes_para_escalonamento` da 006 |
-| T18 | T09; `substitui_diagnostico_id`, com a T09 da 006 (até 23/12) |
+| T18 | T09; `substitui_diagnostico_id` na 005 (Vinicius, D006-29) |
 | T12 | D009-04, aplicativo no Entra ID, e-mail de alerta (fase 2) |
 | T13 | D009-01, D009-08 (fase 2) |
 | T14 | evento da 010 (fase 2) |
