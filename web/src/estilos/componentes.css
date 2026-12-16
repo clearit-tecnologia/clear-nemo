@@ -1771,3 +1771,33 @@ textarea[aria-invalid="true"] {
     transform: none;
   }
 }
+
+/* Hash SHA-256 da versão arquivada (008 CA008-08): quebra em qualquer ponto para caber em 360 px */
+code.hash { overflow-wrap: anywhere; word-break: break-all; font-size: 0.85em; }
+
+/* ---------- Painel (008-T08): linha do tempo, plano de ação e filtro "minhas ações" ---------- */
+.grupo-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-2);
+  margin: 0 0 var(--espaco-4);
+}
+
+.grupo-botoes .botao[aria-pressed="true"] {
+  background: var(--cor-primario-fundo);
+  color: var(--cor-primario-texto);
+}
+
+.linha-tempo li,
+.acao-plano {
+  padding-left: var(--espaco-3);
+  border-left: 3px solid var(--cor-linha);
+}
+
+.linha-tempo .linha-tempo__item--proximo {
+  border-left-color: var(--cor-media-marca);
+}
+
+.acao-plano--atrasada {
+  border-left-color: var(--cor-alta-marca);
+}

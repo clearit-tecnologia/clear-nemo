@@ -1889,6 +1889,17 @@ h2 { font-size: 1.125rem; font-weight: 600; }
 .prioridade__trecho .trecho-fonte { background: none; border: 0; padding: 0; }
 .prioridade__rodape { display: flex; flex-wrap: wrap; gap: var(--espaco-1) var(--espaco-3); color: var(--cor-texto-suave); font-size: var(--texto-pp); }
 
+/* Linha do tempo de vigências (008 CA008-05): cronológica, borda à esquerda; os próximos 7 dias em destaque */
+.linha-tempo { margin: 0 0 var(--espaco-3); padding: 0; list-style: none; }
+.linha-tempo__item {
+  display: grid;
+  gap: 0.15rem;
+  padding: var(--espaco-2) 0 var(--espaco-2) var(--espaco-3);
+  border-left: 3px solid var(--cor-borda);
+}
+.linha-tempo__item--proximo { border-left-color: var(--cor-aviso-borda); }
+.linha-tempo__item p { margin: 0; }
+
 /* Detalhe técnico recolhido */
 .detalhe-tecnico {
   margin-bottom: var(--espaco-3);
@@ -1904,3 +1915,6 @@ h2 { font-size: 1.125rem; font-weight: 600; }
 
 /* Alertas: não lido com barra navy */
 .alerta--nao-lido { border-left-color: var(--cor-primaria); }
+
+/* Hash SHA-256 da versão arquivada (008 CA008-08): quebra em qualquer ponto para caber em 360 px */
+code.hash { overflow-wrap: anywhere; word-break: break-all; font-size: 0.85em; }

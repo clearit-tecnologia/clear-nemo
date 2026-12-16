@@ -1,0 +1,21 @@
+{
+  "hoje": "2026-12-07",
+  "atualizacao": {
+    "atualizado_em": null,
+    "ha_fonte_com_falha": false,
+    "fontes_com_falha": 0
+  },
+  "alteracoes": [],
+  "itens": [
+    {
+      "item_id": "7654ec9a-d65b-5fbe-a229-98f783d850ae",
+      "titulo": "Resolução CAS/Suframa nº 912/2026 — bens de informática produzidos na Zona Franca de Manaus",
+      "href": "/itens/7654ec9a-d65b-5fbe-a229-98f783d850ae",
+      "relevancia": "alta",
+      "em_avaliacao": false,
+      "sinal_buscar_ato": false,
+      "fonte_nome": "Suframa — Resoluções do CAS",
+      "publicado_em": "2026-12-06T13:00:00Z"
+    }
+  ]
+}

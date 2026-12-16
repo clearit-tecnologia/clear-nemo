@@ -16,6 +16,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 Relevancia = Literal["alta", "media", "baixa", "nao_se_aplica"]
+Efeito = Literal["positivo", "negativo", "misto", "neutro", "a_avaliar"]
 
 
 class Modelo(BaseModel):
@@ -110,6 +111,14 @@ class SugestaoIA(Modelo):
     demo: bool
 
 
+class Congresso(Modelo):
+    """Proposição da Câmara ou do Senado: selo "Congresso — ainda não é norma" (CA008-15)."""
+
+    situacao: str | None
+    evento: str | None = Field(description="Último evento de tramitação relevante (texto da fonte)")
+    evento_em: datetime | None
+
+
 class ItemFeed(Modelo):
     item_id: str
     titulo: str
@@ -133,6 +142,14 @@ class ItemFeed(Modelo):
     trechos: list[str] = Field(description="Até 2 citações literais da fonte")
     diagnostico_id: uuid.UUID | None
     diagnostico_estado: str | None
+    natureza: str | None
+    efeito: Efeito | None = Field(description="Só de item oficial com diagnóstico aprovado ou ajustado (CA008-14)")
+    pendencias_efeito: list[str] = Field(description="Pendências do efeito `a_avaliar`")
+    ato_oficial: Literal["encontrado", "buscando"] | None = Field(
+        description="Só em fonte complementar: o ato oficial já foi encontrado ou ainda está sendo buscado (CA008-02)"
+    )
+    ato_oficial_item_id: str | None
+    congresso: Congresso | None
 
 
 class Paginacao(Modelo):
@@ -162,6 +179,10 @@ class Feed(Modelo):
     aba: Literal["governo", "mercado"]
     tema: str | None
     temas: list[Tema] = Field(description="Temas do Perfil Fiscal vigente (opções do filtro)")
+    fonte: str | None
+    relevancia: Literal["alta", "media", "baixa"] | None
+    efeito: Efeito | None = Field(description="Só no Feed Governo")
+    fontes: list[Tema] = Field(description="Fontes com itens nesta aba (opções do filtro; `codigo` = código da fonte)")
     principais: list[ItemFeed]
     baixa: list[ItemFeed]
     contagens: ContagensFeed
@@ -268,6 +289,33 @@ class VersaoAvaliacao(Modelo):
     criado_em: datetime
 
 
+class VersaoDocumento(Modelo):
+    versao_id: int
+    numero: int
+    url: str = Field(description="Endereço do documento na fonte")
+    sha256: str
+    capturado_em: datetime
+    tipo_mime: str | None
+    tamanho: int | None
+    href_original: str = Field(
+        description="`/itens/{id}/versoes/{versao_id}/original` (HTML e tipos executáveis: anexo com sandbox)"
+    )
+    exibivel: bool = Field(description="O original abre na aba (PDF, texto, imagem); senão, baixa como arquivo")
+
+
+class DiagnosticoItem(Modelo):
+    diagnostico_id: str
+    estado_revisao: str | None
+    href: str
+
+
+class OrigemItem(Modelo):
+    """Origem do item (spec 008 CA008-08): versões arquivadas (a mais recente primeiro) e o diagnóstico vigente."""
+
+    versoes: list[VersaoDocumento]
+    diagnostico: DiagnosticoItem | None
+
+
 class DetalheItem(Modelo):
     item: ItemFeed
     avaliacao: Avaliacao
@@ -277,6 +325,7 @@ class DetalheItem(Modelo):
     historico: list[VersaoAvaliacao]
     sinalizacao: Sinalizacao | None
     sugestao_ia: SugestaoIA | None
+    origem: OrigemItem
 
 
 class Reclassificar(BaseModel):
@@ -326,6 +375,9 @@ class LinhaPrioridade(Modelo):
     razoes: list[str]
     trecho: str | None
     origem_acao: str | None
+    substitui_anterior: bool = Field(
+        description='Diagnóstico que substitui outro aprovado ou ajustado: selo "substitui diagnóstico anterior"'
+    )
 
 
 class Prioridades(Modelo):
@@ -350,6 +402,26 @@ class CartaoTema(Modelo):
     diag_pendentes: int
     ultimo: UltimoItem | None
     href_lista: str
+    href_novidades: str = Field(description="A contagem leva à lista dos mesmos itens (`/temas/{codigo}`, CA008-20)")
+
+
+class NovidadeTema(Modelo):
+    item: ItemFeed
+    versao_id: int | None = Field(description="Última versão do documento (manchete e proposição não têm)")
+    versao_numero: int | None
+    versao_capturada_em: datetime | None
+
+
+class NovidadesTema(Modelo):
+    """`/temas/{codigo}`: os itens contados no cartão do tema (últimos `janela_dias`)."""
+
+    codigo: str
+    nome: str
+    hoje: date
+    desde: date
+    janela_dias: int
+    atualizacao: Atualizacao
+    itens: list[NovidadeTema]
 
 
 class Temas(Modelo):
@@ -406,6 +478,151 @@ class Pendencias(Modelo):
     links: dict[str, str | None]
 
 
+class DataLinha(Modelo):
+    item_id: str
+    titulo: str
+    href: str
+    tipo_data: str = Field(description="Tipo da data extraída pela 002 (vigencia, homologacao, producao, prazo)")
+    tipo_rotulo: str
+    data: date
+    dias: int = Field(description="Dias de hoje até a data; negativo se já passou")
+    trecho: str | None = Field(description="Trecho literal da fonte de onde a data saiu")
+
+
+class ItemSemVigencia(Modelo):
+    item_id: str
+    titulo: str
+    href: str
+
+
+class LinhaDoTempo(Modelo):
+    """Linha do tempo de vigências (CA008-05). No Dashboard só `proximos` (até 10); `/vigencias` traz tudo."""
+
+    recentes: list[DataLinha]
+    proximos: list[DataLinha]
+    depois: list[DataLinha]
+    nao_identificadas: list[ItemSemVigencia]
+    total_proximos: int
+    total_nao_identificadas: int
+    janela_dias: int
+    completo: bool
+
+
+class PaginaVigencias(Modelo):
+    """`/vigencias`: a linha do tempo completa."""
+
+    hoje: date
+    atualizacao: Atualizacao
+    linha_do_tempo: LinhaDoTempo
+
+
+class BeneficioZF(Modelo):
+    codigo: str
+    nome: str
+    tributo: str
+    status: str
+    status_rotulo: str
+    base_legal: str
+    evidencia_verificada: str | None = Field(description="Conferência do trecho da evidência no texto (003)")
+    href: str
+
+
+class SugestaoZF(Modelo):
+    beneficio_codigo: str
+    beneficio_nome: str
+    status_sugerido: str
+    status_rotulo: str
+    item_titulo: str | None
+    item_href: str | None
+
+
+class ZonaFranca(Modelo):
+    """Bloco Zona Franca / Suframa (CA008-03): Mapa da 003, sugestões pendentes, itens da trilha e alterações da LC
+    214 por capítulo (até `limite` de cada; os totais levam a `href_itens`)."""
+
+    mapa_revisao: int | None
+    beneficios: list[BeneficioZF]
+    sugestoes: list[SugestaoZF]
+    total_sugestoes: int
+    itens: list[ItemResumo]
+    total_itens: int
+    alteracoes: list[ItemResumo]
+    total_alteracoes: int
+    limite: int
+    href_mapa: str
+    href_itens: str
+
+
+class PaginaZonaFranca(Modelo):
+    """`/zona-franca`: todos os itens contados no bloco."""
+
+    hoje: date
+    atualizacao: Atualizacao
+    alteracoes: list[ItemResumo]
+    itens: list[ItemResumo]
+
+
+class AcaoPlano(Modelo):
+    acao_id: str
+    descricao: str
+    href: str
+    status: Literal["a_fazer", "em_andamento", "concluida", "cancelada"]
+    status_rotulo: str
+    executor: str | None
+    acompanhante: str | None
+    prazo: date | None
+    situacao_prazo: str | None = Field(description="A da 006: no_prazo, lembrete_d3, vence_hoje, atrasada, escalar")
+    atrasada: bool
+    posicao: int | None
+    comece_por_aqui: bool
+    motivo: str | None
+
+
+class PlanoAcao(Modelo):
+    """Bloco Plano de ação (CA008-06): abertas na ordem sugerida da 006; `minhas`: as da pessoa logada como
+    acompanhante. `por_status` conta todas as ações."""
+
+    acoes: list[AcaoPlano]
+    minhas: list[AcaoPlano]
+    total_abertas: int
+    total_minhas: int
+    atrasadas: int
+    por_status: dict[str, int]
+    limite: int
+    href: str
+    href_minhas: str | None
+    aviso: str | None
+
+
+class SinalizadoResumo(Modelo):
+    item_id: str
+    titulo: str
+    href: str
+    data: date | None
+    tipo_data: str | None
+    tipo_rotulo: str
+    dias: int | None = Field(description="Dias de hoje até a data sinalizada")
+    relevancia_indicada: str | None
+
+
+class ResumoDescartados(Modelo):
+    """Bloco Descartados (recolhido): contagem e sinalizações de prazo (spec 004 §5.4)."""
+
+    total: int
+    total_sinalizados: int
+    sinalizados: list[SinalizadoResumo]
+    limite: int
+    href: str
+
+
+class PaginaPrioridades(Modelo):
+    """`/prioridades`: a lista completa (sem o limite de 15 do bloco)."""
+
+    hoje: date
+    atualizacao: Atualizacao
+    prioridades: Prioridades
+
+
 class Dashboard(Modelo):
     hoje: date
     atualizacao: Atualizacao
@@ -413,6 +630,10 @@ class Dashboard(Modelo):
     prioridades: Prioridades
     temas: Temas
     feed: Feeds
+    linha_do_tempo: LinhaDoTempo
+    zona_franca: ZonaFranca
+    plano_acao: PlanoAcao
+    descartados: ResumoDescartados
     pendencias: Pendencias | None = Field(description="Só administradoras; leitura recebe null (D008-07)")
     saude: Saude
 

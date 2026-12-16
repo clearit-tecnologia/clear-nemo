@@ -1,5 +1,6 @@
 {#-
-  GET /feed?aba=governo|mercado&tema=&pagina=  (spec 004 §5; D004-02, D004-13)
+  GET /feed?aba=governo|mercado&tema=&fonte=&relevancia=&efeito=&pagina=  (spec 004 §5; D004-02, D004-13;
+  spec 008 D008-13: fonte, relevância e, só no Governo, efeito)
   Contexto: aba, principais, baixa, contagens{alta,media,baixa,sinalizacoes,pendentes},
             filtros (CampoFiltro), valores, paginacao (Pagina|None), pode_reclassificar.
   A ordem de `principais` é a do servidor (regras); a Sugestão da IA nunca a altera.
@@ -28,8 +29,9 @@
 
 {%- if aba_atual == 'mercado' %}
 <div class="mensagem mensagem--aviso aviso-complementar">
-  <strong class="mensagem__rotulo">Fonte complementar:</strong> não fundamenta diagnóstico. Notícias marcadas com
-  "Sinal: buscar ato oficial" indicam que o ato oficial correspondente ainda precisa ser localizado.
+  <strong class="mensagem__rotulo">Fonte complementar — não fundamenta diagnóstico.</strong> Notícias marcadas com
+  "Sinal: buscar ato oficial" indicam que o ato oficial correspondente ainda precisa ser localizado; cada item diz
+  se ele já foi encontrado ou ainda está sendo buscado. Proposições do Congresso ainda não são norma.
 </div>
 {%- endif %}
 

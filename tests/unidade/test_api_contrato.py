@@ -27,7 +27,11 @@ MODELOS: dict[str, type[BaseModel]] = {
     "erro_bloqueio.json": esquemas.Erro,
     "estado.json": esquemas.Estado,
     "dashboard_leitura.json": esquemas.Dashboard,
+    "pagina_prioridades.json": esquemas.PaginaPrioridades,
+    "vigencias.json": esquemas.PaginaVigencias,
+    "zona_franca.json": esquemas.PaginaZonaFranca,
     "feed_governo.json": esquemas.Feed,
+    "tema_novidades.json": esquemas.NovidadesTema,
     "item.json": esquemas.DetalheItem,
     "descartados.json": esquemas.Descartados,
     "resumo_do_dia.json": esquemas.ResumoDia,
@@ -93,7 +97,7 @@ def test_fixtures_de_leitura_e_do_resumo():
     dashboard = json.loads((FIXTURES / "dashboard_leitura.json").read_text(encoding="utf-8"))
     assert dashboard["pendencias"] is None
     resumo = json.loads((FIXTURES / "resumo_do_dia.json").read_text(encoding="utf-8"))
-    assert 1 <= len(resumo["frases"]) <= 7 and resumo["presumidos"][0]["id"] == "prod-resumo-janela"
+    assert 1 <= len(resumo["frases"]) <= 7 and resumo["presumidos"] == []  # DSH-12 definido em 15/12/2026
     assert all("R$" not in f["texto"] for f in resumo["frases"])
     assert set(resumo["contagens"]) == set(esquemas.ContagensResumo.model_fields)
 
@@ -127,7 +131,8 @@ def test_contrato_so_tem_a_api_e_erros_no_formato_do_painel():
     c = contrato.gerar()
     assert c["paths"] and all(p.startswith("/api/") for p in c["paths"])
     assert {"/api/sessao", "/api/sessao/entrada", "/api/sessao/sair",
-            "/api/estado", "/api/dashboard", "/api/feed", "/api/itens/{item_id}",
+            "/api/estado", "/api/dashboard", "/api/prioridades", "/api/vigencias", "/api/zona-franca",
+            "/api/temas/{codigo}", "/api/feed", "/api/itens/{item_id}",
             "/api/relevancia/descartados", "/api/itens/{item_id}/reclassificar",
             "/api/itens/{item_id}/confirmar-descarte", "/api/resumo-do-dia",
             # F2

@@ -331,6 +331,50 @@ def _cmd_demo_semear(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_dev_semear(args: argparse.Namespace) -> int:
+    """Volume de referência fictício (spec 008, T10; CA008-16). Só dev/demo; idempotente."""
+    from datetime import date
+
+    from painel.dev import volume
+    from painel.nucleo import banco, tempo
+
+    hoje = date.fromisoformat(args.hoje) if args.hoje else tempo.hoje_local(tempo.RelogioSistema())
+    p = volume.ParametrosVolume(args.meses, args.oficiais_por_dia, args.complementares_por_dia)
+    with banco.conectar(_url_banco(), autocommit=True) as con:  # a transação fica dentro de volume.semear
+        r = volume.semear(con, hoje, p)
+    if r.get("ja_semeado"):
+        print(f"Volume já semeado neste banco ({r['itens']} itens, {r['diagnosticos']} diagnósticos); nada gravado.")
+    else:
+        print(
+            f"Volume de {r['desde']} a {r['ate']}: {r['itens']} itens ({r['oficiais']} oficiais, "
+            f"{r['complementares']} complementares), {r['diagnosticos']} diagnósticos, {r['decisoes']} decisões, "
+            f"{r['acoes']} ações, {r['vigencias']} vigências."
+        )
+    if not r["analisado"]:
+        print(
+            f"atenção: sem o papel {volume.PAPEL_DONO}, o ANALYZE não rodou. Rode-o como dono das tabelas (ou espere "
+            "o autovacuum) antes de medir: sem estatísticas a medição sai falsa.",
+            file=sys.stderr,
+        )
+    return 0
+
+
+def _cmd_dev_medir(args: argparse.Namespace) -> int:
+    """Mede o dashboard (CA008-16). Senha: PAINEL_MEDIR_SENHA ou pergunta sem eco. Sai 1 se o CA não for atendido."""
+    import getpass
+    import json
+
+    from painel.dev import medicao
+
+    senha = os.environ.get("PAINEL_MEDIR_SENHA") or getpass.getpass(f"Senha de {args.usuario}: ")
+    r = medicao.medir(args.url, args.usuario, senha, args.vezes, navegador=not args.sem_navegador)
+    print(medicao.texto(r))
+    if args.saida:
+        Path(args.saida).write_text(json.dumps(r.como_dict(), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(f"Resultado gravado em {args.saida}")
+    return 1 if r.ca008_16 == "não atende" else 0
+
+
 def _cmd_fila_listar(args: argparse.Namespace) -> int:
     from painel.nucleo import banco, tempo
 
@@ -926,6 +970,27 @@ def construir_parser() -> argparse.ArgumentParser:
     sd.add_argument("--etapas", help="lista separada por vírgula (ex.: 004); padrão: todas")
     sd.set_defaults(func=_cmd_demo_semear)
 
+    dv = sub.add_parser("dev", help="ferramentas de desenvolvimento (spec 008, T10)").add_subparsers(
+        dest="acao", required=True
+    )
+    sv = dv.add_parser("semear", help="volume de referência fictício (só dev/demo; idempotente; D008-14)")
+    sv.add_argument("--meses", type=int, default=12, help="meses até hoje (1 a 24; padrão: %(default)s)")
+    sv.add_argument(
+        "--oficiais-por-dia", type=int, default=40, help="itens oficiais por dia útil (padrão: %(default)s)"
+    )
+    sv.add_argument(
+        "--complementares-por-dia", type=int, default=15, help="itens complementares por dia útil (padrão: %(default)s)"
+    )
+    sv.add_argument("--hoje", help="aaaa-mm-dd (padrão: hoje em São Paulo)")
+    sv.set_defaults(func=_cmd_dev_semear)
+    md = dv.add_parser("medir", help="mede o dashboard contra um servidor no ar (CA008-16)")
+    md.add_argument("--url", default="http://127.0.0.1:8000", help="servidor (padrão: %(default)s)")
+    md.add_argument("--usuario", required=True, help="conta de login (senha: PAINEL_MEDIR_SENHA ou pergunta)")
+    md.add_argument("--vezes", type=int, default=30, help="medições por rota (5 a 1000; padrão: %(default)s)")
+    md.add_argument("--saida", help="grava o resultado em JSON neste arquivo")
+    md.add_argument("--sem-navegador", action="store_true", help="só o tempo do servidor (sem Playwright)")
+    md.set_defaults(func=_cmd_dev_medir)
+
     ev = sub.add_parser("eventos", help="eventos (outbox)").add_subparsers(dest="acao", required=True)
     listar = ev.add_parser("listar", help="lista os eventos mais recentes")
     listar.add_argument("--tipo")
@@ -951,6 +1016,7 @@ def main(argv: list[str] | None = None) -> int:
 
 def _erros_de_uso() -> tuple[type[Exception], ...]:
     from painel.demo import SementeDemoRecusada
+    from painel.dev.medicao import MedicaoRecusada
     from painel.nucleo.config import ConfiguracaoInvalida
     from painel.referencia import acesso, cargas, mapa, perfil, semente
     from painel.relevancia.persistencia import ConflitoDeVersao as ConflitoRelevancia
@@ -958,6 +1024,7 @@ def _erros_de_uso() -> tuple[type[Exception], ...]:
 
     return (
         SementeDemoRecusada,
+        MedicaoRecusada,
         ConflitoRelevancia,
         DecisaoInvalida,
         ConfiguracaoInvalida,

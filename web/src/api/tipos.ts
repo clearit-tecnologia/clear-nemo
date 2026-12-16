@@ -259,7 +259,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Feed */
+        /**
+         * Feed
+         * @description Filtros da spec 008 (D008-13, CA008-14, CA008-22): `fonte`, `relevancia` e, só no Governo, `efeito`.
+         */
         get: operations["feed_api_feed_get"];
         put?: never;
         post?: never;
@@ -314,6 +317,23 @@ export interface paths {
         put?: never;
         /** Reclassificar */
         post: operations["reclassificar_api_itens__item_id__reclassificar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/prioridades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Prioridades */
+        get: operations["prioridades_api_prioridades_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -532,6 +552,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/temas/{codigo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Novidades Tema */
+        get: operations["novidades_tema_api_temas__codigo__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/vigencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vigencias */
+        get: operations["vigencias_api_vigencias_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/zona-franca": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Zona Franca */
+        get: operations["zona_franca_api_zona_franca_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -542,6 +613,41 @@ export interface components {
             href: string;
             /** Rotulo */
             rotulo: string;
+        };
+        /** AcaoPlano */
+        AcaoPlano: {
+            /** Acao Id */
+            acao_id: string;
+            /** Acompanhante */
+            acompanhante: string | null;
+            /** Atrasada */
+            atrasada: boolean;
+            /** Comece Por Aqui */
+            comece_por_aqui: boolean;
+            /** Descricao */
+            descricao: string;
+            /** Executor */
+            executor: string | null;
+            /** Href */
+            href: string;
+            /** Motivo */
+            motivo: string | null;
+            /** Posicao */
+            posicao: number | null;
+            /** Prazo */
+            prazo: string | null;
+            /**
+             * Situacao Prazo
+             * @description A da 006: no_prazo, lembrete_d3, vence_hoje, atrasada, escalar
+             */
+            situacao_prazo: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "a_fazer" | "em_andamento" | "concluida" | "cancelada";
+            /** Status Rotulo */
+            status_rotulo: string;
         };
         /**
          * AjustarRevisao
@@ -669,6 +775,28 @@ export interface components {
                 [key: string]: string | number;
             };
         };
+        /** BeneficioZF */
+        BeneficioZF: {
+            /** Base Legal */
+            base_legal: string;
+            /** Codigo */
+            codigo: string;
+            /**
+             * Evidencia Verificada
+             * @description Conferência do trecho da evidência no texto (003)
+             */
+            evidencia_verificada: string | null;
+            /** Href */
+            href: string;
+            /** Nome */
+            nome: string;
+            /** Status */
+            status: string;
+            /** Status Rotulo */
+            status_rotulo: string;
+            /** Tributo */
+            tributo: string;
+        };
         /** CampoBloco */
         CampoBloco: {
             /** Rotulo */
@@ -686,6 +814,11 @@ export interface components {
             em_avaliacao: number;
             /** Href Lista */
             href_lista: string;
+            /**
+             * Href Novidades
+             * @description A contagem leva à lista dos mesmos itens (`/temas/{codigo}`, CA008-20)
+             */
+            href_novidades: string;
             /** Nome */
             nome: string;
             /** Novidades */
@@ -749,6 +882,21 @@ export interface components {
              * @description De 10 a 1000 caracteres (validado pela rota, mensagens em pt-BR)
              */
             justificativa: string;
+        };
+        /**
+         * Congresso
+         * @description Proposição da Câmara ou do Senado: selo "Congresso — ainda não é norma" (CA008-15).
+         */
+        Congresso: {
+            /**
+             * Evento
+             * @description Último evento de tramitação relevante (texto da fonte)
+             */
+            evento: string | null;
+            /** Evento Em */
+            evento_em: string | null;
+            /** Situacao */
+            situacao: string | null;
         };
         /** ContagemAlertas */
         ContagemAlertas: {
@@ -848,19 +996,23 @@ export interface components {
         /** Dashboard */
         Dashboard: {
             atualizacao: components["schemas"]["Atualizacao"];
+            descartados: components["schemas"]["ResumoDescartados"];
             feed: components["schemas"]["Feeds"];
             /**
              * Hoje
              * Format: date
              */
             hoje: string;
+            linha_do_tempo: components["schemas"]["LinhaDoTempo"];
             /** @description Só administradoras; leitura recebe null (D008-07) */
             pendencias: components["schemas"]["Pendencias"] | null;
+            plano_acao: components["schemas"]["PlanoAcao"];
             /** Presumidos */
             presumidos: string[];
             prioridades: components["schemas"]["Prioridades"];
             saude: components["schemas"]["Saude"];
             temas: components["schemas"]["Temas"];
+            zona_franca: components["schemas"]["ZonaFranca"];
         };
         /** DataClassificacao */
         DataClassificacao: {
@@ -874,6 +1026,37 @@ export interface components {
             /** Tipo */
             tipo: string;
             /** Trecho */
+            trecho: string | null;
+        };
+        /** DataLinha */
+        DataLinha: {
+            /**
+             * Data
+             * Format: date
+             */
+            data: string;
+            /**
+             * Dias
+             * @description Dias de hoje até a data; negativo se já passou
+             */
+            dias: number;
+            /** Href */
+            href: string;
+            /** Item Id */
+            item_id: string;
+            /**
+             * Tipo Data
+             * @description Tipo da data extraída pela 002 (vigencia, homologacao, producao, prazo)
+             */
+            tipo_data: string;
+            /** Tipo Rotulo */
+            tipo_rotulo: string;
+            /** Titulo */
+            titulo: string;
+            /**
+             * Trecho
+             * @description Trecho literal da fonte de onde a data saiu
+             */
             trecho: string | null;
         };
         /**
@@ -972,6 +1155,7 @@ export interface components {
             item: components["schemas"]["ItemFeed"];
             /** Motivos */
             motivos: components["schemas"]["Motivo"][];
+            origem: components["schemas"]["OrigemItem"];
             sinalizacao: components["schemas"]["Sinalizacao"] | null;
             sugestao_ia: components["schemas"]["SugestaoIA"] | null;
             /** Trechos Ia */
@@ -1225,6 +1409,15 @@ export interface components {
             /** Vigencia Pendente */
             vigencia_pendente: boolean;
         };
+        /** DiagnosticoItem */
+        DiagnosticoItem: {
+            /** Diagnostico Id */
+            diagnostico_id: string;
+            /** Estado Revisao */
+            estado_revisao: string | null;
+            /** Href */
+            href: string;
+        };
         /**
          * EncerrarAcao
          * @description Corpo de `POST /api/acoes/{id}/concluir` e `/cancelar`.
@@ -1370,9 +1563,23 @@ export interface components {
             /** Baixa */
             baixa: components["schemas"]["ItemFeed"][];
             contagens: components["schemas"]["ContagensFeed"];
+            /**
+             * Efeito
+             * @description Só no Feed Governo
+             */
+            efeito: ("positivo" | "negativo" | "misto" | "neutro" | "a_avaliar") | null;
+            /** Fonte */
+            fonte: string | null;
+            /**
+             * Fontes
+             * @description Fontes com itens nesta aba (opções do filtro; `codigo` = código da fonte)
+             */
+            fontes: components["schemas"]["Tema"][];
             paginacao: components["schemas"]["Paginacao"];
             /** Principais */
             principais: components["schemas"]["ItemFeed"][];
+            /** Relevancia */
+            relevancia: ("alta" | "media" | "baixa") | null;
             /** Tema */
             tema: string | null;
             /**
@@ -1566,8 +1773,16 @@ export interface components {
         };
         /** ItemFeed */
         ItemFeed: {
+            /**
+             * Ato Oficial
+             * @description Só em fonte complementar: o ato oficial já foi encontrado ou ainda está sendo buscado (CA008-02)
+             */
+            ato_oficial: ("encontrado" | "buscando") | null;
+            /** Ato Oficial Item Id */
+            ato_oficial_item_id: string | null;
             /** Capturado Em */
             capturado_em: string | null;
+            congresso: components["schemas"]["Congresso"] | null;
             /** Data Referencia */
             data_referencia: string | null;
             /** Diagnostico Estado */
@@ -1576,6 +1791,11 @@ export interface components {
             diagnostico_id: string | null;
             /** Dias Ate Data */
             dias_ate_data: number | null;
+            /**
+             * Efeito
+             * @description Só de item oficial com diagnóstico aprovado ou ajustado (CA008-14)
+             */
+            efeito: ("positivo" | "negativo" | "misto" | "neutro" | "a_avaliar") | null;
             /** Fonte Nome */
             fonte_nome: string | null;
             /** Fonte Orgao */
@@ -1588,8 +1808,15 @@ export interface components {
             motivo_codigo: string;
             /** Motivo Texto */
             motivo_texto: string;
+            /** Natureza */
+            natureza: string | null;
             /** Papel */
             papel: string;
+            /**
+             * Pendencias Efeito
+             * @description Pendências do efeito `a_avaliar`
+             */
+            pendencias_efeito: string[];
             /** Presumidos */
             presumidos: string[];
             /** Publicado Em */
@@ -1635,6 +1862,15 @@ export interface components {
             relevancia: string | null;
             /** Sinal Buscar Ato */
             sinal_buscar_ato: boolean;
+            /** Titulo */
+            titulo: string;
+        };
+        /** ItemSemVigencia */
+        ItemSemVigencia: {
+            /** Href */
+            href: string;
+            /** Item Id */
+            item_id: string;
             /** Titulo */
             titulo: string;
         };
@@ -1793,6 +2029,28 @@ export interface components {
              */
             status: "a_fazer" | "em_andamento" | "concluida" | "cancelada";
         };
+        /**
+         * LinhaDoTempo
+         * @description Linha do tempo de vigências (CA008-05). No Dashboard só `proximos` (até 10); `/vigencias` traz tudo.
+         */
+        LinhaDoTempo: {
+            /** Completo */
+            completo: boolean;
+            /** Depois */
+            depois: components["schemas"]["DataLinha"][];
+            /** Janela Dias */
+            janela_dias: number;
+            /** Nao Identificadas */
+            nao_identificadas: components["schemas"]["ItemSemVigencia"][];
+            /** Proximos */
+            proximos: components["schemas"]["DataLinha"][];
+            /** Recentes */
+            recentes: components["schemas"]["DataLinha"][];
+            /** Total Nao Identificadas */
+            total_nao_identificadas: number;
+            /** Total Proximos */
+            total_proximos: number;
+        };
         /** LinhaEnviada */
         LinhaEnviada: {
             /** Acompanhante */
@@ -1872,6 +2130,11 @@ export interface components {
             relevancia: string | null;
             /** Status */
             status: string | null;
+            /**
+             * Substitui Anterior
+             * @description Diagnóstico que substitui outro aprovado ou ajustado: selo "substitui diagnóstico anterior"
+             */
+            substitui_anterior: boolean;
             /**
              * Tipo
              * @enum {string}
@@ -2069,6 +2332,44 @@ export interface components {
              */
             status: "em_andamento";
         };
+        /** NovidadeTema */
+        NovidadeTema: {
+            item: components["schemas"]["ItemFeed"];
+            /** Versao Capturada Em */
+            versao_capturada_em: string | null;
+            /**
+             * Versao Id
+             * @description Última versão do documento (manchete e proposição não têm)
+             */
+            versao_id: number | null;
+            /** Versao Numero */
+            versao_numero: number | null;
+        };
+        /**
+         * NovidadesTema
+         * @description `/temas/{codigo}`: os itens contados no cartão do tema (últimos `janela_dias`).
+         */
+        NovidadesTema: {
+            atualizacao: components["schemas"]["Atualizacao"];
+            /** Codigo */
+            codigo: string;
+            /**
+             * Desde
+             * Format: date
+             */
+            desde: string;
+            /**
+             * Hoje
+             * Format: date
+             */
+            hoje: string;
+            /** Itens */
+            itens: components["schemas"]["NovidadeTema"][];
+            /** Janela Dias */
+            janela_dias: number;
+            /** Nome */
+            nome: string;
+        };
         /** Opcao */
         Opcao: {
             /** Rotulo */
@@ -2080,6 +2381,57 @@ export interface components {
         OrdemIA: {
             /** Descricao */
             descricao: string;
+        };
+        /**
+         * OrigemItem
+         * @description Origem do item (spec 008 CA008-08): versões arquivadas (a mais recente primeiro) e o diagnóstico vigente.
+         */
+        OrigemItem: {
+            diagnostico: components["schemas"]["DiagnosticoItem"] | null;
+            /** Versoes */
+            versoes: components["schemas"]["VersaoDocumento"][];
+        };
+        /**
+         * PaginaPrioridades
+         * @description `/prioridades`: a lista completa (sem o limite de 15 do bloco).
+         */
+        PaginaPrioridades: {
+            atualizacao: components["schemas"]["Atualizacao"];
+            /**
+             * Hoje
+             * Format: date
+             */
+            hoje: string;
+            prioridades: components["schemas"]["Prioridades"];
+        };
+        /**
+         * PaginaVigencias
+         * @description `/vigencias`: a linha do tempo completa.
+         */
+        PaginaVigencias: {
+            atualizacao: components["schemas"]["Atualizacao"];
+            /**
+             * Hoje
+             * Format: date
+             */
+            hoje: string;
+            linha_do_tempo: components["schemas"]["LinhaDoTempo"];
+        };
+        /**
+         * PaginaZonaFranca
+         * @description `/zona-franca`: todos os itens contados no bloco.
+         */
+        PaginaZonaFranca: {
+            /** Alteracoes */
+            alteracoes: components["schemas"]["ItemResumo"][];
+            atualizacao: components["schemas"]["Atualizacao"];
+            /**
+             * Hoje
+             * Format: date
+             */
+            hoje: string;
+            /** Itens */
+            itens: components["schemas"]["ItemResumo"][];
         };
         /** Paginacao */
         Paginacao: {
@@ -2124,6 +2476,35 @@ export interface components {
              * @description Até 1000 caracteres (validado pelo serviço)
              */
             pergunta: string;
+        };
+        /**
+         * PlanoAcao
+         * @description Bloco Plano de ação (CA008-06): abertas na ordem sugerida da 006; `minhas`: as da pessoa logada como
+         *     acompanhante. `por_status` conta todas as ações.
+         */
+        PlanoAcao: {
+            /** Acoes */
+            acoes: components["schemas"]["AcaoPlano"][];
+            /** Atrasadas */
+            atrasadas: number;
+            /** Aviso */
+            aviso: string | null;
+            /** Href */
+            href: string;
+            /** Href Minhas */
+            href_minhas: string | null;
+            /** Limite */
+            limite: number;
+            /** Minhas */
+            minhas: components["schemas"]["AcaoPlano"][];
+            /** Por Status */
+            por_status: {
+                [key: string]: number;
+            };
+            /** Total Abertas */
+            total_abertas: number;
+            /** Total Minhas */
+            total_minhas: number;
         };
         /** Presumido */
         Presumido: {
@@ -2302,6 +2683,22 @@ export interface components {
             /** Titulo */
             titulo: string;
         };
+        /**
+         * ResumoDescartados
+         * @description Bloco Descartados (recolhido): contagem e sinalizações de prazo (spec 004 §5.4).
+         */
+        ResumoDescartados: {
+            /** Href */
+            href: string;
+            /** Limite */
+            limite: number;
+            /** Sinalizados */
+            sinalizados: components["schemas"]["SinalizadoResumo"][];
+            /** Total */
+            total: number;
+            /** Total Sinalizados */
+            total_sinalizados: number;
+        };
         /** ResumoDia */
         ResumoDia: {
             contagens: components["schemas"]["ContagensResumo"];
@@ -2428,6 +2825,28 @@ export interface components {
             /** Trecho Data */
             trecho_data: string | null;
         };
+        /** SinalizadoResumo */
+        SinalizadoResumo: {
+            /** Data */
+            data: string | null;
+            /**
+             * Dias
+             * @description Dias de hoje até a data sinalizada
+             */
+            dias: number | null;
+            /** Href */
+            href: string;
+            /** Item Id */
+            item_id: string;
+            /** Relevancia Indicada */
+            relevancia_indicada: string | null;
+            /** Tipo Data */
+            tipo_data: string | null;
+            /** Tipo Rotulo */
+            tipo_rotulo: string;
+            /** Titulo */
+            titulo: string;
+        };
         /** SugestaoIA */
         SugestaoIA: {
             /** Atencao */
@@ -2461,6 +2880,21 @@ export interface components {
             por_esforco: components["schemas"]["LadoSugestao"] | null;
             /** @description Ação da regra, quando diverge (lado a lado) */
             por_prazo: components["schemas"]["LadoSugestao"] | null;
+        };
+        /** SugestaoZF */
+        SugestaoZF: {
+            /** Beneficio Codigo */
+            beneficio_codigo: string;
+            /** Beneficio Nome */
+            beneficio_nome: string;
+            /** Item Href */
+            item_href: string | null;
+            /** Item Titulo */
+            item_titulo: string | null;
+            /** Status Rotulo */
+            status_rotulo: string;
+            /** Status Sugerido */
+            status_sugerido: string;
         };
         /** Tema */
         Tema: {
@@ -2514,6 +2948,39 @@ export interface components {
              */
             relevancia_final: "alta" | "media" | "baixa" | "nao_se_aplica";
         };
+        /** VersaoDocumento */
+        VersaoDocumento: {
+            /**
+             * Capturado Em
+             * Format: date-time
+             */
+            capturado_em: string;
+            /**
+             * Exibivel
+             * @description O original abre na aba (PDF, texto, imagem); senão, baixa como arquivo
+             */
+            exibivel: boolean;
+            /**
+             * Href Original
+             * @description `/itens/{id}/versoes/{versao_id}/original` (HTML e tipos executáveis: anexo com sandbox)
+             */
+            href_original: string;
+            /** Numero */
+            numero: number;
+            /** Sha256 */
+            sha256: string;
+            /** Tamanho */
+            tamanho: number | null;
+            /** Tipo Mime */
+            tipo_mime: string | null;
+            /**
+             * Url
+             * @description Endereço do documento na fonte
+             */
+            url: string;
+            /** Versao Id */
+            versao_id: number;
+        };
         /**
          * VersaoHistorico
          * @description Linha do histórico de versões (correção = nova versão); a mais recente primeiro.
@@ -2534,6 +3001,35 @@ export interface components {
             origem: string;
             /** Vigente */
             vigente: boolean;
+        };
+        /**
+         * ZonaFranca
+         * @description Bloco Zona Franca / Suframa (CA008-03): Mapa da 003, sugestões pendentes, itens da trilha e alterações da LC
+         *     214 por capítulo (até `limite` de cada; os totais levam a `href_itens`).
+         */
+        ZonaFranca: {
+            /** Alteracoes */
+            alteracoes: components["schemas"]["ItemResumo"][];
+            /** Beneficios */
+            beneficios: components["schemas"]["BeneficioZF"][];
+            /** Href Itens */
+            href_itens: string;
+            /** Href Mapa */
+            href_mapa: string;
+            /** Itens */
+            itens: components["schemas"]["ItemResumo"][];
+            /** Limite */
+            limite: number;
+            /** Mapa Revisao */
+            mapa_revisao: number | null;
+            /** Sugestoes */
+            sugestoes: components["schemas"]["SugestaoZF"][];
+            /** Total Alteracoes */
+            total_alteracoes: number;
+            /** Total Itens */
+            total_itens: number;
+            /** Total Sugestoes */
+            total_sugestoes: number;
         };
     };
     responses: never;
@@ -3538,6 +4034,9 @@ export interface operations {
                 aba?: "governo" | "mercado";
                 tema?: string | null;
                 pagina?: number;
+                fonte?: string | null;
+                relevancia?: ("alta" | "media" | "baixa") | null;
+                efeito?: ("positivo" | "negativo" | "misto" | "neutro" | "a_avaliar") | null;
             };
             header?: never;
             path?: never;
@@ -3792,6 +4291,62 @@ export interface operations {
             };
             /** @description A avaliação mudou desde que foi aberta */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Campos inválidos (`campos`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro interno (com código para o suporte) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    prioridades_api_prioridades_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaPrioridades"];
+                };
+            };
+            /** @description Sem sessão: `entrar` traz a URL de entrada com o destino na SPA */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`) */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4657,6 +5212,185 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResultadoSaida"];
+                };
+            };
+            /** @description Sem sessão: `entrar` traz a URL de entrada com o destino na SPA */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Campos inválidos (`campos`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro interno (com código para o suporte) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    novidades_tema_api_temas__codigo__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                codigo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NovidadesTema"];
+                };
+            };
+            /** @description Sem sessão: `entrar` traz a URL de entrada com o destino na SPA */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Campos inválidos (`campos`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro interno (com código para o suporte) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    vigencias_api_vigencias_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaVigencias"];
+                };
+            };
+            /** @description Sem sessão: `entrar` traz a URL de entrada com o destino na SPA */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Campos inválidos (`campos`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro interno (com código para o suporte) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    zona_franca_api_zona_franca_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaZonaFranca"];
                 };
             };
             /** @description Sem sessão: `entrar` traz a URL de entrada com o destino na SPA */

@@ -215,6 +215,27 @@ def test_ultimo_uso_atualizado_no_maximo_uma_vez_por_minuto(banco):
     assert _sessoes(banco)[0]["ultimo_uso_em"] == INICIO + timedelta(minutes=1)
 
 
+def test_aviso_de_informacoes_novas_nao_renova_a_sessao(banco):  # D010-03, ADR-94 do plano 008 (T01)
+    relogio = RelogioFalso(INICIO)
+    c = cliente(banco.url_app, relogio)
+    for _ in range(14):  # a barra do React consulta a cada 2 min: 28 min só de `/api/estado`
+        relogio.avancar(timedelta(minutes=2))
+        assert c.get("/api/estado").status_code == 200
+    assert _sessoes(banco)[0]["ultimo_uso_em"] == INICIO
+    relogio.avancar(timedelta(minutes=2))  # 30 min sem uso real
+    r = c.get("/api/estado")
+    assert r.status_code == 401 and "msg=sessao_expirada" in r.json()["entrar"]
+    assert _sessoes(banco)[0]["motivo_encerramento"] == "inatividade"
+
+
+def test_uso_real_continua_renovando_a_sessao(banco):
+    relogio = RelogioFalso(INICIO)
+    c = cliente(banco.url_app, relogio)
+    relogio.avancar(timedelta(minutes=5))
+    assert c.get("/api/sessao").status_code == 200
+    assert _sessoes(banco)[0]["ultimo_uso_em"] == INICIO + timedelta(minutes=5)
+
+
 def test_token_adulterado_ou_inventado_nao_entra(banco):
     c = cliente(banco.url_app)
     for falso in (c.token_sessao[:-2] + "xx", "inventado", "x" * 500):

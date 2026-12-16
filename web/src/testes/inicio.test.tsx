@@ -98,12 +98,19 @@ describe("Início = Resumo do dia", () => {
     expect(trecho.classList.contains("trecho-fonte")).toBe(true);
   });
 
-  it("'Ver tudo' quando há mais, e os presumidos no rodapé", async () => {
+  it("'Ver tudo' quando há mais; sem presumidos, sem rodapé (janela do DSH-12 definida em 15/12/2026)", async () => {
     instalarApi();
     renderApp("/");
     expect(await screen.findByText(/Mostrando 7 de 8 assuntos/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Ver tudo" }).getAttribute("href")).toBe("/app?todas=1");
-    const pres = screen.getByRole("complementary", { name: "Valores presumidos" });
+    expect(screen.queryByRole("complementary", { name: "Valores presumidos" })).toBeNull();
+  });
+
+  it("presumido devolvido pela API aparece no rodapé", async () => {
+    const r = { ...fixture<ResumoDia>("resumo_do_dia"), presumidos: [{ id: "exemplo-x", descricao: "Valor de exemplo" }] };
+    instalarApi({ "GET /api/resumo-do-dia": { corpo: r } });
+    renderApp("/");
+    const pres = await screen.findByRole("complementary", { name: "Valores presumidos" });
     expect(within(pres).getByText("Presumido · aguardando validação fiscal")).toBeTruthy();
   });
 

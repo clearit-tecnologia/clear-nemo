@@ -2,7 +2,8 @@
   GET /itens/{id}  (spec 004 §5.1–5.4)
   Contexto: item (ItemFeed), avaliacao, motivos, trechos_ia, classificacao, historico, sinalizacao,
             sugestao_ia, pode_reclassificar, opcoes_relevancia.
-  Opcionais: erros, valores_form, voltar_para, item.url_fonte (link para a fonte original, DSH-08).
+  Opcionais: erros, valores_form, voltar_para, item.url_fonte (link para a fonte original, DSH-08),
+             origem_item (008-T07: versões arquivadas, hash, captura, original e diagnóstico; CA008-08).
   Separa visualmente o que veio de regra (camada 1 / elevações) do que veio da IA (camada 2).
 -#}
 {%- extends "base.html" -%}
@@ -55,6 +56,8 @@
   {{ aviso_sinalizacao(sinalizacao) }}
 </section>
 {%- endif %}
+
+{% include "dashboard/_origem_item.html" %}
 
 <details class="detalhe-tecnico">
   <summary class="detalhe-tecnico__resumo">Como a relevância foi decidida (regras, IA e avaliação)</summary>

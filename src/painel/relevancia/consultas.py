@@ -6,6 +6,11 @@ na relevância (D004-13).
 
 Abas (`aba`): `todos`, `oficiais` (ou `governo`), `complementares` (ou `mercado`) e `zona_franca`. `tema`:
 código de tema do perfil (filtra pela classificação vigente). `baixa` fica recolhida, numa lista à parte (D004-02).
+
+Filtros da spec 008 (D008-13, CA008-14, CA008-22; T03): `fonte` (código do catálogo), `relevancia` (alta, media ou
+baixa) e `efeito` (do diagnóstico **aprovado ou ajustado**; só faz sentido nas abas oficiais). O item também traz o
+efeito e as pendências do aprovado, o selo do Congresso (proposição: situação e último evento relevante) e, nos
+complementares, se o ato oficial já foi encontrado (`coleta.vinculo`) ou ainda está sendo buscado.
 """
 
 from __future__ import annotations
@@ -24,6 +29,10 @@ from painel.relevancia import razoes as rrazoes
 log = logging.getLogger(__name__)
 
 ABAS = ("todos", "oficiais", "complementares", "zona_franca", "governo", "mercado")  # governo/mercado: abas da tela
+ABAS_OFICIAIS = ("oficiais", "governo")
+NIVEIS_FILTRO = ("alta", "media", "baixa")
+EFEITOS = ("positivo", "negativo", "misto", "neutro", "a_avaliar")
+ESTADOS_APROVADOS = ("aprovado", "ajustado")
 MARCAS = ("trilha_zona_franca", "sinal_buscar_ato", "prazo_vencido", "reavaliacao_diaria", "em_avaliacao")
 
 _ORDEM_SQL = """
@@ -80,6 +89,23 @@ class ItemFeed:
     capturado_em: datetime | None = None  # primeira ocorrência do item
     diagnostico_id: uuid.UUID | None = None
     diagnostico_estado: str | None = None  # aguardando_revisao | aprovado | ajustado | descartado
+    natureza: str | None = None  # documento | manchete | proposicao | ...
+    # Só de item oficial com diagnóstico aprovado ou ajustado (RN11, RN12; CA008-14); senão None / [].
+    efeito: str | None = None
+    pendencias_efeito: list[str] = field(default_factory=list)
+    # Complementar: "encontrado" (vínculo com item oficial) ou "buscando"; oficial: None (CA008-02).
+    ato_oficial: str | None = None
+    ato_oficial_item_id: str | None = None
+    congresso: Congresso | None = None  # proposição da Câmara ou do Senado (CA008-15)
+
+
+@dataclass(frozen=True)
+class Congresso:
+    """Proposição: "Congresso — ainda não é norma", a situação atual e o último evento de tramitação relevante."""
+
+    situacao: str | None
+    evento: str | None
+    evento_em: datetime | None
 
 
 @dataclass(frozen=True)
@@ -224,6 +250,7 @@ def _item(linha: dict[str, Any], cfg: rconfig.ConfigRelevancia) -> ItemFeed:
         presumidos=presumidos,
         sugestao_ia=_sugestao(linha),
         fonte_orgao=fonte_curta(linha["fonte_nome"]),
+        natureza=linha.get("natureza"),
     )
 
 
@@ -274,13 +301,42 @@ def _complementos(con: psycopg.Connection, linhas: list[dict[str, Any]]) -> dict
         saida[str(o["item_id"])]["capturado_em"] = o["capturado_em"]
     # `diagnostico.situacao` já traz o estado redefinido pela 006 (decisão da revisão) quando a 0017 existe.
     for d in con.execute(
-        """SELECT v.item_id, v.diagnostico_id, s.estado_revisao
+        """SELECT v.item_id, v.diagnostico_id, s.estado_revisao, v.efeito,
+                  v.conteudo->'pendencias_avaliacao' AS pendencias
              FROM diagnostico.vigente v LEFT JOIN diagnostico.situacao s ON s.pedido_id = v.pedido_id
             WHERE v.item_id = ANY(%s)""",
         (itens,),
     ).fetchall():
-        saida[str(d["item_id"])]["diagnostico_id"] = d["diagnostico_id"]
-        saida[str(d["item_id"])]["diagnostico_estado"] = d["estado_revisao"] or "aguardando_revisao"
+        x = saida[str(d["item_id"])]
+        x["diagnostico_id"] = d["diagnostico_id"]
+        x["diagnostico_estado"] = d["estado_revisao"] or "aguardando_revisao"
+        if x["diagnostico_estado"] in ESTADOS_APROVADOS:  # efeito só depois da revisão humana (Princípio 3)
+            x["efeito"] = d["efeito"]
+            x["pendencias_efeito"] = [str(p) for p in (d["pendencias"] or []) if str(p).strip()]
+    # Ato oficial das notícias e proposições (CA008-02): vínculo com um item oficial já capturado.
+    for v in con.execute(
+        """SELECT DISTINCT ON (v.item_origem_id) v.item_origem_id, v.item_destino_id
+             FROM coleta.vinculo v JOIN coleta.item d ON d.id = v.item_destino_id AND d.papel = 'oficial'
+            WHERE v.item_origem_id = ANY(%s)
+            ORDER BY v.item_origem_id, v.criado_em, v.id""",
+        (itens,),
+    ).fetchall():
+        saida[str(v["item_origem_id"])]["ato_oficial_item_id"] = str(v["item_destino_id"])
+    # Proposições (CA008-15): situação atual e o último evento relevante de tramitação.
+    for t in con.execute(
+        """SELECT i.id AS item_id,
+                  (SELECT x.situacao FROM coleta.evento_tramitacao x
+                    WHERE x.item_id = i.id AND x.situacao IS NOT NULL
+                    ORDER BY x.ocorrido_em DESC, x.id DESC LIMIT 1) AS situacao,
+                  e.descricao AS evento, e.ocorrido_em AS evento_em
+             FROM coleta.item i
+             LEFT JOIN LATERAL (SELECT descricao, ocorrido_em FROM coleta.evento_tramitacao x
+                                 WHERE x.item_id = i.id AND x.relevante
+                                 ORDER BY x.ocorrido_em DESC, x.id DESC LIMIT 1) e ON true
+            WHERE i.id = ANY(%s) AND i.natureza = 'proposicao'""",
+        (itens,),
+    ).fetchall():
+        saida[str(t["item_id"])]["congresso"] = Congresso(t["situacao"], t["evento"], t["evento_em"])
     return saida
 
 
@@ -314,6 +370,13 @@ def _completar(
         capturado_em=extra.get("capturado_em"),
         diagnostico_id=extra.get("diagnostico_id"),
         diagnostico_estado=extra.get("diagnostico_estado"),
+        efeito=extra.get("efeito") if item.papel == "oficial" else None,
+        pendencias_efeito=extra.get("pendencias_efeito", []) if item.papel == "oficial" else [],
+        ato_oficial=(
+            ("encontrado" if extra.get("ato_oficial_item_id") else "buscando") if item.papel == "complementar" else None
+        ),
+        ato_oficial_item_id=extra.get("ato_oficial_item_id") if item.papel == "complementar" else None,
+        congresso=extra.get("congresso"),
     )
 
 
@@ -333,9 +396,22 @@ SELECT f.*, s.resultado AS sug_resultado, s.atencao AS sug_atencao, s.justificat
 """
 
 
-def _filtros(aba: str, tema: str | None) -> tuple[str, dict[str, Any]]:
+def _filtros(
+    aba: str,
+    tema: str | None,
+    *,
+    fonte: str | None = None,
+    relevancia: str | None = None,
+    efeito: str | None = None,
+) -> tuple[str, dict[str, Any]]:
     if aba not in ABAS:
         raise ConsultaInvalida(f"Aba inválida: use uma destas: {', '.join(ABAS)}.")
+    if relevancia is not None and relevancia not in NIVEIS_FILTRO:
+        raise ConsultaInvalida(f"Relevância inválida: use uma destas: {', '.join(NIVEIS_FILTRO)}.")
+    if efeito is not None and efeito not in EFEITOS:
+        raise ConsultaInvalida(f"Efeito inválido: use um destes: {', '.join(EFEITOS)}.")
+    if efeito is not None and aba not in ABAS_OFICIAIS:
+        raise ConsultaInvalida("O filtro por efeito vale só para o Feed Governo (fontes oficiais).")
     condicoes, params = ["TRUE"], {}
     if aba in ("oficiais", "governo"):
         condicoes.append("f.papel = 'oficial'")
@@ -346,7 +422,33 @@ def _filtros(aba: str, tema: str | None) -> tuple[str, dict[str, Any]]:
     if tema:
         condicoes.append("%(tema)s = ANY(f.temas)")
         params["tema"] = tema
+    if fonte:
+        condicoes.append("f.fonte_codigo = %(fonte)s")
+        params["fonte"] = fonte
+    if relevancia:
+        condicoes.append("f.relevancia = %(relevancia)s")
+        params["relevancia"] = relevancia
+    if efeito:
+        condicoes.append(
+            """EXISTS (SELECT 1 FROM diagnostico.vigente dv JOIN diagnostico.situacao ds ON ds.pedido_id = dv.pedido_id
+                     WHERE dv.item_id = f.item_id AND dv.efeito = %(efeito)s
+                       AND ds.estado_revisao IN ('aprovado', 'ajustado'))"""
+        )
+        params["efeito"] = efeito
     return " AND ".join(condicoes), params
+
+
+def fontes_do_feed(con: psycopg.Connection, aba: str) -> list[tuple[str, str]]:
+    """Opções do filtro por fonte (código, nome) com itens na aba; ordem pelo nome."""
+    where, params = _filtros(aba, None)
+    return [
+        (r["fonte_codigo"], r["fonte_nome"] or r["fonte_codigo"])
+        for r in con.execute(
+            f"""SELECT DISTINCT f.fonte_codigo, f.fonte_nome FROM relevancia.feed f
+                 WHERE {where} AND f.fonte_codigo IS NOT NULL ORDER BY f.fonte_nome, f.fonte_codigo""",
+            params,
+        ).fetchall()
+    ]
 
 
 # ---- consultas ---------------------------------------------------------------------------------
@@ -359,11 +461,14 @@ def feed(
     pagina: int = 1,
     *,
     cfg: rconfig.ConfigRelevancia | None = None,
+    fonte: str | None = None,
+    relevancia: str | None = None,
+    efeito: str | None = None,
 ) -> Feed:
     cfg = cfg or rconfig.carregar()
     if pagina < 1:
         raise ConsultaInvalida("A página começa em 1.")
-    where, params = _filtros(aba, tema)
+    where, params = _filtros(aba, tema, fonte=fonte, relevancia=relevancia, efeito=efeito)
     por_pagina = cfg.feed.itens_por_pagina
     contagens = {
         r["relevancia"]: r["n"]

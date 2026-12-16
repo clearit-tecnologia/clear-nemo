@@ -1,0 +1,106 @@
+{
+  "codigo": "locacao",
+  "nome": "Locação de bens",
+  "hoje": "2026-12-07",
+  "desde": "2026-12-01",
+  "janela_dias": 7,
+  "atualizacao": {
+    "atualizado_em": null,
+    "ha_fonte_com_falha": false,
+    "fontes_com_falha": 0
+  },
+  "itens": [
+    {
+      "item": {
+        "item_id": "ceacefe1-0d20-516c-adfd-ad386e85a6f2",
+        "titulo": "Resolução CGIBS nº 38/2026 — apuração assistida do IBS",
+        "papel": "oficial",
+        "fonte_nome": "CGIBS — Resoluções",
+        "fonte_orgao": "CGIBS",
+        "url_fonte": "https://demo.invalid/004/15-apuracao-assistida",
+        "capturado_em": "2026-12-07T14:29:58.059714Z",
+        "trilha": "geral",
+        "publicado_em": "2026-11-18T13:00:00Z",
+        "relevancia": "alta",
+        "motivo_codigo": "vigencia_proxima",
+        "motivo_texto": "Vigência em até 30 dias (RN22)",
+        "data_referencia": "2026-11-30",
+        "tipo_data": "vigencia",
+        "dias_ate_data": -7,
+        "marcas": [
+          "prazo_vencido"
+        ],
+        "presumidos": [],
+        "sugestao_ia": {
+          "atencao": "prioritaria",
+          "justificativa": "A vigência já começou; vale conferir se a apuração do mês seguiu o novo procedimento de confirmação.",
+          "trechos": [
+            "O contribuinte deve confirmar ou ajustar a apuração até o dia 20 do mês seguinte."
+          ],
+          "demo": true
+        },
+        "razoes": [
+          "Prazo vencido em 30/11; rebaixar exige revisão",
+          "Trata de IBS"
+        ],
+        "trechos": [
+          "Esta Resolução entra em vigor em 30/11/2026.",
+          "O contribuinte deve confirmar ou ajustar a apuração até o dia 20 do mês seguinte."
+        ],
+        "diagnostico_id": "5a0487e4-5ffb-4e54-9893-2f07089cff99",
+        "diagnostico_estado": "aguardando_revisao",
+        "natureza": "documento",
+        "efeito": null,
+        "pendencias_efeito": [],
+        "ato_oficial": null,
+        "ato_oficial_item_id": null,
+        "congresso": null
+      },
+      "versao_id": 101,
+      "versao_numero": 2,
+      "versao_capturada_em": "2026-12-01T12:00:00Z"
+    },
+    {
+      "item": {
+        "item_id": "e643200d-f4c0-57cb-912c-c5658f8b7780",
+        "titulo": "Resolução CGIBS nº 47/2026 — recolhimento segregado do IBS nos contratos de locação de equipamentos",
+        "papel": "oficial",
+        "fonte_nome": "CGIBS — Resoluções",
+        "fonte_orgao": "CGIBS",
+        "url_fonte": "https://demo.invalid/004/d008-01-locacao-recolhimento-segregado",
+        "capturado_em": "2026-12-07T14:29:57.948278Z",
+        "trilha": "geral",
+        "publicado_em": "2026-12-06T13:00:00Z",
+        "relevancia": "alta",
+        "motivo_codigo": "vigencia_proxima",
+        "motivo_texto": "Vigência em até 30 dias (RN22)",
+        "data_referencia": "2026-12-10",
+        "tipo_data": "vigencia",
+        "dias_ate_data": 3,
+        "marcas": [],
+        "presumidos": [],
+        "sugestao_ia": null,
+        "razoes": [
+          "Vigência em 3 dias (10/12/2026)",
+          "Trata de IBS/CBS",
+          "Tema do seu perfil: Locação de bens"
+        ],
+        "trechos": [
+          "Esta Resolução entra em vigor em 10/12/2026.",
+          "O locador deve informar na fatura o identificador da liquidação segregada."
+        ],
+        "diagnostico_id": null,
+        "diagnostico_estado": null,
+        "natureza": "documento",
+        "efeito": null,
+        "pendencias_efeito": [],
+        "ato_oficial": null,
+        "ato_oficial_item_id": null,
+        "congresso": null
+      },
+      "versao_id": null,
+      "versao_numero": null,
+      "versao_capturada_em": null
+    }
+  ]
+}

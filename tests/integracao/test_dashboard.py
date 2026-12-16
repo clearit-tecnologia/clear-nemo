@@ -18,12 +18,11 @@ from painel.nucleo import banco as nbanco
 from painel.nucleo import tempo
 from painel.nucleo.arquivos import Armazenamento
 from painel.nucleo.tempo import RelogioFalso
+from tests.apoio.texto_sistema import texto_do_sistema
 from tests.apoio.web import INICIO, ClienteWeb, app_de_teste
 from tests.integracao.perfil_aux import RAIZ
 
 pytestmark = pytest.mark.integracao
-
-_TRECHO_FONTE = re.compile(r'<span class="trecho-fonte[^"]*">.*?</span>', re.S)
 
 
 @pytest.fixture
@@ -50,13 +49,15 @@ def _get(banco, usuario: str) -> str:
 
 
 def _sem_rs_fora_da_fonte(html: str) -> None:
-    assert "R$" not in _TRECHO_FONTE.sub("", html)
+    """CA008-11 (ADR-95): remove todo elemento `.trecho-fonte` (span, q, blockquote, figure...)."""
+    assert "R$" not in texto_do_sistema(html)
 
 
 def test_dashboard_administradora(semeado):
     html = _get(semeado, "ana")
     assert "Em construção" not in html and "Prioridades da semana" in html
-    assert 'data-presumido="fis-d008"' in html
+    # D008-02 e D008-05 validadas pelo fiscal em 15/12/2026: sem selo de presumido nas Prioridades
+    assert 'data-presumido="fis-d008"' not in html
     # item alta com vigência em 3 dias, na tabela de prioridades, com link para o item
     alta = etapa_008.item_id(etapa_008.ID_ALTA)
     prioridades = html[html.index('id="bloco-prioridades"') : html.index('id="bloco-feed-governo"')]
@@ -87,3 +88,20 @@ def test_sem_visao_de_acoes_avisa(semeado, monkeypatch, caplog):
     html = _get(semeado, "ana")
     assert "Ações entram com a 006" in html
     assert any("acao_vigente" in r.getMessage() and r.levelname == "WARNING" for r in caplog.records)
+
+
+def test_rs_no_titulo_da_fonte_so_no_trecho_literal(semeado):  # CA008-11, ADR-95
+    alta = etapa_008.item_id(etapa_008.ID_ALTA)
+    with nbanco.conectar(semeado.url_admin, autocommit=True) as con:
+        con.execute("SET session_replication_role = replica")  # cenário: coleta.item é imutável
+        con.execute(
+            "UPDATE coleta.item SET titulo = titulo || ' — multa de R$ 500,00' WHERE id = %s::uuid", (str(alta),)
+        )
+    c = ClienteWeb(app_de_teste(semeado.url_app))
+    assert c.entrar("ana").status_code == 303
+    for url in ("/", "/prioridades", "/vigencias", "/zona-franca", "/feed?aba=governo", f"/itens/{alta}"):
+        r = c.get(url)
+        assert r.status_code == 200, (url, r.text)
+        if url != "/zona-franca":  # o item alta não é da trilha Zona Franca
+            assert "multa de R$ 500,00" in r.text, url  # o literal aparece...
+        _sem_rs_fora_da_fonte(r.text)  # ...mas só dentro de `.trecho-fonte`

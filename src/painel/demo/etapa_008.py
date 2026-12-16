@@ -59,7 +59,7 @@ def _resumo_referencia(ctx: ContextoSemente) -> str:
 
 def conferir_blocos(ctx: ContextoSemente) -> list[str]:
     """Os itens da 008 aparecem onde o Dashboard promete: o `alta` nas Prioridades (ou como diagnóstico pendente)
-    e o sem vigência na fila de revisão contada nas Pendências."""
+    e o sem vigência na fila de revisão contada nas Pendências; os dois na linha do tempo de vigências."""
     from painel.dashboard import servico as dashboard
 
     erros = []
@@ -74,6 +74,11 @@ def conferir_blocos(ctx: ContextoSemente) -> list[str]:
     ).fetchone()
     if not na_fila or p.fila.vigencia_nao_identificada < 1:
         erros.append(f"{ID_SEM_VIGENCIA}: fora da fila de vigência não identificada")
+    linha = dashboard.linha_do_tempo(ctx.con, ctx.hoje)
+    if not any(d.item_id == alta for d in linha.proximos):
+        erros.append(f"{ID_ALTA}: fora da linha do tempo de vigências")
+    if not any(s.item_id == item_id(ID_SEM_VIGENCIA) for s in linha.nao_identificadas):
+        erros.append(f'{ID_SEM_VIGENCIA}: fora da seção "Vigência não identificada"')
     return erros
 
 

@@ -30,4 +30,5 @@ def test_cartoes_com_novidade_e_recolhidos():
     c = t.cartoes[0]
     assert (c.novidades, c.em_avaliacao, c.diag_pendentes) == (2, 1, 1)
     assert c.ultimo.href == "/itens/abc" and c.href_lista == "/feed?aba=governo&tema=locacao"
+    assert c.href_novidades == "/temas/locacao"  # CA008-20: a contagem leva à lista dos mesmos itens
     assert t.janela_dias == 7

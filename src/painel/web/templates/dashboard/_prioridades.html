@@ -1,15 +1,17 @@
 {#-
-  Prioridades da semana (DSH-01; D008-02, D008-05) como cartões compactos: tipo + título + prazo,
-  a razão principal em destaque e o trecho em uma linha. Ordem: a do servidor.
+  Prioridades da semana (DSH-01; D008-02, D008-05, D008-11, D008-12) como cartões compactos: tipo + título + prazo,
+  a razão principal em destaque e o trecho em uma linha. Ordem: a do servidor (ADR-96; entre as ações, a da 006).
+  Diagnóstico que substitui outro aprovado ou ajustado leva o selo "substitui diagnóstico anterior".
+  Também é o corpo de `/prioridades` (`pagina_completa`: sem o "Mostrando N de M").
   Campos novos opcionais: `razoes` (list) e `trecho` (str); sem eles, usa `motivo`.
 -#}
-{%- from "componentes/presumidos.html" import selo_presumido -%}
 {%- from "componentes/decisao.html" import marca_relevancia -%}
 {%- from "componentes/plano.html" import STATUS_ACAO -%}
+{%- from "componentes/selos.html" import selo -%}
 {%- set pr = painel.prioridades -%}
 {%- set TIPO_PRAZO = {'vigencia': 'vigência', 'producao': 'produção', 'prazo_acao': 'prazo'} -%}
 <section class="painel-bloco painel-bloco--largo painel-bloco--prioridades" id="bloco-prioridades" aria-labelledby="bloco-prioridades-titulo">
-  <h2 id="bloco-prioridades-titulo" class="painel-bloco__titulo">Prioridades da semana {{ selo_presumido('fis-d008') }}</h2>
+  <h2 id="bloco-prioridades-titulo" class="painel-bloco__titulo">Prioridades da semana</h2>
   {%- if pr.aviso_acoes %}
   <p class="mensagem mensagem--aviso">{{ pr.aviso_acoes }}</p>
   {%- endif %}
@@ -22,6 +24,7 @@
       <p class="prioridade__topo">
         <span class="prioridade__tipo">{{ l.tipo_rotulo }}</span>
         {%- if l.relevancia and l.tipo != 'acao' %} {{ marca_relevancia(l.relevancia) }}{% endif %}
+        {%- if l.substitui_anterior %} {{ selo('substitui diagnóstico anterior', 'info') }}{% endif %}
         <a class="prioridade__titulo" href="{{ l.href }}"><span class="trecho-fonte trecho-fonte--titulo">{{ l.titulo }}</span></a>
       </p>
       <p class="prioridade__prazo">
@@ -44,8 +47,8 @@
     </li>
     {%- endfor %}
   </ol>
-  {%- if pr.total is not none and pr.total > pr.linhas|length %}
-  <p class="secao__nota">Mostrando {{ pr.linhas|length }} de {{ pr.total|numero_br }}.</p>
+  {%- if not pagina_completa|default(false) and pr.total is not none and pr.total > pr.linhas|length %}
+  <p class="secao__nota">Mostrando {{ pr.linhas|length }} de {{ pr.total|numero_br }}. <a href="/prioridades">Ver todas</a></p>
   {%- endif %}
   {%- else %}
   <p class="estado-vazio__texto">Nada atrasado nem vencendo nos próximos {{ pr.janela_dias }} dias.</p>

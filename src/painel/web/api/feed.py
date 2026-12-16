@@ -7,6 +7,7 @@ Conflito de versão → 409; justificativa ou decisão inválida → 422 com `ca
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 from typing import Annotated, Literal
 
 import psycopg
@@ -15,6 +16,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
 from painel.acesso.autorizacao import exige
 from painel.acesso.contexto import ContextoAcesso
 from painel.acesso.perfis import Permissao
+from painel.dashboard import origem
 from painel.nucleo import tempo
 from painel.relevancia import consultas, persistencia, servico
 from painel.web.api import esquemas
@@ -36,7 +38,9 @@ def _detalhe(con: psycopg.Connection, item_id: str) -> esquemas.DetalheItem:
     d = consultas.detalhe_item(con, item_id, cfg=telas._cfg())
     if d is None:
         raise HTTPException(404, "Item inexistente ou ainda sem avaliação de relevância.")
-    return esquemas.DetalheItem.model_validate(d)
+    campos = {nome: getattr(d, nome) for nome in d.__dataclass_fields__}
+    # 008-T07 (CA008-08): versões arquivadas (hash, captura, original) e diagnóstico, os mesmos da página Jinja
+    return esquemas.DetalheItem.model_validate(SimpleNamespace(**campos, origem=origem.origem(con, item_id)))
 
 
 def _justificativa(valor: str, erros: dict[str, str]) -> str:
@@ -61,16 +65,32 @@ def feed(
     aba: Annotated[Literal["governo", "mercado"], Query()] = "governo",
     tema: Annotated[str | None, Query(max_length=80)] = None,
     pagina: Annotated[int, Query(ge=1, le=PAGINA_MAXIMA)] = 1,
+    fonte: Annotated[str | None, Query(max_length=80)] = None,
+    relevancia: Annotated[Literal["alta", "media", "baixa"] | None, Query()] = None,
+    efeito: Annotated[esquemas.Efeito | None, Query()] = None,
 ) -> esquemas.Feed:
+    """Filtros da spec 008 (D008-13, CA008-14, CA008-22): `fonte`, `relevancia` e, só no Governo, `efeito`."""
     temas = telas._temas(con)
-    tema = tema or None
+    fontes = consultas.fontes_do_feed(con, aba)
+    tema, fonte = tema or None, fonte or None
+    erros: dict[str, str] = {}
     if tema is not None and tema not in {c for c, _ in temas}:
-        raise ErroValidacao({"tema": "Tema inexistente no Perfil Fiscal vigente."})
-    r = consultas.feed(con, aba, tema, pagina, cfg=telas._cfg())
+        erros["tema"] = "Tema inexistente no Perfil Fiscal vigente."
+    if fonte is not None and fonte not in {c for c, _ in fontes}:
+        erros["fonte"] = "Fonte sem itens nesta aba."
+    if efeito is not None and aba != "governo":
+        erros["efeito"] = "O filtro por efeito vale só para o Feed Governo."
+    if erros:
+        raise ErroValidacao(erros)
+    r = consultas.feed(con, aba, tema, pagina, cfg=telas._cfg(), fonte=fonte, relevancia=relevancia, efeito=efeito)
     return esquemas.Feed(
         aba=aba,
         tema=tema,
         temas=[esquemas.Tema(codigo=c, nome=n) for c, n in temas],
+        fonte=fonte,
+        relevancia=relevancia,
+        efeito=efeito,
+        fontes=[esquemas.Tema(codigo=c, nome=n) for c, n in fontes],
         principais=[esquemas.ItemFeed.model_validate(i) for i in r.principais],
         baixa=[esquemas.ItemFeed.model_validate(i) for i in r.baixa],
         contagens=esquemas.ContagensFeed.model_validate(r.contagens),

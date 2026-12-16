@@ -93,7 +93,13 @@
         "O contribuinte deve confirmar ou ajustar a apuração até o dia 20 do mês seguinte."
       ],
       "diagnostico_id": "5a0487e4-5ffb-4e54-9893-2f07089cff99",
-      "diagnostico_estado": "aguardando_revisao"
+      "diagnostico_estado": "aguardando_revisao",
+      "natureza": "documento",
+      "efeito": null,
+      "pendencias_efeito": [],
+      "ato_oficial": null,
+      "ato_oficial_item_id": null,
+      "congresso": null
     },
     {
       "item_id": "e643200d-f4c0-57cb-912c-c5658f8b7780",
@@ -124,7 +130,13 @@
         "O locador deve informar na fatura o identificador da liquidação segregada."
       ],
       "diagnostico_id": null,
-      "diagnostico_estado": null
+      "diagnostico_estado": null,
+      "natureza": "documento",
+      "efeito": null,
+      "pendencias_efeito": [],
+      "ato_oficial": null,
+      "ato_oficial_item_id": null,
+      "congresso": null
     },
     {
       "item_id": "f62b1df4-e647-5230-9593-bfdaa7d2dbfb",
@@ -164,7 +176,13 @@
         "A nota de débito deve referenciar a fatura de locação original."
       ],
       "diagnostico_id": "66e83a0d-6f0a-4eef-8632-ad7328e863a1",
-      "diagnostico_estado": "ajustado"
+      "diagnostico_estado": "ajustado",
+      "natureza": "documento",
+      "efeito": null,
+      "pendencias_efeito": [],
+      "ato_oficial": null,
+      "ato_oficial_item_id": null,
+      "congresso": null
     },
     {
       "item_id": "7654ec9a-d65b-5fbe-a229-98f783d850ae",
@@ -203,7 +221,13 @@
         "Esta Resolução entra em vigor em 21/01/2027."
       ],
       "diagnostico_id": "81d6962d-ed10-499d-977f-29af151ba7dd",
-      "diagnostico_estado": "aprovado"
+      "diagnostico_estado": "aprovado",
+      "natureza": "documento",
+      "efeito": null,
+      "pendencias_efeito": [],
+      "ato_oficial": null,
+      "ato_oficial_item_id": null,
+      "congresso": null
     },
     {
       "item_id": "f086e66b-16eb-5206-b07e-d9909af844f7",
@@ -243,7 +267,13 @@
         "Este Ato Conjunto produz efeitos a partir de 05/02/2027."
       ],
       "diagnostico_id": null,
-      "diagnostico_estado": null
+      "diagnostico_estado": null,
+      "natureza": "documento",
+      "efeito": null,
+      "pendencias_efeito": [],
+      "ato_oficial": null,
+      "ato_oficial_item_id": null,
+      "congresso": null
     },
     {
       "item_id": "54fdfd26-4256-5895-8d6c-a42afde81748",
@@ -281,7 +311,13 @@
         "O campo cClassTrib passa a ser obrigatório em todos os itens da nota."
       ],
       "diagnostico_id": "c5d7bd84-6983-4ac9-b3d3-af995921ec16",
-      "diagnostico_estado": "aprovado"
+      "diagnostico_estado": "aprovado",
+      "natureza": "documento",
+      "efeito": null,
+      "pendencias_efeito": [],
+      "ato_oficial": null,
+      "ato_oficial_item_id": null,
+      "congresso": null
     },
     {
       "item_id": "253623de-fbdf-5282-a6d2-281bd147096c",
@@ -314,7 +350,13 @@
         "Disciplina o recolhimento na liquidação financeira (split payment) do IBS nas compras governamentais."
       ],
       "diagnostico_id": "e53f7da0-05d1-4780-86c5-9d0a4b410d31",
-      "diagnostico_estado": "aguardando_revisao"
+      "diagnostico_estado": "aguardando_revisao",
+      "natureza": "documento",
+      "efeito": null,
+      "pendencias_efeito": [],
+      "ato_oficial": null,
+      "ato_oficial_item_id": null,
+      "congresso": null
     },
     {
       "item_id": "9061eb8f-9f58-5388-9d37-1fd3aa63fee0",
@@ -343,7 +385,13 @@
         "O prestador deve indicar o código correspondente em cada item da nota de serviço."
       ],
       "diagnostico_id": null,
-      "diagnostico_estado": null
+      "diagnostico_estado": null,
+      "natureza": "documento",
+      "efeito": null,
+      "pendencias_efeito": [],
+      "ato_oficial": null,
+      "ato_oficial_item_id": null,
+      "congresso": null
     },
     {
       "item_id": "80e356ec-6a5e-5dfd-a6da-2612e04ed586",
@@ -373,7 +421,13 @@
         "Quando o fornecedor optante pelo Simples Nacional não destacar o tributo, não há crédito a apropriar."
       ],
       "diagnostico_id": "79347e13-de6d-402d-8756-8b955cc24041",
-      "diagnostico_estado": "descartado"
+      "diagnostico_estado": "descartado",
+      "natureza": "documento",
+      "efeito": null,
+      "pendencias_efeito": [],
+      "ato_oficial": null,
+      "ato_oficial_item_id": null,
+      "congresso": null
     }
   ],
   "baixa": [
@@ -406,7 +460,13 @@
         "Ato Conjunto RFB/CGIBS nº 9/2026 — crédito presumido de CBS para transportador autônomo"
       ],
       "diagnostico_id": null,
-      "diagnostico_estado": null
+      "diagnostico_estado": null,
+      "natureza": "documento",
+      "efeito": null,
+      "pendencias_efeito": [],
+      "ato_oficial": null,
+      "ato_oficial_item_id": null,
+      "congresso": null
     },
     {
       "item_id": "83bbbf16-86d5-58c1-8955-8dd92d68a543",
@@ -438,7 +498,13 @@
         "Esta Instrução Normativa entra em vigor em 25/06/2027."
       ],
       "diagnostico_id": null,
-      "diagnostico_estado": null
+      "diagnostico_estado": null,
+      "natureza": "documento",
+      "efeito": null,
+      "pendencias_efeito": [],
+      "ato_oficial": null,
+      "ato_oficial_item_id": null,
+      "congresso": null
     },
     {
       "item_id": "6673b6d2-49d1-5945-b8f3-364c0c90d52f",
@@ -466,7 +532,13 @@
         "Divulga o calendário das reuniões ordinárias do Comitê Gestor do IBS para o ano de 2027."
       ],
       "diagnostico_id": null,
-      "diagnostico_estado": null
+      "diagnostico_estado": null,
+      "natureza": "documento",
+      "efeito": null,
+      "pendencias_efeito": [],
+      "ato_oficial": null,
+      "ato_oficial_item_id": null,
+      "congresso": null
     }
   ],
   "contagens": {
@@ -484,5 +556,34 @@
     "paginas": 1,
     "tem_anterior": false,
     "tem_proxima": false
-  }
+  },
+  "fonte": null,
+  "relevancia": null,
+  "efeito": null,
+  "fontes": [
+    {
+      "codigo": "cgibs-atos-conjuntos",
+      "nome": "CGIBS — Atos Conjuntos"
+    },
+    {
+      "codigo": "cgibs-comunicados",
+      "nome": "CGIBS — Comunicados Oficiais"
+    },
+    {
+      "codigo": "cgibs-resolucoes",
+      "nome": "CGIBS — Resoluções"
+    },
+    {
+      "codigo": "nfe-notas-tecnicas",
+      "nome": "Portal Nacional da NF-e — Notas Técnicas"
+    },
+    {
+      "codigo": "receita-rtc-legislacao",
+      "nome": "Receita RTC — Legislação"
+    },
+    {
+      "codigo": "suframa-resolucoes-cas",
+      "nome": "Suframa — Resoluções do CAS"
+    }
+  ]
 }

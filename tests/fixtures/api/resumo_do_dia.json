@@ -176,12 +176,7 @@
   "ha_mais": true,
   "total_frases": 8,
   "vazio_texto": null,
-  "presumidos": [
-    {
-      "id": "prod-resumo-janela",
-      "descricao": "Resumo do dia: conta o que mudou desde o último uso da sessão anterior da mesma pessoa; sem sessão anterior, as últimas 24 horas."
-    }
-  ],
+  "presumidos": [],
   "contagens": {
     "revisoes_pendentes": 2,
     "acoes_atrasadas": 1,

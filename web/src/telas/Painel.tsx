@@ -1,5 +1,6 @@
 import { api } from "../api/api";
 import type { CartaoTema, Dashboard, FonteSaude, LinhaPrioridade, Relevancia, ResumoFeed } from "../api/modelos";
+import { DescartadosBloco, LinhaDoTempoVigencias, PlanoAcaoBloco, ZonaFrancaBloco } from "../componentes/BlocosPainel";
 import { Citacao } from "../componentes/Citacao";
 import { Carregando, EstadoErro, EstadoVazio } from "../componentes/Estados";
 import { LinkPainel } from "../componentes/LinkPainel";
@@ -94,7 +95,7 @@ function FaixaAtencao({ d }: { d: Dashboard }) {
 
 /* ---------- Prioridades da semana ---------- */
 
-function Prioridade({ l, i }: { l: LinhaPrioridade; i: number }) {
+export function Prioridade({ l, i }: { l: LinhaPrioridade; i: number }) {
   const rel = comoRelevancia(l.relevancia);
   const prazo = l.prazo ? textoPrazo(l.prazo, l.tipo_prazo ?? "prazo_acao", l.dias_ate_prazo) : null;
   const [principal, ...outras] = l.razoes.length ? l.razoes : [l.motivo];
@@ -106,6 +107,7 @@ function Prioridade({ l, i }: { l: LinhaPrioridade; i: number }) {
         <span className="etiqueta">{l.tipo_rotulo}</span>
         {prazo ? <span className={`prazo prazo--${prazo.tom}`}>{prazo.texto}</span> : null}
         {l.atrasada && prazo?.tom !== "vencido" ? <span className="etiqueta etiqueta--alerta">Atrasada</span> : null}
+        {l.substitui_anterior ? <span className="etiqueta etiqueta--destaque">substitui diagnóstico anterior</span> : null}
         {l.em_avaliacao ? <span className="etiqueta">Em avaliação</span> : null}
         {l.demo ? <span className="etiqueta">Demonstração</span> : null}
       </p>
@@ -154,6 +156,11 @@ function Prioridades({ d }: { d: Dashboard }) {
           <p>Nada com prazo nos próximos {p.janela_dias} dias.</p>
         </EstadoVazio>
       )}
+      {p.total > p.linhas.length ? (
+        <p>
+          <LinkPainel href="/prioridades">Ver todas as {p.total.toLocaleString("pt-BR")} prioridades</LinkPainel>
+        </p>
+      ) : null}
     </section>
   );
 }
@@ -169,7 +176,9 @@ function Tema({ t }: { t: CartaoTema }) {
       </h3>
       <ul className="contagens" aria-label={`Números de ${t.nome}`}>
         <li className="chip">
-          <strong>{t.novidades.toLocaleString("pt-BR")}</strong> {t.novidades === 1 ? "novidade" : "novidades"}
+          <LinkPainel href={t.href_novidades} aria-label={`${t.novidades} ${t.novidades === 1 ? "novidade" : "novidades"} em ${t.nome}: ver a lista`}>
+            <strong>{t.novidades.toLocaleString("pt-BR")}</strong> {t.novidades === 1 ? "novidade" : "novidades"}
+          </LinkPainel>
         </li>
         {t.diag_pendentes ? (
           <li className="chip">
@@ -403,7 +412,10 @@ export function Painel() {
           <div className="painel-colunas">
             <div className="painel-colunas__principal">
               <Prioridades d={d} />
+              <ZonaFrancaBloco zf={d.zona_franca} />
               <Temas d={d} />
+              <LinhaDoTempoVigencias linha={d.linha_do_tempo} />
+              <PlanoAcaoBloco plano={d.plano_acao} />
             </div>
             <div className="painel-colunas__lateral">
               <section className="secao" aria-labelledby="feeds-titulo">
@@ -413,6 +425,7 @@ export function Painel() {
                   <ResumoDeFeed f={d.feed.mercado} />
                 </div>
               </section>
+              <DescartadosBloco ds={d.descartados} />
               <PendenciasProcessamento d={d} />
               <Saude d={d} />
             </div>

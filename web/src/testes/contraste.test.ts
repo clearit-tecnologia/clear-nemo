@@ -122,6 +122,9 @@ const NAO_TEXTO: Array<[string, string]> = [
   ["--cor-borda-controle", "--cor-fundo-suave"],
   ["--cor-borda-controle", "--cor-ia-fundo"],
   ["--cor-secundario-borda", "--cor-ia-fundo"],
+  // 008-T09: o botão pressionado (.grupo-botoes, "Minhas ações") se distingue pelo preenchimento (WCAG 1.4.11)
+  ["--cor-primario-fundo", "--cor-superficie"],
+  ["--cor-primario-fundo", "--cor-fundo"],
 ];
 
 describe.each([

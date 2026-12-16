@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { Link } from "react-router-dom";
 import type { ItemFeed } from "../api/modelos";
-import { textoPrazo } from "../util/formato";
+import { dataCurta, textoPrazo } from "../util/formato";
 import { ListaTrechos } from "./Citacao";
 import { Fonte } from "./Fonte";
 import { SeloMarca, SeloPresumido, SeloRelevancia } from "./Selos";
@@ -79,6 +79,63 @@ function OQueFazer({ item, detalhe, idTitulo }: { item: ItemFeed; detalhe: boole
   );
 }
 
+const ROTULO_EFEITO: Record<string, string> = {
+  positivo: "Positivo",
+  negativo: "Negativo",
+  misto: "Misto",
+  neutro: "Neutro",
+  a_avaliar: "A avaliar",
+};
+
+/** Spec 008 (T03): Congresso (CA008-15), efeito do aprovado (CA008-14) e ato oficial do complementar (CA008-02). */
+function Contexto008({ item }: { item: ItemFeed }) {
+  const c = item.congresso;
+  return (
+    <>
+      {c ? (
+        <p className="cartao__congresso">
+          <span className="etiqueta etiqueta--alerta">Congresso — ainda não é norma</span>
+          {c.situacao ? (
+            <span>
+              {" "}Situação: <span className="trecho-fonte">{c.situacao}</span>
+            </span>
+          ) : null}
+          {c.evento ? (
+            <span>
+              {" "}Último evento{c.evento_em ? ` (${dataCurta(c.evento_em)})` : ""}:{" "}
+              <span className="trecho-fonte">{c.evento}</span>
+            </span>
+          ) : null}
+        </p>
+      ) : null}
+      {item.efeito ? (
+        <div className="bloco bloco--efeito">
+          <p>
+            <strong>Efeito (diagnóstico aprovado):</strong> {ROTULO_EFEITO[item.efeito] ?? item.efeito}
+          </p>
+          {item.pendencias_efeito.length ? (
+            <ul className="razoes" aria-label="Pendências da avaliação do efeito">
+              {item.pendencias_efeito.map((p, i) => (
+                <li key={i}>{p}</li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
+      {item.papel === "complementar" ? (
+        <p className="nota cartao__complementar">
+          Fonte complementar — não fundamenta diagnóstico ·{" "}
+          {item.ato_oficial === "encontrado" && item.ato_oficial_item_id ? (
+            <Link to={`/itens/${encodeURIComponent(item.ato_oficial_item_id)}`}>Ato oficial encontrado</Link>
+          ) : (
+            "Buscando o ato oficial"
+          )}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 /** "Você precisa ver isso por causa disso" + "aqui está a fonte e os trechos". */
 export function CartaoDecisao({ item, variante = "lista", nivelTitulo = 2, idTitulo: idExterno }: Props) {
   const detalhe = variante === "detalhe";
@@ -116,6 +173,8 @@ export function CartaoDecisao({ item, variante = "lista", nivelTitulo = 2, idTit
           </ul>
         ) : null}
       </div>
+
+      <Contexto008 item={item} />
 
       <OQueFazer item={item} detalhe={detalhe} idTitulo={idTitulo} />
 

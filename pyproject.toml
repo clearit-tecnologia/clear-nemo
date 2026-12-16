@@ -53,6 +53,7 @@ addopts = "-ra --strict-markers"
 markers = [
     "lento: testes demorados (ritmo de 2 s por domínio)",
     "integracao: exige PostgreSQL",
+    "e2e: navegador de verdade (Playwright + axe) contra o servidor vivo; exige o build da SPA",
 ]
 
 [tool.ruff]

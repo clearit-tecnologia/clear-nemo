@@ -37,6 +37,32 @@ describe("Detalhe do item", () => {
     expect(container.querySelectorAll(".divulgacao--cartao")).toHaveLength(3);
   });
 
+  it("CA008-08: versões arquivadas com hash, captura e original; HTML baixa, PDF abre; diagnóstico com link", async () => {
+    instalarApi();
+    renderApp(`/itens/${ID}`);
+    const secao = (await screen.findByRole("heading", { name: "Documento arquivado e diagnóstico" })).closest("section")!;
+    const lista = within(secao).getByRole("list", { name: "Versões arquivadas do documento" });
+    const itens = within(lista).getAllByRole("listitem");
+    expect(itens).toHaveLength(2);
+    expect(within(itens[0]!).getByText("Versão 2")).toBeTruthy();
+    const d = fixture<DetalheItem>("item");
+    expect(within(itens[0]!).getByText(d.origem.versoes[0]!.sha256)).toBeTruthy();
+    const baixar = within(itens[0]!).getByRole("link", { name: "Baixar o original arquivado (versão 2)" });
+    expect(baixar.getAttribute("href")).toBe(`/itens/${ID}/versoes/12/original`); // rota do servidor, fora da SPA
+    expect(within(itens[1]!).getByRole("link", { name: "Abrir o original arquivado (versão 1)" })).toBeTruthy();
+    expect(within(secao).getByText(/Aguardando revisão/)).toBeTruthy();
+    const diag = within(secao).getByRole("link", { name: "Abrir o diagnóstico" });
+    expect(diag.getAttribute("href")).toBe(`/app/revisao/${d.origem.diagnostico!.diagnostico_id}`);
+  });
+
+  it("sem documento arquivado nem diagnóstico, a seção explica", async () => {
+    const d = fixture<DetalheItem>("item");
+    instalarApi({ "GET /api/itens/:id": { corpo: { ...d, origem: { versoes: [], diagnostico: null } } } });
+    renderApp(`/itens/${ID}`);
+    expect(await screen.findByText(/Sem documento arquivado/)).toBeTruthy();
+    expect(screen.getByText(/ainda não há diagnóstico para este item/)).toBeTruthy();
+  });
+
   it("o formulário exige relevância e justificativa antes de enviar", async () => {
     const { chamadas } = instalarApi();
     renderApp(`/itens/${ID}`);

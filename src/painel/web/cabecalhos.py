@@ -46,7 +46,12 @@ class CabecalhosSeguranca:
             if mensagem["type"] == "http.response.start":
                 cabecalhos = MutableHeaders(scope=mensagem)
                 for nome, valor in extras.items():
-                    cabecalhos[nome] = valor
+                    if nome == "Content-Security-Policy" and nome in cabecalhos:
+                        # A rota já pôs uma política (ex.: `sandbox` do original arquivado, 008-T07): as duas valem,
+                        # o navegador aplica a interseção. Nunca afrouxa a padrão.
+                        cabecalhos.append(nome, valor)
+                    else:
+                        cabecalhos[nome] = valor
                 if asset_imutavel and mensagem["status"] in (200, 304):  # um 404 não fica um ano no cache
                     cabecalhos["Cache-Control"] = CACHE_IMUTAVEL
             await send(mensagem)

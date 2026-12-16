@@ -2,7 +2,9 @@
 
 O cookie só carrega um token opaco (`secrets.token_urlsafe(32)`); no banco fica só o SHA-256 dele. A sessão
 expira após `inatividade` sem uso e, de qualquer forma, em `maxima` após a entrada. `ultimo_uso_em` é
-atualizado no máximo uma vez por minuto. Cada entrada gera um token novo.
+atualizado no máximo uma vez por minuto. Cada entrada gera um token novo. Consultas automáticas da tela (o aviso
+de informações novas, `GET /api/estado`) carregam a sessão sem tocá-la (`tocar=False`): uma aba aberta não pode
+manter a sessão viva sem uso (D010-03, ADR-94 do plano 008).
 """
 
 from __future__ import annotations
@@ -82,9 +84,10 @@ def carregar(
     ip: str | None,
     relogio: Relogio,
     inatividade: timedelta = INATIVIDADE_PADRAO,
+    tocar: bool = True,
 ) -> ContextoAcesso | None:
     """Contexto da sessão do token, ou None (inexistente, encerrada, expirada ou inativa). Sessão vencida
-    encontrada aqui é encerrada com o motivo correspondente."""
+    encontrada aqui é encerrada com o motivo correspondente. Com `tocar=False`, `ultimo_uso_em` não muda."""
     if not token or len(token) > 128:
         return None
     linha = con.execute(
@@ -101,7 +104,7 @@ def carregar(
     if agora - linha["ultimo_uso_em"] >= inatividade:
         encerrar(con, linha["id"], "inatividade", relogio=relogio)
         return None
-    if agora - linha["ultimo_uso_em"] >= INTERVALO_TOQUE:
+    if tocar and agora - linha["ultimo_uso_em"] >= INTERVALO_TOQUE:
         con.execute(
             "UPDATE acesso.sessao SET ultimo_uso_em = %s WHERE id = %s AND encerrada_em IS NULL",
             (agora, linha["id"]),

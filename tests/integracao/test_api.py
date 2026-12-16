@@ -17,6 +17,7 @@ from painel.nucleo import tempo
 from painel.nucleo.arquivos import Armazenamento
 from painel.nucleo.tempo import RelogioFalso
 from painel.web.api import esquemas
+from tests.apoio.texto_sistema import texto_do_sistema_json
 from tests.apoio.web import URL_BASE, ClienteWeb, app_de_teste, permissoes_da_rota, rotas_com_caminho
 from tests.integracao.coleta_aux import consulta
 from tests.integracao.perfil_aux import RAIZ
@@ -191,7 +192,7 @@ def test_estado_e_dashboard(semeado):
     assert {"atualizacao", "saude"} <= set(estado) and estado["saude"]["total"] == len(estado["saude"]["fontes"])
     d_ana, d_leo = ana.get("/api/dashboard").json(), leo.get("/api/dashboard").json()
     assert d_ana["pendencias"] is not None and d_leo["pendencias"] is None
-    assert d_ana["prioridades"]["linhas"] and d_ana["presumidos"] == ["fis-d008"]
+    assert d_ana["prioridades"]["linhas"] and d_ana["presumidos"] == []  # D008-02/05 validadas (15/12/2026)
     esquemas.Dashboard.model_validate(d_ana)
 
 
@@ -251,7 +252,7 @@ def test_resumo_do_dia_com_a_semente(semeado, usuario):
     corpo = _resumo(_cliente(semeado, usuario))
     assert corpo["saudacao"] == "Boa tarde" and corpo["nome"] == usuario
     assert corpo["desde_ultima_visita"] is False
-    assert [p["id"] for p in corpo["presumidos"]] == ["prod-resumo-janela"]
+    assert corpo["presumidos"] == []  # janela do DSH-12 definida pelo Kaike em 15/12/2026
     frases = corpo["frases"]
     assert 1 <= len(frases) <= 7 and corpo["vazio_texto"] is None
     assert corpo["ha_mais"] is (corpo["total_frases"] > 7)
@@ -294,3 +295,28 @@ def test_resumo_vazio(banco):
     corpo = _resumo(_cliente(banco, "ana"))
     assert corpo["frases"] == [] and corpo["vazio_texto"] == "Nada novo desde a sua última visita"
     assert corpo["ha_mais"] is False and corpo["total_frases"] == 0
+
+
+ROTAS_API_008 = (
+    "/api/estado",
+    "/api/dashboard",
+    "/api/prioridades",
+    "/api/vigencias",
+    "/api/zona-franca",
+    "/api/feed?aba=governo",
+    "/api/feed?aba=mercado",
+    "/api/resumo-do-dia",
+)
+
+
+def test_rs_so_no_texto_literal_da_fonte_na_api(semeado):  # CA008-11, ADR-95
+    c = _cliente(semeado, "ana")
+    item_id = c.get("/api/feed?aba=governo").json()["principais"][0]["item_id"]
+    with nbanco.conectar(semeado.url_admin, autocommit=True) as con:
+        con.execute("SET session_replication_role = replica")  # cenário: coleta.item é imutável
+        con.execute("UPDATE coleta.item SET titulo = titulo || ' — multa de R$ 500,00' WHERE id = %s::uuid", (item_id,))
+    for url in (*ROTAS_API_008, f"/api/itens/{item_id}"):
+        r = c.get(url)
+        assert r.status_code == 200, (url, r.text)
+        assert "R$" not in texto_do_sistema_json(r.json()), url
+    assert "multa de R$ 500,00" in c.get(f"/api/itens/{item_id}").json()["item"]["titulo"]

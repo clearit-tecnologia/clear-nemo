@@ -1,0 +1,32 @@
+{#-
+  GET /temas/{codigo}  (spec 008 CA008-04, CA008-20): os itens contados no cartão do tema, nos últimos dias da
+  janela, cada um com link para a fonte, a versão do documento e a data de captura.
+  Contexto: titulo, atualizacao, novidades (NovidadesTema: codigo, nome, hoje, desde, janela_dias, itens).
+-#}
+{%- extends "base.html" -%}
+
+{%- block titulo %}{{ titulo }}{% endblock -%}
+{%- block cabecalho_pagina %}
+<h1>{{ titulo }}</h1>
+<p class="diag__item">De <time datetime="{{ novidades.desde.isoformat() }}">{{ novidades.desde|data }}</time> a <time datetime="{{ novidades.hoje.isoformat() }}">{{ novidades.hoje|data }}</time> · {{ novidades.itens|length|numero_br }} {{ 'item' if novidades.itens|length == 1 else 'itens' }} · <a href="/">Voltar ao Dashboard</a></p>
+{%- endblock -%}
+
+{%- block conteudo %}
+{%- if novidades.itens %}
+<ol class="lista-feed" aria-label="Itens contados no cartão {{ novidades.nome }}">
+  {%- for n in novidades.itens %}
+  {%- set item = n.item %}
+  <li>
+    {% include "feed/_cartao_item.html" %}
+    <p class="secao__nota">
+      {%- if item.url_fonte %}<a href="{{ item.url_fonte }}" rel="noopener noreferrer">Abrir na fonte</a>{% else %}Fonte sem endereço{% endif %}
+      · {% if n.versao_numero %}<a href="/itens/{{ item.item_id|urlencode }}">Versão {{ n.versao_numero }}</a>{% if n.versao_capturada_em %} capturada em <time datetime="{{ n.versao_capturada_em.isoformat() }}">{{ n.versao_capturada_em|data_hora }}</time>{% endif %}{% else %}Sem documento arquivado (notícia ou proposição){% endif %}
+      {%- if item.capturado_em %} · Primeira captura em <time datetime="{{ item.capturado_em.isoformat() }}">{{ item.capturado_em|data_hora }}</time>{% endif %}
+    </p>
+  </li>
+  {%- endfor %}
+</ol>
+{%- else %}
+<p class="estado-vazio__texto">Nenhuma novidade de {{ novidades.nome }} nos últimos {{ novidades.janela_dias }} dias.</p>
+{%- endif %}
+{%- endblock %}

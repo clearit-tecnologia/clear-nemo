@@ -25,6 +25,8 @@ TIPOS_FORMULARIO = ("application/x-www-form-urlencoded", "multipart/form-data")
 PREFIXO_API = "/api/"  # mesmo de `painel.web.api.erros` (importá-lo aqui seria circular)
 MENSAGEM_PERFIL = "O seu perfil não tem permissão para esta ação."
 MENSAGEM_CSRF = "A página expirou ou a requisição não veio do painel. Recarregue a página e tente de novo."
+# Consultas automáticas da tela, que não contam como uso: não renovam a sessão (D010-03, ADR-94 do plano 008).
+ROTAS_SEM_TOQUE = frozenset({"/api/estado"})
 
 
 class SemSessao(Exception):
@@ -61,7 +63,14 @@ def contexto_opcional(request: Request, con: Annotated[psycopg.Connection, Depen
     app = request.app
     cfg = app.state.cfg
     token = request.cookies.get(nome_cookie_sessao(cfg.https))
-    ctx = sessao.carregar(con, token, ip=ip_de(request), relogio=app.state.relogio, inatividade=app.state.inatividade)
+    ctx = sessao.carregar(
+        con,
+        token,
+        ip=ip_de(request),
+        relogio=app.state.relogio,
+        inatividade=app.state.inatividade,
+        tocar=request.url.path not in ROTAS_SEM_TOQUE,
+    )
     request.state.ctx = ctx
     request.state.sessao_vencida = bool(token) and ctx is None
     return ctx

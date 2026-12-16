@@ -114,7 +114,7 @@ flowchart LR
 | --- | --- | --- | --- | --- |
 | 1 | Prioridades da semana | itens `alta` na janela, diagnósticos aguardando revisão, ações abertas na janela | 15 | `/prioridades` |
 | 2 | Feeds Governo / Mercado | `relevancia.feed` por papel | 8 cada | `/feed?aba=governo|mercado` |
-| 3 | Zona Franca / Suframa | itens da trilha `zona_franca`, Mapa e sugestões da 003 | mapa + 5 itens | `/mapa` e `/feed?trilha=zona_franca` |
+| 3 | Zona Franca / Suframa | itens da trilha `zona_franca`, Mapa e sugestões da 003 | mapa + 5 itens | `/mapa` e `/zona-franca` (T06) |
 | 4 | Cartões por tema | temas do Perfil vigente | todos (recolhidos sem novidades) | `/feed?tema=<codigo>` |
 | 5 | Linha do tempo de vigências | datas vigentes da 002 + fila de revisão | próximos 30 dias + contagem de não identificadas | `/vigencias` |
 | 6 | Plano de ação | `revisao.acao_vigente` + ordem da 006 | 8 | `/acoes` |
@@ -150,7 +150,9 @@ ação por (`status`, `prazo`). A T11 (desempenho) confirma ou acrescenta.
 | --- | --- | --- |
 | `GET /api/dashboard` (e `GET /` enquanto o Jinja2 existir) | `VER` | Pendências `null` para `leitura` |
 | `GET /api/resumo-do-dia` | `VER` | Resumo do dia (DSH-12) |
-| `GET /prioridades`, `/vigencias` | `VER` | Novas: lista completa de cada bloco |
+| `GET /prioridades`, `/vigencias` (e `GET /api/prioridades`, `GET /api/vigencias`) | `VER` | Novas: lista completa de cada bloco |
+| `GET /temas/{codigo}`, `GET /api/temas/{codigo}` | `VER` | Nova (T04): os itens contados no cartão do tema (CA008-20) |
+| `GET /zona-franca`, `GET /api/zona-franca` | `VER` | Nova (T06): os itens contados no bloco Zona Franca (CA008-03) |
 | `GET /feed`, `GET /api/feed` | `VER` | Filtros `aba`, `tema`, **`fonte`**, **`relevancia`**, **`efeito`**, `trilha`; paginação |
 | `GET /itens/{id}`, `GET /api/itens/{id}` | `VER` | Rastreabilidade completa |
 | `GET /itens/{id}/versoes/{versao_id}/original` | `VER` | Nova: confere que a versão é do item; `nosniff`; HTML com CSP `sandbox` e como anexo |
@@ -177,16 +179,27 @@ foram validadas pelo fiscal em 15/12/2026; o selo `PRESUMIDO(fis-d008)` sai da t
 **ADR-91 Consultas diretas + índices; sem visão materializada nem cache** (mantido). A T11 mede com 12 meses;
 visão materializada só se o CA008-16 falhar, sem mudar as rotas.
 
-**ADR-92 Página do item como destino único; original em sandbox** (mantido). Falta a rota do original (T07).
+Resultado da T11 (16/12/2026): sem visão materializada e sem índice novo. O gargalo era a forma de quatro visões
+de leitura de outras features (`relevancia.vigente` e `relevancia.feed`, da 004; `classificacao.vigente` e
+`classificacao.item_situacao`, da 002). A migração 0023 muda só a forma delas, com as mesmas colunas e o mesmo
+resultado. Com 12 meses (D008-14), o banco da página inicial caiu de 1,46 s para 0,72 s (42 consultas, 16 vCPU).
+
+**ADR-92 Página do item como destino único; original em sandbox** (mantido). Rota do original feita na T07: só
+PDF, texto e imagem abrem na aba; o resto vai como anexo com CSP `sandbox`, somada à CSP padrão do middleware.
 
 **ADR-93 Sem biblioteca de gráficos** (mantido). Linha do tempo como lista ordenada por seção.
 
 **ADR-94 Aviso de informações novas por consulta leve** (mantido). A demo usa `/api/estado` a cada 2 min no
-React; a consulta não pode renovar a sessão (D010-03) — conferir na T01.
+React; a consulta não pode renovar a sessão (D010-03). Conferido em 16/12/2026: renovava (passava pelo `exige()`,
+que atualiza `ultimo_uso_em`), e uma aba aberta mantinha a sessão viva. Corrigido na T01: `/api/estado` carrega a
+sessão sem tocá-la (`ROTAS_SEM_TOQUE`).
 
 **ADR-95 Textos literais marcados; varredura de R$** (revisto). O teste remove **todo** elemento com a classe
-`trecho-fonte` (`span`, `q`, `blockquote`, `figure`), com lxml, e procura "R$" no restante, em todas as rotas
-GET e nas respostas da API. Hoje o teste só remove `<span>`, o que reprovaria por engano um título com "R$".
+`trecho-fonte` (`span`, `q`, `blockquote`, `figure`), com o `html.parser` da biblioteca padrão (sem dependência
+nova), e procura "R$" no restante, inclusive em `aria-label`, `title` e `alt`, nas páginas da 008 (início, feed e
+item) e nas respostas da API da 008 (sem os campos de texto literal da fonte). As telas de outras features ficam
+com os testes delas (o chat da 007, por exemplo, mostra a pergunta da usuária). Hoje o teste só remove `<span>`, o
+que reprovaria por engano um título com "R$".
 
 **ADR-96 Ordem das Prioridades** (revisto). Chave: atrasada primeiro → diagnóstico que substitui outro aprovado ou ajustado (D006-28) → prazo
 (sem prazo no fim) → relevância → criação (mais antiga primeiro) → id. Entre duas ações, vale a posição na ordem
@@ -245,7 +258,7 @@ Um commit por tarefa, em pt-BR, com teste junto. Nada começa antes da aprovaç�
 
 | # | Tarefa | CA | Bloqueio |
 | --- | --- | --- | --- |
-| T01 | Conferir `/api/estado` sem renovar sessão; corrigir o teste de R$ (todo `.trecho-fonte`, rotas e API); tirar `PRESUMIDO(fis-d008)` e o selo das Prioridades (D008-02 e D008-05 validadas em 15/12/2026; saiu da T02, que está bloqueada) | 01, 11 | — |
+| T01 | `/api/estado` sem renovar sessão; corrigir o teste de R$ (todo `.trecho-fonte`, páginas e API da 008); tirar `PRESUMIDO(fis-d008)` e o selo das Prioridades (D008-02 e D008-05 validadas em 15/12/2026; saiu da T02, que está bloqueada) e `PRESUMIDO(prod-resumo-janela)` do Resumo do dia (janela definida pelo Kaike em 15/12/2026) | 01, 11, 23 | — |
 | T02 | Prioridades: ordem da 006 entre ações, diagnóstico substituto com selo, página `/prioridades` | 01, 21 | `substitui_diagnostico_id` na 005 (D006-29) |
 | T03 | Feeds: filtros por efeito, fonte e relevância; selo Congresso e evento | 02, 14, 15, 22 | — |
 | T04 | Cartões: diagnósticos pendentes por tema; contagem leva à lista | 04, 20 | — |

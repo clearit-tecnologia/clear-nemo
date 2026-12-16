@@ -335,6 +335,10 @@ Então o resumo mostra uma frase para cada um, sem valores em R$, e cada frase l
 
   **Decisão técnica de 15/12/2026, sem consulta ao fiscal (orientação do Kaike: só vai ao fiscal o que é necessariamente dele):** seguir a proposta; o documento v1.0 já pede os filtros. Aplicada no §5.1 e no CA008-22.
 
+- **D008-14** `[RESPONDIDA]` Qual é o "volume de referência" do CA008-16? Nenhuma spec fixa o número de itens por dia. Proposta (padrão do `painel dev semear`, T10): por dia útil, 40 itens oficiais (DOU já filtrado pelos termos da D001-15, mais CGIBS, Receita, NF-e e Suframa) e 15 complementares (notícias e proposições), cerca de 14 mil itens em 12 meses. Distribuição: alta 3%, média 12%, baixa 55% e não se aplica 30%; cerca de 1.600 diagnósticos e 2.500 ações. Os números são parâmetros do comando; depois da primeira semana de coleta real, o volume medido substitui a estimativa.
+
+  **Decisão técnica de 16/12/2026, sem consulta ao fiscal (orientação do Kaike: só vai ao fiscal o que é necessariamente dele):** seguir a proposta. É o padrão do `painel dev semear` (T10) e a base da medição do CA008-16 (T11).
+
 ## 9. Atualização de 08/12, 09/12 e 15/12/2026
 
 Alinha a spec às respostas de 30/11/2026, registradas no adendo de 01/12 do plano 008, e ao código da demo

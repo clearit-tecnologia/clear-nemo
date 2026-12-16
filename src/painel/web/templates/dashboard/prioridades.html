@@ -1,0 +1,17 @@
+{#-
+  GET /prioridades  (spec 008, plano §6.2): a lista completa das Prioridades da semana, sem o limite de 15 do bloco.
+  Contexto: titulo, atualizacao, painel (PaginaPrioridades: hoje, atualizacao, prioridades), pagina_completa.
+-#}
+{%- extends "base.html" -%}
+
+{%- block titulo %}{{ titulo }}{% endblock -%}
+{%- block cabecalho_pagina %}
+<h1>{{ titulo }}</h1>
+{%- if painel.hoje %}<p class="diag__item">Hoje: <time datetime="{{ painel.hoje.isoformat() }}">{{ painel.hoje|data }}</time> · <a href="/">Voltar ao Dashboard</a></p>{% endif %}
+{%- endblock -%}
+
+{%- block conteudo %}
+<div class="painel-grade">
+  {% include "dashboard/_prioridades.html" %}
+</div>
+{%- endblock %}

@@ -1,0 +1,54 @@
+{#-
+  Plano de ação (DSH-06; CA008-06). Usa `painel.plano_acao` (PlanoAcao) e `so_minhas` (filtro "minhas ações",
+  `/?acoes=minhas`). A ordem é a da 006 (`revisao.ordem.ordenar`); a primeira leva "Comece por aqui". Atrasada:
+  texto + ícone (nunca só cor). O filtro por status fica na tela de ações (/acoes).
+-#}
+{%- from "componentes/selos.html" import selo -%}
+{%- from "componentes/plano.html" import selo_status_acao, selo_situacao_prazo -%}
+{%- set pl = painel.plano_acao -%}
+{%- set minhas = so_minhas|default(false) -%}
+{%- set lista = pl.minhas if minhas else pl.acoes -%}
+{%- set total = pl.total_minhas if minhas else pl.total_abertas -%}
+<section class="painel-bloco painel-bloco--largo" id="bloco-plano" aria-labelledby="bloco-plano-titulo">
+  <h2 id="bloco-plano-titulo" class="painel-bloco__titulo">Plano de ação</h2>
+  {%- if pl.aviso %}<p class="mensagem mensagem--aviso">{{ pl.aviso }}</p>{% endif %}
+  <p class="contagem-links">
+    <a href="/acoes?estado=a_fazer"><strong>{{ pl.por_status.get('a_fazer', 0)|numero_br }}</strong> a fazer</a> ·
+    <a href="/acoes?estado=em_andamento"><strong>{{ pl.por_status.get('em_andamento', 0)|numero_br }}</strong> em andamento</a> ·
+    <a href="/acoes?estado=concluida"><strong>{{ pl.por_status.get('concluida', 0)|numero_br }}</strong> {{ 'concluída' if pl.por_status.get('concluida', 0) == 1 else 'concluídas' }}</a> ·
+    <a href="/acoes?estado=cancelada"><strong>{{ pl.por_status.get('cancelada', 0)|numero_br }}</strong> {{ 'cancelada' if pl.por_status.get('cancelada', 0) == 1 else 'canceladas' }}</a>
+    {%- if pl.atrasadas %} · <strong class="prazo prazo--vencido"><span aria-hidden="true">⚠ </span>{{ pl.atrasadas|numero_br }} {{ 'atrasada' if pl.atrasadas == 1 else 'atrasadas' }}</strong>{% endif %}
+  </p>
+  <nav class="painel-filtro" aria-label="Filtro do plano de ação">
+    {%- if minhas %}<a href="/#bloco-plano">Todas as ações</a> · <strong aria-current="true">Minhas ações ({{ pl.total_minhas|numero_br }})</strong>
+    {%- else %}<strong aria-current="true">Todas as ações</strong> · <a href="/?acoes=minhas#bloco-plano">Minhas ações ({{ pl.total_minhas|numero_br }})</a>{% endif %}
+  </nav>
+  {%- if lista %}
+  <ol class="prioridades">
+    {%- for a in lista %}
+    <li class="prioridade{% if a.atrasada %} prioridade--atrasada{% endif %}">
+      <p class="prioridade__topo">
+        {%- if a.comece_por_aqui %}{{ selo('Comece por aqui', 'info') }} {% endif %}
+        <a class="prioridade__titulo" href="{{ a.href }}">{{ a.descricao }}</a>
+      </p>
+      <p class="prioridade__prazo">
+        {{ selo_status_acao(a.status) }}
+        {%- if a.atrasada %} <strong class="prazo prazo--vencido"><span aria-hidden="true">⚠ </span>Atrasada</strong>{% else %} {{ selo_situacao_prazo(a.situacao_prazo) }}{% endif %}
+        {%- if a.prazo %} <span class="prioridade__data">· Prazo: <time datetime="{{ a.prazo.isoformat() }}">{{ a.prazo|data }}</time></span>{% endif %}
+      </p>
+      <p class="prioridade__rodape">
+        <span>Responsável: {{ a.executor or '—' }}</span>
+        <span>Acompanhante: {{ a.acompanhante or '—' }}</span>
+      </p>
+      {%- if a.motivo %}<p class="prioridade__razao"><span class="sr-only">Motivo da posição: </span>{{ a.motivo }}</p>{% endif %}
+    </li>
+    {%- endfor %}
+  </ol>
+  {%- if total > lista|length %}<p class="secao__nota">Mostrando {{ lista|length }} de {{ total|numero_br }}.</p>{% endif %}
+  {%- elif minhas %}
+  <p class="estado-vazio__texto">Nenhuma ação aberta com você como acompanhante.</p>
+  {%- else %}
+  <p class="estado-vazio__texto">Nenhuma ação aberta.</p>
+  {%- endif %}
+  <p class="painel-bloco__rodape"><a href="{{ pl.href_minhas if minhas and pl.href_minhas else pl.href }}">Abrir o plano de ação</a></p>
+</section>

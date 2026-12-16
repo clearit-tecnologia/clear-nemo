@@ -1,0 +1,32 @@
+{#-
+  Origem do item (spec 008 CA008-08, ADR-92; T07): versões arquivadas do documento (número, data de captura, hash e
+  o original) e o diagnóstico vigente. Usa `origem_item` (OrigemItem). Incluído em `feed/item.html`.
+  O original de HTML baixa como arquivo e nunca roda dentro do painel.
+-#}
+{%- from "componentes/plano.html" import selo_estado_diag -%}
+{%- if origem_item is defined and origem_item %}
+<section class="secao cartao" id="versoes" aria-labelledby="versoes-titulo">
+  <h2 id="versoes-titulo">Documento arquivado e diagnóstico</h2>
+  {%- if origem_item.versoes %}
+  <ol class="lista-resumo" aria-label="Versões arquivadas do documento" reversed>
+    {%- for v in origem_item.versoes %}
+    <li>
+      <strong>Versão {{ v.numero }}</strong> · capturada em <time datetime="{{ v.capturado_em.isoformat() }}">{{ v.capturado_em|data_hora }}</time>
+      <span class="lista-resumo__meta">Hash (SHA-256): <code class="hash">{{ v.sha256 }}</code></span>
+      <span class="lista-resumo__meta">
+        <a href="{{ v.href_original }}">{{ 'Abrir o original arquivado' if v.exibivel else 'Baixar o original arquivado' }}<span class="sr-only"> (versão {{ v.numero }})</span></a>
+        · <a href="{{ v.url }}" rel="noopener noreferrer">Endereço na fonte</a>
+      </span>
+    </li>
+    {%- endfor %}
+  </ol>
+  {%- else %}
+  <p class="estado-vazio__texto">Sem documento arquivado: notícias e proposições não têm documento; para os demais, a coleta ainda não guardou o arquivo.</p>
+  {%- endif %}
+  {%- if origem_item.diagnostico %}
+  <p><span class="rotulo">Diagnóstico:</span> {% if origem_item.diagnostico.estado_revisao %}{{ selo_estado_diag(origem_item.diagnostico.estado_revisao) }} {% endif %}<a href="{{ origem_item.diagnostico.href }}">Abrir o diagnóstico</a></p>
+  {%- else %}
+  <p><span class="rotulo">Diagnóstico:</span> ainda não há diagnóstico para este item.</p>
+  {%- endif %}
+</section>
+{%- endif %}

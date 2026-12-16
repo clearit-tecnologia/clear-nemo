@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { api } from "../api/api";
-import type { Aba, Feed as DadosFeed } from "../api/modelos";
+import { api, type FiltrosFeed } from "../api/api";
+import type { Aba, Efeito, Feed as DadosFeed, NivelFiltro } from "../api/modelos";
 import { CartaoDecisao } from "../componentes/CartaoDecisao";
 import { Carregando, EstadoErro, EstadoVazio } from "../componentes/Estados";
 import { Paginacao } from "../componentes/Paginacao";
@@ -14,13 +14,37 @@ const ABAS: ReadonlyArray<{ aba: Aba; rotulo: string; descricao: string }> = [
   { aba: "mercado", rotulo: "Mercado", descricao: "fontes complementares" },
 ];
 
-function hrefFeed(aba: Aba, tema: string | null, pagina = 1): string {
+const NIVEIS: ReadonlyArray<{ valor: NivelFiltro; rotulo: string }> = [
+  { valor: "alta", rotulo: "Alta" },
+  { valor: "media", rotulo: "Média" },
+  { valor: "baixa", rotulo: "Baixa" },
+];
+
+export const EFEITOS: ReadonlyArray<{ valor: Efeito; rotulo: string }> = [
+  { valor: "positivo", rotulo: "Positivo" },
+  { valor: "negativo", rotulo: "Negativo" },
+  { valor: "misto", rotulo: "Misto" },
+  { valor: "neutro", rotulo: "Neutro" },
+  { valor: "a_avaliar", rotulo: "A avaliar" },
+];
+
+function hrefFeed(f: FiltrosFeed, pagina = 1): string {
   const q = new URLSearchParams();
-  if (aba !== "governo") q.set("aba", aba);
-  if (tema) q.set("tema", tema);
+  if (f.aba !== "governo") q.set("aba", f.aba);
+  if (f.tema) q.set("tema", f.tema);
+  if (f.fonte) q.set("fonte", f.fonte);
+  if (f.relevancia) q.set("relevancia", f.relevancia);
+  if (f.efeito && f.aba === "governo") q.set("efeito", f.efeito);
   if (pagina > 1) q.set("pagina", String(pagina));
   const s = q.toString();
   return s ? `/feed?${s}` : "/feed";
+}
+
+function filtrosDaUrl(params: URLSearchParams): FiltrosFeed {
+  const aba: Aba = params.get("aba") === "mercado" ? "mercado" : "governo";
+  const relevancia = NIVEIS.find((n) => n.valor === params.get("relevancia"))?.valor ?? null;
+  const efeito = aba === "governo" ? (EFEITOS.find((e) => e.valor === params.get("efeito"))?.valor ?? null) : null;
+  return { aba, tema: params.get("tema") || null, fonte: params.get("fonte") || null, relevancia, efeito };
 }
 
 function Contagens({ c }: { c: DadosFeed["contagens"] }) {
@@ -48,22 +72,21 @@ function Contagens({ c }: { c: DadosFeed["contagens"] }) {
 export function Feed() {
   usarTituloDocumento("Feed");
   const [params, setParams] = useSearchParams();
-  const aba: Aba = params.get("aba") === "mercado" ? "mercado" : "governo";
-  const tema = params.get("tema") || null;
+  const filtros = filtrosDaUrl(params);
+  const { aba, tema } = filtros;
   const pagina = Math.max(1, Number.parseInt(params.get("pagina") ?? "1", 10) || 1);
+  const chave = hrefFeed(filtros, pagina);
 
-  const { recurso, recarregar } = usarRecurso((s) => api.feed({ aba, tema, pagina }, s), `${aba}|${tema ?? ""}|${pagina}`);
-  const [temaEscolhido, setTemaEscolhido] = useState(tema ?? "");
-  useEffect(() => setTemaEscolhido(tema ?? ""), [tema]);
+  const { recurso, recarregar } = usarRecurso((s) => api.feed({ ...filtros, pagina }, s), chave);
+  const [escolha, setEscolha] = useState(filtros);
+  useEffect(() => setEscolha(filtrosDaUrl(params)), [chave]); // a URL é a fonte da verdade dos filtros
 
   const f = recurso.estado === "ok" ? recurso.dados : null;
+  const filtrando = Boolean(tema || filtros.fonte || filtros.relevancia || filtros.efeito);
 
   function aplicarFiltro(e: FormEvent) {
     e.preventDefault();
-    const q = new URLSearchParams();
-    if (aba !== "governo") q.set("aba", aba);
-    if (temaEscolhido) q.set("tema", temaEscolhido);
-    setParams(q);
+    setParams(new URLSearchParams(hrefFeed({ ...escolha, aba }).split("?")[1] ?? ""));
   }
 
   return (
@@ -80,7 +103,7 @@ export function Feed() {
           {ABAS.map((a) => (
             <li key={a.aba}>
               <Link
-                to={hrefFeed(a.aba, tema)}
+                to={hrefFeed({ aba: a.aba, tema, relevancia: filtros.relevancia })}
                 className="abas__link"
                 aria-current={a.aba === aba ? "page" : undefined}
               >
@@ -93,7 +116,7 @@ export function Feed() {
 
       <form className="filtro" onSubmit={aplicarFiltro} role="search" aria-label="Filtrar o feed">
         <label htmlFor="filtro-tema">Tema</label>
-        <select id="filtro-tema" value={temaEscolhido} onChange={(e) => setTemaEscolhido(e.target.value)}>
+        <select id="filtro-tema" value={escolha.tema ?? ""} onChange={(e) => setEscolha({ ...escolha, tema: e.target.value || null })}>
           <option value="">Todos os temas</option>
           {(f?.temas ?? []).map((t) => (
             <option key={t.codigo} value={t.codigo}>
@@ -101,12 +124,51 @@ export function Feed() {
             </option>
           ))}
         </select>
+        <label htmlFor="filtro-fonte">Fonte</label>
+        <select id="filtro-fonte" value={escolha.fonte ?? ""} onChange={(e) => setEscolha({ ...escolha, fonte: e.target.value || null })}>
+          <option value="">Todas as fontes</option>
+          {(f?.fontes ?? []).map((t) => (
+            <option key={t.codigo} value={t.codigo}>
+              {t.nome}
+            </option>
+          ))}
+        </select>
+        <label htmlFor="filtro-relevancia">Relevância</label>
+        <select
+          id="filtro-relevancia"
+          value={escolha.relevancia ?? ""}
+          onChange={(e) => setEscolha({ ...escolha, relevancia: NIVEIS.find((n) => n.valor === e.target.value)?.valor ?? null })}
+        >
+          <option value="">Todas</option>
+          {NIVEIS.map((n) => (
+            <option key={n.valor} value={n.valor}>
+              {n.rotulo}
+            </option>
+          ))}
+        </select>
+        {aba === "governo" ? (
+          <>
+            <label htmlFor="filtro-efeito">Efeito (diagnóstico aprovado)</label>
+            <select
+              id="filtro-efeito"
+              value={escolha.efeito ?? ""}
+              onChange={(e) => setEscolha({ ...escolha, efeito: EFEITOS.find((x) => x.valor === e.target.value)?.valor ?? null })}
+            >
+              <option value="">Todos</option>
+              {EFEITOS.map((x) => (
+                <option key={x.valor} value={x.valor}>
+                  {x.rotulo}
+                </option>
+              ))}
+            </select>
+          </>
+        ) : null}
         <button type="submit" className="botao botao--secundario">
           Aplicar
         </button>
-        {tema ? (
-          <Link to={hrefFeed(aba, null)} className="link-discreto">
-            Limpar filtro
+        {filtrando ? (
+          <Link to={hrefFeed({ aba })} className="link-discreto">
+            Limpar filtros
           </Link>
         ) : null}
       </form>
@@ -116,7 +178,9 @@ export function Feed() {
       </p>
 
       {aba === "mercado" ? (
-        <p className="aviso-discreto">Fontes complementares: confirme sempre no ato oficial antes de agir.</p>
+        <p className="aviso-discreto">
+          Fonte complementar — não fundamenta diagnóstico. Confirme sempre no ato oficial antes de agir.
+        </p>
       ) : null}
 
       {recurso.estado === "carregando" ? <Carregando texto="Carregando o feed…" /> : null}
@@ -127,7 +191,7 @@ export function Feed() {
           <Contagens c={f.contagens} />
           {f.principais.length === 0 && f.baixa.length === 0 ? (
             <EstadoVazio>
-              <p>{tema ? "Nenhum item deste tema." : "Nenhum item nesta aba por enquanto."}</p>
+              <p>{filtrando ? "Nenhum item com estes filtros." : "Nenhum item nesta aba por enquanto."}</p>
             </EstadoVazio>
           ) : null}
           {f.principais.length ? (
@@ -139,7 +203,7 @@ export function Feed() {
               ))}
             </ol>
           ) : null}
-          <Paginacao paginacao={f.paginacao} hrefDaPagina={(p) => hrefFeed(aba, tema, p)} rotulo="Páginas do feed" />
+          <Paginacao paginacao={f.paginacao} hrefDaPagina={(p) => hrefFeed(filtros, p)} rotulo="Páginas do feed" />
           {f.baixa.length ? (
             <details className="divulgacao divulgacao--cartao divulgacao--leve">
               <summary>

@@ -4,9 +4,10 @@ import { api } from "../api/api";
 import type { DetalheItem as Detalhe } from "../api/modelos";
 import { CartaoDecisao, TopoItem } from "../componentes/CartaoDecisao";
 import { Fonte } from "../componentes/Fonte";
+import { LinkPainel } from "../componentes/LinkPainel";
 import { Citacao } from "../componentes/Citacao";
 import { Carregando, EstadoErro } from "../componentes/Estados";
-import { ROTULO_ORIGEM, ROTULO_RELEVANCIA, dataCurta, dataHora, textoPrazo } from "../util/formato";
+import { ROTULO_ESTADO_REVISAO, ROTULO_ORIGEM, ROTULO_RELEVANCIA, dataCurta, dataHora, textoPrazo } from "../util/formato";
 import { pode, usarSessao } from "../util/sessao";
 import { usarTituloDocumento } from "../util/titulo";
 import { usarRecurso } from "../util/usarRecurso";
@@ -174,6 +175,53 @@ function Historico({ d }: { d: Detalhe }) {
   );
 }
 
+/** CA008-08 (008-T07): versões arquivadas (número, captura, hash e o original) e o diagnóstico vigente. O original
+ *  é rota do servidor (link comum): HTML baixa como arquivo, com sandbox, e nunca roda dentro do painel. */
+function Origem({ d }: { d: Detalhe }) {
+  const { versoes, diagnostico } = d.origem;
+  return (
+    <section className="secao secao--cartao" id="versoes" aria-labelledby="versoes-titulo">
+      <h2 id="versoes-titulo">Documento arquivado e diagnóstico</h2>
+      {versoes.length ? (
+        <ol className="lista-resumo" aria-label="Versões arquivadas do documento" reversed>
+          {versoes.map((v) => (
+            <li key={v.versao_id}>
+              <strong>Versão {v.numero}</strong> · capturada em <time dateTime={v.capturado_em}>{dataHora(v.capturado_em)}</time>
+              <span className="lista-resumo__meta">
+                Hash (SHA-256): <code className="hash">{v.sha256}</code>
+              </span>
+              <span className="lista-resumo__meta">
+                <a href={v.href_original}>
+                  {v.exibivel ? "Abrir o original arquivado " : "Baixar o original arquivado "}
+                  <span className="sr-only">(versão {v.numero})</span>
+                </a>
+                {" · "}
+                <LinkPainel href={v.url}>Endereço na fonte</LinkPainel>
+              </span>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="estado-vazio__texto">
+          Sem documento arquivado: notícias e proposições não têm documento; para os demais, a coleta ainda não guardou o
+          arquivo.
+        </p>
+      )}
+      <p>
+        <span className="rotulo">Diagnóstico:</span>{" "}
+        {diagnostico ? (
+          <>
+            {diagnostico.estado_revisao ? `${ROTULO_ESTADO_REVISAO[diagnostico.estado_revisao] ?? diagnostico.estado_revisao} · ` : ""}
+            <LinkPainel href={diagnostico.href}>Abrir o diagnóstico</LinkPainel>
+          </>
+        ) : (
+          "ainda não há diagnóstico para este item."
+        )}
+      </p>
+    </section>
+  );
+}
+
 function Abertura({ d, idTitulo }: { d: Detalhe | null; idTitulo: string }) {
   const i = d?.item;
   return (
@@ -218,6 +266,7 @@ export function DetalheItem() {
         <>
           <CartaoDecisao item={d.item} variante="detalhe" idTitulo={idTitulo} />
           {d.sinalizacao ? <Sinalizacao s={d.sinalizacao} /> : null}
+          <Origem d={d} />
           <section className="secao" aria-labelledby="detalhes-titulo">
             <h2 id="detalhes-titulo">Como o painel chegou a isso</h2>
             <div className="pilha-cartoes">

@@ -74,6 +74,50 @@ describe("Feed", () => {
     await waitFor(() => expect(chamadas.some((c) => c.url === "/api/feed?aba=mercado&tema=locacao")).toBe(true));
   });
 
+  it("filtros por fonte, relevância e efeito (CA008-22, CA008-14); efeito só no Governo", async () => {
+    const { chamadas } = instalarApi();
+    renderApp("/feed");
+    await cartoesPrincipais();
+    await userEvent.selectOptions(screen.getByLabelText("Fonte"), "cgibs-resolucoes");
+    await userEvent.selectOptions(screen.getByLabelText("Relevância"), "alta");
+    await userEvent.selectOptions(screen.getByLabelText("Efeito (diagnóstico aprovado)"), "a_avaliar");
+    await userEvent.click(screen.getByRole("button", { name: "Aplicar" }));
+    const esperado = "/api/feed?aba=governo&fonte=cgibs-resolucoes&relevancia=alta&efeito=a_avaliar";
+    await waitFor(() => expect(chamadas.some((c) => c.url === esperado)).toBe(true));
+
+    await userEvent.click(within(screen.getByRole("navigation", { name: "Origem das fontes" })).getByRole("link", { name: /Mercado/ }));
+    await waitFor(() => expect(chamadas.some((c) => c.url === "/api/feed?aba=mercado&relevancia=alta")).toBe(true));
+    expect(screen.queryByLabelText("Efeito (diagnóstico aprovado)")).toBeNull();
+  });
+
+  it("efeito do aprovado com pendências, proposição do Congresso e ato oficial do complementar", async () => {
+    const f = fixture<Feed>("feed_governo");
+    const [a, b, c] = f.principais;
+    f.principais = [
+      { ...a!, efeito: "a_avaliar", pendencias_efeito: ["Confirmar a base de cálculo"] },
+      {
+        ...b!,
+        papel: "complementar",
+        natureza: "proposicao",
+        ato_oficial: "buscando",
+        congresso: { situacao: "Aguardando sanção", evento: "Aprovado em plenário", evento_em: "2026-12-10T15:00:00Z" },
+      },
+      { ...c!, papel: "complementar", natureza: "manchete", ato_oficial: "encontrado", ato_oficial_item_id: "abc" },
+    ];
+    instalarApi({ "GET /api/feed": { corpo: f } });
+    renderApp("/feed");
+    const [efeito, proposicao, noticia] = await cartoesPrincipais();
+    const e = within(efeito!);
+    expect(e.getByText("Efeito (diagnóstico aprovado):").parentElement?.textContent).toContain("A avaliar");
+    expect(e.getByText("Confirmar a base de cálculo")).toBeTruthy();
+    const p = within(proposicao!);
+    expect(p.getByText("Congresso — ainda não é norma")).toBeTruthy();
+    expect(p.getByText("Aguardando sanção").classList.contains("trecho-fonte")).toBe(true);
+    expect(p.getByText("Aprovado em plenário")).toBeTruthy();
+    expect(p.getByText(/Fonte complementar — não fundamenta diagnóstico/).textContent).toContain("Buscando o ato oficial");
+    expect(within(noticia!).getByRole("link", { name: "Ato oficial encontrado" }).getAttribute("href")).toBe("/app/itens/abc");
+  });
+
   it("contagens por relevância em chips e abas como controle segmentado", async () => {
     instalarApi();
     renderApp("/feed");

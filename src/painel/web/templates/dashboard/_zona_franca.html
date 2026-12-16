@@ -1,0 +1,50 @@
+{#-
+  Zona Franca / Suframa (DSH-03; CA008-03). Usa `painel.zona_franca` (ZonaFranca). Só leitura: mudar status e
+  decidir sugestões é na tela do Mapa (003). Contagens levam às listas: `/zona-franca` e `/mapa`.
+-#}
+{%- from "componentes/selos.html" import selo -%}
+{%- from "dashboard/_lista_itens.html" import lista_itens -%}
+{%- set zf = painel.zona_franca -%}
+{%- set VARIANTE = {'mantido': 'ok', 'alterado': 'aviso', 'extinto': 'erro', 'substituido': 'info', 'em_duvida': 'aviso'} -%}
+<section class="painel-bloco painel-bloco--largo" id="bloco-zona-franca" aria-labelledby="bloco-zona-franca-titulo">
+  <h2 id="bloco-zona-franca-titulo" class="painel-bloco__titulo">Zona Franca / Suframa</h2>
+  <h3>Mapa de Benefícios{% if zf.mapa_revisao is not none %} <span class="secao__nota">(revisão {{ zf.mapa_revisao }})</span>{% endif %}</h3>
+  {%- if zf.beneficios %}
+  <ul class="lista-resumo" aria-label="Benefícios do Mapa">
+    {%- for b in zf.beneficios %}
+    <li>
+      <a href="{{ b.href }}">{{ b.nome }}</a>
+      <span class="lista-resumo__meta"><span class="sr-only">Status: </span>{{ selo(b.status_rotulo, VARIANTE.get(b.status, 'neutro')) }} {{ b.tributo }} · Base legal: {{ b.base_legal }}
+        {%- if b.evidencia_verificada == 'sem_extracao' %} · evidência sem texto extraído{% endif %}</span>
+    </li>
+    {%- endfor %}
+  </ul>
+  {%- else %}
+  <p class="estado-vazio__texto">Mapa de Benefícios ainda não carregado.</p>
+  {%- endif %}
+  {%- if zf.total_sugestoes %}
+  <p><a href="{{ zf.href_mapa }}"><strong>{{ zf.total_sugestoes|numero_br }}</strong> {{ 'sugestão de status pendente' if zf.total_sugestoes == 1 else 'sugestões de status pendentes' }}</a></p>
+  <ul class="lista-resumo" aria-label="Sugestões de status pendentes">
+    {%- for s in zf.sugestoes %}
+    <li>{{ selo('Sugestão da IA', 'ia') }} {{ s.beneficio_nome }}: {{ s.status_rotulo }}
+      {%- if s.item_titulo %} · {% if s.item_href %}<a href="{{ s.item_href }}">{% endif %}<span class="trecho-fonte trecho-fonte--titulo">{{ s.item_titulo }}</span>{% if s.item_href %}</a>{% endif %}{% endif %}</li>
+    {%- endfor %}
+  </ul>
+  {%- endif %}
+  <h3>Alterações da LC 214 por capítulo</h3>
+  {%- if zf.alteracoes %}
+  {{ lista_itens(zf.alteracoes, 'Alterações da LC 214 por capítulo') }}
+  {%- else %}
+  <p class="estado-vazio__texto">Nenhuma alteração de capítulo na trilha Zona Franca.</p>
+  {%- endif %}
+  <h3>Itens da trilha Zona Franca</h3>
+  {%- if zf.itens %}
+  {{ lista_itens(zf.itens, 'Itens da trilha Zona Franca') }}
+  {%- else %}
+  <p class="estado-vazio__texto">Nenhum item na trilha Zona Franca.</p>
+  {%- endif %}
+  <p class="painel-bloco__rodape">
+    <a href="{{ zf.href_itens }}">Ver os {{ (zf.total_itens + zf.total_alteracoes)|numero_br }} itens da trilha</a> ·
+    <a href="{{ zf.href_mapa }}">Abrir o Mapa de Benefícios</a>
+  </p>
+</section>

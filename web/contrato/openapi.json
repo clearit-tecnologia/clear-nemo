@@ -19,6 +19,129 @@
         "title": "AcaoFrase",
         "type": "object"
       },
+      "AcaoPlano": {
+        "properties": {
+          "acao_id": {
+            "title": "Acao Id",
+            "type": "string"
+          },
+          "acompanhante": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acompanhante"
+          },
+          "atrasada": {
+            "title": "Atrasada",
+            "type": "boolean"
+          },
+          "comece_por_aqui": {
+            "title": "Comece Por Aqui",
+            "type": "boolean"
+          },
+          "descricao": {
+            "title": "Descricao",
+            "type": "string"
+          },
+          "executor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executor"
+          },
+          "href": {
+            "title": "Href",
+            "type": "string"
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo"
+          },
+          "posicao": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Posicao"
+          },
+          "prazo": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prazo"
+          },
+          "situacao_prazo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A da 006: no_prazo, lembrete_d3, vence_hoje, atrasada, escalar",
+            "title": "Situacao Prazo"
+          },
+          "status": {
+            "enum": [
+              "a_fazer",
+              "em_andamento",
+              "concluida",
+              "cancelada"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "status_rotulo": {
+            "title": "Status Rotulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "acao_id",
+          "descricao",
+          "href",
+          "status",
+          "status_rotulo",
+          "executor",
+          "acompanhante",
+          "prazo",
+          "situacao_prazo",
+          "atrasada",
+          "posicao",
+          "comece_por_aqui",
+          "motivo"
+        ],
+        "title": "AcaoPlano",
+        "type": "object"
+      },
       "AjustarRevisao": {
         "additionalProperties": false,
         "description": "Corpo de `POST /api/revisao/{id}/ajustar`: nova versão humana + decisão `ajustado`.",
@@ -373,6 +496,62 @@
         "title": "Avaliacao",
         "type": "object"
       },
+      "BeneficioZF": {
+        "properties": {
+          "base_legal": {
+            "title": "Base Legal",
+            "type": "string"
+          },
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "evidencia_verificada": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Conferência do trecho da evidência no texto (003)",
+            "title": "Evidencia Verificada"
+          },
+          "href": {
+            "title": "Href",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "status_rotulo": {
+            "title": "Status Rotulo",
+            "type": "string"
+          },
+          "tributo": {
+            "title": "Tributo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "codigo",
+          "nome",
+          "tributo",
+          "status",
+          "status_rotulo",
+          "base_legal",
+          "evidencia_verificada",
+          "href"
+        ],
+        "title": "BeneficioZF",
+        "type": "object"
+      },
       "CampoBloco": {
         "properties": {
           "rotulo": {
@@ -409,6 +588,11 @@
             "title": "Href Lista",
             "type": "string"
           },
+          "href_novidades": {
+            "description": "A contagem leva à lista dos mesmos itens (`/temas/{codigo}`, CA008-20)",
+            "title": "Href Novidades",
+            "type": "string"
+          },
           "nome": {
             "title": "Nome",
             "type": "string"
@@ -435,7 +619,8 @@
           "em_avaliacao",
           "diag_pendentes",
           "ultimo",
-          "href_lista"
+          "href_lista",
+          "href_novidades"
         ],
         "title": "CartaoTema",
         "type": "object"
@@ -610,6 +795,53 @@
           "justificativa"
         ],
         "title": "ConfirmarDescarte",
+        "type": "object"
+      },
+      "Congresso": {
+        "description": "Proposição da Câmara ou do Senado: selo \"Congresso — ainda não é norma\" (CA008-15).",
+        "properties": {
+          "evento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Último evento de tramitação relevante (texto da fonte)",
+            "title": "Evento"
+          },
+          "evento_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evento Em"
+          },
+          "situacao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Situacao"
+          }
+        },
+        "required": [
+          "situacao",
+          "evento",
+          "evento_em"
+        ],
+        "title": "Congresso",
         "type": "object"
       },
       "ContagemAlertas": {
@@ -830,6 +1062,9 @@
           "atualizacao": {
             "$ref": "#/components/schemas/Atualizacao"
           },
+          "descartados": {
+            "$ref": "#/components/schemas/ResumoDescartados"
+          },
           "feed": {
             "$ref": "#/components/schemas/Feeds"
           },
@@ -837,6 +1072,9 @@
             "format": "date",
             "title": "Hoje",
             "type": "string"
+          },
+          "linha_do_tempo": {
+            "$ref": "#/components/schemas/LinhaDoTempo"
           },
           "pendencias": {
             "anyOf": [
@@ -848,6 +1086,9 @@
               }
             ],
             "description": "Só administradoras; leitura recebe null (D008-07)"
+          },
+          "plano_acao": {
+            "$ref": "#/components/schemas/PlanoAcao"
           },
           "presumidos": {
             "items": {
@@ -864,6 +1105,9 @@
           },
           "temas": {
             "$ref": "#/components/schemas/Temas"
+          },
+          "zona_franca": {
+            "$ref": "#/components/schemas/ZonaFranca"
           }
         },
         "required": [
@@ -873,6 +1117,10 @@
           "prioridades",
           "temas",
           "feed",
+          "linha_do_tempo",
+          "zona_franca",
+          "plano_acao",
+          "descartados",
           "pendencias",
           "saude"
         ],
@@ -920,6 +1168,65 @@
           "pagina"
         ],
         "title": "DataClassificacao",
+        "type": "object"
+      },
+      "DataLinha": {
+        "properties": {
+          "data": {
+            "format": "date",
+            "title": "Data",
+            "type": "string"
+          },
+          "dias": {
+            "description": "Dias de hoje até a data; negativo se já passou",
+            "title": "Dias",
+            "type": "integer"
+          },
+          "href": {
+            "title": "Href",
+            "type": "string"
+          },
+          "item_id": {
+            "title": "Item Id",
+            "type": "string"
+          },
+          "tipo_data": {
+            "description": "Tipo da data extraída pela 002 (vigencia, homologacao, producao, prazo)",
+            "title": "Tipo Data",
+            "type": "string"
+          },
+          "tipo_rotulo": {
+            "title": "Tipo Rotulo",
+            "type": "string"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          },
+          "trecho": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Trecho literal da fonte de onde a data saiu",
+            "title": "Trecho"
+          }
+        },
+        "required": [
+          "item_id",
+          "titulo",
+          "href",
+          "tipo_data",
+          "tipo_rotulo",
+          "data",
+          "dias",
+          "trecho"
+        ],
+        "title": "DataLinha",
         "type": "object"
       },
       "DecidirRevisao": {
@@ -1162,6 +1469,9 @@
             "title": "Motivos",
             "type": "array"
           },
+          "origem": {
+            "$ref": "#/components/schemas/OrigemItem"
+          },
           "sinalizacao": {
             "anyOf": [
               {
@@ -1198,7 +1508,8 @@
           "classificacao",
           "historico",
           "sinalizacao",
-          "sugestao_ia"
+          "sugestao_ia",
+          "origem"
         ],
         "title": "DetalheItem",
         "type": "object"
@@ -1984,6 +2295,36 @@
         "title": "Diagnostico",
         "type": "object"
       },
+      "DiagnosticoItem": {
+        "properties": {
+          "diagnostico_id": {
+            "title": "Diagnostico Id",
+            "type": "string"
+          },
+          "estado_revisao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estado Revisao"
+          },
+          "href": {
+            "title": "Href",
+            "type": "string"
+          }
+        },
+        "required": [
+          "diagnostico_id",
+          "estado_revisao",
+          "href"
+        ],
+        "title": "DiagnosticoItem",
+        "type": "object"
+      },
       "EncerrarAcao": {
         "additionalProperties": false,
         "description": "Corpo de `POST /api/acoes/{id}/concluir` e `/cancelar`.",
@@ -2291,6 +2632,44 @@
           "contagens": {
             "$ref": "#/components/schemas/ContagensFeed"
           },
+          "efeito": {
+            "anyOf": [
+              {
+                "enum": [
+                  "positivo",
+                  "negativo",
+                  "misto",
+                  "neutro",
+                  "a_avaliar"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Só no Feed Governo",
+            "title": "Efeito"
+          },
+          "fonte": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fonte"
+          },
+          "fontes": {
+            "description": "Fontes com itens nesta aba (opções do filtro; `codigo` = código da fonte)",
+            "items": {
+              "$ref": "#/components/schemas/Tema"
+            },
+            "title": "Fontes",
+            "type": "array"
+          },
           "paginacao": {
             "$ref": "#/components/schemas/Paginacao"
           },
@@ -2300,6 +2679,22 @@
             },
             "title": "Principais",
             "type": "array"
+          },
+          "relevancia": {
+            "anyOf": [
+              {
+                "enum": [
+                  "alta",
+                  "media",
+                  "baixa"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relevancia"
           },
           "tema": {
             "anyOf": [
@@ -2325,6 +2720,10 @@
           "aba",
           "tema",
           "temas",
+          "fonte",
+          "relevancia",
+          "efeito",
+          "fontes",
           "principais",
           "baixa",
           "contagens",
@@ -2922,6 +3321,33 @@
       },
       "ItemFeed": {
         "properties": {
+          "ato_oficial": {
+            "anyOf": [
+              {
+                "enum": [
+                  "encontrado",
+                  "buscando"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Só em fonte complementar: o ato oficial já foi encontrado ou ainda está sendo buscado (CA008-02)",
+            "title": "Ato Oficial"
+          },
+          "ato_oficial_item_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ato Oficial Item Id"
+          },
           "capturado_em": {
             "anyOf": [
               {
@@ -2933,6 +3359,16 @@
               }
             ],
             "title": "Capturado Em"
+          },
+          "congresso": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Congresso"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "data_referencia": {
             "anyOf": [
@@ -2980,6 +3416,25 @@
             ],
             "title": "Dias Ate Data"
           },
+          "efeito": {
+            "anyOf": [
+              {
+                "enum": [
+                  "positivo",
+                  "negativo",
+                  "misto",
+                  "neutro",
+                  "a_avaliar"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Só de item oficial com diagnóstico aprovado ou ajustado (CA008-14)",
+            "title": "Efeito"
+          },
           "fonte_nome": {
             "anyOf": [
               {
@@ -3021,9 +3476,28 @@
             "title": "Motivo Texto",
             "type": "string"
           },
+          "natureza": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Natureza"
+          },
           "papel": {
             "title": "Papel",
             "type": "string"
+          },
+          "pendencias_efeito": {
+            "description": "Pendências do efeito `a_avaliar`",
+            "items": {
+              "type": "string"
+            },
+            "title": "Pendencias Efeito",
+            "type": "array"
           },
           "presumidos": {
             "items": {
@@ -3133,7 +3607,13 @@
           "razoes",
           "trechos",
           "diagnostico_id",
-          "diagnostico_estado"
+          "diagnostico_estado",
+          "natureza",
+          "efeito",
+          "pendencias_efeito",
+          "ato_oficial",
+          "ato_oficial_item_id",
+          "congresso"
         ],
         "title": "ItemFeed",
         "type": "object"
@@ -3206,6 +3686,29 @@
           "publicado_em"
         ],
         "title": "ItemResumo",
+        "type": "object"
+      },
+      "ItemSemVigencia": {
+        "properties": {
+          "href": {
+            "title": "Href",
+            "type": "string"
+          },
+          "item_id": {
+            "title": "Item Id",
+            "type": "string"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id",
+          "titulo",
+          "href"
+        ],
+        "title": "ItemSemVigencia",
         "type": "object"
       },
       "LadoSugestao": {
@@ -3562,6 +4065,67 @@
         "title": "LinhaAcao",
         "type": "object"
       },
+      "LinhaDoTempo": {
+        "description": "Linha do tempo de vigências (CA008-05). No Dashboard só `proximos` (até 10); `/vigencias` traz tudo.",
+        "properties": {
+          "completo": {
+            "title": "Completo",
+            "type": "boolean"
+          },
+          "depois": {
+            "items": {
+              "$ref": "#/components/schemas/DataLinha"
+            },
+            "title": "Depois",
+            "type": "array"
+          },
+          "janela_dias": {
+            "title": "Janela Dias",
+            "type": "integer"
+          },
+          "nao_identificadas": {
+            "items": {
+              "$ref": "#/components/schemas/ItemSemVigencia"
+            },
+            "title": "Nao Identificadas",
+            "type": "array"
+          },
+          "proximos": {
+            "items": {
+              "$ref": "#/components/schemas/DataLinha"
+            },
+            "title": "Proximos",
+            "type": "array"
+          },
+          "recentes": {
+            "items": {
+              "$ref": "#/components/schemas/DataLinha"
+            },
+            "title": "Recentes",
+            "type": "array"
+          },
+          "total_nao_identificadas": {
+            "title": "Total Nao Identificadas",
+            "type": "integer"
+          },
+          "total_proximos": {
+            "title": "Total Proximos",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "recentes",
+          "proximos",
+          "depois",
+          "nao_identificadas",
+          "total_proximos",
+          "total_nao_identificadas",
+          "janela_dias",
+          "completo"
+        ],
+        "title": "LinhaDoTempo",
+        "type": "object"
+      },
       "LinhaEnviada": {
         "additionalProperties": false,
         "properties": {
@@ -3858,6 +4422,11 @@
             ],
             "title": "Status"
           },
+          "substitui_anterior": {
+            "description": "Diagnóstico que substitui outro aprovado ou ajustado: selo \"substitui diagnóstico anterior\"",
+            "title": "Substitui Anterior",
+            "type": "boolean"
+          },
           "tipo": {
             "enum": [
               "item",
@@ -3919,7 +4488,8 @@
           "demo",
           "razoes",
           "trecho",
-          "origem_acao"
+          "origem_acao",
+          "substitui_anterior"
         ],
         "title": "LinhaPrioridade",
         "type": "object"
@@ -4461,6 +5031,104 @@
         "title": "MudarStatus",
         "type": "object"
       },
+      "NovidadeTema": {
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/ItemFeed"
+          },
+          "versao_capturada_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Versao Capturada Em"
+          },
+          "versao_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Última versão do documento (manchete e proposição não têm)",
+            "title": "Versao Id"
+          },
+          "versao_numero": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Versao Numero"
+          }
+        },
+        "required": [
+          "item",
+          "versao_id",
+          "versao_numero",
+          "versao_capturada_em"
+        ],
+        "title": "NovidadeTema",
+        "type": "object"
+      },
+      "NovidadesTema": {
+        "description": "`/temas/{codigo}`: os itens contados no cartão do tema (últimos `janela_dias`).",
+        "properties": {
+          "atualizacao": {
+            "$ref": "#/components/schemas/Atualizacao"
+          },
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "desde": {
+            "format": "date",
+            "title": "Desde",
+            "type": "string"
+          },
+          "hoje": {
+            "format": "date",
+            "title": "Hoje",
+            "type": "string"
+          },
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/NovidadeTema"
+            },
+            "title": "Itens",
+            "type": "array"
+          },
+          "janela_dias": {
+            "title": "Janela Dias",
+            "type": "integer"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "codigo",
+          "nome",
+          "hoje",
+          "desde",
+          "janela_dias",
+          "atualizacao",
+          "itens"
+        ],
+        "title": "NovidadesTema",
+        "type": "object"
+      },
       "Opcao": {
         "properties": {
           "rotulo": {
@@ -4490,6 +5158,115 @@
           "descricao"
         ],
         "title": "OrdemIA",
+        "type": "object"
+      },
+      "OrigemItem": {
+        "description": "Origem do item (spec 008 CA008-08): versões arquivadas (a mais recente primeiro) e o diagnóstico vigente.",
+        "properties": {
+          "diagnostico": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DiagnosticoItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "versoes": {
+            "items": {
+              "$ref": "#/components/schemas/VersaoDocumento"
+            },
+            "title": "Versoes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "versoes",
+          "diagnostico"
+        ],
+        "title": "OrigemItem",
+        "type": "object"
+      },
+      "PaginaPrioridades": {
+        "description": "`/prioridades`: a lista completa (sem o limite de 15 do bloco).",
+        "properties": {
+          "atualizacao": {
+            "$ref": "#/components/schemas/Atualizacao"
+          },
+          "hoje": {
+            "format": "date",
+            "title": "Hoje",
+            "type": "string"
+          },
+          "prioridades": {
+            "$ref": "#/components/schemas/Prioridades"
+          }
+        },
+        "required": [
+          "hoje",
+          "atualizacao",
+          "prioridades"
+        ],
+        "title": "PaginaPrioridades",
+        "type": "object"
+      },
+      "PaginaVigencias": {
+        "description": "`/vigencias`: a linha do tempo completa.",
+        "properties": {
+          "atualizacao": {
+            "$ref": "#/components/schemas/Atualizacao"
+          },
+          "hoje": {
+            "format": "date",
+            "title": "Hoje",
+            "type": "string"
+          },
+          "linha_do_tempo": {
+            "$ref": "#/components/schemas/LinhaDoTempo"
+          }
+        },
+        "required": [
+          "hoje",
+          "atualizacao",
+          "linha_do_tempo"
+        ],
+        "title": "PaginaVigencias",
+        "type": "object"
+      },
+      "PaginaZonaFranca": {
+        "description": "`/zona-franca`: todos os itens contados no bloco.",
+        "properties": {
+          "alteracoes": {
+            "items": {
+              "$ref": "#/components/schemas/ItemResumo"
+            },
+            "title": "Alteracoes",
+            "type": "array"
+          },
+          "atualizacao": {
+            "$ref": "#/components/schemas/Atualizacao"
+          },
+          "hoje": {
+            "format": "date",
+            "title": "Hoje",
+            "type": "string"
+          },
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/ItemResumo"
+            },
+            "title": "Itens",
+            "type": "array"
+          }
+        },
+        "required": [
+          "hoje",
+          "atualizacao",
+          "alteracoes",
+          "itens"
+        ],
+        "title": "PaginaZonaFranca",
         "type": "object"
       },
       "Paginacao": {
@@ -4596,6 +5373,88 @@
           "pergunta"
         ],
         "title": "Pergunta",
+        "type": "object"
+      },
+      "PlanoAcao": {
+        "description": "Bloco Plano de ação (CA008-06): abertas na ordem sugerida da 006; `minhas`: as da pessoa logada como\nacompanhante. `por_status` conta todas as ações.",
+        "properties": {
+          "acoes": {
+            "items": {
+              "$ref": "#/components/schemas/AcaoPlano"
+            },
+            "title": "Acoes",
+            "type": "array"
+          },
+          "atrasadas": {
+            "title": "Atrasadas",
+            "type": "integer"
+          },
+          "aviso": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aviso"
+          },
+          "href": {
+            "title": "Href",
+            "type": "string"
+          },
+          "href_minhas": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Href Minhas"
+          },
+          "limite": {
+            "title": "Limite",
+            "type": "integer"
+          },
+          "minhas": {
+            "items": {
+              "$ref": "#/components/schemas/AcaoPlano"
+            },
+            "title": "Minhas",
+            "type": "array"
+          },
+          "por_status": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Por Status",
+            "type": "object"
+          },
+          "total_abertas": {
+            "title": "Total Abertas",
+            "type": "integer"
+          },
+          "total_minhas": {
+            "title": "Total Minhas",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "acoes",
+          "minhas",
+          "total_abertas",
+          "total_minhas",
+          "atrasadas",
+          "por_status",
+          "limite",
+          "href",
+          "href_minhas",
+          "aviso"
+        ],
+        "title": "PlanoAcao",
         "type": "object"
       },
       "Presumido": {
@@ -5038,6 +5897,43 @@
         "title": "ResumoAlerta",
         "type": "object"
       },
+      "ResumoDescartados": {
+        "description": "Bloco Descartados (recolhido): contagem e sinalizações de prazo (spec 004 §5.4).",
+        "properties": {
+          "href": {
+            "title": "Href",
+            "type": "string"
+          },
+          "limite": {
+            "title": "Limite",
+            "type": "integer"
+          },
+          "sinalizados": {
+            "items": {
+              "$ref": "#/components/schemas/SinalizadoResumo"
+            },
+            "title": "Sinalizados",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "total_sinalizados": {
+            "title": "Total Sinalizados",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "total_sinalizados",
+          "sinalizados",
+          "limite",
+          "href"
+        ],
+        "title": "ResumoDescartados",
+        "type": "object"
+      },
       "ResumoDia": {
         "properties": {
           "contagens": {
@@ -5434,6 +6330,84 @@
         "title": "Sinalizacao",
         "type": "object"
       },
+      "SinalizadoResumo": {
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "dias": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dias de hoje até a data sinalizada",
+            "title": "Dias"
+          },
+          "href": {
+            "title": "Href",
+            "type": "string"
+          },
+          "item_id": {
+            "title": "Item Id",
+            "type": "string"
+          },
+          "relevancia_indicada": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relevancia Indicada"
+          },
+          "tipo_data": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo Data"
+          },
+          "tipo_rotulo": {
+            "title": "Tipo Rotulo",
+            "type": "string"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id",
+          "titulo",
+          "href",
+          "data",
+          "tipo_data",
+          "tipo_rotulo",
+          "dias",
+          "relevancia_indicada"
+        ],
+        "title": "SinalizadoResumo",
+        "type": "object"
+      },
       "SugestaoIA": {
         "properties": {
           "atencao": {
@@ -5525,6 +6499,58 @@
           "ordem_ia"
         ],
         "title": "SugestaoOrdem",
+        "type": "object"
+      },
+      "SugestaoZF": {
+        "properties": {
+          "beneficio_codigo": {
+            "title": "Beneficio Codigo",
+            "type": "string"
+          },
+          "beneficio_nome": {
+            "title": "Beneficio Nome",
+            "type": "string"
+          },
+          "item_href": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Href"
+          },
+          "item_titulo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Titulo"
+          },
+          "status_rotulo": {
+            "title": "Status Rotulo",
+            "type": "string"
+          },
+          "status_sugerido": {
+            "title": "Status Sugerido",
+            "type": "string"
+          }
+        },
+        "required": [
+          "beneficio_codigo",
+          "beneficio_nome",
+          "status_sugerido",
+          "status_rotulo",
+          "item_titulo",
+          "item_href"
+        ],
+        "title": "SugestaoZF",
         "type": "object"
       },
       "Tema": {
@@ -5672,6 +6698,77 @@
         "title": "VersaoAvaliacao",
         "type": "object"
       },
+      "VersaoDocumento": {
+        "properties": {
+          "capturado_em": {
+            "format": "date-time",
+            "title": "Capturado Em",
+            "type": "string"
+          },
+          "exibivel": {
+            "description": "O original abre na aba (PDF, texto, imagem); senão, baixa como arquivo",
+            "title": "Exibivel",
+            "type": "boolean"
+          },
+          "href_original": {
+            "description": "`/itens/{id}/versoes/{versao_id}/original` (HTML e tipos executáveis: anexo com sandbox)",
+            "title": "Href Original",
+            "type": "string"
+          },
+          "numero": {
+            "title": "Numero",
+            "type": "integer"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "tamanho": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tamanho"
+          },
+          "tipo_mime": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo Mime"
+          },
+          "url": {
+            "description": "Endereço do documento na fonte",
+            "title": "Url",
+            "type": "string"
+          },
+          "versao_id": {
+            "title": "Versao Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "versao_id",
+          "numero",
+          "url",
+          "sha256",
+          "capturado_em",
+          "tipo_mime",
+          "tamanho",
+          "href_original",
+          "exibivel"
+        ],
+        "title": "VersaoDocumento",
+        "type": "object"
+      },
       "VersaoHistorico": {
         "description": "Linha do histórico de versões (correção = nova versão); a mais recente primeiro.",
         "properties": {
@@ -5717,6 +6814,89 @@
           "vigente"
         ],
         "title": "VersaoHistorico",
+        "type": "object"
+      },
+      "ZonaFranca": {
+        "description": "Bloco Zona Franca / Suframa (CA008-03): Mapa da 003, sugestões pendentes, itens da trilha e alterações da LC\n214 por capítulo (até `limite` de cada; os totais levam a `href_itens`).",
+        "properties": {
+          "alteracoes": {
+            "items": {
+              "$ref": "#/components/schemas/ItemResumo"
+            },
+            "title": "Alteracoes",
+            "type": "array"
+          },
+          "beneficios": {
+            "items": {
+              "$ref": "#/components/schemas/BeneficioZF"
+            },
+            "title": "Beneficios",
+            "type": "array"
+          },
+          "href_itens": {
+            "title": "Href Itens",
+            "type": "string"
+          },
+          "href_mapa": {
+            "title": "Href Mapa",
+            "type": "string"
+          },
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/ItemResumo"
+            },
+            "title": "Itens",
+            "type": "array"
+          },
+          "limite": {
+            "title": "Limite",
+            "type": "integer"
+          },
+          "mapa_revisao": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mapa Revisao"
+          },
+          "sugestoes": {
+            "items": {
+              "$ref": "#/components/schemas/SugestaoZF"
+            },
+            "title": "Sugestoes",
+            "type": "array"
+          },
+          "total_alteracoes": {
+            "title": "Total Alteracoes",
+            "type": "integer"
+          },
+          "total_itens": {
+            "title": "Total Itens",
+            "type": "integer"
+          },
+          "total_sugestoes": {
+            "title": "Total Sugestoes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mapa_revisao",
+          "beneficios",
+          "sugestoes",
+          "total_sugestoes",
+          "itens",
+          "total_itens",
+          "alteracoes",
+          "total_alteracoes",
+          "limite",
+          "href_mapa",
+          "href_itens"
+        ],
+        "title": "ZonaFranca",
         "type": "object"
       }
     }
@@ -7022,6 +8202,7 @@
     },
     "/api/feed": {
       "get": {
+        "description": "Filtros da spec 008 (D008-13, CA008-14, CA008-22): `fonte`, `relevancia` e, só no Governo, `efeito`.",
         "operationId": "feed_api_feed_get",
         "parameters": [
           {
@@ -7065,6 +8246,67 @@
               "minimum": 1,
               "title": "Pagina",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fonte",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Fonte"
+            }
+          },
+          {
+            "in": "query",
+            "name": "relevancia",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "alta",
+                    "media",
+                    "baixa"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Relevancia"
+            }
+          },
+          {
+            "in": "query",
+            "name": "efeito",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "positivo",
+                    "negativo",
+                    "misto",
+                    "neutro",
+                    "a_avaliar"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Efeito"
             }
           }
         ],
@@ -7409,6 +8651,67 @@
         "summary": "Reclassificar",
         "tags": [
           "relevância"
+        ]
+      }
+    },
+    "/api/prioridades": {
+      "get": {
+        "operationId": "prioridades_api_prioridades_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaPrioridades"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Prioridades",
+        "tags": [
+          "dashboard"
         ]
       }
     },
@@ -8528,6 +9831,210 @@
         "summary": "Sair",
         "tags": [
           "sessão"
+        ]
+      }
+    },
+    "/api/temas/{codigo}": {
+      "get": {
+        "operationId": "novidades_tema_api_temas__codigo__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "codigo",
+            "required": true,
+            "schema": {
+              "title": "Codigo",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NovidadesTema"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Novidades Tema",
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
+    "/api/vigencias": {
+      "get": {
+        "operationId": "vigencias_api_vigencias_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaVigencias"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Vigencias",
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
+    "/api/zona-franca": {
+      "get": {
+        "operationId": "zona_franca_api_zona_franca_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaZonaFranca"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Zona Franca",
+        "tags": [
+          "dashboard"
         ]
       }
     }

@@ -23,11 +23,17 @@ import type {
   ConfirmarDescarte,
   CorpoErro,
   Dashboard,
+  NovidadesTema,
+  PaginaPrioridades,
+  PaginaVigencias,
+  PaginaZonaFranca,
   Descartados,
   DetalheItem,
   Estado,
   Feed,
   Aba,
+  Efeito,
+  NivelFiltro,
   Reclassificar,
   ResultadoDecisao,
   ResumoDia,
@@ -38,6 +44,15 @@ import type {
   ResultadoSaida,
 } from "./modelos";
 import { caminhoInterno } from "../util/url";
+
+/** Filtros do feed (spec 008 D008-13): o efeito vale só no Governo. */
+export type FiltrosFeed = {
+  aba: Aba;
+  tema?: string | null;
+  fonte?: string | null;
+  relevancia?: NivelFiltro | null;
+  efeito?: Efeito | null;
+};
 
 export class ErroApi extends Error {
   readonly status: number;
@@ -161,13 +176,21 @@ export const api = {
   estado: (s?: AbortSignal) => requisitar<Estado>("GET", "/api/estado", undefined, s),
   resumoDoDia: (s?: AbortSignal, todas = false) =>
     requisitar<ResumoDia>("GET", `/api/resumo-do-dia${todas ? "?todas=1" : ""}`, undefined, s),
-  feed: (p: { aba: Aba; tema?: string | null; pagina?: number }, s?: AbortSignal) => {
+  feed: (p: FiltrosFeed & { pagina?: number }, s?: AbortSignal) => {
     const q = new URLSearchParams({ aba: p.aba });
     if (p.tema) q.set("tema", p.tema);
+    if (p.fonte) q.set("fonte", p.fonte);
+    if (p.relevancia) q.set("relevancia", p.relevancia);
+    if (p.efeito && p.aba === "governo") q.set("efeito", p.efeito);
     if (p.pagina && p.pagina > 1) q.set("pagina", String(p.pagina));
     return requisitar<Feed>("GET", `/api/feed?${q.toString()}`, undefined, s);
   },
   dashboard: (s?: AbortSignal) => requisitar<Dashboard>("GET", "/api/dashboard", undefined, s),
+  prioridades: (s?: AbortSignal) => requisitar<PaginaPrioridades>("GET", "/api/prioridades", undefined, s),
+  vigencias: (s?: AbortSignal) => requisitar<PaginaVigencias>("GET", "/api/vigencias", undefined, s),
+  zonaFranca: (s?: AbortSignal) => requisitar<PaginaZonaFranca>("GET", "/api/zona-franca", undefined, s),
+  tema: (codigo: string, s?: AbortSignal) =>
+    requisitar<NovidadesTema>("GET", `/api/temas/${encodeURIComponent(codigo)}`, undefined, s),
   descartados: (pagina = 1, s?: AbortSignal) =>
     requisitar<Descartados>("GET", `/api/relevancia/descartados${pagina > 1 ? `?pagina=${pagina}` : ""}`, undefined, s),
   item: (id: string, s?: AbortSignal) =>

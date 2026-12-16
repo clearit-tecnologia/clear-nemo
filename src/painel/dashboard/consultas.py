@@ -51,11 +51,15 @@ def itens_alta_na_janela(con: psycopg.Connection, hoje: date, ate: date) -> list
 
 
 def diagnosticos_pendentes(con: psycopg.Connection) -> list[dict[str, Any]]:
-    """Todos os diagnósticos vigentes `aguardando_revisao` (o prazo é a data de referência da versão vigente)."""
+    """Todos os diagnósticos vigentes `aguardando_revisao` (o prazo é a data de referência da versão vigente).
+    `substitui_aprovado`: aponta para um diagnóstico anterior do item que estava aprovado ou ajustado (D008-12,
+    D006-28); anterior aguardando ou descartado não conta como substituição."""
     return con.execute(
         f"""SELECT v.diagnostico_id, v.item_id, i.titulo, v.nivel, v.data_referencia, v.vigencia_pendente, v.demo,
-                   v.criado_em
+                   v.criado_em, v.substitui_diagnostico_id,
+                   coalesce(ant.estado_revisao IN ('aprovado', 'ajustado'), false) AS substitui_aprovado
               FROM {_DIAG_VIGENTE} JOIN coleta.item i ON i.id = v.item_id
+              LEFT JOIN diagnostico.situacao ant ON ant.diagnostico_id = v.substitui_diagnostico_id
              WHERE {_DIAG_AGUARDANDO}"""
     ).fetchall()
 
@@ -78,13 +82,97 @@ def acoes_abertas_ate(con: psycopg.Connection, ate: date) -> list[dict[str, Any]
     ).fetchall()
 
 
+# ---- linha do tempo de vigências (CA008-05) ----------------------------------------------------------------
+
+# Datas tipadas da 002 de itens oficiais, fora da linha de base e não descartados pela 004 (item ainda sem
+# avaliação entra). Notícia e proposição não definem vigência (Princípio 1).
+_DATAS_DA_LINHA = """
+  FROM classificacao.datas_vigentes d
+  JOIN coleta.item i ON i.id = d.item_id
+  LEFT JOIN relevancia.vigente r ON r.item_id = d.item_id
+ WHERE i.papel = 'oficial' AND NOT i.linha_de_base AND r.relevancia_final IS DISTINCT FROM 'nao_se_aplica'"""
+LIMITE_DATAS = 500  # proteção: a página completa nunca passa disto
+
+
+def datas_da_linha_do_tempo(con: psycopg.Connection, desde: date, ate: date | None) -> list[dict[str, Any]]:
+    """Datas de `desde` até `ate` (`None`: sem fim), em ordem cronológica."""
+    return con.execute(
+        f"""SELECT d.item_id, i.titulo, d.tipo_data, d.data, d.trecho
+             {_DATAS_DA_LINHA}
+               AND d.data >= %(desde)s AND (%(ate)s::date IS NULL OR d.data <= %(ate)s)
+             ORDER BY d.data, d.tipo_data, i.titulo, d.item_id
+             LIMIT %(limite)s""",
+        {"desde": desde, "ate": ate, "limite": LIMITE_DATAS},
+    ).fetchall()
+
+
+def vigencias_nao_identificadas(con: psycopg.Connection, limite: int | None) -> tuple[list[dict[str, Any]], int]:
+    """Itens oficiais na fila de revisão da 002 por vigência não identificada (fora da linha de base, que a fila
+    agrupa à parte), os mais recentes primeiro. Devolve (itens até `limite`, total)."""
+    filtro = """FROM classificacao.fila_revisao q JOIN coleta.item i ON i.id = q.item_id
+               WHERE q.motivo = 'vigencia_nao_identificada' AND NOT q.linha_de_base AND i.papel = 'oficial'"""
+    total = con.execute(f"SELECT count(*) AS n {filtro}").fetchone()["n"]
+    itens = con.execute(
+        f"""SELECT q.item_id, i.titulo, i.publicado_em {filtro}
+             ORDER BY i.publicado_em DESC NULLS LAST, q.item_id LIMIT %(limite)s""",
+        {"limite": limite if limite is not None else LIMITE_DATAS},
+    ).fetchall()
+    return itens, total
+
+
+# ---- Zona Franca (CA008-03) --------------------------------------------------------------------------------
+
+# O mesmo recorte da aba `zona_franca` do feed da 004 (trilha da fonte ou motivo da trilha), sem os descartados e
+# sem a linha de base. Alteração da LC 214 por capítulo = item `alteracao_capitulo` da 001 na trilha.
+_ZONA_FRANCA = """
+  FROM relevancia.feed f
+ WHERE (f.trilha = 'zona_franca' OR 'trilha_zona_franca' = ANY(f.motivos))
+   AND NOT f.linha_de_base AND f.relevancia <> 'nao_se_aplica'"""
+LIMITE_ZONA_FRANCA = 500
+
+
+def itens_zona_franca(
+    con: psycopg.Connection, *, alteracoes: bool, limite: int | None
+) -> tuple[list[dict[str, Any]], int]:
+    """Itens da trilha (`alteracoes`: só as alterações da LC 214 por capítulo; senão, os demais), na ordem do feed
+    da 004. Devolve (itens até `limite`, total)."""
+    filtro = f"{_ZONA_FRANCA} AND (f.natureza = 'alteracao_capitulo') = %(alteracoes)s"
+    params = {"alteracoes": alteracoes}
+    total = con.execute(f"SELECT count(*) AS n {filtro}", params).fetchone()["n"]
+    itens = con.execute(
+        f"""SELECT f.item_id, f.titulo, f.relevancia, f.em_avaliacao, f.sinal_buscar_ato, f.fonte_nome,
+                   f.publicado_em {filtro}
+             ORDER BY {_ORDEM_FEED} LIMIT %(limite)s""",
+        params | {"limite": limite if limite is not None else LIMITE_ZONA_FRANCA},
+    ).fetchall()
+    return itens, total
+
+
+# ---- descartados (spec 004 §5.4) ---------------------------------------------------------------------------
+
+
+def descartados(con: psycopg.Connection, limite: int) -> tuple[int, int, list[dict[str, Any]]]:
+    """(total de descartados, total com sinalização de prazo, os `limite` sinalizados mais urgentes). Mesma visão
+    e mesma ordem da aba Descartados da 004."""
+    k = con.execute(
+        "SELECT count(*) AS total, count(*) FILTER (WHERE sinalizado) AS sinalizados FROM relevancia.descartados"
+    ).fetchone()
+    sinalizados = con.execute(
+        """SELECT item_id, titulo, sinalizacao_data, sinalizacao_tipo_data, sinalizacao_dias, relevancia_indicada
+             FROM relevancia.descartados WHERE sinalizado
+            ORDER BY sinalizacao_dias ASC, avaliado_em DESC, item_id LIMIT %s""",
+        (limite,),
+    ).fetchall()
+    return k["total"], k["sinalizados"], sinalizados
+
+
 # ---- temas --------------------------------------------------------------------------------------------------
 
 
 def contagens_por_tema(con: psycopg.Connection, desde: date, hoje: date) -> dict[str, dict[str, int]]:
     """Por tema, itens publicados entre `desde` e `hoje` (São Paulo), fora da linha de base: `novidades` (não
     descartados e fora de avaliação) e `em_avaliacao`."""
-    linhas = con.execute(
+    linhas = con.execute(  # `novidades` com o mesmo critério da lista da contagem (`_NOVIDADE`)
         """SELECT t.tema,
                   count(*) FILTER (WHERE NOT f.em_avaliacao AND f.relevancia <> 'nao_se_aplica') AS novidades,
                   count(*) FILTER (WHERE f.em_avaliacao) AS em_avaliacao
@@ -95,6 +183,29 @@ def contagens_por_tema(con: psycopg.Connection, desde: date, hoje: date) -> dict
         {"desde": desde, "hoje": hoje},
     ).fetchall()
     return {r["tema"]: {"novidades": r["novidades"], "em_avaliacao": r["em_avaliacao"]} for r in linhas}
+
+
+# Novidade de um tema (cartão e lista da contagem, CA008-04/20): publicada na janela (São Paulo), fora da linha de
+# base, não descartada e fora de avaliação. A contagem e a lista usam o mesmo filtro.
+_NOVIDADE = """NOT f.linha_de_base AND NOT f.em_avaliacao AND f.relevancia <> 'nao_se_aplica'
+  AND (f.publicado_em AT TIME ZONE 'America/Sao_Paulo')::date BETWEEN %(desde)s AND %(hoje)s"""
+
+
+def novidades_do_tema(con: psycopg.Connection, tema: str, desde: date, hoje: date) -> list[dict[str, Any]]:
+    """Os itens contados em `novidades` do cartão do tema, do mais recente ao mais antigo, com a última versão do
+    documento (número, id e captura); manchete e proposição não têm documento (versão `None`)."""
+    return con.execute(
+        f"""SELECT f.item_id, f.publicado_em, dv.id AS versao_id, dv.numero AS versao_numero,
+                   dv.capturado_em AS versao_capturada_em
+              FROM relevancia.feed f
+              LEFT JOIN LATERAL (SELECT v.id, v.numero, v.capturado_em
+                                   FROM coleta.documento d JOIN coleta.documento_versao v ON v.documento_id = d.id
+                                  WHERE d.item_id = f.item_id
+                                  ORDER BY v.capturado_em DESC, v.id DESC LIMIT 1) dv ON true
+             WHERE %(tema)s = ANY(f.temas) AND {_NOVIDADE}
+             ORDER BY f.publicado_em DESC NULLS LAST, f.item_id""",
+        {"tema": tema, "desde": desde, "hoje": hoje},
+    ).fetchall()
 
 
 def diagnosticos_pendentes_por_tema(con: psycopg.Connection) -> dict[str, int]:

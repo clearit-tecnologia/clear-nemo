@@ -5,9 +5,7 @@
     "ha_fonte_com_falha": false,
     "fontes_com_falha": 0
   },
-  "presumidos": [
-    "fis-d008"
-  ],
+  "presumidos": [],
   "prioridades": {
     "linhas": [
       {
@@ -34,7 +32,8 @@
           "Prazo vencido em 30/11; rebaixar exige revisão"
         ],
         "trecho": "Esta Resolução entra em vigor em 30/11/2026.",
-        "origem_acao": null
+        "origem_acao": null,
+        "substitui_anterior": false
       },
       {
         "tipo": "acao",
@@ -60,7 +59,8 @@
           "Origem: Regra RN19 · fornecedor do sistema"
         ],
         "trecho": "A obrigatoriedade em produção começa em 20/02/2027.",
-        "origem_acao": "regra_rn19"
+        "origem_acao": "regra_rn19",
+        "substitui_anterior": false
       },
       {
         "tipo": "item",
@@ -86,7 +86,8 @@
           "Trata de IBS/CBS"
         ],
         "trecho": "Esta Resolução entra em vigor em 10/12/2026.",
-        "origem_acao": null
+        "origem_acao": null,
+        "substitui_anterior": false
       },
       {
         "tipo": "diagnostico",
@@ -112,7 +113,8 @@
           "Trata de IBS"
         ],
         "trecho": "O fornecedor de órgão público passa a apropriar o crédito de IBS somente após a confirmação do recolhimento segregado.",
-        "origem_acao": null
+        "origem_acao": null,
+        "substitui_anterior": false
       }
     ],
     "total": 4,
@@ -133,7 +135,8 @@
           "href": "/itens/e643200d-f4c0-57cb-912c-c5658f8b7780",
           "publicado_em": "2026-12-06T13:00:00Z"
         },
-        "href_lista": "/feed?aba=governo&tema=locacao"
+        "href_lista": "/feed?aba=governo&tema=locacao",
+        "href_novidades": "/temas/locacao"
       },
       {
         "codigo": "notas_de_debito",
@@ -146,7 +149,8 @@
           "href": "/itens/f62b1df4-e647-5230-9593-bfdaa7d2dbfb",
           "publicado_em": "2026-12-04T13:00:00Z"
         },
-        "href_lista": "/feed?aba=governo&tema=notas_de_debito"
+        "href_lista": "/feed?aba=governo&tema=notas_de_debito",
+        "href_novidades": "/temas/notas_de_debito"
       },
       {
         "codigo": "split_payment",
@@ -159,7 +163,8 @@
           "href": "/itens/e643200d-f4c0-57cb-912c-c5658f8b7780",
           "publicado_em": "2026-12-06T13:00:00Z"
         },
-        "href_lista": "/feed?aba=governo&tema=split_payment"
+        "href_lista": "/feed?aba=governo&tema=split_payment",
+        "href_novidades": "/temas/split_payment"
       },
       {
         "codigo": "cclasstrib",
@@ -172,7 +177,8 @@
           "href": "/itens/54fdfd26-4256-5895-8d6c-a42afde81748",
           "publicado_em": "2026-12-05T13:00:00Z"
         },
-        "href_lista": "/feed?aba=governo&tema=cclasstrib"
+        "href_lista": "/feed?aba=governo&tema=cclasstrib",
+        "href_novidades": "/temas/cclasstrib"
       },
       {
         "codigo": "fornecedores_simples",
@@ -185,7 +191,8 @@
           "href": "/itens/80e356ec-6a5e-5dfd-a6da-2612e04ed586",
           "publicado_em": "2026-12-02T13:00:00Z"
         },
-        "href_lista": "/feed?aba=governo&tema=fornecedores_simples"
+        "href_lista": "/feed?aba=governo&tema=fornecedores_simples",
+        "href_novidades": "/temas/fornecedores_simples"
       },
       {
         "codigo": "compras_publicas",
@@ -198,7 +205,8 @@
           "href": "/itens/253623de-fbdf-5282-a6d2-281bd147096c",
           "publicado_em": "2026-12-03T13:00:00Z"
         },
-        "href_lista": "/feed?aba=governo&tema=compras_publicas"
+        "href_lista": "/feed?aba=governo&tema=compras_publicas",
+        "href_novidades": "/temas/compras_publicas"
       },
       {
         "codigo": "zona_franca",
@@ -211,7 +219,8 @@
           "href": "/itens/71800bbd-b6b7-5f03-860e-df66b365479a",
           "publicado_em": "2026-12-06T13:00:00Z"
         },
-        "href_lista": "/feed?aba=governo&tema=zona_franca"
+        "href_lista": "/feed?aba=governo&tema=zona_franca",
+        "href_novidades": "/temas/zona_franca"
       },
       {
         "codigo": "revenda_hardware_software",
@@ -224,7 +233,8 @@
           "href": "/itens/7654ec9a-d65b-5fbe-a229-98f783d850ae",
           "publicado_em": "2026-12-06T13:00:00Z"
         },
-        "href_lista": "/feed?aba=governo&tema=revenda_hardware_software"
+        "href_lista": "/feed?aba=governo&tema=revenda_hardware_software",
+        "href_novidades": "/temas/revenda_hardware_software"
       },
       {
         "codigo": "servicos_ti",
@@ -237,7 +247,8 @@
           "href": "/itens/9061eb8f-9f58-5388-9d37-1fd3aa63fee0",
           "publicado_em": "2026-12-05T13:00:00Z"
         },
-        "href_lista": "/feed?aba=governo&tema=servicos_ti"
+        "href_lista": "/feed?aba=governo&tema=servicos_ti",
+        "href_novidades": "/temas/servicos_ti"
       },
       {
         "codigo": "nfe",
@@ -250,7 +261,8 @@
           "href": "/itens/54fdfd26-4256-5895-8d6c-a42afde81748",
           "publicado_em": "2026-12-05T13:00:00Z"
         },
-        "href_lista": "/feed?aba=governo&tema=nfe"
+        "href_lista": "/feed?aba=governo&tema=nfe",
+        "href_novidades": "/temas/nfe"
       },
       {
         "codigo": "creditos",
@@ -263,7 +275,8 @@
           "href": "/itens/253623de-fbdf-5282-a6d2-281bd147096c",
           "publicado_em": "2026-12-03T13:00:00Z"
         },
-        "href_lista": "/feed?aba=governo&tema=creditos"
+        "href_lista": "/feed?aba=governo&tema=creditos",
+        "href_novidades": "/temas/creditos"
       }
     ],
     "recolhidos": [
@@ -274,7 +287,8 @@
         "em_avaliacao": 0,
         "diag_pendentes": 0,
         "ultimo": null,
-        "href_lista": "/feed?aba=governo&tema=nfse"
+        "href_lista": "/feed?aba=governo&tema=nfse",
+        "href_novidades": "/temas/nfse"
       },
       {
         "codigo": "transicao",
@@ -283,7 +297,8 @@
         "em_avaliacao": 0,
         "diag_pendentes": 0,
         "ultimo": null,
-        "href_lista": "/feed?aba=governo&tema=transicao"
+        "href_lista": "/feed?aba=governo&tema=transicao",
+        "href_novidades": "/temas/transicao"
       }
     ],
     "janela_dias": 7
@@ -377,6 +392,117 @@
         }
       ]
     }
+  },
+  "linha_do_tempo": {
+    "recentes": [],
+    "proximos": [
+      {
+        "item_id": "e643200d-f4c0-57cb-912c-c5658f8b7780",
+        "titulo": "Resolução CGIBS nº 47/2026 — recolhimento segregado do IBS nos contratos de locação de equipamentos",
+        "href": "/itens/e643200d-f4c0-57cb-912c-c5658f8b7780",
+        "tipo_data": "vigencia",
+        "tipo_rotulo": "Vigência",
+        "data": "2026-12-10",
+        "dias": 3,
+        "trecho": "Esta Resolução entra em vigor em 10 de dezembro de 2026."
+      }
+    ],
+    "depois": [],
+    "nao_identificadas": [
+      {
+        "item_id": "f62b1df4-e647-5230-9593-bfdaa7d2dbfb",
+        "titulo": "Ato Conjunto RFB/CGIBS nº 7/2026 — notas de débito nas faturas de locação de equipamentos",
+        "href": "/itens/f62b1df4-e647-5230-9593-bfdaa7d2dbfb"
+      }
+    ],
+    "total_proximos": 1,
+    "total_nao_identificadas": 1,
+    "janela_dias": 30,
+    "completo": false
+  },
+  "zona_franca": {
+    "mapa_revisao": 0,
+    "beneficios": [
+      {
+        "codigo": "zfm_compra_revenda_ao_ipi",
+        "nome": "IPI — compra de equipamentos para revenda na Amazônia Ocidental",
+        "tributo": "IPI",
+        "status": "em_duvida",
+        "status_rotulo": "Em dúvida",
+        "base_legal": "a preencher pelo fiscal",
+        "evidencia_verificada": null,
+        "href": "/mapa/beneficios/zfm_compra_revenda_ao_ipi"
+      }
+    ],
+    "sugestoes": [
+      {
+        "beneficio_codigo": "zfm_compra_revenda_ao_ipi",
+        "beneficio_nome": "IPI — compra de equipamentos para revenda na Amazônia Ocidental",
+        "status_sugerido": "mantido",
+        "status_rotulo": "Mantido",
+        "item_titulo": "Resolução CAS/Suframa nº 905/2026 — IPI na revenda de equipamentos na Amazônia Ocidental (fictícia)",
+        "item_href": null
+      }
+    ],
+    "total_sugestoes": 1,
+    "itens": [
+      {
+        "item_id": "7654ec9a-d65b-5fbe-a229-98f783d850ae",
+        "titulo": "Resolução CAS/Suframa nº 912/2026 — bens de informática produzidos na Zona Franca de Manaus",
+        "href": "/itens/7654ec9a-d65b-5fbe-a229-98f783d850ae",
+        "relevancia": "alta",
+        "em_avaliacao": false,
+        "sinal_buscar_ato": false,
+        "fonte_nome": "Suframa — Resoluções do CAS",
+        "publicado_em": "2026-12-06T13:00:00Z"
+      }
+    ],
+    "total_itens": 1,
+    "alteracoes": [],
+    "total_alteracoes": 0,
+    "limite": 5,
+    "href_mapa": "/mapa",
+    "href_itens": "/zona-franca"
+  },
+  "plano_acao": {
+    "acoes": [
+      {
+        "acao_id": "0b6f8d52-6a4e-5f0e-9a51-3d1f7c2e8a10",
+        "descricao": "Atualizar o cadastro de produtos no ERP",
+        "href": "/acoes/0b6f8d52-6a4e-5f0e-9a51-3d1f7c2e8a10",
+        "status": "em_andamento",
+        "status_rotulo": "Em andamento",
+        "executor": "Fornecedor do sistema",
+        "acompanhante": "admin.demo",
+        "prazo": "2026-11-27",
+        "situacao_prazo": "escalar",
+        "atrasada": true,
+        "posicao": 1,
+        "comece_por_aqui": true,
+        "motivo": "atrasada há 10 dias; esforço médio"
+      }
+    ],
+    "minhas": [],
+    "total_abertas": 1,
+    "total_minhas": 0,
+    "atrasadas": 1,
+    "por_status": {
+      "a_fazer": 0,
+      "em_andamento": 1,
+      "concluida": 1,
+      "cancelada": 1
+    },
+    "limite": 8,
+    "href": "/acoes",
+    "href_minhas": null,
+    "aviso": null
+  },
+  "descartados": {
+    "total": 4,
+    "total_sinalizados": 0,
+    "sinalizados": [],
+    "limite": 5,
+    "href": "/relevancia/descartados"
   },
   "pendencias": null,
   "saude": {

@@ -20,6 +20,7 @@ from starlette.datastructures import FormData
 from painel.acesso.autorizacao import exige
 from painel.acesso.contexto import ContextoAcesso
 from painel.acesso.perfis import Permissao
+from painel.dashboard import origem
 from painel.nucleo import tempo
 from painel.relevancia import config as rconfig
 from painel.relevancia import consultas, persistencia, servico
@@ -34,6 +35,14 @@ from painel.web.rotas import _formulario as f
 roteador = APIRouter()
 
 ABAS_TELA = ("governo", "mercado")
+ROTULOS_RELEVANCIA = (("alta", "Alta"), ("media", "Média"), ("baixa", "Baixa"))
+ROTULOS_EFEITO = (
+    ("positivo", "Positivo"),
+    ("negativo", "Negativo"),
+    ("misto", "Misto"),
+    ("neutro", "Neutro"),
+    ("a_avaliar", "A avaliar"),
+)
 JUSTIFICATIVA_MIN, JUSTIFICATIVA_MAX = 10, 1000
 LIMITE_VOLTAR = 300
 
@@ -101,7 +110,22 @@ def feed(
     aba = q.get("aba") if q.get("aba") in ABAS_TELA else "governo"
     temas = _temas(con)
     tema = q.get("tema") if q.get("tema") in {c for c, _ in temas} else None
-    r = consultas.feed(con, aba, tema, _pagina(q.get("pagina")), cfg=_cfg())
+    # Filtros da spec 008 (D008-13, CA008-14, CA008-22): valor fora das opções é ignorado, como o tema.
+    fontes = tuple(consultas.fontes_do_feed(con, aba))
+    fonte = q.get("fonte") if q.get("fonte") in {c for c, _ in fontes} else None
+    relevancia = q.get("relevancia") if q.get("relevancia") in consultas.NIVEIS_FILTRO else None
+    efeito = q.get("efeito") if aba == "governo" and q.get("efeito") in consultas.EFEITOS else None
+    r = consultas.feed(
+        con, aba, tema, _pagina(q.get("pagina")), cfg=_cfg(), fonte=fonte, relevancia=relevancia, efeito=efeito
+    )
+    filtros = [
+        CampoFiltro("tema", "Tema do Perfil Fiscal", "selecao", temas),
+        CampoFiltro("fonte", "Fonte", "selecao", fontes),
+        CampoFiltro("relevancia", "Relevância", "selecao", ROTULOS_RELEVANCIA),
+    ]
+    if aba == "governo":  # efeito só no Feed Governo (Princípio 1)
+        filtros.append(CampoFiltro("efeito", "Efeito (diagnóstico aprovado)", "selecao", ROTULOS_EFEITO))
+    valores = {"tema": tema or "", "fonte": fonte or "", "relevancia": relevancia or "", "efeito": efeito or ""}
     return renderizar(
         request,
         "feed/index.html",
@@ -110,9 +134,11 @@ def feed(
             "principais": r.principais,
             "baixa": r.baixa,
             "contagens": r.contagens,
-            "filtros": [CampoFiltro("tema", "Tema do Perfil Fiscal", "selecao", temas)],
-            "valores": {"tema": tema or ""},
-            "paginacao": _paginacao("/feed", r.paginacao, aba=aba, tema=tema),
+            "filtros": filtros,
+            "valores": valores,
+            "paginacao": _paginacao(
+                "/feed", r.paginacao, aba=aba, tema=tema, fonte=fonte, relevancia=relevancia, efeito=efeito
+            ),
             "pode_reclassificar": ctx.pode(Permissao.RECLASSIFICAR),
         },
     )
@@ -165,6 +191,7 @@ def _tela_item(request: Request, ctx: ContextoAcesso, con: psycopg.Connection, i
             "sinalizacao": d.sinalizacao,
             "sugestao_ia": d.sugestao_ia,
             "pode_reclassificar": ctx.pode(Permissao.RECLASSIFICAR),
+            "origem_item": origem.origem(con, item_id),  # 008-T07: versões, hash, captura e diagnóstico (CA008-08)
         }
         | extra,
         status=status,

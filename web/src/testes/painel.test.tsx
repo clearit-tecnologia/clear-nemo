@@ -1,6 +1,7 @@
 import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import type { Dashboard } from "../api/modelos";
+import type { Dashboard, NovidadesTema } from "../api/modelos";
 import { fixture, instalarApi, renderApp, semViolacoes, textoDoSistema } from "./apoio";
 
 const PENDENCIAS: NonNullable<Dashboard["pendencias"]> = {
@@ -58,6 +59,35 @@ describe("Painel (dashboard)", () => {
     );
   });
 
+  it("diagnóstico que substitui outro aprovado leva o selo; os demais não (CA008-21)", async () => {
+    const d = fixture<Dashboard>("dashboard_leitura");
+    const linhas = d.prioridades.linhas.map((l, i) => (i === 3 ? { ...l, substitui_anterior: true } : l));
+    await abrir({ ...d, prioridades: { ...d.prioridades, linhas } });
+    const cartoes = within(screen.getByRole("region", { name: "Prioridades da semana" })).getAllByRole("article");
+    const comSelo = cartoes.filter((c) => within(c).queryByText("substitui diagnóstico anterior"));
+    expect(comSelo).toEqual([cartoes[3]]);
+  });
+
+  it("a contagem do cartão do tema leva à lista dos mesmos itens, com fonte, versão e captura (CA008-20)", async () => {
+    const d = fixture<Dashboard>("dashboard_leitura");
+    const tema = fixture<NovidadesTema>("tema_novidades");
+    const { chamadas } = instalarApi({ "GET /api/temas/locacao": { corpo: tema } });
+    renderApp("/painel");
+    const temas = await screen.findByRole("region", { name: "Por tema" });
+    const cartao = d.temas.cartoes.find((c) => c.codigo === "locacao")!;
+    const rotulo = `${cartao.novidades} ${cartao.novidades === 1 ? "novidade" : "novidades"} em ${cartao.nome}: ver a lista`;
+    const link = within(temas).getByRole("link", { name: rotulo });
+    expect(link.getAttribute("href")).toBe("/app/temas/locacao");
+    await userEvent.click(link);
+    const lista = await screen.findByRole("list", { name: `Itens contados no cartão ${tema.nome}` });
+    expect(chamadas.some((c) => c.url === "/api/temas/locacao")).toBe(true);
+    const itens = within(lista).getAllByRole("article");
+    expect(itens).toHaveLength(tema.itens.length);
+    expect(within(lista).getAllByRole("link", { name: "Abrir na fonte" })[0]!.getAttribute("href")).toBe(tema.itens[0]!.item.url_fonte);
+    expect(within(lista).getByRole("link", { name: "Versão 2" }).getAttribute("href")).toBe(`/app/itens/${tema.itens[0]!.item.item_id}`);
+    expect(within(lista).getByText(/Sem documento arquivado/)).toBeTruthy();
+  });
+
   it("temas em cartões, recolhidos num disclosure fechado, e os dois feeds", async () => {
     const d = fixture<Dashboard>("dashboard_leitura");
     await abrir();
@@ -102,5 +132,102 @@ describe("Painel (dashboard)", () => {
     container.querySelectorAll("details").forEach((d) => (d.open = true));
     await semViolacoes(container);
     expect(textoDoSistema(container)).not.toContain("R$");
+  });
+});
+
+describe("Painel: blocos da 008 (T05, T06; React na T08)", () => {
+  it("CA008-03: Zona Franca com o Mapa em dúvida, a sugestão pendente, o item da Suframa e os links", async () => {
+    await abrir();
+    const zf = screen.getByRole("region", { name: "Zona Franca / Suframa" });
+    const mapa = within(zf).getByRole("list", { name: "Benefícios do Mapa" });
+    expect(within(mapa).getByText("Em dúvida")).toBeTruthy();
+    expect(within(mapa).getByRole("link", { name: /^IPI/ }).getAttribute("href")).toBe("/mapa/beneficios/zfm_compra_revenda_ao_ipi");
+    expect(within(zf).getByRole("link", { name: "1 sugestão de status pendente" }).getAttribute("href")).toBe("/mapa");
+    const itens = within(zf).getByRole("list", { name: "Itens da trilha Zona Franca" });
+    expect(within(itens).getByRole("link", { name: /Suframa nº 912/ }).getAttribute("href")).toMatch(/^\/app\/itens\//);
+    expect(within(zf).getByRole("link", { name: "Ver os 1 itens da trilha" }).getAttribute("href")).toBe("/app/zona-franca");
+  });
+
+  it("CA008-05: linha do tempo com os próximos 30 dias, a vigência não identificada e o link da página completa", async () => {
+    await abrir();
+    const lt = screen.getByRole("region", { name: "Linha do tempo de vigências" });
+    const proximos = within(lt).getByRole("list", { name: "Próximos 30 dias" });
+    expect(within(proximos).getByText("10/12/2026")).toBeTruthy();
+    expect(within(proximos).getByText(/em 3 dias/)).toBeTruthy();
+    expect(within(lt).getByRole("heading", { name: "Vigência não identificada (1)" })).toBeTruthy();
+    expect(within(lt).getByRole("link", { name: "Ver a linha do tempo completa" }).getAttribute("href")).toBe("/app/vigencias");
+    expect(within(lt).queryByRole("heading", { name: "Depois" })).toBeNull(); // só na página completa
+  });
+
+  it("CA008-06: plano de ação com status, responsável, prazo, atrasada em texto e ícone, e o filtro minhas ações", async () => {
+    await abrir();
+    const pl = screen.getByRole("region", { name: "Plano de ação" });
+    const lista = within(pl).getByRole("list", { name: "Ações na ordem sugerida de início" });
+    const [primeira] = within(lista).getAllByRole("listitem");
+    expect(within(primeira!).getByText("Comece por aqui")).toBeTruthy();
+    expect(within(primeira!).getByText("Em andamento")).toBeTruthy();
+    expect(within(primeira!).getByText("Atrasada")).toBeTruthy();
+    expect(primeira!.querySelector('[aria-hidden="true"]')?.textContent).toContain("⚠");
+    expect(primeira!.textContent).toContain("Prazo: 27/11/2026");
+    expect(primeira!.textContent).toContain("Responsável: Fornecedor do sistema");
+
+    const minhas = within(pl).getByRole("button", { name: "Minhas ações (0)" });
+    expect(minhas.getAttribute("aria-pressed")).toBe("false");
+    await userEvent.click(minhas);
+    expect(minhas.getAttribute("aria-pressed")).toBe("true");
+    expect(within(pl).getByText("Nenhuma ação aberta com você como acompanhante.")).toBeTruthy();
+  });
+
+  it("descartados recolhido com a contagem e o link para a aba da 004, sem botões de decisão", async () => {
+    await abrir();
+    const ds = screen.getByRole("region", { name: "Descartados" });
+    const det = ds.querySelector("details") as HTMLDetailsElement;
+    expect(det.open).toBe(false);
+    expect(within(ds).getByText("4 descartados")).toBeTruthy();
+    det.open = true;
+    expect(within(ds).getByRole("link", { name: "Ver os descartados" }).getAttribute("href")).toBe("/app/descartados");
+    expect(within(ds).queryByRole("button")).toBeNull();
+  });
+
+  it("Prioridades: com mais linhas que o limite, o bloco leva a /prioridades", async () => {
+    const d = fixture<Dashboard>("dashboard_leitura");
+    await abrir({ ...d, prioridades: { ...d.prioridades, total: d.prioridades.linhas.length + 5 } });
+    const pr = screen.getByRole("region", { name: "Prioridades da semana" });
+    const link = within(pr).getByRole("link", { name: /^Ver todas as \d+ prioridades$/ });
+    expect(link.getAttribute("href")).toBe("/app/prioridades");
+  });
+});
+
+describe("Páginas completas da 008", () => {
+  it("/prioridades lista todas as prioridades, na ordem do servidor", async () => {
+    instalarApi();
+    const { container } = renderApp("/prioridades");
+    expect(await screen.findByRole("heading", { level: 1, name: "Prioridades da semana" })).toBeTruthy();
+    const lista = await screen.findByRole("list", { name: "Prioridades da semana" });
+    const p = fixture<{ prioridades: { linhas: unknown[] } }>("pagina_prioridades");
+    expect(within(lista).getAllByRole("article")).toHaveLength(p.prioridades.linhas.length);
+    await semViolacoes(container);
+  });
+
+  it("/vigencias mostra recentes, próximos, depois e não identificada", async () => {
+    instalarApi();
+    const { container } = renderApp("/vigencias");
+    expect(await screen.findByRole("heading", { level: 1, name: "Linha do tempo de vigências" })).toBeTruthy();
+    for (const nome of ["Últimos 30 dias", "Próximos 30 dias", "Depois", "Vigência não identificada"]) {
+      expect(await screen.findByRole("list", { name: nome })).toBeTruthy();
+    }
+    expect(screen.getByText(/há 7 dias/)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Ver a linha do tempo completa" })).toBeNull();
+    await semViolacoes(container);
+    expect(textoDoSistema(container)).not.toContain("R$");
+  });
+
+  it("/zona-franca lista os itens contados no bloco", async () => {
+    instalarApi();
+    const { container } = renderApp("/zona-franca");
+    const lista = await screen.findByRole("list", { name: "Itens da trilha Zona Franca" });
+    expect(within(lista).getByRole("link", { name: /Suframa nº 912/ })).toBeTruthy();
+    expect(screen.getByText("Nenhuma alteração de capítulo.")).toBeTruthy();
+    await semViolacoes(container);
   });
 });

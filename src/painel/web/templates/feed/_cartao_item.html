@@ -4,10 +4,15 @@
   marcas, presumidos e a Sugestão da IA (recomendação; nunca altera relevância nem ordem, D004-13).
   Campos novos opcionais com fallback: razoes → [motivo_texto]; trechos → []; fonte_orgao → fonte_nome;
   capturado_em, url_fonte, diagnostico_id, diagnostico_estado.
+  Spec 008 (T03): efeito e pendências do diagnóstico aprovado (só oficial, CA008-14); em fonte complementar, o aviso
+  "fonte complementar — não fundamenta diagnóstico" e o indicador do ato oficial (CA008-02); em proposição, o selo
+  "Congresso — ainda não é norma", a situação e o último evento de tramitação (CA008-15).
 -#}
 {%- from "componentes/decisao.html" import marca_relevancia, texto_prazo, razoes_lista, linha_fonte, trechos_lista, o_que_fazer_item -%}
 {%- from "componentes/relevancia.html" import ROTULOS_MARCA -%}
 {%- from "componentes/presumidos.html" import selo_presumido -%}
+{%- from "componentes/selos.html" import selo -%}
+{%- set ROTULO_EFEITO = {'positivo': 'Positivo', 'negativo': 'Negativo', 'misto': 'Misto', 'neutro': 'Neutro', 'a_avaliar': 'A avaliar'} -%}
 {%- set h = nivel_titulo if nivel_titulo is defined and nivel_titulo else 3 %}
 {%- set rel = (item.relevancia.value if item.relevancia.value is defined else item.relevancia) %}
 {%- set papel = (item.papel.value if item.papel.value is defined else item.papel) %}
@@ -26,7 +31,29 @@
     </h{{ h }}>
     <p class="cartao-decisao__prazo">{{ texto_prazo(item.data_referencia, item.tipo_data, item.dias_ate_data) }}</p>
   </div>
+  {%- if item.congresso is defined and item.congresso %}
+  <p class="cartao-decisao__congresso">{{ selo('Congresso — ainda não é norma', 'aviso') }}
+    {%- if item.congresso.situacao %} <span>Situação: <span class="trecho-fonte">{{ item.congresso.situacao }}</span></span>{% endif %}
+    {%- if item.congresso.evento %} <span>Último evento{% if item.congresso.evento_em %} (<time datetime="{{ item.congresso.evento_em.isoformat() }}">{{ item.congresso.evento_em|data }}</time>){% endif %}: <span class="trecho-fonte">{{ item.congresso.evento }}</span></span>{% endif %}
+  </p>
+  {%- endif %}
   {{ razoes_lista(razoes) }}
+  {%- if item.efeito is defined and item.efeito %}
+  <div class="cartao-decisao__efeito">
+    <p><strong>Efeito (diagnóstico aprovado):</strong> {{ ROTULO_EFEITO.get(item.efeito, item.efeito) }}</p>
+    {%- if item.pendencias_efeito %}
+    <ul class="cartao-decisao__pendencias" aria-label="Pendências da avaliação do efeito">
+      {%- for p in item.pendencias_efeito %}<li>{{ p }}</li>{% endfor %}
+    </ul>
+    {%- endif %}
+  </div>
+  {%- endif %}
+  {%- if papel == 'complementar' %}
+  <p class="cartao-decisao__complementar">Fonte complementar — não fundamenta diagnóstico ·
+    {%- if item.ato_oficial == 'encontrado' and item.ato_oficial_item_id %} <a href="/itens/{{ item.ato_oficial_item_id|urlencode }}">Ato oficial encontrado</a>
+    {%- else %} Buscando o ato oficial{% endif %}
+  </p>
+  {%- endif %}
   {{ o_que_fazer_item(item) }}
   {{ linha_fonte(orgao ~ (' · complementar' if papel == 'complementar' else ''), item.publicado_em, capturado, url) }}
   {{ trechos_lista(trechos) }}

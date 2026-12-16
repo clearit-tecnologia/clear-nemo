@@ -1,0 +1,124 @@
+{
+  "hoje": "2026-12-07",
+  "atualizacao": {
+    "atualizado_em": null,
+    "ha_fonte_com_falha": false,
+    "fontes_com_falha": 0
+  },
+  "prioridades": {
+    "linhas": [
+      {
+        "tipo": "diagnostico",
+        "tipo_rotulo": "Diagnóstico",
+        "ref_id": "5a0487e4-5ffb-4e54-9893-2f07089cff99",
+        "titulo": "Resolução CGIBS nº 38/2026 — apuração assistida do IBS",
+        "href": "/revisao/5a0487e4-5ffb-4e54-9893-2f07089cff99",
+        "prazo": "2026-11-30",
+        "tipo_prazo": null,
+        "dias_ate_prazo": -7,
+        "atrasada": true,
+        "relevancia": "alta",
+        "criado_em": "2026-12-07T14:29:58.832301Z",
+        "motivo": "Pré-diagnóstico aguardando revisão",
+        "status": "aguardando_revisao",
+        "item_id": "ceacefe1-0d20-516c-adfd-ad386e85a6f2",
+        "item_href": "/itens/ceacefe1-0d20-516c-adfd-ad386e85a6f2",
+        "acompanhante": null,
+        "em_avaliacao": false,
+        "demo": true,
+        "razoes": [
+          "Pré-diagnóstico aguardando sua revisão desde hoje",
+          "Prazo vencido em 30/11; rebaixar exige revisão"
+        ],
+        "trecho": "Esta Resolução entra em vigor em 30/11/2026.",
+        "origem_acao": null,
+        "substitui_anterior": false
+      },
+      {
+        "tipo": "acao",
+        "tipo_rotulo": "Ação",
+        "ref_id": "3ed2be66-a007-4a99-b39c-96487b27391d",
+        "titulo": "Confirmar com o fornecedor do sistema fiscal a adequação à NT 2025.002 versão 1.40",
+        "href": "/acoes/3ed2be66-a007-4a99-b39c-96487b27391d",
+        "prazo": "2026-12-02",
+        "tipo_prazo": "prazo_acao",
+        "dias_ate_prazo": -5,
+        "atrasada": true,
+        "relevancia": "alta",
+        "criado_em": "2026-12-07T14:30:03.873110Z",
+        "motivo": "Ação atrasada",
+        "status": "em_andamento",
+        "item_id": "54fdfd26-4256-5895-8d6c-a42afde81748",
+        "item_href": "/itens/54fdfd26-4256-5895-8d6c-a42afde81748",
+        "acompanhante": "admin.demo",
+        "em_avaliacao": false,
+        "demo": false,
+        "razoes": [
+          "Atrasada há 5 dias",
+          "Origem: Regra RN19 · fornecedor do sistema"
+        ],
+        "trecho": "A obrigatoriedade em produção começa em 20/02/2027.",
+        "origem_acao": "regra_rn19",
+        "substitui_anterior": false
+      },
+      {
+        "tipo": "item",
+        "tipo_rotulo": "Item normativo",
+        "ref_id": "e643200d-f4c0-57cb-912c-c5658f8b7780",
+        "titulo": "Resolução CGIBS nº 47/2026 — recolhimento segregado do IBS nos contratos de locação de equipamentos",
+        "href": "/itens/e643200d-f4c0-57cb-912c-c5658f8b7780",
+        "prazo": "2026-12-10",
+        "tipo_prazo": "vigencia",
+        "dias_ate_prazo": 3,
+        "atrasada": false,
+        "relevancia": "alta",
+        "criado_em": "2026-12-07T14:29:57.948278Z",
+        "motivo": "Vigência em até 30 dias (RN22)",
+        "status": null,
+        "item_id": "e643200d-f4c0-57cb-912c-c5658f8b7780",
+        "item_href": null,
+        "acompanhante": null,
+        "em_avaliacao": false,
+        "demo": false,
+        "razoes": [
+          "Vigência em 3 dias (10/12/2026)",
+          "Trata de IBS/CBS"
+        ],
+        "trecho": "Esta Resolução entra em vigor em 10/12/2026.",
+        "origem_acao": null,
+        "substitui_anterior": false
+      },
+      {
+        "tipo": "diagnostico",
+        "tipo_rotulo": "Diagnóstico",
+        "ref_id": "e53f7da0-05d1-4780-86c5-9d0a4b410d31",
+        "titulo": "Resolução CGIBS nº 41/2026 — split payment nas compras públicas",
+        "href": "/revisao/e53f7da0-05d1-4780-86c5-9d0a4b410d31",
+        "prazo": "2027-07-06",
+        "tipo_prazo": null,
+        "dias_ate_prazo": 211,
+        "atrasada": false,
+        "relevancia": "baixa",
+        "criado_em": "2026-12-07T14:29:58.676699Z",
+        "motivo": "Pré-diagnóstico aguardando revisão",
+        "status": "aguardando_revisao",
+        "item_id": "253623de-fbdf-5282-a6d2-281bd147096c",
+        "item_href": "/itens/253623de-fbdf-5282-a6d2-281bd147096c",
+        "acompanhante": null,
+        "em_avaliacao": false,
+        "demo": true,
+        "razoes": [
+          "Pré-diagnóstico aguardando sua revisão desde hoje",
+          "Trata de IBS"
+        ],
+        "trecho": "O fornecedor de órgão público passa a apropriar o crédito de IBS somente após a confirmação do recolhimento segregado.",
+        "origem_acao": null,
+        "substitui_anterior": false
+      }
+    ],
+    "total": 4,
+    "limite": 4,
+    "janela_dias": 7,
+    "aviso_acoes": null
+  }
+}

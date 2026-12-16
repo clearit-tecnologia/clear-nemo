@@ -1,8 +1,9 @@
 """Montagem do "Resumo do dia" (`GET /api/resumo-do-dia`): lê as visões das features num retrato coerente e entrega
 os dados às funções puras de `frases`. Nada aqui chama IA.
 
-- PRESUMIDO(prod-resumo-janela): a janela começa no `ultimo_uso_em` da sessão **anterior** da mesma pessoa
-  (`ator_id`) em `acesso.sessao`; sem sessão anterior, nas últimas 24 h.
+- Janela (DSH-12, Kaike 15/12/2026, "como implementado"): começa no `ultimo_uso_em` da sessão **anterior** da
+  mesma pessoa (`ator_id`) em `acesso.sessao`; sem sessão anterior, nas últimas 24 h. O aviso de informações
+  novas (`/api/estado`) não toca a sessão, então a janela parte do último uso real.
 - A saudação usa o relógio injetável, no horário de São Paulo.
 - Leitura numa transação `REPEATABLE READ, READ ONLY` (como o Dashboard): todos os blocos do mesmo instante.
 """
@@ -25,17 +26,9 @@ from painel.nucleo import tempo
 from painel.nucleo.tempo import Relogio
 from painel.relevancia.consultas import ItemFeed, itens_por_id
 from painel.resumo_dia import frases as fr
-from painel.web import presumidos
 from painel.web.presumidos import Presumido
 
 log = logging.getLogger(__name__)
-
-PRESUMIDO_JANELA = "prod-resumo-janela"
-presumidos.registrar(
-    PRESUMIDO_JANELA,
-    "Resumo do dia: conta o que mudou desde o último uso da sessão anterior da mesma pessoa; sem sessão anterior, "
-    "as últimas 24 horas.",
-)
 
 JANELA_PADRAO = timedelta(hours=24)
 LIMITE_LINHAS = 50  # por bloco; o resumo mostra no máximo `frases.MAX_FRASES`
@@ -72,7 +65,7 @@ class ResumoDia:
 
 
 def inicio_janela(con: psycopg.Connection, ctx: ContextoAcesso, agora: datetime) -> tuple[datetime, bool]:
-    """PRESUMIDO(prod-resumo-janela). Devolve (início, veio da sessão anterior?)."""
+    """Janela do DSH-12. Devolve (início, veio da sessão anterior?)."""
     linha = con.execute(
         """SELECT s.ultimo_uso_em
              FROM acesso.sessao s JOIN acesso.sessao atual ON atual.id = %(sessao)s
@@ -305,6 +298,6 @@ def montar(con: psycopg.Connection, ctx: ContextoAcesso, *, relogio: Relogio, to
         ha_mais=ha_mais,
         total_frases=total,
         vazio_texto=None if exibidas else fr.VAZIO_TEXTO,
-        presumidos=[presumidos.PRESUMIDOS[PRESUMIDO_JANELA]],
+        presumidos=[],
         contagens=numeros,
     )

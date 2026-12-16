@@ -19,6 +19,10 @@ const ROTAS_SPA: ReadonlyArray<[RegExp, (m: RegExpExecArray) => string]> = [
   [/^\/alertas\/?$/, () => "/alertas"],
   [/^\/alertas\/([^/]+)\/?$/, (m) => `/alertas/${m[1]}`],
   [/^\/chat\/?$/, () => "/chat"],
+  [/^\/temas\/([^/]+)\/?$/, (m) => `/temas/${m[1]}`],
+  [/^\/prioridades\/?$/, () => "/prioridades"],
+  [/^\/vigencias\/?$/, () => "/vigencias"],
+  [/^\/zona-franca\/?$/, () => "/zona-franca"],
 ];
 
 export function destino(href: string): Destino {

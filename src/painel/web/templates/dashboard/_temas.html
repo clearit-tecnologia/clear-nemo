@@ -10,7 +10,7 @@
     <li class="cartao cartao-tema" aria-labelledby="tema-{{ c.codigo }}-titulo">
       <h3 class="cartao__titulo" id="tema-{{ c.codigo }}-titulo"><a href="{{ c.href_lista }}">{{ c.nome }}</a></h3>
       <ul class="cartao-tema__contagens">
-        <li><a href="{{ c.href_lista }}"><strong>{{ c.novidades|numero_br }}</strong> {{ 'novidade' if c.novidades == 1 else 'novidades' }}<span class="sr-only"> em {{ c.nome }}</span></a></li>
+        <li><a href="{{ c.href_novidades or c.href_lista }}"><strong>{{ c.novidades|numero_br }}</strong> {{ 'novidade' if c.novidades == 1 else 'novidades' }}<span class="sr-only"> em {{ c.nome }}</span></a></li>
         {%- if c.em_avaliacao %}<li><strong>{{ c.em_avaliacao|numero_br }}</strong> em avaliação</li>{% endif %}
         {%- if c.diag_pendentes %}<li><strong>{{ c.diag_pendentes|numero_br }}</strong> {{ 'diagnóstico pendente' if c.diag_pendentes == 1 else 'diagnósticos pendentes' }}</li>{% endif %}
       </ul>
