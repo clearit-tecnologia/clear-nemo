@@ -113,6 +113,7 @@ numeração do plano.
 - **Testes:** despachante parado → o vigia envia 1 alerta direto e o despachante não duplica ao voltar;
   `processo_retomado`, `fila.normalizada` e `ia.normalizada` encerram os episódios.
 - **Depende de / bloqueio:** T01
+- **Resultado (16/12/2026):** Extensão em alertas/vigia.py via CLI, sem editar a coleta. Normalização de fila e processo, entrega isolada e deduplicação no retorno. 11 testes passaram.
 
 ### T08 — Processo `despachante` (motor, agenda, entregador; locks; batimentos) + Compose
 - **Entrega / CA:** base; 08 (regressão)

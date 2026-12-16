@@ -128,7 +128,7 @@ def gravar(
         )
     ligar_eventos(con, alerta_id, evento_ids)
     if criado and not a.previa:
-        quando = regras.momento_entrega(a.lista, a.categoria, agora)
+        quando = agora if a.tipo_alerta == "despachante_parado" else regras.momento_entrega(a.lista, a.categoria, agora)
         assinatura = listas.assinatura(con, a.lista)
         for canal in canais:
             con.execute(
@@ -843,6 +843,13 @@ def _relevancia_alta(
 def _tratar(
     con: psycopg.Connection, ev: Mapping[str, Any], agora: datetime, grupos: dict[str, _Grupo], fechar_janelas: bool
 ) -> str | None:
+    if ev["tipo"] == "coleta.processo_parado" and ev["payload"]["processo"] == "despachante":
+        if con.execute(
+            """SELECT 1 FROM alertas.alerta_evento x JOIN alertas.alerta a ON a.id=x.alerta_id
+                      WHERE x.evento_id=%s AND a.tipo_alerta='despachante_parado'""",
+            (ev["id"],),
+        ).fetchone():
+            return "deduplicado"
     if ev["tipo"] == "coleta.item_criado" and ev["payload"].get("fonte_codigo"):
         # Item novo encerra o episódio de silêncio da fonte, sem aviso (plano §6.1).
         if _encerrar(con, f"silencio:{ev['payload']['fonte_codigo']}", ev["id"], agora) is not None:

@@ -167,7 +167,7 @@ def _cmd_coletor_executar(args: argparse.Namespace) -> int:
 
 
 def _cmd_vigia_executar(args: argparse.Namespace) -> int:
-    from painel.coleta import vigia
+    from painel.alertas import vigia
     from painel.nucleo.tempo import RelogioSistema
 
     vigia.executar_laco(_url_banco(), RelogioSistema())
