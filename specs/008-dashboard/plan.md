@@ -34,7 +34,7 @@ Status: **aprovado em 15/12/2026** (Kaike; v2, revisão de 15/12/2026) · Spec: 
   pendências por perfil. "Hoje" vem de `nucleo.tempo` (São Paulo, relógio injetável).
 - **Interface oficial: React** (`/app`) sobre `GET /api/dashboard`, `/api/feed`, `/api/itens/{id}` e
   `/api/resumo-do-dia` (Kaike, 15/12/2026). A regra fica toda no Python (`servico.montar`); o React só exibe.
-  As telas Jinja2 da demo continuam até o React cobrir todos os blocos e então saem (ADR-100).
+  As telas Jinja2 do dashboard saíram em 16/12/2026 (T12); os endereços antigos redirecionam ao React (ADR-100).
 - **Página do item** (`/itens/{id}`, também na API) é o destino único da rastreabilidade (CA008-08).
 - **Toda contagem leva à lista** que a compõe (RNF24, CA008-20).
 - **Sem R$ e sem biblioteca de gráficos.** Textos literais de fonte marcados com `trecho-fonte`; o teste varre
@@ -55,7 +55,7 @@ Status: **aprovado em 15/12/2026** (Kaike; v2, revisão de 15/12/2026) · Spec: 
 | 6 Plano de ação | Fora do dashboard (a tela da 006 existe em `/acoes`) | Novo: bloco com a ordem da 006 e "Comece por aqui" |
 | 7 Descartados | Tela própria (`/relevancia/descartados` e React) | Novo: bloco recolhido no dashboard com a contagem e as sinalizações de prazo |
 | 8 Saúde da coleta | Real, com fontes em silêncio | Mantém |
-| 9 Pendências (DSH-11) | Real, só administradoras | Mantém |
+| 9 Pendências (DSH-11) | Real, só administradoras | Ajustar: cada contagem leva à lista dos itens (`/api/pendencias/{tipo}`, CA008-17; T13) |
 | Página do item | `/itens/{id}` (Jinja2 e React), versões | Ajustar: rota do original arquivado em sandbox (CA008-08) |
 | "Atualizado em" e aviso de falha | Na `base.html` e no React | Mantém |
 | Aviso de informações novas | `/api/estado` + `BarraAtualizacao.tsx` | Conferir que a consulta não renova a sessão |
@@ -215,8 +215,8 @@ abaixo de 40 rem; verificado por Playwright + axe nos dois temas.
 
 **ADR-100 React como interface oficial** (novo; Kaike, 15/12/2026). O React em `web/` consome a API `/api`
 (OpenAPI versionado). Toda regra fica no Python; o React não calcula ordem, janela nem contagem. As telas Jinja2
-do dashboard saem quando o React cobrir os 10 blocos (T12). O ADR-01 do plano 010, que descartou SPA, precisa
-ser revisto pelo responsável pela 010.
+do dashboard saíram em 16/12/2026 (T12): `/`, `/prioridades`, `/vigencias`, `/zona-franca`, `/temas/{codigo}` e
+`/pendencias/{tipo}` redirecionam (303) para `/app`. O ADR-01 do plano 010 foi revisto pelo responsável (Kaike).
 
 **ADR-99 Regras em Python, sem funções SQL** (revisto). A demo pôs consultas e regras em Python, com "hoje"
 explícito e funções puras testáveis; a 009 reusa o serviço. Alternativa descartada: schema `dashboard` com

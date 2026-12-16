@@ -64,7 +64,7 @@ def test_rotas_do_app_declaram_permissao(banco):
 
 
 def test_link_para_a_nova_interface_no_layout(banco):
-    resposta = cliente(banco.url_app).get("/")
+    resposta = cliente(banco.url_app).get("/feed")
     assert resposta.status_code == 200
     assert 'href="/app">Experimentar a nova interface</a>' in resposta.text
 

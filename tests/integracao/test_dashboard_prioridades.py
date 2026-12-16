@@ -29,7 +29,6 @@ pytestmark = pytest.mark.integracao
 HOJE = tempo.hoje_local(RelogioFalso(INICIO))
 # As ações da semente 006 vencem em 10 e 12 dias: seis dias depois, as duas entram na janela com a atrasada RN19.
 DEPOIS = HOJE + timedelta(days=6)
-SELO = "substitui diagnóstico anterior"
 
 
 @pytest.fixture
@@ -122,12 +121,9 @@ def test_selo_no_dashboard_e_lista_completa(com_substituicoes):
     banco, substituto, _comum = com_substituicoes
     c = ClienteWeb(app_de_teste(banco.url_app))
     assert c.entrar("ana").status_code == 303
-    html = c.get("/").text
-    bloco = html[html.index('id="bloco-prioridades"') : html.index('id="bloco-feed-governo"')]
-    assert bloco.count(SELO) == 1 and f'href="/revisao/{substituto}"' in bloco
-    pagina = c.get("/prioridades")
-    assert pagina.status_code == 200 and "faixa-atualizacao" in pagina.text and pagina.text.count(SELO) == 1
-    assert "Mostrando" not in pagina.text
+    bloco = c.get("/api/dashboard").json()["prioridades"]["linhas"]
+    marcadas = [ln for ln in bloco if ln["substitui_anterior"]]
+    assert [ln["href"] for ln in marcadas] == [f"/revisao/{substituto}"]
     api = c.get("/api/prioridades")
     assert api.status_code == 200
     dados = api.json()
@@ -139,5 +135,4 @@ def test_selo_no_dashboard_e_lista_completa(com_substituicoes):
 
 def test_prioridades_exige_sessao(semeado):
     c = ClienteWeb(app_de_teste(semeado.url_app))
-    assert c.get("/prioridades").status_code in (303, 401)
     assert c.get("/api/prioridades").status_code == 401

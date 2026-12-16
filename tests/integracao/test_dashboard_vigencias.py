@@ -60,9 +60,9 @@ def test_ca008_05_bloco_do_dashboard(semeado):
     assert SEM_VIGENCIA not in {d.item_id for d in linha.proximos}
     assert linha.total_nao_identificadas >= 1
 
-    html = _cliente(semeado).get("/").text
-    assert 'id="bloco-vigencias"' in html and 'href="#bloco-vigencias"' in html
-    assert f'href="/itens/{SEM_VIGENCIA}"' in html and 'href="/vigencias"' in html
+    lt = _cliente(semeado).get("/api/dashboard").json()["linha_do_tempo"]
+    assert f"/itens/{SEM_VIGENCIA}" in {s["href"] for s in lt["nao_identificadas"]}
+    assert [d["item_id"] for d in lt["proximos"]] == [d.item_id for d in linha.proximos]
 
 
 def test_pagina_e_api_completas(semeado):
@@ -76,11 +76,6 @@ def test_pagina_e_api_completas(semeado):
     assert SEM_VIGENCIA in {s["item_id"] for s in lt["nao_identificadas"]}
     assert len(lt["nao_identificadas"]) == lt["total_nao_identificadas"]
     assert all(d["dias"] < 0 for d in lt["recentes"]) and all(d["dias"] > 30 for d in lt["depois"])
-
-    html = c.get("/vigencias").text
-    assert "faixa-atualizacao" in html and "Vigência não identificada" in html
-    assert "Entraram em vigor nos últimos 30 dias" in html and "Depois" in html
-    assert f'href="/itens/{ALTA}"' in html
 
     painel = c.get("/api/dashboard").json()
     assert painel["linha_do_tempo"]["completo"] is False
@@ -99,4 +94,3 @@ def test_item_da_linha_de_base_fica_fora(semeado):
 def test_sem_sessao_401_e_redireciona(semeado):
     c = ClienteWeb(app_de_teste(semeado.url_app))
     assert c.get("/api/vigencias").status_code == 401
-    assert c.get("/vigencias").status_code in (303, 401)

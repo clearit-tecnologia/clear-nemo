@@ -257,6 +257,14 @@ marcador `PRESUMIDO(fis-d008)` do código e o selo da tela.
 - **Testes:** as rotas Jinja2 do dashboard deixam de existir (`GET /` leva ao React); `/saude` continua como
   healthcheck do Compose; toda a suíte passa sem os testes removidos, com os CAs cobertos pela API e pelo React.
 - **Depende de / bloqueio:** T08, T09, T13
+- **Resultado (16/12/2026):**
+  - `GET /`, `/prioridades`, `/vigencias`, `/zona-franca`, `/temas/{codigo}` e `/pendencias/{tipo}` só
+    redirecionam (303) para a tela equivalente em `/app`, com a mesma consulta. Os endereços continuam válidos
+    para favoritos, links de alerta e os `href` da API, e exigem sessão como antes.
+  - Saíram os templates `dashboard/*`, exceto `_origem_item.html`, que a página do item (`/itens/{id}`, da 004)
+    ainda inclui. `/feed` e `/itens/{id}` continuam em Jinja2: são telas da 004.
+  - Os testes de integração do dashboard passaram a ler a API (`/api/dashboard`, `/api/prioridades`, ...). Os
+    testes de sessão de `test_web_acesso.py` usam `/feed` no lugar de `/`.
 
 ### T13 — Testes de aceite dos blocos que a demo já implementou (API e React)
 - **Entrega / CA:** 07, 12, 17, 18, 19, 23
@@ -274,6 +282,13 @@ marcador `PRESUMIDO(fis-d008)` do código e o selo da tela.
   - CA008-23 (integração + React): 2 itens `alta` novos e 1 ação vencendo desde a última visita → uma frase para
     cada, sem R$, cada uma com link para o item ou a ação.
 - **Depende de / bloqueio:** —
+- **Resultado (16/12/2026):** `tests/integracao/test_dashboard_aceite.py` (um teste por CA, pela API, com os
+  cenários montados no banco) e `web/src/testes/painel.test.tsx`.
+  - CA008-17 tinha uma lacuna: só as fontes tinham destino. Agora toda linha do cartão leva à lista dos itens que
+    a compõem: `GET /api/pendencias/{tipo}` (só administradoras; 403 para leitura) e a tela
+    `/app/pendencias/:tipo`. O tamanho da lista é igual à contagem do cartão.
+  - CA008-07 e CA008-12 em e2e: o CA008-12 já está em `tests/e2e/test_dashboard_a11y.py`; o "Atualizado em" em
+    e2e fica para quando o Playwright chegar (010-T12). Pela API, todas as rotas da 008 conferem o aviso.
 
 ## Cobertura dos critérios de aceite
 

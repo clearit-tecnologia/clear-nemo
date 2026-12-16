@@ -58,10 +58,10 @@ def test_ca008_04_e_20_contagem_igual_a_lista_em_todos_os_temas(semeado):
     cheio = next(x for x in cartoes if x.novidades)
     dados = c.get(f"/api/temas/{cheio.codigo}").json()
     assert len(dados["itens"]) == cheio.novidades and dados["atualizacao"]
-    html = c.get(f"/temas/{cheio.codigo}").text
-    assert "faixa-atualizacao" in html and html.count("Abrir na fonte") == cheio.novidades
-    painel = c.get("/").text
-    assert f'href="/temas/{cheio.codigo}"' in painel
+    assert all(n["item"]["url_fonte"] for n in dados["itens"])  # "Abrir na fonte" em cada um
+    painel = c.get("/api/dashboard").json()["temas"]
+    cartao = next(x for x in painel["cartoes"] if x["codigo"] == cheio.codigo)
+    assert cartao["href_novidades"] == f"/temas/{cheio.codigo}" and cartao["novidades"] == cheio.novidades
 
 
 def test_versao_do_documento_na_lista(semeado):
@@ -93,13 +93,13 @@ def test_versao_do_documento_na_lista(semeado):
             x for x in servico.novidades_tema(con, cheio.codigo, hoje=HOJE).itens if x.item.item_id == primeiro.item_id
         )
     assert n.versao_numero == 2 and n.versao_capturada_em is not None
-    html = _cliente(semeado).get(f"/temas/{cheio.codigo}").text
-    assert f'href="/itens/{primeiro.item_id}">Versão 2</a>' in html
+    dados = _cliente(semeado).get(f"/api/temas/{cheio.codigo}").json()
+    api = next(x for x in dados["itens"] if x["item"]["item_id"] == primeiro.item_id)
+    assert api["versao_numero"] == 2 and api["versao_capturada_em"]
 
 
 def test_tema_fora_do_perfil_e_sem_sessao(semeado):
     c = _cliente(semeado)
-    assert c.get("/temas/nao-existe").status_code == 404
     assert c.get("/api/temas/nao-existe").status_code == 404
     anonimo = ClienteWeb(app_de_teste(semeado.url_app))
     assert anonimo.get("/api/temas/locacao").status_code == 401

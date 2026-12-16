@@ -62,14 +62,13 @@ def test_ca008_03_mapa_v0_em_duvida_e_item_da_suframa(semeado):
     assert all(i.relevancia != "nao_se_aplica" for i in pagina.itens)
 
     c = _cliente(semeado, "leo")
-    html = c.get("/").text
-    assert 'id="bloco-zona-franca"' in html and "Em dúvida" in html and SUFRAMA in html
-    assert 'href="/zona-franca"' in html and 'href="/mapa"' in html
+    bloco = c.get("/api/dashboard").json()["zona_franca"]
+    assert bloco["total_itens"] == zf.total_itens and bloco["href_itens"] == "/zona-franca"
+    assert bloco["href_mapa"] == "/mapa" and {b["status_rotulo"] for b in bloco["beneficios"]} == {"Em dúvida"}
+    assert any(i["titulo"].startswith(SUFRAMA) for i in bloco["itens"])
     r = c.get("/api/zona-franca")
     assert r.status_code == 200, r.text
     assert any(i["titulo"].startswith(SUFRAMA) for i in r.json()["itens"])
-    assert SUFRAMA in c.get("/zona-franca").text
-    assert c.get("/api/dashboard").json()["zona_franca"]["total_itens"] == zf.total_itens
 
 
 # ---- Plano de ação --------------------------------------------------------------------------------------------
@@ -96,10 +95,11 @@ def test_ca008_06_status_prazo_atrasada_e_ordem_da_006(semeado, monkeypatch):
     assert atrasada.status == "em_andamento" and pl.atrasadas >= 1
     assert all(a.executor for a in pl.acoes)
 
-    html = _cliente(semeado).get("/").text
-    assert 'id="bloco-plano"' in html and "Comece por aqui" in html
-    assert "Atrasada" in html and '<span aria-hidden="true">⚠ </span>' in html
-    assert f"{atrasada.prazo:%d/%m/%Y}" in html
+    api = _cliente(semeado).get("/api/dashboard").json()["plano_acao"]
+    assert [a["acao_id"] for a in api["acoes"]] == [a.acao_id for a in pl.acoes]
+    assert api["acoes"][0]["comece_por_aqui"] and api["atrasadas"] == pl.atrasadas
+    linha = next(a for a in api["acoes"] if a["acao_id"] == atrasada.acao_id)
+    assert linha["atrasada"] and linha["prazo"] == atrasada.prazo.isoformat()
 
 
 def test_minhas_acoes(semeado):
@@ -109,8 +109,8 @@ def test_minhas_acoes(semeado):
     assert minhas.total_minhas == minhas.total_abertas > 0
     assert minhas.href_minhas == f"/acoes?acompanhante={ACOMPANHANTE_DEMO}"
     assert outra.minhas == [] and outra.href_minhas is None
-    html = _cliente(semeado).get("/?acoes=minhas").text
-    assert "Nenhuma ação aberta com você como acompanhante." in html
+    api = _cliente(semeado).get("/api/dashboard").json()["plano_acao"]  # ana não acompanha nenhuma ação
+    assert api["minhas"] == [] and api["total_minhas"] == 0 and api["href_minhas"] is None
 
 
 def test_sem_visao_de_acoes_o_bloco_avisa(semeado, monkeypatch):
@@ -131,18 +131,15 @@ def test_descartados_contagem_e_sinalizacao_sem_botoes(semeado):
     assert ds.total_sinalizados >= 1 and ds.sinalizados[0].data is not None
     assert ds.sinalizados[0].href.startswith("/itens/")
     for usuario in ("ana", "leo"):
-        html = _cliente(semeado, usuario).get("/").text
-        inicio = html.index('id="bloco-descartados"')
-        bloco = html[inicio : html.index("</section>", inicio)]
-        assert "<details" in bloco and "sinalização de prazo" in bloco
-        assert 'href="/relevancia/descartados"' in bloco
-        assert "<form" not in bloco and "<button" not in bloco  # decidir é na aba da 004
+        bloco = _cliente(semeado, usuario).get("/api/dashboard").json()["descartados"]
+        assert bloco["total"] == total and bloco["total_sinalizados"] == ds.total_sinalizados
+        assert bloco["href"] == "/relevancia/descartados"  # decidir é na aba da 004
+        assert all(s["href"].startswith("/itens/") for s in bloco["sinalizados"])
 
 
 def test_sem_sessao(semeado):
     c = ClienteWeb(app_de_teste(semeado.url_app))
     assert c.get("/api/zona-franca").status_code == 401
-    assert c.get("/zona-franca").status_code in (303, 401)
 
 
 def test_semente_004_tem_item_da_suframa():

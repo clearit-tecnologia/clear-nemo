@@ -150,7 +150,7 @@ def test_sair_encerra_a_sessao_e_audita(banco):
     assert s["motivo_encerramento"] == "logout" and s["encerrada_em"] is not None
     [aud] = _auditoria(banco, "logout")
     assert aud["sessao_id"] == s["id"] and aud["ator"] == "ana"
-    assert c.get("/").status_code == 303  # o cookie foi apagado e a sessão não vale mais
+    assert c.get("/feed").status_code == 303  # o cookie foi apagado e a sessão não vale mais
 
 
 def test_post_sem_csrf_ou_de_outra_origem_da_403_e_audita(banco):
@@ -184,11 +184,11 @@ def test_sessao_expira_por_inatividade(banco):
     relogio = RelogioFalso(INICIO)
     c = cliente(banco.url_app, relogio)
     relogio.avancar(timedelta(minutes=29, seconds=59))
-    assert c.get("/").status_code == 200
+    assert c.get("/feed").status_code == 200
     relogio.avancar(timedelta(minutes=30))
-    resposta = c.get("/")
+    resposta = c.get("/feed")
     assert resposta.status_code == 303
-    assert resposta.headers["location"] == "/app/entrar?destino=%2F&msg=sessao_expirada"
+    assert resposta.headers["location"] == "/app/entrar?destino=%2Ffeed&msg=sessao_expirada"
     [s] = _sessoes(banco)
     assert s["motivo_encerramento"] == "inatividade"
 
@@ -198,9 +198,9 @@ def test_sessao_expira_no_limite_de_8_horas_mesmo_em_uso(banco):
     c = cliente(banco.url_app, relogio)
     for _ in range(23):  # 23 × 20 min = 7 h 40 min
         relogio.avancar(timedelta(minutes=20))
-        assert c.get("/").status_code == 200
+        assert c.get("/feed").status_code == 200
     relogio.avancar(timedelta(minutes=20))
-    assert c.get("/").status_code == 303
+    assert c.get("/feed").status_code == 303
     assert _sessoes(banco)[0]["motivo_encerramento"] == "expirada"
 
 
@@ -208,10 +208,10 @@ def test_ultimo_uso_atualizado_no_maximo_uma_vez_por_minuto(banco):
     relogio = RelogioFalso(INICIO)
     c = cliente(banco.url_app, relogio)
     relogio.avancar(timedelta(seconds=59))
-    c.get("/")
+    c.get("/feed")
     assert _sessoes(banco)[0]["ultimo_uso_em"] == INICIO
     relogio.avancar(timedelta(seconds=1))
-    c.get("/")
+    c.get("/feed")
     assert _sessoes(banco)[0]["ultimo_uso_em"] == INICIO + timedelta(minutes=1)
 
 
@@ -241,8 +241,8 @@ def test_token_adulterado_ou_inventado_nao_entra(banco):
     for falso in (c.token_sessao[:-2] + "xx", "inventado", "x" * 500):
         outro = ClienteWeb(c.app)
         outro.cookies.set("painel_sessao", falso)
-        assert outro.get("/").status_code == 303
-    assert c.get("/").status_code == 200
+        assert outro.get("/feed").status_code == 303
+    assert c.get("/feed").status_code == 200
 
 
 # ---- autorização -------------------------------------------------------------------------------------------
@@ -413,7 +413,7 @@ def test_https_usa_cookie_host_e_secure(banco):
     assert resposta.status_code == 303
     cookie = next(v for k, v in resposta.headers.multi_items() if k == "set-cookie" and "painel_sessao" in v)
     assert cookie.startswith("__Host-painel_sessao=") and "Secure" in cookie and "Path=/" in cookie
-    assert "max-age=31536000" in c.get("/").headers["strict-transport-security"]
+    assert "max-age=31536000" in c.get("/feed").headers["strict-transport-security"]
 
 
 def test_limite_global_do_corpo(banco):  # auditoria de segurança: 64 KB, exceto cargas e evidências
