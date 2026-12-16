@@ -130,6 +130,12 @@ REGRAS: dict[str, Regra] = {
     "coleta.fonte_em_silencio": _resumo_diario,  # D009-12
     "coleta.processo_parado": _sem_alerta,
     "fila.atrasada": _sem_alerta,
+    "coleta.processo_retomado": _sem_alerta,  # rotas na T02
+    "fila.normalizada": _sem_alerta,  # rotas na T02
+    "alertas.canal_falhou": _sem_alerta,  # rotas na T02
+    "alertas.canal_normalizado": _sem_alerta,  # rotas na T02
+    "alertas.bloqueado_privacidade": _sem_alerta,  # rotas na T02
+    "alertas.sem_rota": _sem_alerta,  # rotas na T02
     "ia.indisponivel": _sem_alerta,
     "ia.normalizada": _sem_alerta,
     # segurança

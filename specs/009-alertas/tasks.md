@@ -39,6 +39,9 @@ numeração do plano.
   `alertas.bloqueado_privacidade` e `alertas.sem_rota` validam payloads de exemplo e recusam payloads inválidos;
   `processo_parado.processo` aceita `despachante`.
 - **Depende de / bloqueio:** —
+- **Resultado (16/12/2026):** `migracoes/0030_alertas_v2.sql` (número 0030 para não colidir com a faixa da 006, que
+  começa na 0024). Eventos novos em `nucleo/eventos/esquemas.py`, por ora com regra "sem alerta" (as rotas são da
+  T02). Testes: `tests/unidade/test_alertas_eventos_v2.py` e `tests/integracao/test_alertas_v2_migracao.py`.
 
 ### T02 — Regras novas: infraestrutura, credenciais, silêncio para a equipe ClearAI, linha de base, eventos `alertas.*`
 - **Entrega / CA:** 06, 07, 10, 11 (plano §6.1)

@@ -154,11 +154,24 @@ class FonteEmSilencio(Evento):
     dias_uteis: bool
 
 
+Processo = Literal["coletor", "vigia", "trabalhador:consumidor", "trabalhador:geral", "trabalhador:ia", "despachante"]
+
+
 class ProcessoParado(Evento):
     tipo = "coleta.processo_parado"
     categoria = "operacional"
-    processo: Literal["coletor", "vigia", "trabalhador:consumidor", "trabalhador:geral", "trabalhador:ia"]
+    processo: Processo
     ultimo_batimento_em: datetime | None
+
+
+class ProcessoRetomado(Evento):
+    """Plano 009 §2.3: encerra o episódio aberto por `coleta.processo_parado` (o vigia publica)."""
+
+    tipo = "coleta.processo_retomado"
+    categoria = "operacional"
+    processo: Processo
+    parado_desde: datetime | None
+    voltou_em: datetime
 
 
 class FilaAtrasada(Evento):
@@ -169,6 +182,64 @@ class FilaAtrasada(Evento):
     idade_mais_antigo_min: float
     limiar_min: float
     trabalho_mais_antigo_id: int
+
+
+class FilaNormalizada(Evento):
+    """Plano 009 §2.3: encerra o episódio aberto por `fila.atrasada` (o vigia publica)."""
+
+    tipo = "fila.normalizada"
+    categoria = "operacional"
+    fila: Literal["ia", "geral"]
+    pendentes: int
+    atrasada_desde: datetime
+    voltou_em: datetime
+
+
+# ---- alertas (feature 009, plano 009 §2.3) — sem conteúdo nem destinatário ---------------------------------
+
+CanalAlerta = Literal["arquivo", "email_graph", "teams_workflows"]
+
+
+class CanalFalhou(Evento):
+    """Falha definitiva de envio num canal (CA009-05): vai à equipe ClearAI pelo outro canal."""
+
+    tipo = "alertas.canal_falhou"
+    categoria = "operacional"
+    canal: CanalAlerta
+    lista: Literal["fiscal", "equipe_clearai"]
+    codigo: str | None
+    tentativas: int
+    falhou_em: datetime
+
+
+class CanalNormalizado(Evento):
+    tipo = "alertas.canal_normalizado"
+    categoria = "operacional"
+    canal: CanalAlerta
+    lista: Literal["fiscal", "equipe_clearai"]
+    falhou_desde: datetime
+    voltou_em: datetime
+
+
+class BloqueadoPrivacidade(Evento):
+    """O corpo de um alerta foi barrado pela `GuardaPrivacidade` (P4). Só o tipo de origem, nunca o texto."""
+
+    tipo = "alertas.bloqueado_privacidade"
+    categoria = "operacional"
+    tipo_origem: str
+    tipo_alerta: str
+    ocorrencias: int
+    bloqueado_em: datetime
+
+
+class SemRota(Evento):
+    """Evento sem regra no `regras.py` (P5: falha alta, nunca "envia para todos")."""
+
+    tipo = "alertas.sem_rota"
+    categoria = "operacional"
+    tipo_origem: str
+    evento_id: int
+    ocorrido_em: datetime
 
 
 # ---- classificação (feature 002, plano 002 §6.2) ------------------------------------------
@@ -509,8 +580,10 @@ REGISTRO: dict[str, type[Evento]] = {
         FonteNormalizada,
         SemSucesso24h,
         ProcessoParado,
+        ProcessoRetomado,
         FonteEmSilencio,
         FilaAtrasada,
+        FilaNormalizada,
         CredencialAusente,
         CredencialRecusada,
         AcessoBloqueado,
@@ -537,5 +610,9 @@ REGISTRO: dict[str, type[Evento]] = {
         RevisaoDecidida,
         RevisaoAcoesCriadas,
         AcaoVersaoCriada,
+        CanalFalhou,
+        CanalNormalizado,
+        BloqueadoPrivacidade,
+        SemRota,
     )
 }
