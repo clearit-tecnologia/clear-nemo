@@ -48,6 +48,16 @@ def _cmd_eventos_listar(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_alertas_sincronizar(args: argparse.Namespace) -> int:
+    from painel.alertas import listas
+    from painel.nucleo import banco
+
+    with banco.conectar(_url_banco()) as con:
+        listas.sincronizar(con, Path(args.config), args.ator, args.justificativa)
+    print("Listas de alertas sincronizadas.")
+    return 0
+
+
 def _cmd_fontes_sincronizar(args: argparse.Namespace) -> int:
     from painel.coleta import catalogo
     from painel.nucleo import banco
@@ -790,6 +800,13 @@ def _cmd_web_exportar_contrato(args: argparse.Namespace) -> int:
 def construir_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="painel", description="Painel Tributário ClearIT")
     sub = p.add_subparsers(dest="comando", required=True)
+
+    alertas = sub.add_parser("alertas", help="alertas do painel").add_subparsers(dest="acao", required=True)
+    sincronizar = alertas.add_parser("sincronizar")
+    sincronizar.add_argument("--config", default="config/alertas.yaml")
+    sincronizar.add_argument("--ator", default=os.environ.get("USER", "cli"))
+    sincronizar.add_argument("--justificativa", required=True)
+    sincronizar.set_defaults(func=_cmd_alertas_sincronizar)
 
     db = sub.add_parser("db", help="banco de dados").add_subparsers(dest="acao", required=True)
     migrar = db.add_parser("migrar", help="aplica as migrações pendentes")

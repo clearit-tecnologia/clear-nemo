@@ -97,6 +97,7 @@ numeração do plano.
   - CA009-12 (integração): `diretoria@clearit.com.br` em `equipe_clearai.ativos` → recusado.
   - Sem CA: cada sincronização gera auditoria; o YAML guarda só as listas (as rotas ficam em `regras.py`).
 - **Depende de / bloqueio:** — (lista da equipe ClearAI vazia até o e-mail de alerta existir, D009-07)
+- **Resultado (16/12/2026):** CLI, validação atômica, auditoria e conferência no envio. 2 testes passaram. Endereços fiscais fictícios para arquivo, equipe vazia até D009-07.
 
 ### T06 — Entregador: troca de canal, `canal_falhou`/`canal_normalizado`, aviso de falha no painel e no React
 - **Entrega / CA:** 05

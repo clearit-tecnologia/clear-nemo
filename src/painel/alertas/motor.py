@@ -22,7 +22,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from painel.alertas import corpo as c
-from painel.alertas import rajada, regras
+from painel.alertas import listas, rajada, regras
 from painel.nucleo import eventos, tempo
 from painel.nucleo.eventos import esquemas
 
@@ -129,11 +129,12 @@ def gravar(
     ligar_eventos(con, alerta_id, evento_ids)
     if criado and not a.previa:
         quando = regras.momento_entrega(a.lista, a.categoria, agora)
+        assinatura = listas.assinatura(con, a.lista)
         for canal in canais:
             con.execute(
                 """INSERT INTO alertas.entrega (alerta_id, canal, destino, tentativa, agendada_para, resultado)
                    VALUES (%s, %s, %s, 0, %s, 'agendada')""",
-                (alerta_id, canal, a.lista, quando),
+                (alerta_id, canal, assinatura or a.lista, quando),
             )
     if criado:
         log.info(

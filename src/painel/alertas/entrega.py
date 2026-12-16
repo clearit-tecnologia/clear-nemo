@@ -19,6 +19,7 @@ from typing import Any
 import psycopg
 
 from painel.alertas import corpo as c
+from painel.alertas import listas
 from painel.alertas.canais.base import Canal, Envio, Mensagem
 
 log = logging.getLogger(__name__)
@@ -50,6 +51,8 @@ def destinatarios(con: psycopg.Connection, lista: str, para_ator: str | None) ->
 def _pendentes(con: psycopg.Connection, agora: datetime, canal: str, limite: int) -> list[dict[str, Any]]:
     return con.execute(
         """SELECT s.id AS entrega_id, s.canal, s.tentativa, s.resultado AS ultimo, a.*,
+                  (SELECT destino FROM alertas.entrega x WHERE x.alerta_id=a.id AND x.canal=s.canal
+                   AND x.tentativa=0 ORDER BY id LIMIT 1) AS assinatura,
                   p.titulo AS titulo_pai, p.id AS pai_id
              FROM alertas.situacao_entrega s
              JOIN alertas.alerta a ON a.id = s.alerta_id
@@ -104,8 +107,13 @@ def entregar(con: psycopg.Connection, agora: datetime, canal: Canal, *, limite: 
         try:
             with con.transaction():
                 dest = destinatarios(con, linha["lista"], linha["para_ator"])
-                if not dest:
-                    envio = Envio("falha_definitiva", linha["lista"], detalhe="Nenhum destinatário ativo na lista.")
+                atual = listas.assinatura(con, linha["lista"])
+                if not dest or atual == "invalida" or (atual or linha["lista"]) != linha["assinatura"]:
+                    envio = Envio(
+                        "falha_definitiva",
+                        linha["lista"],
+                        detalhe="Lista alterada, sem destinatários ou fora dos permitidos.",
+                    )
                     con.execute(
                         """INSERT INTO alertas.entrega (alerta_id, canal, destino, tentativa, agendada_para, resultado,
                                                         detalhe)

@@ -1,0 +1,11 @@
+versao_formato: 2
+listas:
+  # Endereços fictícios da fase 1. Substituir antes da produção.
+  fiscal:
+    permitidos: [bianca@demo.invalid, katiane@demo.invalid]
+    ativos: [bianca@demo.invalid, katiane@demo.invalid]
+    teams: [fiscal]
+  equipe_clearai:
+    permitidos: []
+    ativos: []
+    teams: []
