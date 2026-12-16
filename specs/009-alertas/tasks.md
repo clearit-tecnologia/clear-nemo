@@ -125,6 +125,7 @@ numeração do plano.
   - Rajada (regressão do C2): 30 `alta` em 15 min → 10 individuais + 1 agrupado.
   - C4: operacional da equipe ClearAI às 22h → `agendada_para` às 8h do dia útil seguinte; segurança na hora.
 - **Depende de / bloqueio:** T02, T06
+- **Resultado (16/12/2026):** Despachante e healthcheck dos três laços. 15 testes passaram, incluindo rajada, deduplicação, C4, locks e estrutura do Compose. Subida real do Compose não verificada (Docker ausente).
 
 ### T09 — Agenda: diário em dias úteis, semanal com o fim de semana, resumo da linha de base, envio real das prévias
 - **Entrega / CA:** 02, 03, 14

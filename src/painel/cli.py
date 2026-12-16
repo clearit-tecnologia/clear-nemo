@@ -166,6 +166,14 @@ def _cmd_coletor_executar(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_despachante(args: argparse.Namespace) -> int:
+    from painel.alertas import despachante
+    from painel.nucleo.tempo import RelogioSistema
+
+    despachante.executar(_url_banco(), RelogioSistema())
+    return 0
+
+
 def _cmd_vigia_executar(args: argparse.Namespace) -> int:
     from painel.alertas import vigia
     from painel.nucleo.tempo import RelogioSistema
@@ -733,7 +741,12 @@ def _cmd_saude_batimento(args: argparse.Namespace) -> int:
     from painel.nucleo import banco, batimento
 
     with banco.conectar(_url_banco()) as con:
-        ultimo = batimento.ultimo(con, args.processo)
+        if args.processo == "despachante":
+            from painel.alertas.vigia import ultimo_despachante
+
+            ultimo = ultimo_despachante(con)
+        else:
+            ultimo = batimento.ultimo(con, args.processo)
     ok = ultimo is not None and datetime.now(UTC) - ultimo <= LIMITE_BATIMENTO
     print(f"{args.processo}: {'ok' if ok else 'sem batimento recente'}")
     return 0 if ok else 1
@@ -847,6 +860,9 @@ def construir_parser() -> argparse.ArgumentParser:
 
     coletor = sub.add_parser("coletor", help="processo coletor").add_subparsers(dest="acao", required=True)
     coletor.add_parser("executar", help="agendador em processo").set_defaults(func=_cmd_coletor_executar)
+
+    desp = sub.add_parser("despachante", help="processo de alertas").add_subparsers(dest="acao", required=True)
+    desp.add_parser("executar").set_defaults(func=_cmd_despachante)
 
     vig = sub.add_parser("vigia", help="processo vigia").add_subparsers(dest="acao", required=True)
     vig.add_parser("executar", help="regra das 24 h e batimentos").set_defaults(func=_cmd_vigia_executar)
@@ -972,7 +988,8 @@ def construir_parser() -> argparse.ArgumentParser:
     saude = sub.add_parser("saude", help="saúde").add_subparsers(dest="acao", required=True)
     bat = saude.add_parser("batimento", help="confere o batimento de um processo (healthcheck)")
     bat.add_argument(
-        "processo", choices=["coletor", "vigia", "trabalhador:consumidor", "trabalhador:geral", "trabalhador:ia"]
+        "processo",
+        choices=["coletor", "vigia", "despachante", "trabalhador:consumidor", "trabalhador:geral", "trabalhador:ia"],
     )
     bat.set_defaults(func=_cmd_saude_batimento)
 

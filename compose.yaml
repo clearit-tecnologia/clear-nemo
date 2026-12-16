@@ -65,12 +65,30 @@ services:
       interval: 60s
       retries: 3
 
+  despachante:
+    build: .
+    command: ["despachante", "executar"]
+    env_file: [env/comum.env, env/app.env]
+    volumes:
+      - avisos:/dados/originais
+    environment:
+      PAINEL_ALERTAS_SAIDA_DIR: /dados/originais/alertas
+    depends_on:
+      migrar: { condition: service_completed_successfully }
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "painel", "saude", "batimento", "despachante"]
+      interval: 60s
+      retries: 3
+
   vigia:
+    environment:
+      PAINEL_ALERTAS_SAIDA_DIR: /dados/originais/alertas
     build: .
     command: ["vigia", "executar"]
     env_file: [env/comum.env, env/app.env]
     volumes:
-      - originais:/dados/originais:ro
+      - avisos:/dados/originais
     depends_on:
       migrar: { condition: service_completed_successfully }
     restart: unless-stopped
@@ -94,5 +112,6 @@ services:
       retries: 3
 
 volumes:
+  avisos:
   banco:
   originais:

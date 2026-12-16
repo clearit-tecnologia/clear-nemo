@@ -5,7 +5,7 @@ Cada evento é tratado num savepoint próprio: se falhar, fica pendente para a p
 (Princípio 5: a falha vai ao log com o id do evento, nunca é engolida). O resultado do consumo diz o que foi feito
 (`alerta`, `sem_alerta`, `resumo_diario`, `deduplicado`, `agrupado`, `suprimido_episodio`...).
 
-Na demo o motor roda pela semente (`painel.demo.etapa_009`); o despachante (processo próprio) fica para depois.
+Chamado pela semente da demo e pelo laço do motor do despachante.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ import logging
 import os
 from collections import Counter
 from collections.abc import Iterable, Mapping
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from typing import Any
@@ -30,6 +31,7 @@ log = logging.getLogger(__name__)
 
 CONSUMIDOR = "alertas"
 CANAIS_PADRAO: tuple[str, ...] = ("arquivo",)  # PRESUMIDO(m365-email), PRESUMIDO(m365-teams): só o canal arquivo
+CANAIS = ContextVar("canais_alertas", default=CANAIS_PADRAO)
 JANELA_SEGURANCA = timedelta(hours=24)  # mesmo tipo e fonte em 24 h → agrupado no alerta aberto (plano 009 §6.1)
 
 ROTULO_RELEVANCIA = {"alta": "Alta", "media": "Média", "baixa": "Baixa", "nao_se_aplica": "Não se aplica"}
@@ -81,7 +83,7 @@ def gravar(
     agora: datetime,
     *,
     evento_ids: Iterable[int] = (),
-    canais: Iterable[str] = CANAIS_PADRAO,
+    canais: Iterable[str] | None = None,
 ) -> tuple[str, bool]:
     """Grava o alerta (ou acha o existente pela `chave_dedup`) e liga os eventos. Devolve (id, criado).
     Alerta novo que não é prévia ganha uma entrega `agendada` por canal (C4 no horário da equipe ClearAI)."""
@@ -132,7 +134,7 @@ def gravar(
     if criado and not a.previa:
         quando = agora if a.tipo_alerta == "despachante_parado" else regras.momento_entrega(a.lista, a.categoria, agora)
         assinatura = listas.assinatura(con, a.lista)
-        for canal in canais:
+        for canal in CANAIS.get() if canais is None else canais:
             con.execute(
                 """INSERT INTO alertas.entrega (alerta_id, canal, destino, tentativa, agendada_para, resultado)
                    VALUES (%s, %s, %s, 0, %s, 'agendada')""",
@@ -677,7 +679,7 @@ def _ja_normalizado(con: psycopg.Connection, ev: Mapping[str, Any]) -> bool:
 def _canais_episodio(ev):
     if ev["tipo"].startswith("alertas.canal_"):
         return ("email_graph",) if ev["payload"]["canal"] == "teams_workflows" else ("arquivo",)
-    return CANAIS_PADRAO
+    return None
 
 
 def _episodio_abertura(
