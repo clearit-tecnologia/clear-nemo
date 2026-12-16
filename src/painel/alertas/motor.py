@@ -24,6 +24,7 @@ from psycopg.types.json import Jsonb
 from painel.alertas import corpo as c
 from painel.alertas import rajada, regras
 from painel.nucleo import eventos, tempo
+from painel.nucleo.eventos import esquemas
 
 log = logging.getLogger(__name__)
 
@@ -405,9 +406,29 @@ def _falha_processamento(con: psycopg.Connection, ev: Mapping[str, Any], agora: 
     return "alerta" if criado else "deduplicado"
 
 
-def _seguranca(con: psycopg.Connection, ev: Mapping[str, Any], destino: regras.Destino, agora: datetime) -> str:
-    p, tipo = ev["payload"], ev["tipo"]
-    chave = f"{tipo}:{p.get('fonte_codigo')}"
+TITULO_SEGURANCA = {
+    "seguranca.acesso_bloqueado": "Segurança: acesso bloqueado pela fonte {fonte}",
+    "seguranca.credencial_ausente": "Segurança: credencial ausente para a fonte {fonte}",
+    "seguranca.credencial_recusada": "Segurança: credencial recusada pela fonte {fonte}",
+}
+
+
+def _hora(valor: Any) -> str:
+    return tempo.formatar(datetime.fromisoformat(valor)) if valor else "—"
+
+
+def _imediato_agrupado(
+    con: psycopg.Connection,
+    ev: Mapping[str, Any],
+    destino: regras.Destino,
+    agora: datetime,
+    *,
+    chave: str,
+    titulo: str,
+    campos: list[tuple[str, str]],
+    conteudo: dict[str, Any],
+) -> str:
+    """Um alerta por chave a cada 24 h; repetições dentro da janela só se ligam ao alerta aberto (plano §6.1)."""
     aberto = con.execute(
         """SELECT id FROM alertas.alerta WHERE chave_agrupamento = %s AND lista = %s AND criado_em > %s
             ORDER BY criado_em DESC LIMIT 1""",
@@ -416,11 +437,32 @@ def _seguranca(con: psycopg.Connection, ev: Mapping[str, Any], destino: regras.D
     if aberto:
         ligar_eventos(con, str(aberto["id"]), [ev["id"]])
         return "agrupado"
-    titulo = f"Segurança: acesso bloqueado pela fonte {p.get('fonte_codigo')}"
+    corpo = c.renderizar(c.Dados(titulo=titulo, campos=tuple(campos)))
+    _, criado = gravar(
+        con,
+        NovoAlerta(
+            tipo_alerta=destino.tipo_alerta or "infraestrutura",
+            categoria=destino.categoria,
+            lista=destino.lista,
+            chave_dedup=f"{chave}:{ev['id']}",
+            chave_agrupamento=chave,
+            titulo=titulo,
+            corpo=corpo,
+            prioridade="imediato",
+            conteudo=conteudo,
+        ),
+        agora,
+        evento_ids=[ev["id"]],
+    )
+    return "alerta" if criado else "deduplicado"
+
+
+def _seguranca(con: psycopg.Connection, ev: Mapping[str, Any], destino: regras.Destino, agora: datetime) -> str:
+    p, tipo = ev["payload"], ev["tipo"]
     # Equipe ClearAI: tudo o que é preciso para agir, sem link para o painel e sem texto de norma (spec 009 §5.2).
     campos = [
         ("Tipo", tipo),
-        ("Data e hora", tempo.formatar(datetime.fromisoformat(p["ocorrido_em"])) if p.get("ocorrido_em") else "—"),
+        ("Data e hora", _hora(p.get("ocorrido_em"))),
         ("Fonte", str(p.get("fonte_codigo"))),
         ("Domínio", str(p.get("dominio"))),
         ("Motivo", str(p.get("motivo"))),
@@ -429,25 +471,44 @@ def _seguranca(con: psycopg.Connection, ev: Mapping[str, Any], destino: regras.D
         campos.append(("Status HTTP", str(p["status"])))
     if p.get("tipo_falha"):
         campos.append(("Tipo de falha", str(p["tipo_falha"])))
-    campos.append(("Fonte suspensa", "sim" if p.get("fonte_suspensa") else "não"))
-    corpo = c.renderizar(c.Dados(titulo=titulo, campos=tuple(campos)))
-    _, criado = gravar(
+    if tipo == "seguranca.acesso_bloqueado":
+        campos.append(("Fonte suspensa", "sim" if p.get("fonte_suspensa") else "não"))
+    return _imediato_agrupado(
         con,
-        NovoAlerta(
-            tipo_alerta="seguranca",
-            categoria="seguranca",
-            lista=destino.lista,
-            chave_dedup=f"{chave}:{ev['id']}",
-            chave_agrupamento=chave,
-            titulo=titulo,
-            corpo=corpo,
-            prioridade="imediato",
-            conteudo={"tipo_evento": tipo, "fonte_codigo": p.get("fonte_codigo")},
-        ),
+        ev,
+        destino,
         agora,
-        evento_ids=[ev["id"]],
+        chave=f"{tipo}:{p.get('fonte_codigo')}",
+        titulo=TITULO_SEGURANCA.get(tipo, "Segurança: {fonte}").format(fonte=p.get("fonte_codigo")),
+        campos=campos,
+        conteudo={"tipo_evento": tipo, "fonte_codigo": p.get("fonte_codigo")},
     )
-    return "alerta" if criado else "deduplicado"
+
+
+def _falha_do_alerta(con: psycopg.Connection, ev: Mapping[str, Any], destino: regras.Destino, agora: datetime) -> str:
+    """`alertas.bloqueado_privacidade` e `alertas.sem_rota`: só o tipo de origem, nunca o texto barrado."""
+    p, tipo = ev["payload"], ev["tipo"]
+    origem = str(p.get("tipo_origem"))
+    if tipo == "alertas.sem_rota":
+        titulo = f"Evento sem regra de alerta: {origem}"
+        campos = [("Tipo do evento", origem), ("Evento", str(p.get("evento_id"))), ("Em", _hora(p.get("ocorrido_em")))]
+    else:
+        titulo = f"Alerta barrado pela guarda de privacidade: {origem}"
+        campos = [
+            ("Evento de origem", origem),
+            ("Tipo de alerta", str(p.get("tipo_alerta"))),
+            ("Em", _hora(p.get("bloqueado_em"))),
+        ]
+    return _imediato_agrupado(
+        con,
+        ev,
+        destino,
+        agora,
+        chave=f"{tipo}:{origem}",
+        titulo=titulo,
+        campos=campos,
+        conteudo={"tipo_evento": tipo, "tipo_origem": origem},
+    )
 
 
 def _campos_coleta(p: Mapping[str, Any]) -> list[tuple[str, str]]:
@@ -459,11 +520,132 @@ def _campos_coleta(p: Mapping[str, Any]) -> list[tuple[str, str]]:
     ]
 
 
+def _campos_falha_equipe(con: psycopg.Connection, fonte: str) -> list[tuple[str, str]]:
+    """CA009-10: para a equipe ClearAI agir, a URL, o tipo de falha, as tentativas e a hora da última falha."""
+    u = con.execute(
+        """SELECT url, tipo_falha, capturada_em FROM coleta.captura
+            WHERE fonte_codigo = %s AND resultado = 'falha' ORDER BY id DESC LIMIT 1""",
+        (fonte,),
+    ).fetchone()
+    s = con.execute("SELECT falhas_consecutivas FROM coleta.fonte_saude WHERE codigo = %s", (fonte,)).fetchone()
+    if not u:
+        return [("Tentativas", str(s["falhas_consecutivas"] if s else 0))]
+    return [
+        ("URL", u["url"]),
+        ("Tipo de falha", ROTULO_FALHA.get(u["tipo_falha"], u["tipo_falha"])),
+        ("Tentativas", str(s["falhas_consecutivas"] if s else 0)),
+        ("Última falha", tempo.formatar(u["capturada_em"])),
+    ]
+
+
+@dataclass(frozen=True)
+class _Episodio:
+    chave: str
+    titulo: str
+    titulo_normalizacao: str
+    campos: tuple[tuple[str, str], ...]
+    campos_equipe: tuple[tuple[str, str], ...] = ()
+    intro_fiscal: str | None = None
+
+
+_PROCESSO = {
+    "coletor": "coletor",
+    "vigia": "vigia",
+    "trabalhador:consumidor": "trabalhador (consumidor de eventos)",
+    "trabalhador:geral": "trabalhador (fila geral)",
+    "trabalhador:ia": "trabalhador (fila de IA)",
+    "despachante": "despachante de alertas",
+}
+
+
+def _episodio(con: psycopg.Connection, ev: Mapping[str, Any]) -> _Episodio:
+    p, tipo = ev["payload"], ev["tipo"]
+    if tipo in ("coleta.sem_sucesso_24h", "coleta.fonte_normalizada"):
+        fonte = p["fonte_codigo"]
+        return _Episodio(
+            chave=f"falha:{fonte}",
+            titulo=f"Falha de coleta: {p.get('fonte_nome')} sem coleta bem-sucedida há mais de 24 horas",
+            titulo_normalizacao=f"Fonte normalizada: {p.get('fonte_nome')}",
+            campos=tuple(_campos_coleta(p)),
+            campos_equipe=tuple(_campos_falha_equipe(con, fonte)) if tipo == "coleta.sem_sucesso_24h" else (),
+            intro_fiscal="A fonte aparece com falha no painel até voltar a funcionar; você recebe um aviso quando "
+            "normalizar.",
+        )
+    if tipo == "coleta.fonte_em_silencio":
+        return _Episodio(
+            chave=f"silencio:{p['fonte_codigo']}",
+            titulo=f"Fonte em silêncio: {p.get('fonte_nome')} sem item novo além do esperado",
+            titulo_normalizacao=f"Fonte voltou a publicar: {p.get('fonte_nome')}",
+            campos=(
+                ("Fonte", f"{p.get('fonte_nome')} ({p.get('fonte_codigo')})"),
+                ("Último item novo", _hora(p.get("ultimo_item_novo_em")) if p.get("ultimo_item_novo_em") else "nunca"),
+                ("Publicação esperada", str(p.get("publicacao_esperada"))),
+                ("Limite", f"{p.get('limite_horas', 0):g} horas ({p.get('decorrido_horas', 0):g} decorridas)"),
+            ),
+        )
+    if tipo in ("coleta.processo_parado", "coleta.processo_retomado"):
+        nome = _PROCESSO.get(p["processo"], p["processo"])
+        campos = [("Processo", nome)]
+        if tipo == "coleta.processo_parado":
+            campos.append(("Último batimento", _hora(p.get("ultimo_batimento_em"))))
+        else:
+            campos += [("Parado desde", _hora(p.get("parado_desde"))), ("Voltou em", _hora(p.get("voltou_em")))]
+        return _Episodio(
+            chave=f"processo:{p['processo']}",
+            titulo=f"Processo parado: {nome}",
+            titulo_normalizacao=f"Processo retomado: {nome}",
+            campos=tuple(campos),
+            intro_fiscal="Enquanto o processo estiver parado, o painel pode ficar desatualizado.",
+        )
+    if tipo in ("ia.indisponivel", "ia.normalizada"):
+        campos = [("Serviço de IA", p["adaptador"])]
+        if tipo == "ia.indisponivel":
+            campos += [("Desde", _hora(p.get("desde"))), ("Tentativas", str(p.get("tentativas")))]
+        else:
+            campos.append(("Indisponível desde", _hora(p.get("indisponivel_desde"))))
+            campos.append(("Voltou em", _hora(p.get("voltou_em"))))
+        return _Episodio(
+            chave=f"ia:{p['adaptador']}",
+            titulo="Serviço de IA indisponível: classificação e pré-diagnósticos atrasam",
+            titulo_normalizacao="Serviço de IA normalizado",
+            campos=tuple(campos),
+        )
+    if tipo in ("fila.atrasada", "fila.normalizada"):
+        campos = [("Fila", p["fila"]), ("Pendentes", str(p.get("pendentes")))]
+        if tipo == "fila.atrasada":
+            campos += [
+                ("Mais antigo", f"{p.get('idade_mais_antigo_min', 0):.0f} min"),
+                ("Limite", f"{p.get('limiar_min', 0):.0f} min"),
+            ]
+        else:
+            campos += [("Atrasada desde", _hora(p.get("atrasada_desde"))), ("Voltou em", _hora(p.get("voltou_em")))]
+        return _Episodio(
+            chave=f"fila:{p['fila']}",
+            titulo=f"Fila {p['fila']} atrasada: o processamento está demorando",
+            titulo_normalizacao=f"Fila {p['fila']} normalizada",
+            campos=tuple(campos),
+        )
+    if tipo in ("alertas.canal_falhou", "alertas.canal_normalizado"):
+        campos = [("Canal", p["canal"]), ("Lista", p["lista"])]
+        if tipo == "alertas.canal_falhou":
+            campos += [("Código", str(p.get("codigo") or "—")), ("Tentativas", str(p.get("tentativas")))]
+            campos.append(("Falhou em", _hora(p.get("falhou_em"))))
+        else:
+            campos += [("Falhou desde", _hora(p.get("falhou_desde"))), ("Voltou em", _hora(p.get("voltou_em")))]
+        return _Episodio(
+            chave=f"canal:{p['canal']}:{p['lista']}",
+            titulo=f"Falha no envio pelo canal {p['canal']} (lista {p['lista']})",
+            titulo_normalizacao=f"Canal {p['canal']} normalizado (lista {p['lista']})",
+            campos=tuple(campos),
+        )
+    raise regras.SemRegra(f"episódio sem chave: {tipo}")
+
+
 def _episodio_abertura(
     con: psycopg.Connection, ev: Mapping[str, Any], destinos: list[regras.Destino], agora: datetime
 ) -> str:
-    p = ev["payload"]
-    chave = f"falha:{p['fonte_codigo']}"
+    info = _episodio(con, ev)
+    chave = info.chave
     con.execute("SELECT pg_advisory_xact_lock(727009, hashtext(%s))", (chave,))
     aberto = con.execute(
         "SELECT id FROM alertas.episodio_aberto WHERE chave = %s ORDER BY id DESC LIMIT 1", (chave,)
@@ -479,34 +661,34 @@ def _episodio_abertura(
         "RETURNING id",
         (chave, ev["tipo"], ev["id"], agora),
     ).fetchone()["id"]
-    titulo = f"Falha de coleta: {p.get('fonte_nome')} sem coleta bem-sucedida há mais de 24 horas"
     for d in destinos:
+        fiscal = d.lista == "fiscal"
         intro = (
-            "A fonte aparece com falha no painel até voltar a funcionar; você recebe um aviso quando normalizar."
-            if d.lista == "fiscal"
-            else "Um único alerta por episódio, até a fonte voltar (aviso de normalização)."
+            info.intro_fiscal
+            if fiscal
+            else "Um único alerta por episódio, até normalizar (você recebe o aviso de normalização)."
         )
         corpo = c.renderizar(
             c.Dados(
-                titulo=titulo,
+                titulo=info.titulo,
                 introducao=intro,
-                campos=tuple(_campos_coleta(p)),
-                link=url_painel("/") if d.lista == "fiscal" else None,
+                campos=info.campos + (() if fiscal else info.campos_equipe),
+                link=url_painel("/") if fiscal else None,  # equipe ClearAI: sem link (spec 009 §5.2)
             )
         )
         gravar(
             con,
             NovoAlerta(
-                tipo_alerta="falha_coleta",
+                tipo_alerta=d.tipo_alerta or "infraestrutura",
                 categoria="operacional",
                 lista=d.lista,
                 chave_dedup=f"ep:{ep}:abertura:{d.lista}",
                 chave_agrupamento=chave,
-                titulo=titulo,
+                titulo=info.titulo,
                 corpo=corpo,
-                link="/" if d.lista == "fiscal" else None,
+                link="/" if fiscal else None,
                 prioridade="urgente",
-                conteudo={"episodio_id": ep, "fonte_codigo": p.get("fonte_codigo")},
+                conteudo={"episodio_id": ep, "chave": chave, "fonte_codigo": ev["payload"].get("fonte_codigo")},
             ),
             agora,
             evento_ids=[ev["id"]],
@@ -514,38 +696,42 @@ def _episodio_abertura(
     return "alerta"
 
 
-def _episodio_encerramento(
-    con: psycopg.Connection, ev: Mapping[str, Any], destinos: list[regras.Destino], agora: datetime
-) -> str:
-    p = ev["payload"]
-    chave = f"falha:{p['fonte_codigo']}"
+def _encerrar(con: psycopg.Connection, chave: str, evento_id: int, agora: datetime) -> int | None:
     con.execute("SELECT pg_advisory_xact_lock(727009, hashtext(%s))", (chave,))
     aberto = con.execute(
-        "SELECT id FROM alertas.episodio_aberto WHERE chave = %s ORDER BY id DESC LIMIT 1", (chave,)
+        "SELECT id, aberto_em FROM alertas.episodio_aberto WHERE chave = %s ORDER BY id DESC LIMIT 1", (chave,)
     ).fetchone()
     if not aberto:
-        return "sem_alerta"
-    ep = aberto["id"]
+        return None
     con.execute(
         "INSERT INTO alertas.episodio_encerramento (episodio_id, motivo, evento_id, encerrado_em) "
         "VALUES (%s, 'normalizado', %s, %s)",
-        (ep, ev["id"], agora),
+        (aberto["id"], evento_id, agora),
     )
-    titulo = f"Fonte normalizada: {p.get('fonte_nome')}"
+    return aberto["id"]
+
+
+def _episodio_encerramento(
+    con: psycopg.Connection, ev: Mapping[str, Any], destinos: list[regras.Destino], agora: datetime
+) -> str:
+    info = _episodio(con, ev)
+    ep = _encerrar(con, info.chave, ev["id"], agora)
+    if ep is None:
+        return "sem_alerta"
     for d in destinos:
         pai = con.execute(
             "SELECT id FROM alertas.alerta WHERE chave_dedup = %s", (f"ep:{ep}:abertura:{d.lista}",)
         ).fetchone()
-        voltou = p.get("voltou_em")
-        corpo = c.renderizar(
-            c.Dados(
-                titulo=titulo,
-                campos=(
-                    ("Fonte", f"{p.get('fonte_nome')} ({p.get('fonte_codigo')})"),
-                    ("Voltou em", tempo.formatar(datetime.fromisoformat(voltou)) if voltou else "—"),
-                ),
+        if pai is None and d.lista == "fiscal" and not info.chave.startswith("falha:"):
+            continue  # o fiscal não recebeu a abertura (ex.: episódio aberto antes): sem normalização solta
+        campos = info.campos
+        if info.chave.startswith("falha:"):
+            p = ev["payload"]
+            campos = (
+                ("Fonte", f"{p.get('fonte_nome')} ({p.get('fonte_codigo')})"),
+                ("Voltou em", _hora(p.get("voltou_em"))),
             )
-        )
+        corpo = c.renderizar(c.Dados(titulo=info.titulo_normalizacao, campos=campos))
         gravar(
             con,
             NovoAlerta(
@@ -553,11 +739,11 @@ def _episodio_encerramento(
                 categoria="operacional",
                 lista=d.lista,
                 chave_dedup=f"ep:{ep}:normalizacao:{d.lista}",
-                chave_agrupamento=chave,
-                titulo=titulo,
+                chave_agrupamento=info.chave,
+                titulo=info.titulo_normalizacao,
                 corpo=corpo,
                 alerta_pai_id=str(pai["id"]) if pai else None,
-                conteudo={"episodio_id": ep, "fonte_codigo": p.get("fonte_codigo")},
+                conteudo={"episodio_id": ep, "chave": info.chave, "fonte_codigo": ev["payload"].get("fonte_codigo")},
             ),
             agora,
             evento_ids=[ev["id"]],
@@ -616,6 +802,10 @@ def _relevancia_alta(
 def _tratar(
     con: psycopg.Connection, ev: Mapping[str, Any], agora: datetime, grupos: dict[str, _Grupo], fechar_janelas: bool
 ) -> str | None:
+    if ev["tipo"] == "coleta.item_criado" and ev["payload"].get("fonte_codigo"):
+        # Item novo encerra o episódio de silêncio da fonte, sem aviso (plano §6.1).
+        if _encerrar(con, f"silencio:{ev['payload']['fonte_codigo']}", ev["id"], agora) is not None:
+            return "encerra_silencio"
     destinos = list(regras.rotear(ev["tipo"], ev["categoria"], ev["payload"]))
     if not destinos:
         return "sem_alerta"
@@ -641,6 +831,8 @@ def _tratar(
                     resultados.append(_falha_processamento(con, ev, agora))
                 elif d.tipo_alerta == "seguranca":
                     resultados.append(_seguranca(con, ev, d, agora))
+                elif ev["tipo"] in ("alertas.bloqueado_privacidade", "alertas.sem_rota"):
+                    resultados.append(_falha_do_alerta(con, ev, d, agora))
                 else:
                     raise regras.SemRegra(f"destino imediato sem tratamento: {d.tipo_alerta}")
     return "+".join(dict.fromkeys(resultados))
@@ -669,6 +861,12 @@ def processar(
             log.error("evento sem regra de alerta", extra={"evento": ev["id"], "tipo": ev["tipo"]})
             with con.transaction():
                 eventos.registrar_consumo(con, CONSUMIDOR, ev["id"], "sem_regra")
+                if not ev["tipo"].startswith("alertas."):  # P5: falha alta à equipe ClearAI, sem laço
+                    eventos.publicar(
+                        con,
+                        esquemas.SemRota(tipo_origem=ev["tipo"], evento_id=ev["id"], ocorrido_em=agora),
+                        origem="alertas",
+                    )
             r.resultados["sem_regra"] += 1
         except c.AlertaBloqueado as erro:
             log.error(
@@ -677,6 +875,14 @@ def processar(
             )
             with con.transaction():
                 eventos.registrar_consumo(con, CONSUMIDOR, ev["id"], "bloqueado_privacidade")
+                if not ev["tipo"].startswith("alertas."):
+                    eventos.publicar(
+                        con,
+                        esquemas.BloqueadoPrivacidade(
+                            tipo_origem=ev["tipo"], tipo_alerta="—", ocorrencias=1, bloqueado_em=agora
+                        ),
+                        origem="alertas",
+                    )
             r.resultados["bloqueado_privacidade"] += 1
         except Exception:
             r.falhas += 1

@@ -35,6 +35,12 @@ TipoAlerta = Literal[
     "falha_processamento",
     "lembrete_acao",
     "escalonamento_acao",
+    "resumo_linha_de_base",
+    "silencio_fonte",
+    "infraestrutura",
+    "situacao_ativacao",
+    "despachante_parado",
+    "canal",
 ]
 
 LISTAS: tuple[Lista, ...] = ("fiscal", "equipe_clearai")
@@ -106,6 +112,42 @@ def _normalizada(_: Mapping[str, Any]) -> tuple[Destino, ...]:
     return tuple(Destino(lista, "episodio_encerramento", "normalizacao", "operacional") for lista in LISTAS)
 
 
+def _infra_abertura(_: Mapping[str, Any]) -> tuple[Destino, ...]:
+    # Processo parado, IA indisponível, fila atrasada: fiscal e equipe ClearAI, um alerta por episódio (plano §6.1).
+    return tuple(Destino(lista, "episodio_abertura", "infraestrutura", "operacional") for lista in LISTAS)
+
+
+def _infra_normalizacao(_: Mapping[str, Any]) -> tuple[Destino, ...]:
+    return tuple(Destino(lista, "episodio_encerramento", "normalizacao", "operacional") for lista in LISTAS)
+
+
+def _silencio(_: Mapping[str, Any]) -> tuple[Destino, ...]:
+    # D009-12: o fiscal vê no resumo diário; a equipe ClearAI recebe um aviso operacional por episódio (até o próximo
+    # item novo da fonte, que encerra o episódio sem aviso), no horário do C4.
+    return (
+        Destino("fiscal", "resumo_diario", None, "conteudo"),
+        Destino("equipe_clearai", "episodio_abertura", "silencio_fonte", "operacional"),
+    )
+
+
+def _seguranca_clearai(_: Mapping[str, Any]) -> tuple[Destino, ...]:
+    return (Destino("equipe_clearai", "imediato", "seguranca", "seguranca"),)
+
+
+def _canal_falhou(_: Mapping[str, Any]) -> tuple[Destino, ...]:
+    # Vai pelo outro canal (o entregador escolhe, T06); o episódio evita repetir a cada envio que falha.
+    return (Destino("equipe_clearai", "episodio_abertura", "canal", "operacional"),)
+
+
+def _canal_normalizado(_: Mapping[str, Any]) -> tuple[Destino, ...]:
+    return (Destino("equipe_clearai", "episodio_encerramento", "normalizacao", "operacional"),)
+
+
+def _falha_do_alerta(_: Mapping[str, Any]) -> tuple[Destino, ...]:
+    # `alertas.bloqueado_privacidade`, `alertas.sem_rota`: falha alta à equipe ClearAI, agrupada por 24 h.
+    return (Destino("equipe_clearai", "imediato", "infraestrutura", "operacional"),)
+
+
 def _acesso_bloqueado(_: Mapping[str, Any]) -> tuple[Destino, ...]:
     # Imediato à equipe ClearAI; o fiscal vê "fonte suspensa" no resumo diário (pelo estado de coleta.suspensao_aberta).
     return (
@@ -127,20 +169,20 @@ REGRAS: dict[str, Regra] = {
     "coleta.falha": _sem_alerta,  # D001-16: a falha isolada só aparece no painel; o alerta é o de 24 h
     "coleta.sem_sucesso_24h": _sem_sucesso_24h,
     "coleta.fonte_normalizada": _normalizada,
-    "coleta.fonte_em_silencio": _resumo_diario,  # D009-12
-    "coleta.processo_parado": _sem_alerta,
-    "fila.atrasada": _sem_alerta,
-    "coleta.processo_retomado": _sem_alerta,  # rotas na T02
-    "fila.normalizada": _sem_alerta,  # rotas na T02
-    "alertas.canal_falhou": _sem_alerta,  # rotas na T02
-    "alertas.canal_normalizado": _sem_alerta,  # rotas na T02
-    "alertas.bloqueado_privacidade": _sem_alerta,  # rotas na T02
-    "alertas.sem_rota": _sem_alerta,  # rotas na T02
-    "ia.indisponivel": _sem_alerta,
-    "ia.normalizada": _sem_alerta,
+    "coleta.fonte_em_silencio": _silencio,  # D009-12
+    "coleta.processo_parado": _infra_abertura,
+    "coleta.processo_retomado": _infra_normalizacao,
+    "fila.atrasada": _infra_abertura,
+    "fila.normalizada": _infra_normalizacao,
+    "ia.indisponivel": _infra_abertura,
+    "ia.normalizada": _infra_normalizacao,
+    "alertas.canal_falhou": _canal_falhou,
+    "alertas.canal_normalizado": _canal_normalizado,
+    "alertas.bloqueado_privacidade": _falha_do_alerta,
+    "alertas.sem_rota": _falha_do_alerta,
     # segurança
-    "seguranca.credencial_ausente": _sem_alerta,
-    "seguranca.credencial_recusada": _sem_alerta,
+    "seguranca.credencial_ausente": _seguranca_clearai,
+    "seguranca.credencial_recusada": _seguranca_clearai,
     "seguranca.acesso_bloqueado": _acesso_bloqueado,
     # classificação
     "classificacao.texto_extraido": _sem_alerta,

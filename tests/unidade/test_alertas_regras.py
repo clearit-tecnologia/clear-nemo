@@ -78,7 +78,10 @@ def test_destinos_dos_eventos_operacionais_e_de_seguranca():
         ("equipe_clearai", "episodio_abertura"),
     }
     assert destinos("coleta.falha") == set()  # a falha isolada não alerta (D001-16)
-    assert destinos("coleta.fonte_em_silencio") == {("fiscal", "resumo_diario")}
+    assert destinos("coleta.fonte_em_silencio") == {
+        ("fiscal", "resumo_diario"),
+        ("equipe_clearai", "episodio_abertura"),
+    }
     assert destinos("seguranca.acesso_bloqueado") == {("equipe_clearai", "imediato"), ("fiscal", "resumo_diario")}
     assert destinos("diagnostico.gerado") == {("fiscal", "continuacao")}
     assert (
@@ -92,6 +95,25 @@ def test_destinos_dos_eventos_operacionais_e_de_seguranca():
         "classificacao.diff_nt_falhou",
     ):
         assert destinos(tipo) == {("fiscal", "imediato")}, tipo
+
+
+def test_destinos_novos_da_t02():  # plano 009 §6.1
+    def destinos(tipo):
+        return {(d.lista, d.modo, d.tipo_alerta) for d in regras.rotear(tipo, REGISTRO[tipo].categoria, {})}
+
+    for abre, fecha in (
+        ("coleta.processo_parado", "coleta.processo_retomado"),
+        ("ia.indisponivel", "ia.normalizada"),
+        ("fila.atrasada", "fila.normalizada"),
+    ):
+        assert destinos(abre) == {(lista, "episodio_abertura", "infraestrutura") for lista in regras.LISTAS}, abre
+        assert destinos(fecha) == {(lista, "episodio_encerramento", "normalizacao") for lista in regras.LISTAS}, fecha
+    for tipo in ("seguranca.credencial_ausente", "seguranca.credencial_recusada"):
+        assert destinos(tipo) == {("equipe_clearai", "imediato", "seguranca")}, tipo
+    assert destinos("alertas.canal_falhou") == {("equipe_clearai", "episodio_abertura", "canal")}
+    assert destinos("alertas.canal_normalizado") == {("equipe_clearai", "episodio_encerramento", "normalizacao")}
+    for tipo in ("alertas.bloqueado_privacidade", "alertas.sem_rota"):
+        assert destinos(tipo) == {("equipe_clearai", "imediato", "infraestrutura")}, tipo
 
 
 def test_sem_regra():

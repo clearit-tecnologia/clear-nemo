@@ -57,6 +57,12 @@ numeração do plano.
   - Teste de contrato: todo tipo de evento publicado tem regra; tipo sem regra é falha alta à equipe ClearAI,
     nunca "envia para todos"; silêncio da fonte → 1 aviso por episódio à equipe ClearAI, no horário do C4.
 - **Depende de / bloqueio:** T01
+- **Resultado (16/12/2026):** episódios genéricos no `motor.py` (falha de coleta, processo, IA, fila, silêncio da
+  fonte, canal), cada um com a sua chave; credenciais e as falhas do próprio alerta (`sem_rota`,
+  `bloqueado_privacidade`) como imediatos agrupados por 24 h à equipe ClearAI. O corpo da equipe na falha de coleta
+  leva URL, tipo de falha, tentativas e a última falha (CA009-10). Item novo da fonte encerra o silêncio sem aviso.
+  Evento sem regra e alerta barrado publicam os eventos `alertas.*` (sem laço: eventos `alertas.*` não republicam).
+  Testes: `tests/integracao/test_alertas_regras_v2.py` e `tests/unidade/test_alertas_regras.py`.
 
 ### T03 — Complemento com o texto do pré-diagnóstico (C3) + `responder_a` na interface `Canal`
 - **Entrega / CA:** 06, 15
