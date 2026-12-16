@@ -139,6 +139,7 @@ numeração do plano.
   - Sem CA: relevância `baixa` entra no semanal só como contagem (D009-10); linha de base fora dos resumos,
     só como contagem (D009-09).
 - **Depende de / bloqueio:** T08
+- **Resultado (16/12/2026):** Diário em dias úteis, semanal com fim de semana e atraso registrado, linha de base única por fonte após as avaliações. 8 testes passaram, incluindo captura de 200 itens e entregas em arquivo.
 
 ### T10 — Ativação + "situação na ativação"
 - **Entrega / CA:** ativação (plano §7.6)

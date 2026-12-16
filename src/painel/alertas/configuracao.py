@@ -14,6 +14,7 @@ class ConfigAlertas(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="PAINEL_", extra="ignore", frozen=True, hide_input_in_errors=True)
     ambiente: Ambiente
     alertas_ativo: bool = False
+    alertas_janela_base_dias: int = 30
     alertas_canais: str = "arquivo,caixa_entrada"
     graph_certificado: SecretStr | None = None
     graph_certificado_senha: SecretStr | None = None

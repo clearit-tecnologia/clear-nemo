@@ -36,8 +36,9 @@ def _plural(n: int, um: str, varios: str) -> str:
 
 def _diagnosticos_pendentes(con: psycopg.Connection) -> list[dict[str, Any]]:
     return con.execute(
-        """SELECT s.diagnostico_id, i.titulo FROM diagnostico.situacao s JOIN coleta.item i ON i.id = s.item_id
-            WHERE s.estado_revisao = 'aguardando_revisao' ORDER BY s.criado_em LIMIT %s""",
+        """SELECT s.diagnostico_id, i.titulo FROM diagnostico.situacao s
+            JOIN diagnostico.pedido p ON p.id=s.pedido_id JOIN coleta.item i ON i.id = s.item_id
+            WHERE NOT p.linha_de_base AND s.estado_revisao = 'aguardando_revisao' ORDER BY s.criado_em LIMIT %s""",
         (LIMITE_ITENS,),
     ).fetchall()
 
@@ -64,15 +65,29 @@ def _fontes(con: psycopg.Connection, inicio: datetime, fim: datetime, *, com_fal
         (inicio, fim),
     ).fetchall():
         linhas.append(f"{r['nome']}: sem item novo além do esperado (silêncio da fonte)")
+    if com_falha:
+        for r in con.execute(
+            """SELECT DISTINCT payload->>'fonte_nome' AS nome FROM nucleo.evento
+           WHERE tipo='coleta.sem_sucesso_24h' AND ocorrido_em >= %s AND ocorrido_em < %s""",
+            (inicio, fim),
+        ).fetchall():
+            if not any(linha.startswith(f"{r['nome']}:") for linha in linhas):
+                linhas.append(f"{r['nome']}: falha na semana")
     return linhas
 
 
 def _acoes(con: psycopg.Connection, hoje: date, *, semanal: bool = False) -> c.Secao | None:
     acoes = lembretes.acoes_com_prazo(con, hoje)
-    if not acoes:
-        return None
     atrasadas = [a for a in acoes if a.situacao in ("atrasada", "escalar")]
-    vencendo = [a for a in acoes if semanal and hoje <= a.prazo <= hoje + timedelta(days=7)]
+    vencendo = []
+    if semanal:
+        from painel.revisao import consultas
+
+        vencendo = [
+            lembretes.AcaoPrazo(str(x["id"]), x["descricao"], x["prazo"], "aberta", None, None)
+            for x in consultas.acoes(con, hoje, estado="abertas")
+            if hoje <= x["prazo"] <= hoje + timedelta(days=7)
+        ]
     itens = tuple(
         c.ItemCorpo(a.descricao, url_painel(a.link), f"prazo {tempo.formatar_data(a.prazo)}")
         for a in atrasadas + vencendo
@@ -82,9 +97,21 @@ def _acoes(con: psycopg.Connection, hoje: date, *, semanal: bool = False) -> c.S
     return c.Secao(f"Ações: {len(atrasadas)} atrasada(s), {len(vencendo)} vencendo", itens=itens[:LIMITE_ITENS])
 
 
-def gerar_previa_diaria(con: psycopg.Connection, dia: date, agora: datetime) -> str | None:
+def _contar_base(con, inicio, fim, secoes):
+    total = con.execute(
+        """SELECT count(*) AS n FROM relevancia.vigente WHERE linha_de_base
+         AND criado_em >= %s AND criado_em < %s""",
+        (inicio, fim),
+    ).fetchone()["n"]
+    if total:
+        secoes.append(c.Secao("Linha de base", (f"{total} itens",)))
+
+
+def gerar_previa_diaria(
+    con: psycopg.Connection, dia: date, agora: datetime, *, previa: bool = True, desde: datetime | None = None
+) -> str | None:
     """Prévia do resumo diário de `dia` (São Paulo). Sem conteúdo → None (o diário só sai se houver o que dizer)."""
-    inicio = tempo.local_para_utc(dia, time(0, 0))
+    inicio = desde or tempo.local_para_utc(dia, time(0, 0))
     fim = min(agora, tempo.local_para_utc(dia + timedelta(days=1), time(0, 0)))
     secoes: list[c.Secao] = []
     medias = con.execute(
@@ -131,6 +158,7 @@ def gerar_previa_diaria(con: psycopg.Connection, dia: date, agora: datetime) -> 
         secoes.append(c.Secao("Decisões pendentes", tuple(decisoes)))
     if (s := _acoes(con, dia)) is not None:
         secoes.append(s)
+    _contar_base(con, inicio, fim, secoes)
     if not secoes:
         log.info("resumo diário sem conteúdo; prévia não gerada", extra={"dia": dia.isoformat()})
         return None
@@ -144,7 +172,7 @@ def gerar_previa_diaria(con: psycopg.Connection, dia: date, agora: datetime) -> 
             tipo_alerta="resumo_diario",
             categoria="conteudo",
             lista="fiscal",
-            chave_dedup=f"diario:{dia.isoformat()}:previa",
+            chave_dedup=f"diario:{dia.isoformat()}" + (":previa" if previa else ""),
             titulo=titulo,
             corpo=corpo,
             link="/",
@@ -152,17 +180,19 @@ def gerar_previa_diaria(con: psycopg.Connection, dia: date, agora: datetime) -> 
             conteudo={"secoes": [s.titulo for s in secoes]},
             janela_inicio=inicio,
             janela_fim=fim,
-            previa=True,
+            previa=previa,
         ),
         agora,
     )
     return alerta_id
 
 
-def gerar_previa_semanal(con: psycopg.Connection, dia: date, agora: datetime) -> str:
+def gerar_previa_semanal(
+    con: psycopg.Connection, dia: date, agora: datetime, *, previa: bool = True, desde: datetime | None = None
+) -> str:
     """Prévia do resumo semanal da semana ISO de `dia` (sempre gerada, mesmo vazia: prova de vida)."""
     ano, semana, _ = dia.isocalendar()
-    inicio, fim = agora - timedelta(days=7), agora + timedelta(microseconds=1)
+    inicio, fim = desde or agora - timedelta(days=7), agora + timedelta(microseconds=1)
     secoes: list[c.Secao] = []
     novidades = con.execute(
         """SELECT v.relevancia_final AS rel, count(*) AS n FROM relevancia.vigente v
@@ -184,10 +214,21 @@ def gerar_previa_semanal(con: psycopg.Connection, dia: date, agora: datetime) ->
             tuple(_item(r, _vigencia(r["data_referencia"])) for r in altas),
         )
     )
+    from painel.revisao import consultas
+
+    primeiras = consultas.acoes(con, dia, estado="abertas")[:5]
+    if primeiras:
+        secoes.append(
+            c.Secao(
+                "Comece por aqui",
+                itens=tuple(c.ItemCorpo(x["descricao"], url_painel(f"/acoes/{x['id']}")) for x in primeiras),
+            )
+        )
     proximas = con.execute(
         """SELECT v.item_id, i.titulo, v.data_referencia
              FROM relevancia.vigente v JOIN coleta.item i ON i.id = v.item_id
-            WHERE v.relevancia_final IN ('alta', 'media') AND v.data_referencia BETWEEN %s AND %s
+            WHERE NOT v.linha_de_base AND v.relevancia_final IN ('alta', 'media')
+              AND v.data_referencia BETWEEN %s AND %s
             ORDER BY v.data_referencia LIMIT %s""",
         (dia, dia + timedelta(days=30), LIMITE_ITENS),
     ).fetchall()
@@ -202,6 +243,7 @@ def gerar_previa_semanal(con: psycopg.Connection, dia: date, agora: datetime) ->
         secoes.append(s)
     if (s := _acoes(con, dia, semanal=True)) is not None:
         secoes.append(s)
+    _contar_base(con, inicio, fim, secoes)
     fontes = _fontes(con, inicio, fim, com_falha=True)
     secoes.append(c.Secao("Fontes", tuple(fontes) or ("Todas as fontes ativas sem falha.",)))
     titulo = f"Resumo semanal · semana {semana:02d}/{ano}"
@@ -214,7 +256,7 @@ def gerar_previa_semanal(con: psycopg.Connection, dia: date, agora: datetime) ->
             tipo_alerta="resumo_semanal",
             categoria="conteudo",
             lista="fiscal",
-            chave_dedup=f"semanal:{ano}-W{semana:02d}:previa",
+            chave_dedup=f"semanal:{ano}-W{semana:02d}" + (":previa" if previa else ""),
             titulo=titulo,
             corpo=corpo,
             link="/",
@@ -222,7 +264,7 @@ def gerar_previa_semanal(con: psycopg.Connection, dia: date, agora: datetime) ->
             conteudo={"contagem": cont, "secoes": [s.titulo for s in secoes]},
             janela_inicio=inicio,
             janela_fim=agora,
-            previa=True,
+            previa=previa,
         ),
         agora,
     )

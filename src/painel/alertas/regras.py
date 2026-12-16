@@ -159,7 +159,7 @@ def _acesso_bloqueado(_: Mapping[str, Any]) -> tuple[Destino, ...]:
 REGRAS: dict[str, Regra] = {
     # coleta
     "coleta.item_criado": _sem_alerta,
-    "coleta.linha_de_base_concluida": _sem_alerta,  # resumo da linha de base: fora da demo
+    "coleta.linha_de_base_concluida": _sem_alerta,  # a agenda aguarda as avaliações da captura
     "coleta.ocorrencia_adicionada": _sem_alerta,  # CA009-08: nova ocorrência não alerta de novo
     "coleta.documento_nova_versao": _sem_alerta,
     "coleta.tabela_nova_versao": _sem_alerta,

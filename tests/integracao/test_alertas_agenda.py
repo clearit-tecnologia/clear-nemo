@@ -1,0 +1,65 @@
+from datetime import UTC, datetime, timedelta
+
+import pytest
+
+from painel.alertas import agenda, entrega, motor
+from painel.alertas.canais.arquivo import CanalArquivo
+from painel.nucleo import banco as db
+from tests.integracao.test_alertas_regras_v2 import ANTES, _pub, e
+from tests.integracao.test_alertas_regras_v2 import con as con
+
+
+def itens(banco, agora, n, base=False, nivel="media"):
+    with db.conectar(banco.url_admin) as admin:
+        admin.execute("SET LOCAL session_replication_role=replica")
+        admin.execute(
+            """WITH novos AS (
+            INSERT INTO coleta.item(papel,natureza,trilha,titulo,captura_id,publicado_em,linha_de_base)
+             SELECT 'oficial','documento','geral','Norma '||n,123,%s::timestamptz-
+             (CASE WHEN n=3 THEN 90 ELSE 1 END)*interval '1 day',%s FROM generate_series(1,%s) n
+             RETURNING id,titulo)
+          INSERT INTO relevancia.avaliacao(item_id,numero,papel,linha_de_base,origem,gatilho,camada,relevancia_camada,
+             relevancia_final,motivo_principal,data_avaliacao,classificacao_id,regras_versao,ator,criado_em)
+             SELECT id,1,'oficial',%s,'regra','classificacao','1','baixa',
+             CASE WHEN %s AND titulo IN ('Norma 1','Norma 2','Norma 3') THEN 'alta' ELSE %s END,
+             'teste',current_date,gen_random_uuid(),'1','teste',%s FROM novos""",
+            (agora, base, n, base, base, nivel, agora),
+        )
+
+
+def test_diario(con, banco, tmp_path):
+    itens(banco, ANTES, 3)
+    agenda.executar(con, ANTES)
+    assert not con.execute("SELECT 1 FROM alertas.alerta").fetchone()
+    for _ in range(2):
+        agenda.executar(con, ANTES + timedelta(hours=8))
+    agenda.executar(con, datetime(2026, 12, 19, 21, tzinfo=UTC))
+    [a] = con.execute("SELECT * FROM alertas.alerta").fetchall()
+    assert a["chave_dedup"] == "diario:2026-12-15" and a["corpo_texto"].count("Norma") == 3
+    assert entrega.entregar(con, ANTES + timedelta(hours=8), CanalArquivo(tmp_path))["sucesso"] == 1
+
+
+@pytest.mark.parametrize("hora", [10, 12])
+def test_semanal(con, banco, hora, caplog, tmp_path):
+    domingo = datetime(2026, 12, 13, 12, tzinfo=UTC)
+    itens(banco, domingo, 1, nivel="alta")
+    itens(banco, domingo, 2, nivel="baixa")
+    agora = datetime(2026, 12, 14, hora, 30, tzinfo=UTC)
+    agenda.executar(con, agora)
+    [a] = con.execute("SELECT * FROM alertas.alerta").fetchall()
+    assert a["chave_dedup"] == "semanal:2026-W51" and a["corpo_texto"].count("Norma") == 1
+    assert "Baixa: 2" in a["corpo_texto"]
+    assert ("com atraso" in caplog.text) == (hora == 12)
+    assert entrega.entregar(con, agora, CanalArquivo(tmp_path))["sucesso"] == 1
+
+
+def test_base(con, banco):
+    itens(banco, ANTES, 200, True, "baixa")
+    _pub(con, e.LinhaDeBaseConcluida(fonte_codigo="abc", captura_id=123, itens=200, refeita=False))
+    motor.processar(con, ANTES)
+    assert not con.execute("SELECT 1 FROM alertas.alerta").fetchone()
+    for _ in range(2):
+        agenda.executar(con, ANTES)
+    [a] = con.execute("SELECT * FROM alertas.alerta").fetchall()
+    assert a["chave_dedup"] == "linha_de_base:abc"
+    assert a["corpo_texto"].count("Norma") == 2 and "Norma 3" not in a["corpo_texto"]

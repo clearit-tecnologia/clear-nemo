@@ -5,11 +5,11 @@ import threading
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from contextlib import ExitStack
 
-from painel.alertas import configuracao, entrega, escalonamento, lembretes, motor
+from painel.alertas import agenda, configuracao, entrega, motor
 from painel.alertas.canais.arquivo import CanalArquivo
 from painel.alertas.canais.caixa_entrada import CanalCaixaEntrada
 from painel.alertas.vigia import LACOS
-from painel.nucleo import banco, batimento, tempo
+from painel.nucleo import banco, batimento
 from painel.nucleo.config import ConfiguracaoInvalida
 
 log = logging.getLogger(__name__)
@@ -31,10 +31,8 @@ def passada(con, laco, agora, cfg):
         if laco == "motor":
             return motor.processar(con, agora)
         if laco == "agenda":
-            hoje = tempo.hoje_local_de(agora)
             with con.transaction():
-                lembretes.gerar(con, hoje, agora)
-                escalonamento.gerar(con, hoje, agora)
+                agenda.executar(con, agora, cfg.alertas_janela_base_dias)
         if laco == "entregador":
             for nome in cfg.canais:
                 canal = CanalArquivo() if nome == "arquivo" else CanalCaixaEntrada()
