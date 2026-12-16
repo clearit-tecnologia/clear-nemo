@@ -21,7 +21,7 @@ import psycopg
 from painel.alertas import corpo as c
 from painel.alertas import listas
 from painel.alertas.canais.base import Canal, Envio, Mensagem
-from painel.nucleo import eventos
+from painel.nucleo import eventos, logs
 from painel.nucleo.eventos import esquemas
 
 log = logging.getLogger(__name__)
@@ -86,13 +86,13 @@ def _registrar(
         (
             linha["id"],
             linha["canal"],
-            envio.destino,
+            logs.higienizar(envio.destino),
             tentativa,
             agendada,
             resultado,
-            envio.codigo,
-            (envio.detalhe or "")[:2000] or None,
-            id_msg if resultado in ("sucesso", "aceito") else None,
+            logs.higienizar(envio.codigo),
+            logs.higienizar(envio.detalhe or "")[:2000] or None,
+            logs.higienizar(id_msg) if resultado in ("sucesso", "aceito") else None,
         ),
     )
     return resultado
@@ -201,8 +201,8 @@ def entregar(
                     envio = canal.enviar(mensagem, responder_a=responder_a)
                     if linha["pai_id"] and not responder_a:
                         envio = replace(envio, detalhe="Continuação enviada como mensagem nova.")
-                except Exception as erro:  # o canal não pode derrubar o entregador; fica registrado e tenta de novo
-                    log.exception("falha no canal de entrega", extra={"alerta": str(linha["id"]), "canal": canal.nome})
+                except Exception as erro:  # noqa: BLE001 - não registrar exceções com URLs secretas
+                    log.error("falha no canal de entrega", extra={"alerta": str(linha["id"]), "canal": canal.nome})
                     envio = Envio("falha_temporaria", linha["lista"], codigo=type(erro).__name__)
                 resultado = _registrar(con, linha, envio, tentativa, agora, envio.id_mensagem)
                 _estado_canal(con, linha, agora, resultado, tentativa, envio.codigo)

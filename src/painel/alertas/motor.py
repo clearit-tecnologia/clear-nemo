@@ -23,7 +23,7 @@ from psycopg.types.json import Jsonb
 
 from painel.alertas import corpo as c
 from painel.alertas import listas, rajada, regras
-from painel.nucleo import eventos, tempo
+from painel.nucleo import eventos, logs, tempo
 from painel.nucleo.eventos import esquemas
 
 log = logging.getLogger(__name__)
@@ -86,6 +86,8 @@ def gravar(
     """Grava o alerta (ou acha o existente pela `chave_dedup`) e liga os eventos. Devolve (id, criado).
     Alerta novo que não é prévia ganha uma entrega `agendada` por canal (C4 no horário da equipe ClearAI)."""
     regras.conferir_trava(a.categoria, a.lista)
+    if logs.higienizar(str(a)) != str(a):
+        raise c.AlertaBloqueado("Credencial no alerta; conteúdo bloqueado")
     linha = con.execute(
         """INSERT INTO alertas.alerta (tipo_alerta, categoria, lista, para_ator, prioridade, chave_dedup,
                chave_agrupamento, alerta_pai_id, item_id, link, titulo, resumo, marcas, conteudo, corpo_texto,

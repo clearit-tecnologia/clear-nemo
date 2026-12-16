@@ -151,6 +151,7 @@ numeração do plano.
   - CA009-09 (integração): certificado e URLs falsos → 0 ocorrências em logs, `entrega.detalhe`, `alerta.*`,
     `evento.payload` e auditoria; `repr(settings)` mascarado; host fora da lista → recusado.
 - **Depende de / bloqueio:** —
+- **Resultado (16/12/2026):** SecretStr, máscara na persistência e nos logs, validação dos hosts e travas para configuração de produção. Teste de integração com certificado e URL fictícios passou.
 
 ### T17 — Canal `caixa_entrada`: escalonamento de ações da 006
 - **Entrega / CA:** 16; CA006-23
