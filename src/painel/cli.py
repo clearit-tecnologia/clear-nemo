@@ -48,6 +48,18 @@ def _cmd_eventos_listar(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_alertas_ativar(args: argparse.Namespace) -> int:
+    from painel.alertas import ativacao, configuracao
+    from painel.nucleo import banco, tempo
+
+    cfg = configuracao.carregar()
+    with banco.conectar(_url_banco()) as con:
+        cfg.model_copy(update={"alertas_ativo": True}).conferir_listas(con)
+        ignorados, abertos = ativacao.ativar(con, tempo.RelogioSistema().agora(), args.ator, args.justificativa)
+    print(f"Ativação registrada. Eventos ignorados: {ignorados}. Episódios abertos: {abertos}.")
+    return 0
+
+
 def _cmd_alertas_sincronizar(args: argparse.Namespace) -> int:
     from painel.alertas import listas
     from painel.nucleo import banco
@@ -815,6 +827,10 @@ def construir_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="comando", required=True)
 
     alertas = sub.add_parser("alertas", help="alertas do painel").add_subparsers(dest="acao", required=True)
+    ativar = alertas.add_parser("ativar")
+    ativar.add_argument("--ator", default=os.environ.get("USER", "cli"))
+    ativar.add_argument("--justificativa", required=True)
+    ativar.set_defaults(func=_cmd_alertas_ativar)
     sincronizar = alertas.add_parser("sincronizar")
     sincronizar.add_argument("--config", default="config/alertas.yaml")
     sincronizar.add_argument("--ator", default=os.environ.get("USER", "cli"))

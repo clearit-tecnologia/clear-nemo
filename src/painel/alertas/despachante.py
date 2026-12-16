@@ -61,6 +61,8 @@ def executar(url, relogio):
             con = pilha.enter_context(banco.conectar(url, autocommit=True))
             travar(con, laco)
             cfg.conferir_listas(con)
+            if cfg.alertas_ativo and not con.execute("SELECT 1 FROM alertas.ativacao").fetchone():
+                raise ConfiguracaoInvalida("Execute painel alertas ativar antes de ligar o despachante.")
             conexoes[laco] = con
         with ThreadPoolExecutor(max_workers=len(LACOS)) as executor:
             try:

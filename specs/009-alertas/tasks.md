@@ -146,6 +146,7 @@ numeração do plano.
 - **Testes:** ativação com 1.000 eventos antigos → 0 envios e 1 "situação na ativação" por episódio ainda
   aberto; com `ALERTAS_ATIVO=false`, os eventos ficam guardados sem perda.
 - **Depende de / bloqueio:** T08
+- **Resultado (16/12/2026):** Ativação transacional e única, com situação no painel fiscal sem entrega externa. Teste com 1.000 eventos, IA recuperada e indisponível, repetição e flag inativa passou.
 
 ### T11 — Segredos: `SecretStr`, filtro de log, validação de host, travas de produção
 - **Entrega / CA:** 09
