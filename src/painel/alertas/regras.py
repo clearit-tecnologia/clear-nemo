@@ -34,6 +34,7 @@ TipoAlerta = Literal[
     "seguranca",
     "falha_processamento",
     "lembrete_acao",
+    "escalonamento_acao",
 ]
 
 LISTAS: tuple[Lista, ...] = ("fiscal", "equipe_clearai")

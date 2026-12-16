@@ -5,7 +5,8 @@
 2. Publica (uma vez) um `coleta.sem_sucesso_24h` e um `seguranca.acesso_bloqueado` de uma fonte do catálogo, com
    origem `semente-demo-009` (não grava captura nem suspensão: a saúde real das fontes não muda).
 3. Roda o motor sobre os eventos pendentes (relevância e diagnósticos das etapas 004/005 incluídos), os lembretes
-   da 006 e as prévias dos resumos diário e semanal; entrega pelo canal `arquivo` (.eml).
+   e os escalonamentos da 006 e as prévias dos resumos diário e semanal; entrega pelo canal `arquivo` (.eml) e,
+   para o escalonamento, pela caixa de entrada.
 4. Confere as contagens; divergência desfaz a semente inteira. Idempotente: rodar de novo não duplica nada
    (destinatário por (lista, endereço), evento pela origem, alerta pela `chave_dedup`).
 Os .eml gravados ficam no disco mesmo se a transação da semente for desfeita (como os arquivos da 005).
@@ -21,8 +22,9 @@ from typing import Any
 
 import psycopg
 
-from painel.alertas import entrega, lembretes, motor, resumos
+from painel.alertas import entrega, escalonamento, lembretes, motor, resumos
 from painel.alertas.canais.arquivo import CanalArquivo
+from painel.alertas.canais.caixa_entrada import CanalCaixaEntrada
 from painel.demo import ContextoSemente, SementeDemoRecusada, etapa
 from painel.nucleo import eventos
 from painel.nucleo.eventos import esquemas
@@ -145,9 +147,11 @@ def semear_009(ctx: ContextoSemente) -> dict[str, Any]:
         if r.eventos == 0:
             break
     lembretes_novos = lembretes.gerar(con, ctx.hoje, agora)
+    escalonamentos_novos = escalonamento.gerar(con, ctx.hoje, agora)  # vazio enquanto a função da 006 não existir
     diario = resumos.gerar_previa_diaria(con, ctx.hoje, agora)
     semanal = resumos.gerar_previa_semanal(con, ctx.hoje, agora)
     entregas = entrega.entregar(con, agora, _canal(ctx))
+    entregas.update(entrega.entregar(con, agora, CanalCaixaEntrada()))
     erros = conferir(con)
     if erros:
         raise SementeDemoRecusada("semente da 009 diverge do esperado; nada foi gravado:\n- " + "\n- ".join(erros))
@@ -156,6 +160,7 @@ def semear_009(ctx: ContextoSemente) -> dict[str, Any]:
         "eventos_publicados": publicados,
         "consumo": resultados,
         "lembretes_novos": lembretes_novos,
+        "escalonamentos_novos": escalonamentos_novos,
         "previa_diaria": diario is not None,
         "previa_semanal": semanal is not None,
         "entregas": dict(entregas),

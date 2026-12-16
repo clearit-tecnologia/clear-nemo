@@ -2,9 +2,9 @@
 
 Fonte: `painel.revisao.consultas.acoes_para_alertas(con, hoje)` com a situação de `prazos.situacao_prazo`. Se a 006
 não estiver instalada (módulo ou função ausente), os lembretes são pulados e isso vai ao log.
-- `lembrete_d3` e `vence_hoje` → ao acompanhante fiscal da ação;
-- `escalar` (atrasada há mais de 2 dias úteis) → à outra administradora;
-- `atrasada` → sem alerta individual (fica em destaque nos resumos).
+- `lembrete_d3` → ao acompanhante fiscal da ação (D006-26: é o único lembrete de prazo; "vence hoje" saiu);
+- atrasada → sem alerta aqui: o aviso de atraso é o escalonamento da caixa de entrada (`escalonamento.py`, T17,
+  D006-16), para a mesma ação não gerar dois avisos.
 Um alerta por (ação, prazo, situação): `lembrete:<acao_id>:<prazo>:<situacao>`.
 
 O acompanhante é o `ator` da sessão (ex.: `admin.demo`); o destinatário é achado pelo `ator_id` (`teste:admin.demo`
@@ -27,7 +27,7 @@ from painel.nucleo import tempo
 
 log = logging.getLogger(__name__)
 
-SITUACOES_ALERTA = frozenset({"lembrete_d3", "vence_hoje", "escalar"})
+SITUACOES_ALERTA = frozenset({"lembrete_d3"})
 
 
 @dataclass(frozen=True)
@@ -100,21 +100,7 @@ def _ator_do_acompanhante(con: psycopg.Connection, acompanhante: str | None) -> 
     return linha["ator_id"] if linha else None
 
 
-def _outra_administradora(con: psycopg.Connection, ator_id: str | None) -> str | None:
-    linha = con.execute(
-        """SELECT ator_id FROM alertas.destinatario
-            WHERE lista = 'fiscal' AND ativo AND ator_id IS NOT NULL AND ator_id IS DISTINCT FROM %s
-            ORDER BY id LIMIT 1""",
-        (ator_id,),
-    ).fetchone()
-    return linha["ator_id"] if linha else None
-
-
 def _titulo(a: AcaoPrazo) -> str:
-    if a.situacao == "vence_hoje":
-        return f"Ação vence hoje: {a.descricao}"
-    if a.situacao == "escalar":
-        return f"Ação atrasada há {a.dias_uteis_atraso} dias úteis: {a.descricao}"
     return f"Lembrete: ação vence em {tempo.formatar_data(a.prazo)}: {a.descricao}"
 
 
@@ -130,25 +116,17 @@ def gerar(con: psycopg.Connection, hoje: date, agora: datetime) -> int:
                 "acompanhante da ação sem destinatário cadastrado; lembrete vai à lista fiscal",
                 extra={"acao": a.acao_id},
             )
-        para = _outra_administradora(con, acomp) if a.situacao == "escalar" else acomp
+        para = acomp
         titulo = _titulo(a)[:300]
         campos = [
             ("Prazo", tempo.formatar_data(a.prazo)),
-            (
-                "Situação",
-                {
-                    "lembrete_d3": "vence em até 3 dias",
-                    "vence_hoje": "vence hoje",
-                    "escalar": "atrasada; escalada à outra administradora",
-                }[a.situacao],
-            ),
+            ("Situação", "vence em até 3 dias"),
         ]
         if a.acompanhante:
             campos.append(("Acompanhante", a.acompanhante))
         corpo = c.renderizar(
             c.Dados(titulo=titulo, campos=tuple(campos), link=url_painel(a.link), link_rotulo="Abrir a ação")
         )
-        marcas = ("prazo_vencido",) if a.situacao == "escalar" else ()
         _, criado = gravar(
             con,
             NovoAlerta(
@@ -161,9 +139,8 @@ def gerar(con: psycopg.Connection, hoje: date, agora: datetime) -> int:
                 corpo=corpo,
                 link=a.link,
                 resumo=f"Prazo {tempo.formatar_data(a.prazo)}.",
-                prioridade="urgente" if a.situacao == "escalar" else "media",
+                prioridade="media",
                 item_id=a.item_id,
-                marcas=marcas,
                 conteudo={"acao_id": a.acao_id, "situacao": a.situacao},
             ),
             agora,

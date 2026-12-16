@@ -27,8 +27,14 @@ TIPOS_ROTULO: dict[str, str] = {
     "seguranca": "Segurança",
     "falha_processamento": "Falha de processamento",
     "lembrete_acao": "Lembrete de ação",
+    "escalonamento_acao": "Ação atrasada",
 }
-CANAL_ROTULO = {"arquivo": "E-mail (arquivo .eml)", "email_graph": "E-mail", "teams_workflows": "Teams"}
+CANAL_ROTULO = {
+    "arquivo": "E-mail (arquivo .eml)",
+    "email_graph": "E-mail",
+    "teams_workflows": "Teams",
+    "caixa_entrada": "Caixa de entrada",
+}
 RESULTADO_ROTULO = {
     "agendada": "agendado",
     "sucesso": "gerado",
@@ -43,6 +49,7 @@ LINK_ROTULO = {
     "relevancia_alta": "Abrir o item",
     "continuacao_diagnostico": "Abrir a revisão",
     "lembrete_acao": "Abrir a ação",
+    "escalonamento_acao": "Abrir a ação",
     "falha_processamento": "Abrir o item",
 }
 
@@ -67,11 +74,18 @@ SELECT a.id, a.tipo_alerta, a.categoria, a.lista, a.para_ator, a.prioridade, a.a
                       WHERE ator_id = a.para_ator AND lista = a.lista ORDER BY id LIMIT 1) d ON true
 """
 
-_FILTRO = """
- WHERE a.lista = %(lista)s AND a.tipo_alerta <> ALL(%(resumos)s)
+# Aviso pessoal (`para_ator`: lembrete, escalonamento) só aparece para a própria pessoa (caixa de entrada, T17).
+_VISIVEL = "(a.para_ator IS NULL OR a.para_ator = %(ator)s)"
+
+_FILTRO = (
+    """
+ WHERE a.lista = %(lista)s AND a.tipo_alerta <> ALL(%(resumos)s) AND """
+    + _VISIVEL
+    + """
    AND (%(tipo)s::text IS NULL OR a.tipo_alerta = %(tipo)s)
    AND (%(estado)s = 'todos' OR (%(estado)s = 'lidos') = coalesce(l.lido, false))
 """
+)
 
 
 def _entregas(con: psycopg.Connection, ids: Sequence[str]) -> dict[str, list[dict[str, Any]]]:
@@ -144,7 +158,8 @@ def listar(
         """SELECT count(*) FILTER (WHERE NOT coalesce(l.lido, false)) AS nao_lidos, count(*) AS total
              FROM alertas.alerta a
              LEFT JOIN alertas.leitura l ON l.alerta_id = a.id AND l.ator_id = %(ator)s
-            WHERE a.lista = %(lista)s AND a.tipo_alerta <> ALL(%(resumos)s)""",
+            WHERE a.lista = %(lista)s AND a.tipo_alerta <> ALL(%(resumos)s) AND """
+        + _VISIVEL,
         params,
     ).fetchone()
     resumos = [
@@ -178,7 +193,9 @@ def nao_lidos_por_tipo(con: psycopg.Connection, ator_id: str) -> dict[str, int]:
              FROM alertas.alerta a
              LEFT JOIN alertas.leitura l ON l.alerta_id = a.id AND l.ator_id = %(ator)s
             WHERE a.lista = %(lista)s AND a.tipo_alerta <> ALL(%(resumos)s) AND NOT coalesce(l.lido, false)
-            GROUP BY a.tipo_alerta""",
+              AND """
+        + _VISIVEL
+        + " GROUP BY a.tipo_alerta",
         {"ator": ator_id, "lista": LISTA_PAINEL, "resumos": list(TIPOS_RESUMO)},
     ).fetchall()
     return {r["tipo_alerta"]: r["n"] for r in linhas}
@@ -187,7 +204,7 @@ def nao_lidos_por_tipo(con: psycopg.Connection, ator_id: str) -> dict[str, int]:
 def detalhe(con: psycopg.Connection, alerta_id: str, ator_id: str) -> dict[str, Any] | None:
     """Alerta da lista fiscal com itens, continuações e corpo HTML; None se não existe ou é de outra lista."""
     r = con.execute(
-        _SELECT + " WHERE a.id = %(id)s AND a.lista = %(lista)s",
+        _SELECT + " WHERE a.id = %(id)s AND a.lista = %(lista)s AND " + _VISIVEL,
         {"ator": ator_id, "id": alerta_id, "lista": LISTA_PAINEL},
     ).fetchone()
     if r is None:
@@ -227,7 +244,8 @@ def marcar(con: psycopg.Connection, alerta_id: str, ator_id: str, *, lido: bool)
     """Marca como lido/não lido para a pessoa. False se o alerta não existe na lista do painel."""
     linha = con.execute(
         """INSERT INTO alertas.leitura (alerta_id, ator_id, lido)
-           SELECT id, %(ator)s, %(lido)s FROM alertas.alerta WHERE id = %(id)s AND lista = %(lista)s
+           SELECT a.id, %(ator)s, %(lido)s FROM alertas.alerta a
+            WHERE a.id = %(id)s AND a.lista = %(lista)s AND (a.para_ator IS NULL OR a.para_ator = %(ator)s)
            ON CONFLICT (alerta_id, ator_id) DO UPDATE SET lido = EXCLUDED.lido, atualizado_em = now()
            RETURNING alerta_id""",
         {"ator": ator_id, "lido": lido, "id": alerta_id, "lista": LISTA_PAINEL},
@@ -242,6 +260,7 @@ def marcar_todos_lidos(con: psycopg.Connection, ator_id: str, *, tipo: str | Non
         """INSERT INTO alertas.leitura (alerta_id, ator_id, lido)
            SELECT a.id, %(ator)s, true FROM alertas.alerta a
             WHERE a.lista = %(lista)s AND (%(tipo)s::text IS NULL OR a.tipo_alerta = %(tipo)s)
+              AND (a.para_ator IS NULL OR a.para_ator = %(ator)s)
               AND NOT EXISTS (SELECT 1 FROM alertas.leitura l WHERE l.alerta_id = a.id AND l.ator_id = %(ator)s
                                                                 AND l.lido)
            ON CONFLICT (alerta_id, ator_id) DO UPDATE SET lido = true, atualizado_em = now()""",

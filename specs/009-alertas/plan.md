@@ -23,7 +23,7 @@ Status: **aprovado em 15/12/2026** (Kaike; v2, revisão de 09/12/2026, atualizad
 | Horário da equipe ClearAI | Envio 24×7 | Operacionais retidos até as 8h do dia útil; segurança sempre na hora | C4 (presumido, já na demo) |
 | Resumo diário / fim de semana | 17h, todos os dias (suposição) | Dias úteis, 17h; o fim de semana entra no semanal de segunda | D009-02 |
 | Novos tipos | — | Silêncio da fonte, bloqueio de fonte, resumo da linha de base, diff de NT que falhou, eventos da spec 003 | D009-12, D009-13, D001-14 |
-| Lembretes e escalonamentos | D-3 e aviso após vencimento | D-3 à administradora responsável; escalonamento após mais de 5 dias úteis completos na caixa de entrada da aplicação (não conta fins de semana e feriados); e-mail futuro | D006-01, D006-03, spec 006 §5.3 |
+| Lembretes e escalonamentos | D-3 e aviso após vencimento | D-3 à administradora responsável; escalonamento às duas administradoras (D006-16) após mais de 5 dias úteis completos na caixa de entrada da aplicação (não conta fins de semana e feriados); e-mail futuro | D006-01, D006-03, D006-16, spec 006 §5.3 |
 
 ## 1. Resumo
 
@@ -171,7 +171,7 @@ flowchart LR
 | Episódio | `ep:<episodio_id>:abertura` / `ep:<episodio_id>:normalizacao` |
 | Resumos | `diario:<aaaa-mm-dd>` / `semanal:<aaaa-Www>` / `linha_de_base:<fonte>` |
 | Lembrete | `lembrete:<acao_id>:<prazo>:lembrete_d3` |
-| Escalonamento de ação | `escalonamento:<acao_id>:<prazo>` (único por ação e vencimento; reprogramação cria nova chave) |
+| Escalonamento de ação | `escalonamento:<acao_id>:<prazo>:<destinataria>` (único por ação, vencimento e destinatária; reprogramação cria nova chave; D006-16) |
 | Despachante parado | `despachante_parado:<batimento_ultimo_em>` (mesma chave no vigia e no despachante) |
 
 ## 6. Regras e contratos
@@ -241,22 +241,28 @@ hora; o fiscal recebe na hora.
 - **Resumo da linha de base:** por fonte, uma vez: itens `alta` da linha de base publicados nos últimos 30 dias
   (janela e corte parametrizáveis, D001-14).
 - **Lembrete D-3:** descrição da ação, prazo, item e link para a administradora responsável.
-- **Escalonamento:** aviso na caixa de entrada da administradora responsável após mais de 5 dias úteis completos
-  de atraso (fins de semana e feriados não contam); sem administradora ativa, aviso para Bianca e Katiane com
+- **Escalonamento:** aviso na caixa de entrada de Bianca e de Katiane (D006-16), com a responsável atual, após mais
+  de 5 dias úteis completos de atraso (fins de semana e feriados não contam); sem responsável ativa, o aviso diz
   "Alguém precisa pegar essa atividade". E-mail fica para fase posterior.
 - Limite do cartão do Teams (~28 KB): truncar com "ver o restante no painel"; o e-mail leva a versão completa.
 
-### 6.4 Lembretes e escalonamento (D006-01, D006-03, spec 006 §5.3)
+### 6.4 Lembretes e escalonamento (D006-01, D006-03, D006-16, D006-19, spec 006 §5.3)
 
 - O **lembrete D-3** vai à administradora responsável pela ação.
 - Ação aberta com mais de 5 dias úteis completos de atraso: criar aviso persistente na caixa de entrada da
-  aplicação para a administradora alocada. Fins de semana e feriados não contam conforme o calendário útil
-  compartilhado. O prazo do MVP difere dos 2 dias úteis previstos pela RN23 oficial; não altera o texto da RN23.
+  aplicação para **as duas administradoras**, Bianca e Katiane, uma linha por destinatária (D006-16, 15/12/2026,
+  prevalece sobre a "administradora alocada" da versão anterior); dispara no 6º dia útil (D006-19). Fins de
+  semana e feriados não contam conforme o calendário útil compartilhado. O prazo do MVP difere dos 2 dias úteis previstos pela RN23 oficial; não altera o texto da RN23.
 - O consumidor agendado consulta `revisao.acoes_para_escalonamento(p_hoje)` da 006 e cria o alerta no canal
-  `caixa_entrada`; não depende de evento de domínio ou de envio por canal externo.
-- Se não houver administradora responsável ativa, enviar para Bianca e Katiane com a mensagem
-  "Alguém precisa pegar essa atividade".
-- Chave idempotente `escalonamento:<acao_id>:<prazo>`; persistir o aviso antes de mostrá-lo. Falha de
+  `caixa_entrada` (`alertas.escalonamento`); não depende de evento de domínio ou de envio por canal externo. Se a
+  função ainda não existir no banco, nada é gerado e isso vai ao log.
+- Contrato esperado da função (a fechar com a 006): uma linha por destinatária com `acao_id`, `prazo`, `descricao`,
+  `item_id`, `dias_uteis_atraso`, `destinataria_ator_id`, `responsavel_ator_id`, `responsavel_nome` e, opcional,
+  `chave`.
+- O aviso é pessoal (`para_ator` = destinatária; a migração 0022 exige o campo): na caixa de entrada, cada
+  administradora vê, lê e marca só o seu. Alertas sem `para_ator` continuam visíveis para toda a lista.
+- Se não houver responsável ativa, o aviso diz "Alguém precisa pegar essa atividade".
+- Chave idempotente `escalonamento:<acao_id>:<prazo>:<destinataria>`; persistir o aviso antes de mostrá-lo. Falha de
   processamento mantém o aviso pendente, registra tentativas e reprocessa sem criar outra notificação.
   E-mail não faz parte deste MVP e poderá ser adicionado posteriormente.
 - Atrasadas continuam aparecendo nos resumos diários e semanais.
@@ -445,7 +451,7 @@ Um commit por tarefa, em pt-BR, com teste junto. Nada começa antes da aprovaç�
 | T09 | Agenda: diário (dias úteis), semanal com o fim de semana, resumo da linha de base, envio real das prévias | 02, 03, 14 | T08 |
 | T10 | Ativação + "situação na ativação" | ativação | T08 |
 | T11 | Segredos: `SecretStr`, filtro de log, validação de host, travas de produção | 09 | — |
-| T17 | Canal `caixa_entrada`, persistência e deduplicação de escalonamentos da 006; fallback para Bianca e Katiane; retries sem duplicidade; testes após mais de 5 dias úteis completos, excluindo fins de semana e feriados | CA009-16 | T08; função `revisao.acoes_para_escalonamento` da 006 |
+| T17 | Canal `caixa_entrada`, persistência e deduplicação de escalonamentos da 006; um aviso para Bianca e um para Katiane (D006-16); texto sem responsável; retries sem duplicidade; testes após mais de 5 dias úteis completos, excluindo fins de semana e feriados | CA009-16 | T08; função `revisao.acoes_para_escalonamento` da 006 |
 | T18 | Diagnóstico substituto no resumo diário do fiscal, com o selo "substitui diagnóstico anterior" (§6.1) | base | T09; `substitui_diagnostico_id` na 005 (Vinicius, D006-29) |
 
 **Fase 2 — integração real (standby até validar a coleta, Kaike 09/12/2026):**

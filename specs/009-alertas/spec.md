@@ -56,7 +56,7 @@ Referência: `referencia/requisitos-v1.0.md` (documento de requisitos v1.0). Esc
 | Fila de diagnóstico atrasando | a estimativa da fila de diagnóstico indica que algum item vai passar de 1 h, antes do `diagnostico.atrasado` (D005-01) | e-mail para a **equipe ClearAI**; o atraso também aparece no cartão de pendências do dashboard (D008-07) | aviso, com agrupamento até a fila normalizar; dentro do horário da equipe (C4) |
 | Diagnóstico substituto | pré-diagnóstico novo que substitui outro aprovado ou ajustado (spec 006 §5.1, D006-28; campo `substitui_diagnostico_id`) | fiscal: no resumo diário, com o selo "substitui diagnóstico anterior" e o link para revisar (decisão técnica de 15/12/2026, sem consulta ao fiscal) | resumo diário |
 | Lembrete de ação | D-3 do prazo (spec 006), à administradora responsável pela ação | Caixa de entrada da aplicação | 1× por ação e prazo |
-| Escalonamento de ação | Ação aberta com mais de 5 dias úteis completos de atraso; fins de semana e feriados não contam (decisão MVP D006-03) | Caixa de entrada da aplicação, à administradora alocada; sem responsável ativo, Bianca e Katiane recebem "Alguém precisa pegar essa atividade" | 1× por ação e vencimento; e-mail fica para fase posterior |
+| Escalonamento de ação | Ação aberta com mais de 5 dias úteis completos de atraso; fins de semana e feriados não contam (decisão MVP D006-03) | Caixa de entrada da aplicação, sempre para Bianca e Katiane, com a responsável atual no aviso (D006-16); sem responsável ativo, o aviso diz "Alguém precisa pegar essa atividade" | 1× por ação, vencimento e destinatária; e-mail fica para fase posterior |
 | Resumo da linha de base | fim da primeira coleta completa de cada fonte: itens da linha de base com relevância `alta` publicados nos últimos 30 dias (D001-14, ajuste A; janela e corte parametrizáveis) | Teams + e-mail para o fiscal | 1× por fonte |
 
 ### 5.2 Conteúdo
@@ -79,8 +79,8 @@ Referência: `referencia/requisitos-v1.0.md` (documento de requisitos v1.0). Esc
   **equipe ClearAI** (só alertas operacionais). Endereço fora da lista permitida de cada uma é
   recusado (ALR-01, ALR-02).
 - O escalonamento de ações da 006 é um fluxo separado da matriz de alertas por relevância: o
-  destinatário é a administradora atribuída à ação. Se a atribuição não estiver disponível ou
-  ativa, o aviso de caixa de entrada vai para Bianca e Katiane com o texto de atribuição acordado.
+  aviso vai sempre para as duas administradoras, Bianca e Katiane, com a responsável atual (D006-16).
+  Se não houver responsável ativa, o aviso traz o texto de atribuição acordado.
   Essa notificação não é enviada por e-mail no MVP.
 - E-mail de alerta (a equipe vai criar; endereço a informar): recebe os alertas operacionais da equipe
   ClearAI (D009-07) e é o **remetente de todos os alertas**, do fiscal e da equipe (D009-04). Enviar
@@ -184,8 +184,8 @@ chega na mesma conversa do Teams e no mesmo assunto do e-mail, e vai só à list
 **CA009-16 — Escalonamento de ação na caixa de entrada** (D006-03, RN23)
 Dada uma ação aberta com mais de 5 dias úteis completos de atraso,
 Quando a rotina de alertas for executada,
-Então um aviso persistente é criado na caixa de entrada da administradora alocada, uma única vez por ação e vencimento; fins de semana e feriados não contam.
-Se não houver administradora responsável ativa, Bianca e Katiane recebem "Alguém precisa pegar essa atividade". Falhas de processamento mantêm o aviso pendente e são reprocessadas sem duplicá-lo; e-mail não é enviado no MVP.
+Então um aviso persistente é criado na caixa de entrada de Bianca e de Katiane (um por destinatária, cada uma vê só o seu), uma única vez por ação, vencimento e destinatária, no 6º dia útil após o prazo (D006-16, D006-19); fins de semana e feriados não contam.
+Se não houver administradora responsável ativa, o aviso diz "Alguém precisa pegar essa atividade". Falhas de processamento mantêm o aviso pendente e são reprocessadas sem duplicá-lo; e-mail não é enviado no MVP.
 
 ## 7. Fora do escopo
 
@@ -233,7 +233,7 @@ Se não houver administradora responsável ativa, Bianca e Katiane recebem "Algu
 
 - **D009-06** ✅ **Resolvida** — Lembretes e escalonamentos de ação (ver D006-01 e D006-03).
 
-  **Decisão:** ações são alocadas exclusivamente entre Bianca e Katiane; a administradora alocada recebe o lembrete D-3 e o escalonamento. Não há destinatários de outras áreas no MVP. O escalonamento usa a caixa de entrada da aplicação; e-mail fica para fase posterior. Sem responsável ativo, ambas recebem "Alguém precisa pegar essa atividade".
+  **Decisão:** ações são alocadas exclusivamente entre Bianca e Katiane; a administradora alocada recebe o lembrete D-3; o escalonamento vai para as duas (D006-16, 15/12/2026). Não há destinatários de outras áreas no MVP. O escalonamento usa a caixa de entrada da aplicação; e-mail fica para fase posterior. Sem responsável ativo, ambas recebem "Alguém precisa pegar essa atividade".
 
 - **D009-07** `[RESPONDIDA]` Qual o e-mail e o canal do Teams da equipe ClearAI para os alertas operacionais? A equipe recebe também fora do horário comercial (RNF01: 8h às 20h, dias úteis)?
 
@@ -298,7 +298,7 @@ já está decidido. O que ainda é proposta fica registrado em §9.2 e entra no 
 | D001-14 (linha de base, ajuste A) | Respondida e implementada (`coleta.linha_de_base_concluida`) | Novo tipo "Resumo da linha de base" (§5.1), regra de reaparecimento e alteração (§5.4) e CA009-14 |
 | Spec 002 | Implementada (`classificacao.diff_nt_falhou`) | Diff de NT que falhou entra como falha de processamento (§5.1) |
 | Spec 003 | Implementada (eventos `perfil.*`, `mapa.*`, `referencia.*`) | Nova dúvida D009-13 |
-| D006-01 e D006-03 | Decisões do MVP aplicadas na spec 006 | Lembrete D-3 e escalonamento na caixa de entrada para a administradora alocada; após mais de 5 dias úteis completos de atraso, sem contar fins de semana e feriados, com fallback para ambas se não houver responsável ativo (§5.1). E-mail fica para fase posterior. |
+| D006-01 e D006-03 | Decisões do MVP aplicadas na spec 006 | Lembrete D-3 para a administradora alocada e escalonamento na caixa de entrada para as duas (D006-16); após mais de 5 dias úteis completos de atraso, sem contar fins de semana e feriados, com fallback para ambas se não houver responsável ativo (§5.1). E-mail fica para fase posterior. |
 | D009-12 (09/12/2026) | Decisão técnica, sem consulta ao fiscal | Silêncio da fonte: fiscal no resumo diário; equipe ClearAI com aviso operacional por episódio (§5.1) |
 | D005-01 (resolvida em 09/12/2026) | Respondida na spec 005 | Novo tipo "Fila de diagnóstico atrasando" à equipe ClearAI (§5.1). Depende de um evento novo da 005 (plano 009 §6.2) |
 | D010-07, D010-08 e D010-13 (15/12/2026) | Respondidas na spec 010 | Links do fiscal só abrem na VPN, o que reforça o Workflows em vez do bot (D009-01). Com a atribuição obrigatória ("Sim"), o CA009-13 cobre só contas com papel recusadas pelo próprio painel; tentativas barradas no Entra ID ficam fora do MVP. Verificação de integridade às 03:00 de São Paulo, sem tipo de alerta novo |

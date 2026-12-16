@@ -141,9 +141,10 @@ numeração do plano.
 - **Entrega / CA:** 16; CA006-23
 - **Testes:**
   - CA009-16 / CA006-23 (integração): prazo em 07/12/2026; relógio em 14/12 → nenhum aviso; relógio em 15/12
-    (6º dia útil) → 1 aviso persistente na caixa de entrada da administradora alocada, uma vez por ação e prazo
-    (chave `escalonamento:<acao_id>:<prazo>`); feriado no intervalo não conta. Sem responsável ativo → Bianca e
-    Katiane recebem "Alguém precisa pegar essa atividade". Falha de processamento → o aviso fica pendente e é
+    (6º dia útil) → 1 aviso persistente na caixa de entrada de Bianca e 1 na de Katiane (D006-16), uma vez por
+    ação, prazo e destinatária (chave `escalonamento:<acao_id>:<prazo>:<destinataria>`); cada uma vê só o seu;
+    feriado no intervalo não conta (contagem na função da 006). Sem responsável ativo → o aviso diz "Alguém precisa
+    pegar essa atividade". Falha de processamento → o aviso fica pendente e é
     reprocessado sem duplicar. Nenhum e-mail é enviado.
 - **Depende de / bloqueio:** T08; `revisao.acoes_para_escalonamento` da 006
 

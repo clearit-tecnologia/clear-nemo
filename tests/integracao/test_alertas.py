@@ -263,11 +263,18 @@ def test_web_lista_fiscal_e_leitura(semeado):
     with nbanco.conectar(banco.url_app, autocommit=True) as con:
         seg = con.execute("SELECT id FROM alertas.alerta WHERE lista = 'equipe_clearai' LIMIT 1").fetchone()["id"]
         fiscal = con.execute(
-            "SELECT id FROM alertas.alerta WHERE lista = 'fiscal' AND NOT previa ORDER BY criado_em LIMIT 1"
+            "SELECT id FROM alertas.alerta WHERE lista = 'fiscal' AND NOT previa AND para_ator IS NULL"
+            " ORDER BY criado_em LIMIT 1"
         ).fetchone()["id"]
+        alheio = con.execute(  # aviso pessoal de outra pessoa (T17 da 009): não aparece para a ana
+            "SELECT id FROM alertas.alerta WHERE lista = 'fiscal' AND para_ator IS NOT NULL"
+            " AND para_ator <> 'teste:ana' LIMIT 1"
+        ).fetchone()
         total = consultas.listar(con, "teste:ana").total
     assert c.get(f"/alertas/{seg}").status_code == 404
     assert c.get(f"/alertas/{uuid.uuid4()}").status_code == 404
+    if alheio:
+        assert c.get(f"/alertas/{alheio['id']}").status_code == 404
     d = c.get(f"/alertas/{fiscal}")
     assert d.status_code == 200 and "Marcar como não lido" in d.text
     with nbanco.conectar(banco.url_app, autocommit=True) as con:
