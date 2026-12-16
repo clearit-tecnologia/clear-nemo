@@ -121,7 +121,7 @@ Migração `NNNN_diagnostico.sql`. Todas as tabelas são imutáveis.
 
 | Evento | Categoria | Payload | Consumidor |
 | --- | --- | --- | --- |
-| `diagnostico.gerado` | conteudo | `item_id`, `diagnostico_id`, `versao_id`, `pedido_id`, `relevancia`, `efeito`, `nivel`, `requer_juridico`, `baixa_confianca`, `vigencia_pendente`, `tem_briefing`, `rn19_aplicada`, `qtd_sugestoes_beneficio`, `linha_de_base`, `titulo` | 009 (complemento do alerta `alta`, D009-03; resumo diário), 006, 008 |
+| `diagnostico.gerado` | conteudo | `item_id`, `diagnostico_id`, `versao_id`, `pedido_id`, `relevancia`, `efeito`, `nivel`, `requer_juridico`, `baixa_confianca`, `vigencia_pendente`, `tem_briefing`, `rn19_aplicada`, `qtd_sugestoes_beneficio`, `linha_de_base`, `titulo`, `substitui_diagnostico_id` (opcional; atualização de 16/12/2026) | 009 (complemento do alerta `alta`, D009-03; resumo diário), 006, 007, 008 |
 | `diagnostico.falhou` | conteudo | `item_id`, `pedido_id`, `motivo` (`saida_invalida`/`timeout`/`indisponivel`/`descartado:<motivo>`/`erro_interno`), `tentativas`, `titulo`; `chave_agrupamento = diagnostico:<item>` | 009 (fiscal: "diagnóstico falhou"), 008 |
 | `diagnostico.atrasado` (vigia, M7) | conteudo | `item_id`, `pedido_id`, `titulo`, `referencia_sla_em`, `limite_sla_em`, `etapa`, `posicao_fila` NULL | 009 (fiscal), 008 |
 
@@ -468,3 +468,23 @@ Estimativa (hipóteses do plano 002 §12; medir na T12):
 ### Presumidos desta feature
 
 `dir-d005-02`, `dir-d005-06`, `fis-d005-03` e `fis-d005-15`.
+
+## Atualização de 16/12/2026 — marca de substituição (`substitui_diagnostico_id`)
+
+> Formato combinado com o Kaike e a Ágatha em 15/12/2026 (D006-28, D006-29; D008-12; plano 009 §6.2). Registrado
+> pelo Vinicius, que implementa esta parte a pedido da 006; **aprovado pela Rachel, dona desta spec, em 16/12/2026**
+> (commit só com os testes passando). As demais seções deste plano não foram reescritas.
+
+- **Dado:** `diagnostico.diagnostico.substitui_diagnostico_id` (uuid, opcional, FK para o próprio
+  `diagnostico.diagnostico`) aponta para o diagnóstico anterior do mesmo item, **em qualquer estado**. Exposto no fim
+  de `diagnostico.vigente` e de `diagnostico.situacao` e no payload de `diagnostico.gerado` (campo opcional, sem
+  mudar `versao_esquema`: eventos antigos não o têm).
+- **Preenchimento:** gatilho `BEFORE INSERT` (migração `0021_diagnostico_substituicao.sql`) escolhe o diagnóstico
+  mais recente do item; com valor informado, confere que é do mesmo item (senão `P0002`). Lock por item contra dois
+  diagnósticos simultâneos. Vale para o serviço e para a semente da demo.
+- **Quem decide o que fazer com isso é quem lê:** a 006 prioriza e avisa só quando o anterior estava aprovado ou
+  ajustado (D006-28); a 008 (selo nas Prioridades) e a 009 (resumo diário) seguem a mesma regra; a 007 tira o
+  substituído da base.
+- **Sem preenchimento retroativo:** diagnósticos anteriores à 0021 ficam com o campo nulo (tabelas imutáveis; até
+  aqui, só dados de demonstração).
+- **Tarefa:** T13.

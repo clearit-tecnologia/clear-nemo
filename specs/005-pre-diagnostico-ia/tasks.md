@@ -110,6 +110,15 @@ Um commit por tarefa (`005-Tnn: ...`). Pré-requisitos: tarefas T00 a T08 do pla
 - **Testes:** testes de base do plano §10 ligados a esta entrega.
 - **Depende de / bloqueio:** 002 T18
 
+### T13 — Marca de substituição: `substitui_diagnostico_id` (atualização de 16/12/2026)
+- **Entrega / CA:** base 006 (CA006-20), 007, 008 (CA008-21), 009 (T18); plano, atualização de 16/12/2026
+- **Testes:**
+  - Integração: segundo diagnóstico do mesmo item → `substitui_diagnostico_id` = primeiro, em `situacao`,
+    `vigente` e no payload de `diagnostico.gerado`; o primeiro fica nulo.
+  - Integração: apontar para diagnóstico que não é do item → recusado (`P0002`) antes da FK.
+- **Depende de / bloqueio:** — (aprovada pela Rachel, dona da spec 005, em 16/12/2026; commit com os testes
+  passando). A T09 da 006, a T02 da 008 e a T18 da 009 esperam esta tarefa.
+
 ## Cobertura dos critérios de aceite
 
 | CA | Tarefas |
@@ -153,3 +162,4 @@ Um commit por tarefa (`005-Tnn: ...`). Pré-requisitos: tarefas T00 a T08 do pla
 | T10 | 002 T03 |
 | T11 | 010 T05/T06 |
 | T12 | 002 T18 |
+| T13 | — (aprovada pela Rachel em 16/12/2026) |

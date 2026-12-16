@@ -211,6 +211,10 @@ def publicar_gerado(
     con: psycopg.Connection, *, pedido: dict[str, Any], diagnostico_id: str, versao_id: str, registro: Registro
 ) -> int:
     c = registro.colunas
+    # preenchido pelo gatilho da 0021 no INSERT (diagnóstico anterior do mesmo item)
+    anterior = con.execute(
+        "SELECT substitui_diagnostico_id FROM diagnostico.diagnostico WHERE id = %s", (diagnostico_id,)
+    ).fetchone()["substitui_diagnostico_id"]
     return eventos.publicar(
         con,
         esquemas.DiagnosticoGerado(
@@ -229,6 +233,7 @@ def publicar_gerado(
             qtd_sugestoes_beneficio=len(registro.conteudo["beneficios_afetados"]),
             linha_de_base=bool(pedido["linha_de_base"]),
             titulo=pedido["titulo"],
+            substitui_diagnostico_id=str(anterior) if anterior else None,
         ),
         origem=ORIGEM_EVENTO,
         chave_agrupamento=f"diagnostico:{pedido['item_id']}",

@@ -125,7 +125,7 @@ def _contexto(banco, armaz, relogio, respostas) -> fila.ContextoTrabalho:
     )
 
 
-def _pedir(banco, item_id: str, relevancia="alta") -> str:
+def _pedir(banco, item_id: str, relevancia="alta", sufixo="teste") -> str:
     from painel.diagnostico import persistencia
 
     with nbanco.transacao(banco.url_app) as con:
@@ -137,13 +137,13 @@ def _pedir(banco, item_id: str, relevancia="alta") -> str:
             referencia_sla_em=AGORA,
             agora=AGORA,
             sla_min=60,
-            chave_trabalho=f"diagnostico:{item_id}:teste",
+            chave_trabalho=f"diagnostico:{item_id}:{sufixo}",
         )
         fila.enfileirar(
             con,
             fila="ia",
             tipo="diagnostico.gerar",
-            chave=f"diagnostico:{item_id}:teste",
+            chave=f"diagnostico:{item_id}:{sufixo}",
             payload={"pedido_id": pid},
             prioridade=10,
             agora=AGORA,
@@ -281,3 +281,35 @@ def test_versao_imutavel_e_consulta_detalhe(ambiente):  # CA010-06 + contrato da
     assert d["prioridade"]["presumido_id"] == "fis-d005-03" and d["juridico"]["presumido_id"] == "fis-d005-15"
     assert {"acoes", "contornos", "historico", "juridico", "confianca", "vigencia_pendente"} <= set(d)
     assert lista[0]["id"] == str(did)
+
+
+def test_novo_diagnostico_do_item_aponta_para_o_anterior(ambiente):  # D006-28, D006-29, D008-12 (migração 0021)
+    banco, armaz, relogio = ambiente
+    with nbanco.transacao(banco.url_app) as con:
+        item = _item(con, armaz)
+    p1 = _pedir(banco, item)
+    _rodar(_contexto(banco, armaz, relogio, [_resposta(item)]), relogio, 1)
+    p2 = _pedir(banco, item, sufixo="novo")
+    _rodar(_contexto(banco, armaz, relogio, [_resposta(item)]), relogio, 1)
+    sql = "SELECT diagnostico_id, substitui_diagnostico_id FROM diagnostico.situacao WHERE pedido_id = %s"
+    d1, d2 = (_q(banco, sql, p)[0] for p in (p1, p2))
+    assert d1["substitui_diagnostico_id"] is None  # o primeiro do item não substitui nada
+    assert d2["substitui_diagnostico_id"] == d1["diagnostico_id"]  # em qualquer estado do anterior (D006-28)
+    v = _q(banco, "SELECT diagnostico_id, substitui_diagnostico_id FROM diagnostico.vigente WHERE item_id = %s", item)
+    assert (v[0]["diagnostico_id"], v[0]["substitui_diagnostico_id"]) == (d2["diagnostico_id"], d1["diagnostico_id"])
+    eventos = _q(banco, "SELECT payload FROM nucleo.evento WHERE tipo = 'diagnostico.gerado' ORDER BY id")
+    assert [e["payload"].get("substitui_diagnostico_id") for e in eventos] == [None, str(d1["diagnostico_id"])]
+
+
+def test_substituicao_so_entre_diagnosticos_do_mesmo_item(ambiente):  # migração 0021
+    banco, armaz, _ = ambiente
+    with nbanco.transacao(banco.url_app) as con:
+        item = _item(con, armaz)
+    pid = _pedir(banco, item)
+    # apontar para um diagnóstico que não é do item (aqui, um que nem existe) é recusado antes da FK
+    with nbanco.conectar(banco.url_app) as con, pytest.raises(psycopg.errors.NoDataFound, match="mesmo item"):
+        con.execute(
+            "INSERT INTO diagnostico.diagnostico (item_id, pedido_id, substitui_diagnostico_id)"
+            " VALUES (%s, %s, gen_random_uuid())",
+            (item, pid),
+        )

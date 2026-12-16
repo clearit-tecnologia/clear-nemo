@@ -415,6 +415,9 @@ class DiagnosticoGerado(Evento):
     qtd_sugestoes_beneficio: int
     linha_de_base: bool
     titulo: str
+    # Diagnóstico anterior do mesmo item, em qualquer estado (migração 0021; D006-28/29, D008-12). Opcional: eventos
+    # gravados antes da 0021 não têm o campo. Quem lê decide se conta como substituição (anterior aprovado/ajustado).
+    substitui_diagnostico_id: str | None = None
 
 
 class DiagnosticoFalhou(Evento):
