@@ -49,7 +49,7 @@ Status: **aprovado em 14/12/2026** · Spec: 006 · Constituição: v1.1 · Base:
 
 | Item | Uso na 006 |
 | --- | --- |
-| PostgreSQL 16, psycopg 3, SQL explícito, migrações numeradas | `NNNN_revisao.sql` (número global atribuído no commit) |
+| PostgreSQL 16, psycopg 3, SQL explícito, migrações numeradas | `NNNN_revisao.sql` (número global atribuído no commit; a próxima migração da 006 começa na 0024, combinado com o Vinicius em 16/12/2026: 0021 a 0023 já estão em uso) |
 | `nucleo.tornar_imutavel()` + papéis | Todas as tabelas da 006 são imutáveis; não há exceção mutável |
 | `nucleo.evento` (outbox) | Publica `revisao.*` e `acao.*` (categoria `conteudo`) |
 | `nucleo.auditoria` + `registrar()` (010) | Toda decisão, versão de ação e evidência, na mesma transação, com `item_id` |
@@ -108,7 +108,7 @@ flowchart LR
   UP --> ARQ
   SOL -- "nucleo.trabalho (fila ia)" --> DB
   DB -- "revisao.acoes_para_lembrete(hoje)" --> F009["009 despachante: lembrete D-3"]
-  DB -- "revisao.acoes_para_escalonamento(hoje)" --> F009
+  DB -- "revisao.consultas.acoes_para_escalonamento(con, hoje) (Python)" --> F009
   F009 -- "aviso deduplicado" --> INBOX["Caixa de entrada da aplicação"]
   DB -- "visões + ordenar()" --> F008["008 bloco Plano de ação"]
   DB -- "revisao.decidida" --> F007["007: só diagnóstico aprovado entra no conhecimento"]
@@ -138,7 +138,7 @@ Prazo, responsável, esforço e descrição podem mudar em `a_fazer` e `em_andam
 2. **Ajustar:** o formulário envia `numero_base`. O serviço da 005 valida e cria a versão `humano`, depois a 006 grava a decisão `ajustado` apontando para ela. Tudo numa transação, com auditoria `nova_versao` e `criar`. Erro de validação → 422 com as mensagens da 005 em pt-BR.
 3. **Gerar ações:** o `GET` pré-preenche a partir da versão aprovada, com Bianca como responsável sugerida em todas as ações (D006-23). O `POST` recebe a lista final. O serviço confere: aprovação, RN16 presente e intacta, RN19 preservada quando aplicável, uma administradora responsável (Bianca ou Katiane) por ação, prazo preenchido e esforço da ação. Depois grava `acao` + `acao_versao` nº 1, histórico de alocação, auditoria e evento.
 4. **Concluir:** anexar evidência PDF/DOCX (`receber_upload` → validação de tipo, hash e antivírus → `revisao.evidencia`) e, em seguida, `POST /acoes/{id}/concluir`, que grava a versão `concluida`. Se a verificação de segurança estiver indisponível ou inconclusiva, o upload é recusado. O gatilho confere a existência de evidência verificada; não há registro de acordo das administradoras (D006-21).
-5. **Substituição:** o diagnóstico novo traz `substitui_diagnostico_id` (§6.1). Quando o diagnóstico apontado estava aprovado ou ajustado, a fila prioriza o novo e exibe um aviso interno ao Fiscal (regra proposta na D006-28). As ações abertas do diagnóstico anterior recebem o sinal `reavaliacao_pendente`; nenhum status, responsável ou prazo é alterado automaticamente.
+5. **Substituição:** o diagnóstico novo traz `substitui_diagnostico_id` (§6.1). Quando o diagnóstico apontado estava aprovado ou ajustado (D006-28), a fila prioriza o novo e mostra a marca "substitui diagnóstico anterior". O aviso ao Fiscal sai só pela 009 (T18), para não chegar em dobro (D006-30). As ações abertas do diagnóstico anterior recebem o sinal `reavaliacao_pendente`; nenhum status, responsável ou prazo é alterado automaticamente.
 
 ## 5. Modelo de dados
 
@@ -196,12 +196,12 @@ para os casos críticos.
 **Visões e funções (contrato de leitura)**
 
 - `revisao.diagnostico_situacao`: `diagnostico_id`, `item_id`, `estado` (`aguardando_revisao`/`aprovado`/`ajustado`/`descartado`), `versao_aprovada_id`, pessoa responsável pela análise vigente, `decidido_em`.
-- `revisao.fila_revisao`: diagnósticos `aguardando_revisao` com os destaques `baixa_confianca`, `contorno_contrato_licitacao`, `a_avaliar` + `pendencias_avaliacao`, `requer_juridico` + contornos, `rn19_prazo_esgotado` e `vigencia_pendente`, mais a relevância do item (004), substituição pendente e ações abertas a reavaliar. A substituição gera aviso interno persistente na tela da fila, sem fornecedor/canal externo. Ordem: substituições novas primeiro, depois relevância `alta`, depois data de criação.
+- `revisao.fila_revisao`: diagnósticos `aguardando_revisao` com os destaques `baixa_confianca`, `contorno_contrato_licitacao`, `a_avaliar` + `pendencias_avaliacao`, `requer_juridico` + contornos, `rn19_prazo_esgotado` e `vigencia_pendente`, mais a relevância do item (004), substituição pendente e ações abertas a reavaliar. A substituição aparece como marca "substitui diagnóstico anterior" na fila; o aviso ao Fiscal é da 009 (D006-30). Ordem: substituições novas primeiro, depois relevância `alta`, depois data de criação.
 - `revisao.acao_vigente`: última versão por ação + `origem`, `exige_anexo`, `item_id`, `qtd_evidencias` e administradora responsável. Atraso **não** é calculado na visão (depende de "hoje"): o Python usa `nucleo.tempo`.
 - `revisao.juridico_pendente`: diagnósticos com ação RN16 não concluída e os contornos marcados "aguardando jurídico" (CA006-14).
 - `revisao.historico_item`: decisões, versões, pedidos, alocações, mudanças de responsável e cancelamentos por `item_id` (CA006-04, CA006-19–22).
 - `revisao.acoes_para_lembrete(p_hoje date, p_dias int)`: ações vigentes `a_fazer`/`em_andamento` com `p_hoje BETWEEN data_lembrete AND prazo`, onde `data_lembrete` é `prazo - p_dias` em dias corridos, recuada para o dia útil anterior pelo `nucleo.calendario` quando não for dia útil (D006-20). Devolve `acao_id`, `prazo`, `responsavel_ator_id`, `responsavel_nome`, `descricao`, `item_id`. Quem consome é a 009 pela caixa de entrada.
-- `revisao.acoes_para_escalonamento(p_hoje date)`: ações abertas com mais de 5 dias úteis completos de atraso, contados pelo calendário útil compartilhado (`nucleo.calendario`, que exclui fins de semana e feriados nacionais); dispara no 6º dia útil após o vencimento (D006-19); devolve uma linha por destinatária (Bianca e Katiane), com a responsável atual e chave estável `escalonamento:<acao_id>:<prazo>:<destinataria>` (D006-16). Responsável ausente/inativo → mesma entrega, com a mensagem de atribuição. O resultado é consumido pela 009 e deduplicado no banco.
+- `revisao.consultas.acoes_para_escalonamento(con, hoje)` **em Python** (combinado com o Vinicius em 16/12/2026: o calendário de dias úteis só existe em Python, e uma cópia em SQL poderia divergir): ações abertas com mais de 5 dias úteis completos de atraso, contados por `prazos.dias_uteis_entre` sobre `nucleo.calendario` (exclui fins de semana e feriados nacionais); dispara no 6º dia útil após o vencimento (D006-19); devolve uma linha por destinatária (Bianca e Katiane), com ação, prazo, descrição, item, dias úteis de atraso, destinatária, responsável atual (id e nome) e a chave pronta `escalonamento:<acao_id>:<prazo>:<destinataria>` (D006-16). Responsável ausente/inativo → mesma entrega, com a mensagem de atribuição. O resultado é consumido pela 009 e deduplicado no banco.
 
 ## 6. Contratos com outras features
 
@@ -228,7 +228,7 @@ para os casos críticos.
 ### 6.3 Para 008, 009 e 010
 
 - **008:** bloco "Plano de ação" e "Prioridades da semana" chamam `revisao.ordem.ordenar()` sobre `revisao.acao_vigente` (CA008-06), e a fila de revisão vem de `revisao.fila_revisao`.
-- **009:** `acoes_para_lembrete(hoje, dias)` todo dia. Chave de deduplicação `lembrete:<acao_id>:<prazo>`. Também consome `acoes_para_escalonamento(hoje)` e grava um aviso na caixa de entrada, com chave única `escalonamento:<acao_id>:<prazo>:<destinataria>`. A entrega é persistida antes da apresentação; falhas são registradas e reprocessadas sem criar avisos duplicados. O e-mail fica fora do MVP. O escalonamento operacional ocorre após mais de 5 dias úteis completos, sem contar fins de semana e feriados. O resumo semanal usa `ordenar()` para "Comece por aqui".
+- **009:** `acoes_para_lembrete(hoje, dias)` todo dia. Chave de deduplicação `lembrete:<acao_id>:<prazo>`. Também chama `revisao.consultas.acoes_para_escalonamento(con, hoje)` (Python) e grava um aviso na caixa de entrada, com chave única `escalonamento:<acao_id>:<prazo>:<destinataria>`. A entrega é persistida antes da apresentação; falhas são registradas e reprocessadas sem criar avisos duplicados. O e-mail fica fora do MVP. O escalonamento operacional ocorre após mais de 5 dias úteis completos, sem contar fins de semana e feriados. O resumo semanal usa `ordenar()` para "Comece por aqui".
 - **010:** `Exportavel` `diagnosticos` (item, efeito, decisão, data, autor) e `acoes` (descrição, responsável, prazo, esforço, status, atrasada, posição, motivo, item). As evidências entram na verificação de integridade sem nada novo.
 
 ### 6.4 Interface da ordem sugerida
@@ -392,7 +392,7 @@ Base dos planos 001 e 010. Enquanto as tabelas reais da 005 não existirem, os d
 | 17 | unidade | `ordenar(A=baixo,+2; B=alto,+5)` → A, B; vencimento em até 2 dias tem prioridade independente do esforço. |
 | 18 | unidade | Na mesma faixa de urgência e fora da janela de 2 dias, menor esforço vem primeiro; validar também a sugestão IA separada quando divergir. |
 | 19 | integração | Uma administradora aloca a pessoa responsável pela análise; histórico exibe quem alocou, para quem e quando. |
-| 20 | integração + e2e | Diagnóstico novo para item com diagnóstico aprovado anterior: aparece primeiro na fila e gera aviso interno ao Fiscal; ações abertas do anterior ficam sinalizadas para reavaliação sem mudança automática. |
+| 20 | integração + e2e | Diagnóstico novo para item com diagnóstico aprovado anterior: aparece primeiro na fila, com a marca "substitui diagnóstico anterior", e a 009 avisa o Fiscal (D006-30); ações abertas do anterior ficam sinalizadas para reavaliação sem mudança automática. |
 | 21 | integração | Alocar, trocar ou encerrar responsável da ação registra autora, pessoa anterior/nova e data/hora; só Bianca/Katiane podem receber a alocação e sempre há exatamente uma responsável vigente. |
 | 22 | integração | Com evidência verificada, uma administradora conclui a ação sem avaliação ou concordância da outra; não existe rota nem tabela de avaliação de evidência (D006-21). |
 
@@ -405,7 +405,7 @@ Um commit por tarefa, em pt-BR, com teste junto. Nada começa antes da aprovaç�
 | # | Tarefa | CA / entrega | Bloqueio |
 | --- | --- | --- | --- |
 | T00 | `revisao.ordem.ordenar()` + testes de unidade e de propriedades | 16, 17, 18 | — (pode começar já) |
-| T01 | `NNNN_revisao.sql`: tabelas, gatilhos `exigir_aprovacao` e `validar_versao_acao`, visões, `acoes_para_lembrete` e `acoes_para_escalonamento`; teste de catálogo de imutabilidade | base | migração da 005 (`diagnostico.*`); antes dela, fixture de teste |
+| T01 | `NNNN_revisao.sql`: tabelas, gatilhos `exigir_aprovacao` e `validar_versao_acao`, visões, `acoes_para_lembrete`; teste de catálogo de imutabilidade | base | migração da 005 (`diagnostico.*`); antes dela, fixture de teste |
 | T02 | `config/revisao.yaml` + carregador validado | base | D006-05, D006-12 (padrões) |
 | T03 | Serviço de decisão: aprovar e descartar, auditoria, evento | 01, 04 | T01 |
 | T04 | Ajuste via `nova_versao_humana` + decisão `ajustado` | 02, 03 | contrato da 005 §6.1; D006-07 |
@@ -416,7 +416,7 @@ Um commit por tarefa, em pt-BR, com teste junto. Nada começa antes da aprovaç�
 | T09 | Telas de revisão: fila, alocação do responsável pela análise, alerta de substituição (pelo `substitui_diagnostico_id`), reavaliação das ações abertas, histórico, aprovar, ajustar e descartar | 01–04, 15, 19–21 | T03, T04; base web da 010 (fase A) |
 | T10 | Telas de ações: gerar ações, alocar Bianca/Katiane, plano com ordem determinística e sugestão de IA separada, detalhe e histórico | 06, 07, 12–14, 16, 18, 19, 23 | T05–T07, T14 |
 | T11 | `Exportavel` de diagnósticos e ações | exportação (010) | T10 da 010 |
-| T12 | Integração com a 009: lembrete D-3 e escalonamento na caixa de entrada, deduplicação, retry e fallback para ambas | 08, 09, 23 | T17 da 009 |
+| T12 | Integração com a 009: lembrete D-3 e escalonamento na caixa de entrada; `acoes_para_escalonamento` em Python; deduplicação, retry e fallback para ambas | 08, 09, 23 | T17 da 009 (pronta em 16/12/2026) |
 | T13 | Acessibilidade (axe, teclado, dois temas) das telas novas | 15 | T12 da 010 |
 | T14 | Serviço de sugestão de ordem por IA, schema restrito a IDs existentes e testes; falha não afeta regra | 18 | T05 do 002; T05 |
 | T15 | Recomendação assistida de guarda superior a 5 anos, com fontes verificáveis e decisão administrativa explícita — próxima entrega (D006-25) | 25 | Serviço de IA local do 002; T07 |
@@ -455,7 +455,8 @@ Até 23/12/2026 entram todas as tarefas, exceto T08 e T15, que ficam para a pró
 | D006-12 | Prazo padrão jurídico: 10 dias úteis, editável; se a vigência vier antes, 2 dias úteis antes dela | Função de prazo útil |
 | D006-13 | Regra: atrasadas, vencimento em até 2 dias, urgência (≤30, 31–90, >90/sem data) e menor esforço primeiro; IA sugere à parte | `ordem-v2`; CA006-17/18 |
 | D006-14 | RN16 pode ser cancelada excepcionalmente com justificativa, histórico e destaque; sem segunda aprovação | Não bloquear cancelamento no gatilho; auditar como nova versão |
-| 15/12/2026 (Kaike) | Substituição marcada por `substitui_diagnostico_id` (uuid, opcional, aponta para o diagnóstico anterior do mesmo item) em `diagnostico.vigente`/`situacao` e no payload do `diagnostico.gerado` | T09 lê o campo; 008 (T02) e 009 (T18) dependem dele; pendentes D006-28 e D006-29 |
+| 15/12/2026 (Kaike) | Substituição marcada por `substitui_diagnostico_id` (uuid, opcional, aponta para o diagnóstico anterior do mesmo item) em `diagnostico.vigente`/`situacao` e no payload do `diagnostico.gerado` | T09 lê o campo; 008 (T02) e 009 (T18) dependem dele. Campo criado pelo Vinicius na 005, migração 0021 (D006-29); substituição só com anterior aprovado ou ajustado (D006-28) |
+| 16/12/2026 (Vinicius) | `acoes_para_escalonamento` em Python, com a chave pronta; aviso de substituição só pela 009 (D006-30); próxima migração da 006: 0024 | T12; T09 sem aviso próprio |
 | — | Contratos de eventos, autenticação e notificações continuam sujeitos aos planos 005, 009 e 010 | Revisar compatibilidade antes da implementação |
 
 > Nota (29/10/2026): nomes de eventos e visões de outras features alinhados aos planos que os publicam (004, 005, 003 e 006). As colunas exatas são confirmadas na primeira tarefa de contrato.

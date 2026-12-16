@@ -97,7 +97,7 @@ Até 23/12/2026 entram todas as tarefas, exceto T08 e T15, que ficam para a pró
   - CA006-04 (integração): Descartar com justificativa → `descartado`; POST de ações → 409; `historico_item` mostra o descarte.
   - CA006-15 (integração + a11y): Fila com `baixa_confianca`, `a_avaliar` (com pendências) e contorno de licitação → o HTML contém cada texto e ícone com `aria-label`; axe sem violações A/AA nos dois temas.
   - CA006-19 (integração): Alocação do responsável pela análise registra e exibe quem alocou, para quem e quando.
-  - CA006-20 (integração): Diagnóstico novo com `substitui_diagnostico_id` apontando para um aprovado do mesmo item → aparece primeiro na fila, gera aviso ao Fiscal e as ações abertas do anterior ficam sinalizadas para reavaliação, sem alteração. Com `substitui_diagnostico_id` nulo → nenhum aviso. Comportamento quando o anterior não estava aprovado: conforme a D006-28.
+  - CA006-20 (integração): Diagnóstico novo com `substitui_diagnostico_id` apontando para um aprovado do mesmo item → aparece primeiro na fila, mostra a marca "substitui diagnóstico anterior" e as ações abertas do anterior ficam sinalizadas para reavaliação, sem alteração. A 006 não grava aviso próprio: o aviso ao Fiscal é da 009, T18 (D006-30). Com `substitui_diagnostico_id` nulo, ou apontando para um anterior não aprovado/ajustado → sem prioridade nem marca (D006-28).
   - CA006-21 (integração): Alocação, troca ou encerramento da pessoa responsável pela análise preserva autora, pessoa anterior/nova e data/hora.
 - **Depende de / bloqueio:** T03, T04; base web da 010 (fase A); campo `substitui_diagnostico_id` em `diagnostico.vigente`/`situacao` e no `diagnostico.gerado` (D006-29). A T02 da 008 e a T18 da 009 esperam esta tarefa.
 
@@ -120,12 +120,14 @@ Até 23/12/2026 entram todas as tarefas, exceto T08 e T15, que ficam para a pró
 - **Depende de / bloqueio:** T10 da 010
 
 ### T12 — Integração com a 009: lembrete D-3 e escalonamento na caixa de entrada
-- **Entrega / CA:** 08, 09, 23
+- **Entrega / CA:** 08, 09, 23. Inclui `revisao.consultas.acoes_para_escalonamento(con, hoje)` em Python (plano §5), chamada pelo `escalonamento.py` da 009.
 - **Testes:**
+  - `acoes_para_escalonamento` (unidade + integração): uma linha por destinatária (Bianca e Katiane) com ação, prazo, descrição, item, dias úteis de atraso, destinatária, responsável atual (id e nome) e chave `escalonamento:<acao_id>:<prazo>:<destinataria>`; ação concluída ou cancelada não entra.
+  - Sem aviso duplicado: o `lembretes.py` da 009 deixa de escalar ação atrasada e de mandar "vence hoje" (D006-26); só o `escalonamento.py` avisa o atraso.
   - CA006-08 (integração (006 + 009)): Ação `em_andamento` com prazo em 27/11/2026; relógio em 24/11 → `acoes_para_lembrete` a devolve; o despachante (009) entrega 1 lembrete; nova execução em 24/11, 25/11 e 27/11 (dia do vencimento) → nenhum novo aviso (D006-26); ação com prazo em 01/12/2026 (D-3 no sábado) → lembrete em 27/11; envio registrado em `alertas.entrega`. Fecha na T17 da 009.
   - CA006-09 (integração): Ação concluída em 22/11, prazo em 27/11; relógio em 24/11 → a função não a devolve; 0 alertas.
   - CA006-23 (integração): prazo em 07/12/2026; relógio em 14/12 → nenhum aviso; relógio em 15/12 (6º dia útil) → Bianca e Katiane recebem um aviso na caixa de entrada indicando a responsável, uma vez por ação, prazo e destinatária. Sem responsável ativo, o aviso traz o texto "Alguém precisa pegar essa atividade". Falha de entrega fica pendente e é reprocessada sem duplicar; e-mail não é enviado no MVP.
-- **Depende de / bloqueio:** T17 da 009
+- **Depende de / bloqueio:** T17 da 009 (pronta em 16/12/2026); retirada do escalonamento e do "vence hoje" do `lembretes.py` (Vinicius)
 
 ### T13 — Acessibilidade (axe, teclado, dois temas) das telas novas
 - **Entrega / CA:** 15
@@ -194,7 +196,7 @@ Até 23/12/2026 entram todas as tarefas, exceto T08 e T15, que ficam para a pró
 | T09 | T03, T04; base web da 010 (fase A); campo `substitui_diagnostico_id` (D006-29) |
 | T10 | T05–T07 |
 | T11 | T10 da 010 |
-| T12 | T17 da 009 |
+| T12 | T17 da 009 (pronta); ajuste do `lembretes.py` (Vinicius) |
 | T13 | T12 da 010 |
 | T14 | T05 do 002; T05 |
 | T15 | T05 do 002; T07 (próxima entrega, D006-25) |

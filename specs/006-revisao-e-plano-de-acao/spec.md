@@ -54,7 +54,9 @@ Referência: `referencia/requisitos-v1.0.md` (documento de requisitos v1.0). Esc
 - Cada ação é alocada por uma administradora a Bianca ou Katiane; a própria administradora pode
   alocar a ação para si. A pessoa alocada é o responsável único da ação.
 - Quando um diagnóstico novo substituir outro, ele recebe prioridade para revisão e o sistema
-  alerta o Fiscal sobre a substituição e a necessidade de avaliar o novo diagnóstico.
+  alerta o Fiscal sobre a substituição e a necessidade de avaliar o novo diagnóstico. Vale quando o
+  anterior estava aprovado ou ajustado (D006-28); o aviso sai pela caixa de entrada da spec 009, e a
+  fila de revisão mostra a marca "substitui diagnóstico anterior" (D006-30).
 - As ações ainda abertas relacionadas ao diagnóstico substituído devem ser reavaliadas.
 
 ### 5.2 Ações
@@ -238,7 +240,7 @@ Então a alocação fica visível e o histórico registra quem alocou, para quem
 **CA006-20 — Substituição de diagnóstico**
 Dado um diagnóstico novo que substitui outro com ações ainda abertas,
 Quando o sistema registrar a substituição,
-Então o novo diagnóstico recebe prioridade e gera um aviso ao Fiscal; as ações abertas do diagnóstico anterior são sinalizadas para reavaliação e não são alteradas automaticamente.
+Então o novo diagnóstico recebe prioridade e a marca "substitui diagnóstico anterior" na fila, e o Fiscal recebe um aviso pela spec 009 (D006-30); as ações abertas do diagnóstico anterior são sinalizadas para reavaliação e não são alteradas automaticamente.
 
 **CA006-21 — Histórico de alocação da ação**
 Dada uma ação atribuída a Bianca ou Katiane,
@@ -399,9 +401,17 @@ Então apresenta recomendação e fontes verificáveis para decisão das adminis
 
   **Resposta (15/12/2026):** Apagar as ações da demo e montar uma nova semente com as regras aprovadas.
 
-- **D006-28** `[PRECISA ESCLARECER]` *(Com o Vinicius.)* Quando o diagnóstico novo conta como substituição? O formato combinado com o Kaike em 15/12/2026 é o campo `substitui_diagnostico_id`, que aponta para o diagnóstico anterior do mesmo item. A §5.1 não diz se o anterior precisa estar aprovado. Proposta: o campo sempre aponta para o anterior, em qualquer estado; a prioridade na fila, o aviso ao Fiscal e a reavaliação das ações (CA006-20) só valem quando o anterior estava aprovado ou ajustado, que é quando existem ações.
+- **D006-28** `[RESPONDIDA]` *(Com o Vinicius.)* Quando o diagnóstico novo conta como substituição? O formato combinado com o Kaike em 15/12/2026 é o campo `substitui_diagnostico_id`, que aponta para o diagnóstico anterior do mesmo item. A §5.1 não diz se o anterior precisa estar aprovado. Proposta: o campo sempre aponta para o anterior, em qualquer estado; a prioridade na fila, o aviso ao Fiscal e a reavaliação das ações (CA006-20) só valem quando o anterior estava aprovado ou ajustado, que é quando existem ações.
 
-- **D006-29** `[PRECISA ESCLARECER]` *(Com o Vinicius.)* Quem cria o campo `substitui_diagnostico_id`? Ele fica em `diagnostico.vigente`, `diagnostico.situacao` e no evento `diagnostico.gerado`, e é preenchido na geração do diagnóstico (spec 005). O Vinicius se ofereceu para fazer. Proposta: o Vinicius cria o campo na 005; a T09 da 006 usa o campo para a fila, o aviso e a reavaliação. A T02 da 008 e a T18 da 009 dependem dele.
+  **Resposta (16/12/2026):** Seguir com a proposta (Vinicius; aplicada nas specs 008 e 009 no commit 6d5f871). O campo sempre aponta para o diagnóstico anterior; a prioridade, a marca na fila e a reavaliação das ações só valem quando o anterior estava aprovado ou ajustado.
+
+- **D006-29** `[RESPONDIDA]` *(Com o Vinicius.)* Quem cria o campo `substitui_diagnostico_id`? Ele fica em `diagnostico.vigente`, `diagnostico.situacao` e no evento `diagnostico.gerado`, e é preenchido na geração do diagnóstico (spec 005). O Vinicius se ofereceu para fazer. Proposta: o Vinicius cria o campo na 005; a T09 da 006 usa o campo para a fila, o aviso e a reavaliação. A T02 da 008 e a T18 da 009 dependem dele.
+
+  **Resposta (16/12/2026):** O Vinicius cria o campo na 005 (migração 0021). A T09 da 006 usa o campo; a T02 da 008 e a T18 da 009 dependem dele, não da T09.
+
+- **D006-30** `[RESPONDIDA]` *(Com o Vinicius.)* O aviso de diagnóstico substituído sai pela 006 ou pela 009? Se sair pelas duas, o Fiscal recebe em dobro.
+
+  **Resposta (16/12/2026):** Só pela 009 (T18). A 006 mostra a prioridade na fila e a marca "substitui diagnóstico anterior" na tela, sem aviso próprio.
 
 ### Decisões operacionais registradas
 As administradoras podem alocar cada ação de verificação para si ou para a outra administradora.
