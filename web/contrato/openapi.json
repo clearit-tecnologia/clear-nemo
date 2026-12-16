@@ -4824,6 +4824,13 @@
           "contagem": {
             "$ref": "#/components/schemas/ContagemAlertas"
           },
+          "falhas_envio": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Falhas Envio",
+            "type": "array"
+          },
           "pagina": {
             "title": "Pagina",
             "type": "integer"

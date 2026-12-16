@@ -30,6 +30,7 @@
   {%- for pid in (presumidos_ids if presumidos_ids is defined and presumidos_ids else []) %} {{ selo_presumido(pid) }}{% endfor %}
 </div>
 
+{% for aviso in falhas_envio|default([]) %}<p role="alert">{{ aviso }}</p>{% endfor %}
 <p class="contagem-links"><strong>{{ k.nao_lidos|numero_br }}</strong> {{ 'não lido' if k.nao_lidos == 1 else 'não lidos' }} de {{ k.total|numero_br }}.</p>
 
 {%- if filtros is defined and filtros %}

@@ -2294,6 +2294,8 @@ export interface components {
             /** Alertas */
             alertas: components["schemas"]["Alerta"][];
             contagem: components["schemas"]["ContagemAlertas"];
+            /** Falhas Envio */
+            falhas_envio?: string[];
             /** Pagina */
             pagina: number;
             /** Presumidos */

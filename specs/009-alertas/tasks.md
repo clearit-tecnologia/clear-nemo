@@ -106,6 +106,7 @@ numeração do plano.
     canal entrega, `falha_envio_aberta` registrada, o painel e o React mostram "Falha no envio pelo Teams" e
     `alertas.canal_falhou` vai à equipe ClearAI; sucesso posterior → o aviso some e sai `canal_normalizado`.
 - **Depende de / bloqueio:** T01
+- **Resultado (16/12/2026):** Tentativas 1/2/4 min, troca, eventos e aviso até recuperação. 11 testes Python e 412 Vitest passaram. Contrato, tipos e build atualizados.
 
 ### T07 — Vigia: `processo_retomado`, `fila.normalizada`, batimento do despachante, envio de último recurso
 - **Entrega / CA:** base, Princípio 5

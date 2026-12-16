@@ -1147,6 +1147,7 @@ class ContagemAlertas(Modelo):
 
 
 class ListaAlertas(Modelo):
+    falhas_envio: list[str] = Field(default_factory=list)
     alertas: list[Alerta]
     contagem: ContagemAlertas
     resumos: list[ResumoAlerta] = Field(description="Prévias dos resumos diário e semanal (as 6 mais recentes)")

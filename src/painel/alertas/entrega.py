@@ -21,6 +21,8 @@ import psycopg
 from painel.alertas import corpo as c
 from painel.alertas import listas
 from painel.alertas.canais.base import Canal, Envio, Mensagem
+from painel.nucleo import eventos
+from painel.nucleo.eventos import esquemas
 
 log = logging.getLogger(__name__)
 
@@ -91,6 +93,38 @@ def _registrar(
         ),
     )
     return resultado
+
+
+def _estado_canal(con, linha, agora, resultado, tentativa, codigo):
+    canal, lista = linha["canal"], linha["lista"]
+    if canal == "caixa_entrada" or (linha["chave_agrupamento"] or "").startswith("canal:"):
+        return
+    if resultado == "falha_definitiva":
+        evento = esquemas.CanalFalhou(canal=canal, lista=lista, codigo=codigo, tentativas=tentativa, falhou_em=agora)
+        # O outro transporte pode já ter sido agendado ou entregue em paralelo.
+        outro = {"teams_workflows": "email_graph", "email_graph": "teams_workflows"}.get(canal)
+        if outro and lista == "fiscal":
+            con.execute(
+                """INSERT INTO alertas.entrega(alerta_id,canal,destino,tentativa,agendada_para,resultado)
+                SELECT %s,%s,%s,0,%s,'agendada' WHERE NOT EXISTS
+                (SELECT 1 FROM alertas.entrega WHERE alerta_id=%s AND canal=%s)""",
+                (linha["id"], outro, linha["assinatura"], agora, linha["id"], outro),
+            )
+    elif resultado in ("aceito", "sucesso"):
+        anterior = con.execute(
+            """SELECT tipo,payload FROM nucleo.evento
+          WHERE tipo IN ('alertas.canal_falhou','alertas.canal_normalizado')
+          AND payload->>'canal'=%s AND payload->>'lista'=%s ORDER BY id DESC LIMIT 1""",
+            (canal, lista),
+        ).fetchone()
+        if not anterior or anterior["tipo"] != "alertas.canal_falhou":
+            return
+        evento = esquemas.CanalNormalizado(
+            canal=canal, lista=lista, falhou_desde=anterior["payload"]["falhou_em"], voltou_em=agora
+        )
+    else:
+        return
+    eventos.publicar(con, evento, origem="alertas", chave_agrupamento=f"canal:{canal}:{lista}")
 
 
 def _assunto_resposta(linha: Mapping[str, Any], responder_a: str | None) -> str:
@@ -166,6 +200,7 @@ def entregar(con: psycopg.Connection, agora: datetime, canal: Canal, *, limite: 
                     log.exception("falha no canal de entrega", extra={"alerta": str(linha["id"]), "canal": canal.nome})
                     envio = Envio("falha_temporaria", linha["lista"], codigo=type(erro).__name__)
                 resultado = _registrar(con, linha, envio, tentativa, agora, envio.id_mensagem)
+                _estado_canal(con, linha, agora, resultado, tentativa, envio.codigo)
                 contagem[resultado] += 1
                 if resultado == "falha_definitiva":
                     log.error("entrega falhou de vez", extra={"alerta": str(linha["id"]), "canal": canal.nome})

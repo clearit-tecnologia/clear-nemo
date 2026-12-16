@@ -60,6 +60,7 @@ def lista(
         raise ErroValidacao({"tipo": "Tipo de alerta inexistente."})
     r = consultas.listar(con, ctx.ator_id, estado=estado, tipo=tipo, pagina=pagina)
     return esquemas.ListaAlertas(
+        falhas_envio=consultas.falhas_envio(con),
         alertas=[_alerta(a) for a in r.alertas],
         contagem=esquemas.ContagemAlertas(nao_lidos=r.nao_lidos, total=r.total),
         resumos=[esquemas.ResumoAlerta.model_validate({**x, "href": _href(x["id"])}) for x in r.resumos],

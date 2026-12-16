@@ -9,6 +9,13 @@ import { fixture, instalarApi, renderApp, semViolacoes } from "./apoio";
 const ID = "3092e960-861e-4a1d-b14d-4a2cffbee8d1";
 
 describe("Alertas: lista", () => {
+  it("mostra a falha de canal aberta", async () => {
+    const aviso = "Falha no envio pelo Teams em 16/12/2026 10:00";
+    instalarApi({ "GET /api/alertas": { corpo: { ...fixture<object>("alertas"), falhas_envio: [aviso] } } });
+    renderApp("/alertas");
+    expect(await screen.findByText(aviso)).toBeTruthy();
+  });
+
   it("mostra não lidos e marca os selecionados como lidos (CSRF e ids)", async () => {
     const { chamadas } = instalarApi({ "POST /api/alertas/marcar-lidos": { corpo: fixture("alertas_marcacao") } });
     const { container } = renderApp("/alertas");

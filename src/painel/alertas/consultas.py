@@ -12,6 +12,8 @@ from typing import Any
 
 import psycopg
 
+from painel.nucleo import tempo
+
 LISTA_PAINEL = "fiscal"
 POR_PAGINA = 20
 ESTADOS = ("nao_lidos", "lidos", "todos")
@@ -22,6 +24,9 @@ TIPOS_ROTULO: dict[str, str] = {
     "continuacao_diagnostico": "Pré-diagnóstico",
     "resumo_diario": "Resumo diário",
     "resumo_semanal": "Resumo semanal",
+    "infraestrutura": "Infraestrutura",
+    "situacao_ativacao": "Situação na ativação",
+    "resumo_linha_de_base": "Resumo da linha de base",
     "falha_coleta": "Falha de coleta",
     "normalizacao": "Fonte normalizada",
     "seguranca": "Segurança",
@@ -266,3 +271,10 @@ def marcar_todos_lidos(con: psycopg.Connection, ator_id: str, *, tipo: str | Non
            ON CONFLICT (alerta_id, ator_id) DO UPDATE SET lido = true, atualizado_em = now()""",
         {"ator": ator_id, "lista": LISTA_PAINEL, "tipo": tipo},
     ).rowcount
+
+
+def falhas_envio(con: psycopg.Connection) -> list[str]:
+    return [
+        f"Falha no envio pelo {CANAL_ROTULO[r['canal']]} em {tempo.formatar(r['falhou_em'])}"
+        for r in con.execute("SELECT canal,falhou_em FROM alertas.falha_envio_aberta ORDER BY canal").fetchall()
+    ]

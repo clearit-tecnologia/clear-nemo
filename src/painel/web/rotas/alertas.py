@@ -69,6 +69,7 @@ def lista(
         "alertas/lista.html",
         {
             "alertas": r.alertas,
+            "falhas_envio": consultas.falhas_envio(con),
             "filtros": FILTROS,
             "valores": {"estado": estado or "", "tipo": tipo or ""},
             "contagem": {"nao_lidos": r.nao_lidos, "total": r.total},

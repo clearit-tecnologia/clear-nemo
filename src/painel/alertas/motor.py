@@ -672,6 +672,12 @@ def _ja_normalizado(con: psycopg.Connection, ev: Mapping[str, Any]) -> bool:
     )
 
 
+def _canais_episodio(ev):
+    if ev["tipo"].startswith("alertas.canal_"):
+        return ("email_graph",) if ev["payload"]["canal"] == "teams_workflows" else ("arquivo",)
+    return CANAIS_PADRAO
+
+
 def _episodio_abertura(
     con: psycopg.Connection, ev: Mapping[str, Any], destinos: list[regras.Destino], agora: datetime
 ) -> str:
@@ -725,6 +731,7 @@ def _episodio_abertura(
             ),
             agora,
             evento_ids=[ev["id"]],
+            canais=_canais_episodio(ev),
         )
     return "alerta"
 
@@ -780,6 +787,7 @@ def _episodio_encerramento(
             ),
             agora,
             evento_ids=[ev["id"]],
+            canais=_canais_episodio(ev),
         )
     return "alerta"
 

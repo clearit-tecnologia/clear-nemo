@@ -107,6 +107,7 @@ export function Alertas() {
           Alertas
         </h1>
         <p className="pagina__sub">O que o painel avisou: relevância alta, prazos, diagnósticos e falhas de coleta.</p>
+        {l?.falhas_envio?.map((aviso) => <p role="alert" key={aviso}>{aviso}</p>)}
         {l ? (
           <ul className="contagens" aria-label="Contagem de alertas">
             <li className={`chip${l.contagem.nao_lidos ? " chip--media" : ""}`}>
