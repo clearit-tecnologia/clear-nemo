@@ -244,3 +244,17 @@ def test_ca009_11_conteudo_so_ao_fiscal(con):
     _proc(con)
     for a in _alertas(con, lista="equipe_clearai"):
         assert a["categoria"] != "conteudo"
+
+
+def test_falha_confirmada_depois_da_normalizacao(con, banco):
+    with nbanco.conectar(banco.url_app, autocommit=True) as atrasada:
+        with atrasada.transaction():
+            falha = e.IaIndisponivel(adaptador="local", url_servico="http://ia.invalid", desde=ANTES, tentativas=3)
+            _pub(atrasada, falha)
+            _pub(con, e.IaNormalizada(adaptador="local", voltou_em=ANTES, indisponivel_desde=ANTES))
+            _proc(con)
+        assert _proc(con).resultados["suprimido_normalizado"] == 1
+        assert not _alertas(con)
+        _pub(con, falha)
+        _proc(con)
+        assert _por_lista(con, "infraestrutura") == {"fiscal": 1, "equipe_clearai": 1}

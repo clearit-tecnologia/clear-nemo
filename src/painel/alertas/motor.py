@@ -641,12 +641,39 @@ def _episodio(con: psycopg.Connection, ev: Mapping[str, Any]) -> _Episodio:
     raise regras.SemRegra(f"episódio sem chave: {tipo}")
 
 
+_RECUPERACAO = {
+    "coleta.sem_sucesso_24h": ("coleta.fonte_normalizada", ("fonte_codigo",)),
+    "coleta.fonte_em_silencio": ("coleta.item_criado", ("fonte_codigo",)),
+    "coleta.processo_parado": ("coleta.processo_retomado", ("processo",)),
+    "ia.indisponivel": ("ia.normalizada", ("adaptador",)),
+    "fila.atrasada": ("fila.normalizada", ("fila",)),
+    "alertas.canal_falhou": ("alertas.canal_normalizado", ("canal", "lista")),
+}
+
+
+def _ja_normalizado(con: psycopg.Connection, ev: Mapping[str, Any]) -> bool:
+    # Transações podem confirmar fora de ordem, inclusive quando a recuperação não encontrou episódio.
+    tipo, campos = _RECUPERACAO[ev["tipo"]]
+    chave = {campo: ev["payload"][campo] for campo in campos}
+    return (
+        con.execute(
+            """SELECT 1 FROM nucleo.evento e JOIN nucleo.evento_consumo c ON c.evento_id=e.id
+           WHERE c.consumidor=%s AND e.tipo=%s AND (e.ocorrido_em,e.id)>(%s,%s)
+             AND e.payload @> %s LIMIT 1""",
+            (CONSUMIDOR, tipo, ev["ocorrido_em"], ev["id"], Jsonb(chave)),
+        ).fetchone()
+        is not None
+    )
+
+
 def _episodio_abertura(
     con: psycopg.Connection, ev: Mapping[str, Any], destinos: list[regras.Destino], agora: datetime
 ) -> str:
     info = _episodio(con, ev)
     chave = info.chave
     con.execute("SELECT pg_advisory_xact_lock(727009, hashtext(%s))", (chave,))
+    if _ja_normalizado(con, ev):
+        return "suprimido_normalizado"
     aberto = con.execute(
         "SELECT id FROM alertas.episodio_aberto WHERE chave = %s ORDER BY id DESC LIMIT 1", (chave,)
     ).fetchone()

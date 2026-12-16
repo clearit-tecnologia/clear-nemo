@@ -63,6 +63,7 @@ numeração do plano.
   leva URL, tipo de falha, tentativas e a última falha (CA009-10). Item novo da fonte encerra o silêncio sem aviso.
   Evento sem regra e alerta barrado publicam os eventos `alertas.*` (sem laço: eventos `alertas.*` não republicam).
   Testes: `tests/integracao/test_alertas_regras_v2.py` e `tests/unidade/test_alertas_regras.py`.
+- **Resultado (16/12/2026):** Correção do §6.1 com duas transações fora de ordem. CA009-06 desconsidera apenas UUIDs técnicos de links, como a guarda. 132 testes de alertas passaram.
 
 ### T03 — Complemento com o texto do pré-diagnóstico (C3) + `responder_a` na interface `Canal`
 - **Entrega / CA:** 06, 15

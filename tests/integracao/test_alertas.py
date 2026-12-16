@@ -240,7 +240,9 @@ def test_privacidade_nenhum_corpo_com_cnpj_ou_razao_social(semeado):
         ]
         for a in con.execute("SELECT titulo, corpo_texto, corpo_html FROM alertas.alerta").fetchall():
             texto = " ".join((a["titulo"], a["corpo_texto"], a["corpo_html"]))
-            assert guarda.encontrar(texto) == [], a["titulo"]
+            from painel.alertas.corpo import _sem_ids_de_link
+
+            assert guarda.encontrar(_sem_ids_de_link(texto)) == [], a["titulo"]
             assert not any(n in texto.casefold() for n in nomes), a["titulo"]
             assert "style=" not in a["corpo_html"].lower()
 
