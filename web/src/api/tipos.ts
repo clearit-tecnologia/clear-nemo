@@ -323,6 +323,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pendencias/{tipo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pendencia */
+        get: operations["pendencia_api_pendencias__tipo__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/prioridades": {
         parameters: {
             query?: never;
@@ -1846,6 +1863,20 @@ export interface components {
             /** Url Fonte */
             url_fonte: string | null;
         };
+        /** ItemPendencia */
+        ItemPendencia: {
+            /**
+             * Detalhe
+             * @description Motivo da fila (linha de base) ou a última falha registrada
+             */
+            detalhe: string | null;
+            /** Href */
+            href: string;
+            /** Item Id */
+            item_id: string;
+            /** Titulo */
+            titulo: string;
+        };
         /** ItemResumo */
         ItemResumo: {
             /** Em Avaliacao */
@@ -2390,6 +2421,24 @@ export interface components {
             diagnostico: components["schemas"]["DiagnosticoItem"] | null;
             /** Versoes */
             versoes: components["schemas"]["VersaoDocumento"][];
+        };
+        /**
+         * PaginaPendencia
+         * @description `/pendencias/{tipo}`: os itens contados numa linha do cartão de pendências (só administradoras).
+         */
+        PaginaPendencia: {
+            atualizacao: components["schemas"]["Atualizacao"];
+            /**
+             * Hoje
+             * Format: date
+             */
+            hoje: string;
+            /** Itens */
+            itens: components["schemas"]["ItemPendencia"][];
+            /** Rotulo */
+            rotulo: string;
+            /** Tipo */
+            tipo: string;
         };
         /**
          * PaginaPrioridades
@@ -4291,6 +4340,64 @@ export interface operations {
             };
             /** @description A avaliação mudou desde que foi aberta */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Campos inválidos (`campos`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro interno (com código para o suporte) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    pendencia_api_pendencias__tipo__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tipo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaPendencia"];
+                };
+            };
+            /** @description Sem sessão: `entrar` traz a URL de entrada com o destino na SPA */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`) */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

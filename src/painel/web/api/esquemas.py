@@ -478,6 +478,23 @@ class Pendencias(Modelo):
     links: dict[str, str | None]
 
 
+class ItemPendencia(Modelo):
+    item_id: str
+    titulo: str
+    href: str
+    detalhe: str | None = Field(description="Motivo da fila (linha de base) ou a última falha registrada")
+
+
+class PaginaPendencia(Modelo):
+    """`/pendencias/{tipo}`: os itens contados numa linha do cartão de pendências (só administradoras)."""
+
+    hoje: date
+    atualizacao: Atualizacao
+    tipo: str
+    rotulo: str
+    itens: list[ItemPendencia]
+
+
 class DataLinha(Modelo):
     item_id: str
     titulo: str

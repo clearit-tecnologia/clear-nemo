@@ -18,6 +18,7 @@ import { Inicio } from "./telas/Inicio";
 import { NaoEncontrada } from "./telas/NaoEncontrada";
 import { Painel } from "./telas/Painel";
 import { PrioridadesPagina } from "./telas/PrioridadesPagina";
+import { Pendencia } from "./telas/Pendencia";
 import { TemaNovidades } from "./telas/TemaNovidades";
 import { Vigencias } from "./telas/Vigencias";
 import { ZonaFrancaPagina } from "./telas/ZonaFrancaPagina";
@@ -69,6 +70,7 @@ function AreaLogada() {
           <Route path="temas/:codigo" element={<TemaNovidades />} />
           <Route path="prioridades" element={<PrioridadesPagina />} />
           <Route path="vigencias" element={<Vigencias />} />
+          <Route path="pendencias/:tipo" element={<Pendencia />} />
           <Route path="zona-franca" element={<ZonaFrancaPagina />} />
           <Route path="descartados" element={<Descartados />} />
           <Route path="itens/:id" element={<DetalheItem />} />

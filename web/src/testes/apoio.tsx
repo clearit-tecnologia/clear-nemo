@@ -30,6 +30,7 @@ export function rotasPadrao(): Record<string, Rota> {
     "GET /api/prioridades": { corpo: fixture("pagina_prioridades") },
     "GET /api/vigencias": { corpo: fixture("vigencias") },
     "GET /api/zona-franca": { corpo: fixture("zona_franca") },
+    "GET /api/pendencias/:id": { corpo: fixture("pendencia") },
     "GET /api/relevancia/descartados": { corpo: fixture("descartados") },
     "GET /api/revisao": { corpo: fixture("revisao_fila") },
     "GET /api/revisao/:id": { corpo: fixture("revisao_detalhe") },
@@ -60,7 +61,7 @@ export function instalarApi(extra: Record<string, Rota> = {}) {
     chamadas.push(c);
     const caminho = url.split("?")[0] ?? url;
     const chave = `${metodo} ${caminho}`;
-    const generica = `${metodo} ${caminho.replace(/^\/api\/(itens|revisao|acoes|alertas)\/[^/]+/, "/api/$1/:id")}`;
+    const generica = `${metodo} ${caminho.replace(/^\/api\/(itens|revisao|acoes|alertas|pendencias)\/[^/]+/, "/api/$1/:id")}`;
     const rota = rotas[chave] ?? rotas[generica];
     if (!rota) return new Response(JSON.stringify({ erro: "nao_encontrado", mensagem: "Sem mock." }), { status: 404 });
     const r = typeof rota === "function" ? rota(c) : rota;

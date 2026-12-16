@@ -25,6 +25,7 @@ import type {
   Dashboard,
   NovidadesTema,
   PaginaPrioridades,
+  PaginaPendencia,
   PaginaVigencias,
   PaginaZonaFranca,
   Descartados,
@@ -188,6 +189,8 @@ export const api = {
   dashboard: (s?: AbortSignal) => requisitar<Dashboard>("GET", "/api/dashboard", undefined, s),
   prioridades: (s?: AbortSignal) => requisitar<PaginaPrioridades>("GET", "/api/prioridades", undefined, s),
   vigencias: (s?: AbortSignal) => requisitar<PaginaVigencias>("GET", "/api/vigencias", undefined, s),
+  pendencia: (tipo: string, s?: AbortSignal) =>
+    requisitar<PaginaPendencia>("GET", `/api/pendencias/${encodeURIComponent(tipo)}`, undefined, s),
   zonaFranca: (s?: AbortSignal) => requisitar<PaginaZonaFranca>("GET", "/api/zona-franca", undefined, s),
   tema: (codigo: string, s?: AbortSignal) =>
     requisitar<NovidadesTema>("GET", `/api/temas/${encodeURIComponent(codigo)}`, undefined, s),

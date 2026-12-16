@@ -37,6 +37,7 @@ export type PaginaPrioridades = E["PaginaPrioridades"];
 export type LinhaDoTempo = E["LinhaDoTempo"];
 export type DataLinha = E["DataLinha"];
 export type PaginaVigencias = E["PaginaVigencias"];
+export type PaginaPendencia = E["PaginaPendencia"];
 export type ZonaFranca = E["ZonaFranca"];
 export type PaginaZonaFranca = E["PaginaZonaFranca"];
 export type PlanoAcao = E["PlanoAcao"];

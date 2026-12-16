@@ -203,6 +203,25 @@ class Pendencias:
 
 
 @dataclass(frozen=True)
+class ItemPendencia:
+    item_id: str
+    titulo: str
+    href: str
+    detalhe: str | None
+
+
+@dataclass(frozen=True)
+class PaginaPendencia:
+    """`/pendencias/{tipo}`: os itens contados numa linha do cartão de pendências (CA008-17; só administradoras)."""
+
+    hoje: date
+    atualizacao: dict[str, Any]
+    tipo: str
+    rotulo: str
+    itens: list[ItemPendencia]
+
+
+@dataclass(frozen=True)
 class FonteSaude:
     codigo: str
     nome: str

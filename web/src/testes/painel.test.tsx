@@ -11,7 +11,7 @@ const PENDENCIAS: NonNullable<Dashboard["pendencias"]> = {
   diagnostico_falhou: 0,
   fontes_silenciosas: 0,
   fontes_suspensas: 0,
-  links: { vigencia_nao_identificada: "/feed?aba=governo", extracao_falhou: null },
+  links: { vigencia_nao_identificada: "/pendencias/vigencia_nao_identificada", extracao_falhou: null },
 };
 
 function comPendencias(): Dashboard {
@@ -120,7 +120,7 @@ describe("Painel (dashboard)", () => {
     document.body.innerHTML = "";
     await abrir(comPendencias());
     const p = screen.getByRole("region", { name: "Pendências de processamento" });
-    expect(within(p).getByRole("link", { name: "Vigência não identificada" }).getAttribute("href")).toBe("/app/feed?aba=governo");
+    expect(within(p).getByRole("link", { name: "Vigência não identificada" }).getAttribute("href")).toBe("/app/pendencias/vigencia_nao_identificada");
     expect(within(p).queryByRole("link", { name: "Falha na extração de texto" })).toBeNull();
     expect(within(p).getByText("Falha na extração de texto")).toBeTruthy();
   });
@@ -220,6 +220,17 @@ describe("Páginas completas da 008", () => {
     expect(screen.queryByRole("link", { name: "Ver a linha do tempo completa" })).toBeNull();
     await semViolacoes(container);
     expect(textoDoSistema(container)).not.toContain("R$");
+  });
+
+  it("CA008-17: /pendencias/:tipo lista os itens contados na linha do cartão", async () => {
+    instalarApi();
+    const { container } = renderApp("/pendencias/vigencia_nao_identificada");
+    await screen.findByRole("heading", { level: 1, name: "Pendências: Vigência não identificada" });
+    const lista = screen.getByRole("list", { name: "Vigência não identificada" });
+    const links = within(lista).getAllByRole("link");
+    expect(links).toHaveLength(2);
+    expect(links[0]!.getAttribute("href")).toBe("/app/itens/f62b1df4-e647-5230-9593-bfdaa7d2dbfb");
+    await semViolacoes(container);
   });
 
   it("/zona-franca lista os itens contados no bloco", async () => {

@@ -30,6 +30,7 @@ MODELOS: dict[str, type[BaseModel]] = {
     "pagina_prioridades.json": esquemas.PaginaPrioridades,
     "vigencias.json": esquemas.PaginaVigencias,
     "zona_franca.json": esquemas.PaginaZonaFranca,
+    "pendencia.json": esquemas.PaginaPendencia,
     "feed_governo.json": esquemas.Feed,
     "tema_novidades.json": esquemas.NovidadesTema,
     "item.json": esquemas.DetalheItem,
@@ -132,7 +133,7 @@ def test_contrato_so_tem_a_api_e_erros_no_formato_do_painel():
     assert c["paths"] and all(p.startswith("/api/") for p in c["paths"])
     assert {"/api/sessao", "/api/sessao/entrada", "/api/sessao/sair",
             "/api/estado", "/api/dashboard", "/api/prioridades", "/api/vigencias", "/api/zona-franca",
-            "/api/temas/{codigo}", "/api/feed", "/api/itens/{item_id}",
+            "/api/temas/{codigo}", "/api/pendencias/{tipo}", "/api/feed", "/api/itens/{item_id}",
             "/api/relevancia/descartados", "/api/itens/{item_id}/reclassificar",
             "/api/itens/{item_id}/confirmar-descarte", "/api/resumo-do-dia",
             # F2

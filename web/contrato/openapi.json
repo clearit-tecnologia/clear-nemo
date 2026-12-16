@@ -3618,6 +3618,42 @@
         "title": "ItemFeed",
         "type": "object"
       },
+      "ItemPendencia": {
+        "properties": {
+          "detalhe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Motivo da fila (linha de base) ou a última falha registrada",
+            "title": "Detalhe"
+          },
+          "href": {
+            "title": "Href",
+            "type": "string"
+          },
+          "item_id": {
+            "title": "Item Id",
+            "type": "string"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id",
+          "titulo",
+          "href",
+          "detalhe"
+        ],
+        "title": "ItemPendencia",
+        "type": "object"
+      },
       "ItemResumo": {
         "properties": {
           "em_avaliacao": {
@@ -5186,6 +5222,43 @@
           "diagnostico"
         ],
         "title": "OrigemItem",
+        "type": "object"
+      },
+      "PaginaPendencia": {
+        "description": "`/pendencias/{tipo}`: os itens contados numa linha do cartão de pendências (só administradoras).",
+        "properties": {
+          "atualizacao": {
+            "$ref": "#/components/schemas/Atualizacao"
+          },
+          "hoje": {
+            "format": "date",
+            "title": "Hoje",
+            "type": "string"
+          },
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/ItemPendencia"
+            },
+            "title": "Itens",
+            "type": "array"
+          },
+          "rotulo": {
+            "title": "Rotulo",
+            "type": "string"
+          },
+          "tipo": {
+            "title": "Tipo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "hoje",
+          "atualizacao",
+          "tipo",
+          "rotulo",
+          "itens"
+        ],
+        "title": "PaginaPendencia",
         "type": "object"
       },
       "PaginaPrioridades": {
@@ -8651,6 +8724,78 @@
         "summary": "Reclassificar",
         "tags": [
           "relevância"
+        ]
+      }
+    },
+    "/api/pendencias/{tipo}": {
+      "get": {
+        "operationId": "pendencia_api_pendencias__tipo__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tipo",
+            "required": true,
+            "schema": {
+              "title": "Tipo",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaPendencia"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Pendencia",
+        "tags": [
+          "dashboard"
         ]
       }
     },

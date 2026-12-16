@@ -294,6 +294,35 @@ def pendencias(con: psycopg.Connection) -> dict[str, Any]:
     }
 
 
+_SQL_PENDENCIA = {
+    # Mesmas fontes e filtros das contagens de `pendencias` (a contagem do cartão é o tamanho desta lista).
+    "fila": """SELECT f.item_id, f.titulo, NULL::text AS detalhe FROM classificacao.fila_revisao f
+                WHERE f.motivo = %s AND NOT f.linha_de_base ORDER BY f.titulo, f.item_id""",
+    "linha_de_base_agrupada": """SELECT f.item_id, f.titulo, f.motivo AS detalhe FROM classificacao.fila_revisao f
+                WHERE f.linha_de_base ORDER BY f.titulo, f.item_id, f.motivo""",
+    "extracao_falhou": """SELECT s.item_id, i.titulo, s.ultima_falha AS detalhe
+                FROM classificacao.item_situacao s JOIN coleta.item i ON i.id = s.item_id
+               WHERE s.situacao = 'extracao_falhou' ORDER BY i.titulo, s.item_id""",
+    "diagnostico_falhou": """SELECT DISTINCT ON (s.item_id) s.item_id, i.titulo, s.motivo AS detalhe
+                FROM diagnostico.situacao s JOIN coleta.item i ON i.id = s.item_id
+               WHERE s.etapa = 'falhou'
+                 AND NOT EXISTS (SELECT 1 FROM diagnostico.diagnostico d
+                                  WHERE d.item_id = s.item_id AND d.criado_em > s.criado_em)
+               ORDER BY s.item_id, s.criado_em DESC""",
+}
+MOTIVOS_FILA = ("vigencia_nao_identificada", "classificacao_pendente", "tipo_outro")
+
+
+def itens_pendencia(con: psycopg.Connection, tipo: str) -> list[dict[str, Any]]:
+    """Os itens de uma linha do cartão "Pendências de processamento" (CA008-17). `tipo` já validado."""
+    if tipo in MOTIVOS_FILA:
+        return con.execute(_SQL_PENDENCIA["fila"], (tipo,)).fetchall()
+    linhas = con.execute(_SQL_PENDENCIA[tipo]).fetchall()
+    if tipo == "diagnostico_falhou":
+        linhas.sort(key=lambda r: (r["titulo"] or "", str(r["item_id"])))
+    return linhas
+
+
 # ---- saúde da coleta --------------------------------------------------------------------------------------
 
 

@@ -36,12 +36,14 @@ from painel.dashboard.modelos import (
     Feeds,
     FilaRevisao,
     FonteSaude,
+    ItemPendencia,
     ItemResumo,
     ItemSemVigencia,
     LinhaDoTempo,
     LinhaPrioridade,
     NovidadesTema,
     NovidadeTema,
+    PaginaPendencia,
     PaginaPrioridades,
     PaginaVigencias,
     PaginaZonaFranca,
@@ -676,10 +678,49 @@ def pendencias(con: psycopg.Connection) -> Pendencias:
         diagnostico_falhou=p["diagnostico_falhou"],
         fontes_silenciosas=p["fontes_silenciosas"],
         fontes_suspensas=p["fontes_suspensas"],
-        # Só há destino para as fontes (bloco de saúde nesta página); as telas da fila da 002 e das falhas de
-        # processamento ainda não existem.
-        links={"fontes_silenciosas": "#bloco-saude", "fontes_suspensas": "#bloco-saude"},
+        # Toda contagem leva à lista que a compõe (CA008-17): os itens em `/pendencias/{tipo}`; as fontes, no bloco
+        # de saúde desta página.
+        links={
+            **{tipo: f"/pendencias/{tipo}" for tipo in ROTULOS_PENDENCIA},
+            "fontes_silenciosas": "#bloco-saude",
+            "fontes_suspensas": "#bloco-saude",
+        },
     )
+
+
+ROTULOS_PENDENCIA = {
+    "vigencia_nao_identificada": "Vigência não identificada",
+    "classificacao_pendente": "Classificação pendente",
+    "tipo_outro": "Tipo de documento “outro”",
+    "linha_de_base_agrupada": "Linha de base agrupada",
+    "extracao_falhou": "Falha na extração de texto",
+    "diagnostico_falhou": "Falha na geração do diagnóstico",
+}
+_ROTULOS_MOTIVO_FILA = {k: v for k, v in ROTULOS_PENDENCIA.items() if k in consultas.MOTIVOS_FILA}
+
+
+def montar_pendencia(con: psycopg.Connection, tipo: str, *, hoje: date) -> PaginaPendencia | None:
+    """`/pendencias/{tipo}` (CA008-17): os itens contados na linha `tipo` do cartão; `None` se o tipo não existe."""
+    if tipo not in ROTULOS_PENDENCIA:
+        return None
+    with con.transaction():
+        con.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        linhas = consultas.itens_pendencia(con, tipo)
+        return PaginaPendencia(
+            hoje=hoje,
+            atualizacao=consultas.atualizacao(con),
+            tipo=tipo,
+            rotulo=ROTULOS_PENDENCIA[tipo],
+            itens=[
+                ItemPendencia(
+                    item_id=str(r["item_id"]),
+                    titulo=r["titulo"] or "(sem título)",
+                    href=f"/itens/{r['item_id']}",
+                    detalhe=_ROTULOS_MOTIVO_FILA.get(r["detalhe"], r["detalhe"]) if r["detalhe"] else None,
+                )
+                for r in linhas
+            ],
+        )
 
 
 def montar_saude(linhas: Iterable[Mapping[str, Any]], silenciosas: set[str]) -> Saude:
