@@ -49,7 +49,7 @@ Status: **aprovado em 14/12/2026** · Spec: 006 · Constituição: v1.1 · Base:
 
 | Item | Uso na 006 |
 | --- | --- |
-| PostgreSQL 16, psycopg 3, SQL explícito, migrações numeradas | `NNNN_revisao.sql` (número global atribuído no commit; a próxima migração da 006 começa na 0024, combinado com o Vinicius em 16/12/2026: 0021 a 0023 já estão em uso) |
+| PostgreSQL 16, psycopg 3, SQL explícito, migrações numeradas | `NNNN_revisao.sql` (número global atribuído no commit; faixa reservada à 006: 0024 a 0029, combinado com o Vinicius em 16/12/2026; 0021 a 0023 e 0030 (`0030_alertas_v2.sql`, da 009) já estão em uso; se a 006 precisar passar da 0029, avisar o Vinicius antes) |
 | `nucleo.tornar_imutavel()` + papéis | Todas as tabelas da 006 são imutáveis; não há exceção mutável |
 | `nucleo.evento` (outbox) | Publica `revisao.*` e `acao.*` (categoria `conteudo`) |
 | `nucleo.auditoria` + `registrar()` (010) | Toda decisão, versão de ação e evidência, na mesma transação, com `item_id` |
@@ -457,6 +457,7 @@ Até 23/12/2026 entram todas as tarefas, exceto T08 e T15, que ficam para a pró
 | D006-14 | RN16 pode ser cancelada excepcionalmente com justificativa, histórico e destaque; sem segunda aprovação | Não bloquear cancelamento no gatilho; auditar como nova versão |
 | 15/12/2026 (Kaike) | Substituição marcada por `substitui_diagnostico_id` (uuid, opcional, aponta para o diagnóstico anterior do mesmo item) em `diagnostico.vigente`/`situacao` e no payload do `diagnostico.gerado` | T09 lê o campo; 008 (T02) e 009 (T18) dependem dele. Campo criado pelo Vinicius na 005, migração 0021 (D006-29); substituição só com anterior aprovado ou ajustado (D006-28) |
 | 16/12/2026 (Vinicius) | `acoes_para_escalonamento` em Python, com a chave pronta; aviso de substituição só pela 009 (D006-30); próxima migração da 006: 0024 | T12; T09 sem aviso próprio |
+| 16/12/2026 (Vinicius) | Migrações da 006 na faixa 0024 a 0029; a 009 passou a usar a 0030 (`0030_alertas_v2.sql`, já commitada) para não colidir | T01 e demais migrações da 006 numeradas dentro da faixa; passar da 0029 só depois de combinar com o Vinicius |
 | — | Contratos de eventos, autenticação e notificações continuam sujeitos aos planos 005, 009 e 010 | Revisar compatibilidade antes da implementação |
 
 > Nota (29/10/2026): nomes de eventos e visões de outras features alinhados aos planos que os publicam (004, 005, 003 e 006). As colunas exatas são confirmadas na primeira tarefa de contrato.

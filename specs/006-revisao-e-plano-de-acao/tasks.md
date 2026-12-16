@@ -38,6 +38,7 @@ Até 23/12/2026 entram todas as tarefas, exceto T08 e T15, que ficam para a pró
 - **Entrega / CA:** base
 - **Testes:** testes de base do plano §10 ligados a esta entrega.
 - **Depende de / bloqueio:** migração da 005 (`diagnostico.*`); antes dela, fixture de teste
+- **Numeração:** migrações da 006 na faixa 0024 a 0029 (a 0030 é da 009); passar da 0029 só depois de combinar com o Vinicius
 
 ### T02 — `config/revisao.yaml` + carregador validado
 - **Entrega / CA:** base
