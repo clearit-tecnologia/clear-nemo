@@ -128,7 +128,7 @@ class _CanalInstavel:
     def __init__(self) -> None:
         self.chamadas = 0
 
-    def enviar(self, mensagem: Mensagem) -> Envio:
+    def enviar(self, mensagem: Mensagem, responder_a: str | None = None) -> Envio:
         self.chamadas += 1
         if self.chamadas <= 2:
             return Envio("falha_temporaria", "caixa_entrada:fiscal", codigo="indisponivel")

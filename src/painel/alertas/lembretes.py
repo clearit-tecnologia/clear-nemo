@@ -1,15 +1,4 @@
-"""Lembretes das ações do plano (spec 006 → 009; D006-01, D006-03), a partir do estado da 006.
-
-Fonte: `painel.revisao.consultas.acoes_para_alertas(con, hoje)` com a situação de `prazos.situacao_prazo`. Se a 006
-não estiver instalada (módulo ou função ausente), os lembretes são pulados e isso vai ao log.
-- `lembrete_d3` → ao acompanhante fiscal da ação (D006-26: é o único lembrete de prazo; "vence hoje" saiu);
-- atrasada → sem alerta aqui: o aviso de atraso é o escalonamento da caixa de entrada (`escalonamento.py`, T17,
-  D006-16), para a mesma ação não gerar dois avisos.
-Um alerta por (ação, prazo, situação): `lembrete:<acao_id>:<prazo>:<situacao>`.
-
-O acompanhante é o `ator` da sessão (ex.: `admin.demo`); o destinatário é achado pelo `ator_id` (`teste:admin.demo`
-no login de teste). Sem destinatário cadastrado para ele, o lembrete vai à lista fiscal inteira (e fica no log).
-"""
+"""Lembrete pessoal D-3 pelo contrato da 006. A consulta de atrasos alimenta apenas os resumos."""
 
 from __future__ import annotations
 
@@ -26,8 +15,6 @@ from painel.alertas.motor import NovoAlerta, gravar, url_painel
 from painel.nucleo import tempo
 
 log = logging.getLogger(__name__)
-
-SITUACOES_ALERTA = frozenset({"lembrete_d3"})
 
 
 @dataclass(frozen=True)
@@ -86,18 +73,13 @@ def acoes_com_prazo(con: psycopg.Connection, hoje: date) -> list[AcaoPrazo]:
     return saida
 
 
-def _ator_do_acompanhante(con: psycopg.Connection, acompanhante: str | None) -> str | None:
-    if not acompanhante:
-        return None
-    alvo = acompanhante.strip().casefold()
-    linha = con.execute(
-        """SELECT ator_id FROM alertas.destinatario
-            WHERE lista = 'fiscal' AND ativo AND ator_id IS NOT NULL
-              AND (lower(ator_id) = %(a)s OR lower(split_part(ator_id, ':', 2)) = %(a)s)
-            ORDER BY id LIMIT 1""",
-        {"a": alvo},
-    ).fetchone()
-    return linha["ator_id"] if linha else None
+def fonte_lembrete(con: psycopg.Connection, hoje: date) -> list[Mapping[str, Any]]:
+    if not con.execute("SELECT to_regprocedure('revisao.acoes_para_lembrete(date,integer)') AS funcao").fetchone()[
+        "funcao"
+    ]:
+        log.warning("Função revisao.acoes_para_lembrete ausente; lembretes pulados")
+        return []
+    return con.execute("SELECT * FROM revisao.acoes_para_lembrete(%s, 3)", (hoje,)).fetchall()
 
 
 def _titulo(a: AcaoPrazo) -> str:
@@ -107,23 +89,28 @@ def _titulo(a: AcaoPrazo) -> str:
 def gerar(con: psycopg.Connection, hoje: date, agora: datetime) -> int:
     """Grava os lembretes do dia (idempotente pela chave). Devolve quantos alertas novos foram criados."""
     novos = 0
-    for a in acoes_com_prazo(con, hoje):
-        if a.situacao not in SITUACOES_ALERTA:
+    for linha in fonte_lembrete(con, hoje):
+        para = linha["responsavel_ator_id"]
+        if not para:
+            log.warning("Ação sem responsável ativa; lembrete pulado")
             continue
-        acomp = _ator_do_acompanhante(con, a.acompanhante)
-        if acomp is None:
-            log.warning(
-                "acompanhante da ação sem destinatário cadastrado; lembrete vai à lista fiscal",
-                extra={"acao": a.acao_id},
-            )
-        para = acomp
+        a = AcaoPrazo(
+            str(linha["acao_id"]),
+            linha["descricao"],
+            linha["prazo"],
+            "lembrete_d3",
+            linha["responsavel_nome"],
+            str(linha["item_id"]) if linha["item_id"] else None,
+        )
         titulo = _titulo(a)[:300]
         campos = [
             ("Prazo", tempo.formatar_data(a.prazo)),
-            ("Situação", "vence em até 3 dias"),
+            ("Ação", a.descricao),
         ]
+        if a.item_id:
+            campos.append(("Item", url_painel(f"/itens/{a.item_id}") or ""))
         if a.acompanhante:
-            campos.append(("Acompanhante", a.acompanhante))
+            campos.append(("Responsável", a.acompanhante))
         corpo = c.renderizar(
             c.Dados(titulo=titulo, campos=tuple(campos), link=url_painel(a.link), link_rotulo="Abrir a ação")
         )
@@ -144,6 +131,7 @@ def gerar(con: psycopg.Connection, hoje: date, agora: datetime) -> int:
                 conteudo={"acao_id": a.acao_id, "situacao": a.situacao},
             ),
             agora,
+            canais=("caixa_entrada",),
         )
         novos += int(criado)
     log.info("lembretes de ações gerados", extra={"novos": novos, "dia": hoje.isoformat()})

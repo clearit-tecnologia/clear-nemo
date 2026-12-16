@@ -87,6 +87,7 @@ numeração do plano.
   - CA006-09 (integração): ação concluída antes do D-3 → 0 lembretes.
   - Sem CA: `vence_hoje` não é usado; ações atrasadas aparecem nos resumos diário e semanal.
 - **Depende de / bloqueio:** `revisao.acoes_para_lembrete` da 006
+- **Resultado (16/12/2026):** Consumo do contrato SQL da 006 pela caixa de entrada, sem envio coletivo. 10 testes passaram com fonte simulada e ausência registrada. Bloqueio dos CA006-08/09 reais (inclusive sábado e conclusão): revisao.acoes_para_lembrete(date,integer) ainda ausente.
 
 ### T05 — Listas: `config/alertas.yaml` + `alertas sincronizar` + `lista_versao` + conferência no envio
 - **Entrega / CA:** 04, 12

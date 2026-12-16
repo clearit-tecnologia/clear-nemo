@@ -67,12 +67,12 @@ def _fontes(con: psycopg.Connection, inicio: datetime, fim: datetime, *, com_fal
     return linhas
 
 
-def _acoes(con: psycopg.Connection, hoje: date) -> c.Secao | None:
+def _acoes(con: psycopg.Connection, hoje: date, *, semanal: bool = False) -> c.Secao | None:
     acoes = lembretes.acoes_com_prazo(con, hoje)
     if not acoes:
         return None
     atrasadas = [a for a in acoes if a.situacao in ("atrasada", "escalar")]
-    vencendo = [a for a in acoes if a.situacao in ("vence_hoje", "lembrete_d3")]
+    vencendo = [a for a in acoes if semanal and hoje <= a.prazo <= hoje + timedelta(days=7)]
     itens = tuple(
         c.ItemCorpo(a.descricao, url_painel(a.link), f"prazo {tempo.formatar_data(a.prazo)}")
         for a in atrasadas + vencendo
@@ -200,7 +200,7 @@ def gerar_previa_semanal(con: psycopg.Connection, dia: date, agora: datetime) ->
         )
     if (s := _secao_diagnosticos(con)) is not None:
         secoes.append(s)
-    if (s := _acoes(con, dia)) is not None:
+    if (s := _acoes(con, dia, semanal=True)) is not None:
         secoes.append(s)
     fontes = _fontes(con, inicio, fim, com_falha=True)
     secoes.append(c.Secao("Fontes", tuple(fontes) or ("Todas as fontes ativas sem falha.",)))
