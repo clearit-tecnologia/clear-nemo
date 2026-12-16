@@ -89,7 +89,7 @@ Até 23/12/2026 entram todas as tarefas, exceto T08 e T15, que ficam para a pró
 - **Testes:** pedido de novo diagnóstico para `a_avaliar` com justificativa, idempotente pela chave do trabalho.
 - **Depende de / bloqueio:** `solicitar_novo` da 005
 
-### T09 — Telas de revisão: fila priorizada, alocação da análise, alerta de substituição, histórico, aprovar, ajustar e descartar
+### T09 — Telas React e API de revisão: fila priorizada, alocação da análise, alerta de substituição, histórico, aprovar, ajustar e descartar
 - **Entrega / CA:** 01–04, 15, 19–21
 - **Testes:**
   - CA006-01 (integração): POST aprovar sem justificativa → 422 em pt-BR e 0 linhas em `decisao`. Com justificativa → `aprovado`, auditoria com justificativa e evento `revisao.decidida`. Sessão `leitura` → 403 (`REVISAR_DIAGNOSTICO`).
@@ -100,9 +100,10 @@ Até 23/12/2026 entram todas as tarefas, exceto T08 e T15, que ficam para a pró
   - CA006-19 (integração): Alocação do responsável pela análise registra e exibe quem alocou, para quem e quando.
   - CA006-20 (integração): Diagnóstico novo com `substitui_diagnostico_id` apontando para um aprovado do mesmo item → aparece primeiro na fila, mostra a marca "substitui diagnóstico anterior" e as ações abertas do anterior ficam sinalizadas para reavaliação, sem alteração. A 006 não grava aviso próprio: o aviso ao Fiscal é da 009, T18 (D006-30). Com `substitui_diagnostico_id` nulo, ou apontando para um anterior não aprovado/ajustado → sem prioridade nem marca (D006-28).
   - CA006-21 (integração): Alocação, troca ou encerramento da pessoa responsável pela análise preserva autora, pessoa anterior/nova e data/hora.
+- **Interface:** só a API `/api` (`src/painel/web/api/revisao.py`) e as telas React (`Revisao`, `RevisaoDetalhe`, `FormAjustarRevisao`); as telas Jinja2 da 006 não recebem correções e saem do menu (D006-31).
 - **Depende de / bloqueio:** T03, T04; base web da 010 (fase A); campo `substitui_diagnostico_id` em `diagnostico.vigente`/`situacao` e no `diagnostico.gerado` (D006-29). A T02 da 008 e a T18 da 009 esperam esta tarefa.
 
-### T10 — Telas de ações: gerar, alocar administradora, plano com ordem de regra e sugestão de IA
+### T10 — Telas React e API de ações: gerar, alocar administradora, plano com ordem de regra e sugestão de IA
 - **Entrega / CA:** 06, 07, 12–14, 16, 18, 21, 23
 - **Testes:**
   - CA006-06 (integração): Versão aprovada com 3 itens em `o_que_fazer` → GET mostra 3 linhas com prazo = `prazo_sugerido_data`, Bianca como responsável sugerida e esforço/justificativa definidos por ação; edição + POST → 3 ações nº 1 com os respectivos esforços.
@@ -113,6 +114,7 @@ Até 23/12/2026 entram todas as tarefas, exceto T08 e T15, que ficam para a pró
   - CA006-16 (unidade + integração): `ordenar(A=+30, B=+10, C=-2)`, todas de esforço baixo → C, B, A; C com `comece_por_aqui` e motivo "atrasada há 2 dias; esforço baixo". A tela `/acoes` mostra a mesma ordem.
   - CA006-17/18 (unidade): vencimento em até 2 dias supera esforço; dentro da mesma faixa posterior, menor esforço aparece primeiro e a sugestão da IA permanece separada.
   - CA006-18 (integração): sugestão IA usa apenas IDs de ações abertas existentes, traz motivo por ação e aparece separada; resposta inválida/indisponível não altera `ordenar()`.
+- **Interface:** só a API `/api` (`src/painel/web/api/acoes.py`) e as telas React (`GerarAcoes`, `Acoes`, `AcaoDetalhe`, `FormEvidencia`); nenhuma correção nos templates Jinja2 (D006-31).
 - **Depende de / bloqueio:** T05–T07, T14
 
 ### T11 — `Exportavel` de diagnósticos e ações
@@ -130,7 +132,7 @@ Até 23/12/2026 entram todas as tarefas, exceto T08 e T15, que ficam para a pró
   - CA006-23 (integração): prazo em 07/12/2026; relógio em 14/12 → nenhum aviso; relógio em 15/12 (6º dia útil) → Bianca e Katiane recebem um aviso na caixa de entrada indicando a responsável, uma vez por ação, prazo e destinatária. Sem responsável ativo, o aviso traz o texto "Alguém precisa pegar essa atividade". Falha de entrega fica pendente e é reprocessada sem duplicar; e-mail não é enviado no MVP.
 - **Depende de / bloqueio:** T17 da 009 (pronta em 16/12/2026); retirada do escalonamento e do "vence hoje" do `lembretes.py` (Vinicius)
 
-### T13 — Acessibilidade (axe, teclado, dois temas) das telas novas
+### T13 — Acessibilidade (axe, teclado, dois temas) das telas React da 006
 - **Entrega / CA:** 15
 - **Testes:**
   - CA006-15 (integração + a11y): Fila com `baixa_confianca`, `a_avaliar` (com pendências) e contorno de licitação → o HTML contém cada texto e ícone com `aria-label`; axe sem violações A/AA nos dois temas.

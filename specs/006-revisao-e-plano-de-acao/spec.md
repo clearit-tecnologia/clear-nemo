@@ -413,6 +413,10 @@ Então apresenta recomendação e fontes verificáveis para decisão das adminis
 
   **Resposta (16/12/2026):** Só pela 009 (T18). A 006 mostra a prioridade na fila e a marca "substitui diagnóstico anterior" na tela, sem aviso próprio.
 
+- **D006-31** `[RESPONDIDA]` Em qual interface entram as correções da 006 até 23/12/2026? Hoje as telas de revisão e de ações existem duas vezes: nas telas Jinja2 e no React, que passou a ser a interface oficial (ADR-01 revisto, plano 010). As duas repetem as regras antigas da demo (área e pessoa executora, acompanhante, evidência por link). Corrigir as duas dobra o trabalho de tela até o prazo. Proposta: as correções entram só na API e nas telas React; as telas Jinja2 da 006 deixam de receber correções e saem do menu, e o plano da 006 é atualizado para o React.
+
+  **Resposta (16/12/2026):** Seguir a proposta. As correções entram só na API e nas telas React; as telas Jinja2 da 006 não recebem mais correções e saem do menu.
+
 ### Decisões operacionais registradas
 As administradoras podem alocar cada ação de verificação para si ou para a outra administradora.
 Também alocam a pessoa responsável pela análise do diagnóstico. O histórico mostra quem fez cada

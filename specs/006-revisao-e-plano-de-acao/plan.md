@@ -41,7 +41,7 @@ Status: **aprovado em 14/12/2026** · Spec: 006 · Constituição: v1.1 · Base:
 - **Substituição de diagnóstico:** o novo recebe prioridade e alerta o Fiscal; ações abertas do
   anterior são sinalizadas para reavaliação, sem alteração automática. A substituição é lida do campo
   `substitui_diagnostico_id` (uuid, opcional, aponta para o diagnóstico anterior do mesmo item), formato combinado com o Kaike em 15/12/2026 e usado também pela 007, 008 e 009.
-- Telas renderizadas no servidor sobre a base web da 010, sem JS obrigatório.
+- **Interface oficial: React** (`/app`) sobre a API `/api` (ADR-01 revisto no plano 010). A regra fica toda no Python; o React só exibe. As telas Jinja2 da 006 (`web/templates/revisao/*`) não recebem mais correções e saem do menu (D006-31, 16/12/2026).
 
 ## 2. Contexto técnico
 
@@ -55,7 +55,7 @@ Status: **aprovado em 14/12/2026** · Spec: 006 · Constituição: v1.1 · Base:
 | `nucleo.auditoria` + `registrar()` (010) | Toda decisão, versão de ação e evidência, na mesma transação, com `item_id` |
 | `nucleo.arquivo` + `receber_upload` (010) | Evidências (hash SHA-256, gravadas uma vez, somente leitura) |
 | `nucleo.trabalho` (002) | Pedido de novo diagnóstico, enfileirado pelo serviço da 005 |
-| Base web (010): FastAPI + Jinja2, `exige()`, CSRF, `historico_versoes`, `Exportavel`, tema e acessibilidade | Telas de revisão e de plano de ação |
+| Base web (010): FastAPI, API `/api` e React (`/app`), `exige()`, CSRF, `historico_versoes`, `Exportavel`, tema e acessibilidade | API e telas React de revisão e de plano de ação (D006-31) |
 | `acesso.usuaria_vigente` (010) | Confirma as identidades ativas de Bianca e Katiane para alocação das ações; as permissões de administradora são verificadas no servidor |
 | `nucleo.tempo` | "Hoje" em America/Sao_Paulo para atraso, ordem e lembrete |
 | Padrão de testes (001, 010) | Banco clonado de template, provedor OIDC falso, relógio injetável, axe |
@@ -65,7 +65,7 @@ Status: **aprovado em 14/12/2026** · Spec: 006 · Constituição: v1.1 · Base:
 | Item | Escolha |
 | --- | --- |
 | Pacote | `painel/revisao/{decisao,ajuste,geracao,acoes,evidencias,ordem,lembretes,consultas,rotas,exportaveis}.py` |
-| Templates | `web/templates/revisao/{fila,diagnostico,ajustar,gerar_acoes,plano,acao}.html` |
+| Interface | API `src/painel/web/api/{revisao,acoes}.py` e telas React `web/src/telas/{Revisao,RevisaoDetalhe,FormAjustarRevisao,GerarAcoes,Acoes,AcaoDetalhe,FormEvidencia}.tsx`. Os templates Jinja2 `web/templates/revisao/*` ficam congelados e fora do menu (D006-31) |
 | Configuração | `config/revisao.yaml` (versionado): janela da ordem, dias do lembrete, prazo padrão do jurídico, tipos e tamanho de evidência |
 | Schema | `revisao` (decisões, ações, versões de ação, evidências, pedidos de diagnóstico) |
 
@@ -280,7 +280,7 @@ Não há variável de ambiente nova. As permissões vêm da matriz da 010:
 - `GERIR_ACOES`: gerar, editar, anexar, concluir e cancelar;
 - `VER`: telas de consulta.
 
-**Rotas** (todas com `exige`; formulários com CSRF; funcionam sem JS):
+**Rotas da API** (prefixo `/api`; todas com `exige`; escrita com CSRF; consumidas pelas telas React, D006-31):
 
 | Rota | Permissão |
 | --- | --- |
@@ -361,7 +361,7 @@ Os destaques (CA006-15) usam texto + ícone com `aria-label`, nunca só cor: "Ba
 
 ## 9. Dependências
 
-Nenhuma nova. FastAPI, Jinja2, python-multipart (upload), pydantic e psycopg já foram justificados nos planos 001 e 010. A conferência do tipo do arquivo fica no `receber_upload` da 010.
+Nenhuma nova. FastAPI, React (ADR-01 revisto no plano 010), python-multipart (upload), pydantic e psycopg já foram justificados nos planos 001 e 010. A conferência do tipo do arquivo fica no `receber_upload` da 010.
 
 | Dependência | Justificativa (1 linha) | Alternativa descartada |
 | --- | --- | --- |
@@ -413,8 +413,8 @@ Um commit por tarefa, em pt-BR, com teste junto. Nada começa antes da aprovaç�
 | T06 | Versões da ação: status, prazo, responsável, esforço; transições; justificativas | 12 | T05; D006-08 |
 | T07 | Evidências PDF/DOCX com antivírus fail-closed e conclusão; visão `juridico_pendente` | 10, 11, 14, 22, 24 | T06; antivírus disponível; D006-05 |
 | T08 | Pedido de novo diagnóstico (`a_avaliar`) — próxima entrega (D006-25) | base §5.5 | `solicitar_novo` da 005 |
-| T09 | Telas de revisão: fila, alocação do responsável pela análise, alerta de substituição (pelo `substitui_diagnostico_id`), reavaliação das ações abertas, histórico, aprovar, ajustar e descartar | 01–04, 15, 19–21 | T03, T04; base web da 010 (fase A) |
-| T10 | Telas de ações: gerar ações, alocar Bianca/Katiane, plano com ordem determinística e sugestão de IA separada, detalhe e histórico | 06, 07, 12–14, 16, 18, 19, 23 | T05–T07, T14 |
+| T09 | Telas React e API de revisão: fila, alocação do responsável pela análise, alerta de substituição (pelo `substitui_diagnostico_id`), reavaliação das ações abertas, histórico, aprovar, ajustar e descartar | 01–04, 15, 19–21 | T03, T04; base web da 010 (fase A) |
+| T10 | Telas React e API de ações: gerar ações, alocar Bianca/Katiane, plano com ordem determinística e sugestão de IA separada, detalhe e histórico | 06, 07, 12–14, 16, 18, 19, 23 | T05–T07, T14 |
 | T11 | `Exportavel` de diagnósticos e ações | exportação (010) | T10 da 010 |
 | T12 | Integração com a 009: lembrete D-3 e escalonamento na caixa de entrada; `acoes_para_escalonamento` em Python; deduplicação, retry e fallback para ambas | 08, 09, 23 | T17 da 009 (pronta em 16/12/2026) |
 | T13 | Acessibilidade (axe, teclado, dois temas) das telas novas | 15 | T12 da 010 |
@@ -458,6 +458,7 @@ Até 23/12/2026 entram todas as tarefas, exceto T08 e T15, que ficam para a pró
 | 15/12/2026 (Kaike) | Substituição marcada por `substitui_diagnostico_id` (uuid, opcional, aponta para o diagnóstico anterior do mesmo item) em `diagnostico.vigente`/`situacao` e no payload do `diagnostico.gerado` | T09 lê o campo; 008 (T02) e 009 (T18) dependem dele. Campo criado pelo Vinicius na 005, migração 0021 (D006-29); substituição só com anterior aprovado ou ajustado (D006-28) |
 | 16/12/2026 (Vinicius) | `acoes_para_escalonamento` em Python, com a chave pronta; aviso de substituição só pela 009 (D006-30); próxima migração da 006: 0024 | T12; T09 sem aviso próprio |
 | 16/12/2026 (Vinicius) | Migrações da 006 na faixa 0024 a 0029; a 009 passou a usar a 0030 (`0030_alertas_v2.sql`, já commitada) para não colidir | T01 e demais migrações da 006 numeradas dentro da faixa; passar da 0029 só depois de combinar com o Vinicius |
+| D006-31 (16/12/2026) | Correções da 006 só na API `/api` e nas telas React; telas Jinja2 da 006 congeladas e fora do menu | T09, T10 e T13 trabalham sobre o React; nenhuma correção nos templates `web/templates/revisao/*` |
 | — | Contratos de eventos, autenticação e notificações continuam sujeitos aos planos 005, 009 e 010 | Revisar compatibilidade antes da implementação |
 
 > Nota (29/10/2026): nomes de eventos e visões de outras features alinhados aos planos que os publicam (004, 005, 003 e 006). As colunas exatas são confirmadas na primeira tarefa de contrato.
