@@ -50,3 +50,23 @@ def test_segredos(con, monkeypatch):
         configuracao.carregar()
     with pytest.raises(ConfiguracaoInvalida):
         cfg.model_copy(update={"ambiente": "producao", "alertas_ativo": True}).conferir_listas(con)
+
+
+def test_traceback_do_canal_sem_segredo(con, monkeypatch, caplog):
+    url = "https://teste.logic.azure.com/caminho?sig=assinatura_do_traceback"
+    monkeypatch.setenv("PAINEL_AMBIENTE", "dev")
+    monkeypatch.setenv("PAINEL_TEAMS_FISCAL_URL_PUBLICAR", url)
+    configuracao.carregar()
+
+    class Canal:
+        nome = "arquivo"
+
+        def enviar(self, mensagem, responder_a=None):
+            raise ConnectionError(f"falha ao publicar em {url}")
+
+    motor.gravar(con, motor.NovoAlerta("resumo_diario", "conteudo", "fiscal", "tb", "ok", corpo.Corpo("x", "x")), ANTES)
+    assert entrega.entregar(con, ANTES, Canal())["falha_temporaria"] == 1
+    [registro] = [r for r in caplog.records if r.getMessage() == "falha no canal de entrega"]
+    saida = logs.FormatadorJson().format(registro)
+    assert "ConnectionError" in saida and "Traceback" in saida
+    assert "assinatura_do_traceback" not in saida and url not in saida

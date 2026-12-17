@@ -76,3 +76,32 @@ def test_diario_de_segunda_sem_fim_de_semana(con, banco):
     a = con.execute("SELECT * FROM alertas.alerta WHERE chave_dedup='diario:2026-12-14'").fetchone()
     assert a["corpo_texto"].count("Norma") == 3
     assert a["janela_inicio"] == datetime(2026, 12, 14, 3, tzinfo=UTC)
+
+
+def test_semanal_recuperado_na_terca(con, banco, caplog):
+    # Semanal da semana 50 já enviado; o despachante fica parado a segunda 14/12 inteira e volta na terça.
+    agenda.executar(con, datetime(2026, 12, 7, 11, tzinfo=UTC))
+    terca = datetime(2026, 12, 15, 13, tzinfo=UTC)
+    agenda.executar(con, terca)
+    agenda.executar(con, terca + timedelta(hours=1))
+    chaves = [r["chave_dedup"] for r in con.execute("SELECT chave_dedup FROM alertas.alerta WHERE NOT previa")]
+    assert chaves.count("semanal:2026-W51") == 1
+    assert "com atraso" in caplog.text
+
+
+def test_semanal_nao_sai_no_meio_da_semana_sem_anterior(con):
+    agenda.executar(con, datetime(2026, 12, 16, 13, tzinfo=UTC))
+    assert not con.execute("SELECT 1 FROM alertas.alerta WHERE tipo_alerta='resumo_semanal'").fetchone()
+
+
+def test_base_incompleta_sai_depois_de_24h(con, banco, caplog):
+    itens(banco, ANTES, 5, True, "baixa")
+    _pub(con, e.LinhaDeBaseConcluida(fonte_codigo="abc", captura_id=123, itens=8, refeita=False))
+    motor.processar(con, ANTES)
+    ocorrido = con.execute("SELECT ocorrido_em FROM nucleo.evento ORDER BY id DESC LIMIT 1").fetchone()["ocorrido_em"]
+    agenda._bases(con, ocorrido + timedelta(hours=23), 30)
+    assert not con.execute("SELECT 1 FROM alertas.alerta WHERE chave_dedup='linha_de_base:abc'").fetchone()
+    agenda._bases(con, ocorrido + timedelta(hours=25), 30)
+    a = con.execute("SELECT corpo_texto FROM alertas.alerta WHERE chave_dedup='linha_de_base:abc'").fetchone()
+    assert "Avaliados 5 de 8 itens." in a["corpo_texto"]
+    assert "avaliações incompletas" in caplog.text

@@ -182,8 +182,9 @@ numeração do plano.
 ### Pendências da revisão de 17/12/2026 (para a fase 2)
 - **T07:** o vigia envia o aviso de "despachante parado" sempre pelo `CanalArquivo`, que a T11 proíbe em produção. Na fase 2, usar o canal real da equipe ClearAI (`email_graph`).
 - **T06:** `_canais_episodio` agenda o aviso de falha do Teams em `email_graph` e o de falha do e-mail em `arquivo`. Nenhum dos dois é entregue na fase 1 (em produção o entregador só roda `caixa_entrada`). Rever junto com os transportes reais.
-- **T09:** o semanal só é gerado na segunda (`weekday() == 0`). Se o despachante ficar parado a segunda inteira, a semana fica sem resumo; o próximo cobre as duas. Avaliar a recuperação na terça.
-- **Menores:** o entregador registra a falha de canal sem traceback (`log.error`, para não vazar URL secreta), e o ideal é registrá-lo higienizado; `agenda._bases` reavalia a cada 30 s, sem log, uma captura cuja contagem de itens nunca fecha; `alertas sincronizar` recusa (`recusado_lista`) tudo o que está pendente, então a operação não deve sincronizar com alertas na fila.
+- ~~**T09:** semanal só na segunda~~ **Resolvido em 17/12/2026:** se o despachante perde a segunda, o semanal sai no primeiro dia em que voltar, com a mesma chave da semana e aviso de atraso no log. Sem semanal anterior (ativação no meio da semana), espera a segunda. Testes `test_semanal_recuperado_na_terca` e `test_semanal_nao_sai_no_meio_da_semana_sem_anterior`.
+- ~~**Menores:** traceback e linha de base~~ **Resolvidos em 17/12/2026:** o entregador voltou a usar `log.exception`, e o traceback sai mascarado pelo `FormatadorJson` (teste `test_traceback_do_canal_sem_segredo`). A linha de base que não fecha a contagem sai depois de 24 h com "Avaliados N de M itens" e um aviso no log (teste `test_base_incompleta_sai_depois_de_24h`).
+- **Operação:** `alertas sincronizar` recusa (`recusado_lista`) tudo o que está pendente; não sincronizar com alertas na fila.
 
 ## Fase 2 — próxima entrega (standby)
 

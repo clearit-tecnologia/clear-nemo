@@ -201,8 +201,9 @@ def entregar(
                     envio = canal.enviar(mensagem, responder_a=responder_a)
                     if linha["pai_id"] and not responder_a:
                         envio = replace(envio, detalhe="Continuação enviada como mensagem nova.")
-                except Exception as erro:  # noqa: BLE001 - não registrar exceções com URLs secretas
-                    log.error("falha no canal de entrega", extra={"alerta": str(linha["id"]), "canal": canal.nome})
+                except Exception as erro:  # o canal não pode derrubar o entregador; fica registrado e tenta de novo
+                    # O traceback passa pelo FormatadorJson, que mascara os segredos registrados (URL do Teams, sig).
+                    log.exception("falha no canal de entrega", extra={"alerta": str(linha["id"]), "canal": canal.nome})
                     envio = Envio("falha_temporaria", linha["lista"], codigo=type(erro).__name__)
                 resultado = _registrar(con, linha, envio, tentativa, agora, envio.id_mensagem)
                 _estado_canal(con, linha, agora, resultado, tentativa, envio.codigo)
