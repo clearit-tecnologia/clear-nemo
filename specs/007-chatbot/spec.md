@@ -292,3 +292,13 @@ Então todos os critérios de aceite passam só com CPU, e o uso de GPU depende 
 - **D007-22** `[RESPONDIDA]` *(Enviada à liderança como D007-16.)* O registro do histórico precisa da versão do Perfil Fiscal? A D007-03 pede esse campo, mas o chatbot não usa o Perfil Fiscal como base (§5.1). Proposta: retirar o campo; gravar a versão do modelo, do prompt e dos limiares de busca.
 
   **Resposta (15/12/2026):** Seguir com a proposta.
+
+- **D007-23** `[PRECISA ESCLARECER]` O que entra até 23/12/2026? O código ainda é o da demo de 01/12. Faltam: modelo de IA real (hoje a resposta é montada copiando frases dos trechos), embeddings reais, streaming com aviso de espera, fila com cancelamento (CA007-09, 11, 12, 13), diagnósticos aprovados na base (CA007-05, CA007-08), filtro de versão vigente (CA007-16), máscara de nomes de clientes e fornecedores (CA007-15), histórico próprio de cada usuária (D007-03) e versão na citação (CA007-01). Também é preciso tirar os "sinais de mercado" de fontes complementares, que a D007-02 deixou fora. Proposta: até 23/12, todos esses itens, exceto os diagnósticos aprovados na base, que dependem do código da 006 ainda em correção (D006-25) e entram logo depois.
+
+- **D007-24** `[PRECISA ESCLARECER]` O modelo de IA e o de embeddings já estão na VM? O plano prevê os dois arquivos de modelo entregues offline na VM. Sem eles, o chatbot só funciona no modo de demonstração, e o CA007-17 (testes com o modelo real em CPU) não pode ser verificado. Proposta: a TI entrega os dois arquivos na VM até 18/12/2026, para dar tempo de testar antes de 23/12.
+
+- **D007-25** `[PRECISA ESCLARECER]` Como o sistema sabe o que a versão nova da norma anulou? A D007-21 permite citar a versão antiga no que a nova não anulou, mas o código não tem como entender isso sozinho. Proposta: quando a versão nova é o documento completo, a busca usa só ela (o que continua valendo já está nela). A versão antiga só continua na busca quando a nova traz apenas as mudanças (por exemplo, uma errata), e isso é marcado por uma administradora no item.
+
+- **D007-26** `[PRECISA ESCLARECER]` CPF ou CNPJ com dígito verificador errado deve ser mascarado? Hoje só é mascarado o número válido; um número digitado errado é gravado como está. Proposta: mascarar qualquer sequência no formato de CPF ou CNPJ, mesmo com dígito errado. O custo é mascarar, às vezes, outro número de 11 ou 14 dígitos que não seja CPF ou CNPJ.
+
+- **D007-27** `[PRECISA ESCLARECER]` O link oficial da consulta de CST e cClassTrib é https://dfe-portal.svrs.rs.gov.br/? Ele está no código como presumido e ainda não foi confirmado pelo fiscal (D007-06, D001-12). Proposta: confirmar esse link, ou informar o correto.
