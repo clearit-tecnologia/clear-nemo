@@ -140,6 +140,7 @@ numeração do plano.
     só como contagem (D009-09).
 - **Depende de / bloqueio:** T08
 - **Resultado (16/12/2026):** Diário em dias úteis, semanal com fim de semana e atraso registrado, linha de base única por fonte após as avaliações. 8 testes passaram, incluindo captura de 200 itens e entregas em arquivo.
+- **Correção (17/12/2026, revisão):** o diário de segunda começa às 00h de segunda (D009-02); antes, retomava do fim do diário de sexta e repetia o fim de semana já enviado no semanal. Teste `test_diario_de_segunda_sem_fim_de_semana`.
 
 ### T10 — Ativação + "situação na ativação"
 - **Entrega / CA:** ativação (plano §7.6)
@@ -177,6 +178,12 @@ numeração do plano.
 - **Resultado (17/12/2026):** `diagnostico.gerado` com substituto de anterior aprovado ou ajustado é consumido como
   `substituicao_diario` (sem imediato) e entra no resumo diário do fiscal na seção "Diagnósticos substitutos", com o
   selo; anterior não aprovado/ajustado ou campo nulo segue o fluxo normal. Teste: `tests/integracao/test_alertas_substituicao.py`.
+
+### Pendências da revisão de 17/12/2026 (para a fase 2)
+- **T07:** o vigia envia o aviso de "despachante parado" sempre pelo `CanalArquivo`, que a T11 proíbe em produção. Na fase 2, usar o canal real da equipe ClearAI (`email_graph`).
+- **T06:** `_canais_episodio` agenda o aviso de falha do Teams em `email_graph` e o de falha do e-mail em `arquivo`. Nenhum dos dois é entregue na fase 1 (em produção o entregador só roda `caixa_entrada`). Rever junto com os transportes reais.
+- **T09:** o semanal só é gerado na segunda (`weekday() == 0`). Se o despachante ficar parado a segunda inteira, a semana fica sem resumo; o próximo cobre as duas. Avaliar a recuperação na terça.
+- **Menores:** o entregador registra a falha de canal sem traceback (`log.error`, para não vazar URL secreta), e o ideal é registrá-lo higienizado; `agenda._bases` reavalia a cada 30 s, sem log, uma captura cuja contagem de itens nunca fecha; `alertas sincronizar` recusa (`recusado_lista`) tudo o que está pendente, então a operação não deve sincronizar com alertas na fila.
 
 ## Fase 2 — próxima entrega (standby)
 

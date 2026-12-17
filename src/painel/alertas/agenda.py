@@ -73,7 +73,11 @@ def executar(con, agora, janela_dias=30):
             if local.time() >= time(9):
                 log.warning("Resumo semanal gerado com atraso")
     if calendario.dia_util(hoje) and local.time() >= time(17):
-        inicio = _periodo(con, "resumo_diario", f"diario:{hoje}", tempo.local_para_utc(hoje, time()))
+        meia_noite = tempo.local_para_utc(hoje, time())
+        inicio = _periodo(con, "resumo_diario", f"diario:{hoje}", meia_noite)
+        if inicio and hoje.weekday() == 0:
+            # D009-02: o fim de semana (e a sexta depois das 17h) vai no semanal; o diário de segunda só tem a segunda.
+            inicio = max(inicio, meia_noite)
         if inicio:
             resumos.gerar_previa_diaria(con, hoje, agora, previa=False, desde=inicio)
     _bases(con, agora, janela_dias)

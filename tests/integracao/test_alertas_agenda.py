@@ -63,3 +63,16 @@ def test_base(con, banco):
     [a] = con.execute("SELECT * FROM alertas.alerta").fetchall()
     assert a["chave_dedup"] == "linha_de_base:abc"
     assert a["corpo_texto"].count("Norma") == 2 and "Norma 3" not in a["corpo_texto"]
+
+
+def test_diario_de_segunda_sem_fim_de_semana(con, banco):
+    # D009-02: o fim de semana sai no semanal; o diário de segunda só traz a segunda.
+    sexta, sabado, segunda = (datetime(2026, 12, d, h, tzinfo=UTC) for d, h in ((11, 14), (12, 14), (14, 14)))
+    itens(banco, sexta, 1)
+    agenda.executar(con, sexta.replace(hour=20))
+    itens(banco, sabado, 2)
+    itens(banco, segunda, 3)
+    agenda.executar(con, segunda.replace(hour=20))
+    a = con.execute("SELECT * FROM alertas.alerta WHERE chave_dedup='diario:2026-12-14'").fetchone()
+    assert a["corpo_texto"].count("Norma") == 3
+    assert a["janela_inicio"] == datetime(2026, 12, 14, 3, tzinfo=UTC)
