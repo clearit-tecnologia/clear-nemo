@@ -414,5 +414,6 @@
       "id": "c4-horario-clearai",
       "descricao": "Alertas operacionais da equipe ClearAI fora de 8h–20h em dia útil saem às 8h do próximo dia útil; segurança sai sempre na hora (C4)."
     }
-  ]
+  ],
+  "falhas_envio": []
 }

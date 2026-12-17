@@ -341,6 +341,15 @@ def _alerta_agrupado(con: psycopg.Connection, chave: str, evs: list[Mapping[str,
 
 def _continuacao(con: psycopg.Connection, ev: Mapping[str, Any], agora: datetime) -> str:
     p = ev["payload"]
+    if (
+        p.get("substitui_diagnostico_id")
+        and con.execute(
+            """SELECT 1 FROM revisao.decisao WHERE diagnostico_id=%s AND item_id=%s
+            AND decisao IN ('aprovado','ajustado')""",
+            (p["substitui_diagnostico_id"], p["item_id"]),
+        ).fetchone()
+    ):
+        return "substituicao_diario"
     pai = alerta_alta_do_item(con, p["item_id"])
     if pai is None:
         return "resumo_diario"  # sem alerta `alta` do item: o diagnóstico entra no resumo diário

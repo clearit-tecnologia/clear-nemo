@@ -174,6 +174,9 @@ numeração do plano.
   nada vai à equipe ClearAI. Anterior não aprovado nem ajustado, ou campo nulo → sem linha de substituição (D006-28).
 - **Depende de / bloqueio:** T09; `substitui_diagnostico_id` no payload de `diagnostico.gerado` (plano §6.2;
   formato combinado em 15/12/2026), criado na 005 pelo Vinicius (D006-29, combinado com a Ágatha em 15/12/2026)
+- **Resultado (17/12/2026):** `diagnostico.gerado` com substituto de anterior aprovado ou ajustado é consumido como
+  `substituicao_diario` (sem imediato) e entra no resumo diário do fiscal na seção "Diagnósticos substitutos", com o
+  selo; anterior não aprovado/ajustado ou campo nulo segue o fluxo normal. Teste: `tests/integracao/test_alertas_substituicao.py`.
 
 ## Fase 2 — próxima entrega (standby)
 

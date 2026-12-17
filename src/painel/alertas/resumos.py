@@ -43,8 +43,8 @@ def _diagnosticos_pendentes(con: psycopg.Connection) -> list[dict[str, Any]]:
     ).fetchall()
 
 
-def _secao_diagnosticos(con: psycopg.Connection) -> c.Secao | None:
-    diags = _diagnosticos_pendentes(con)
+def _secao_diagnosticos(con: psycopg.Connection, excluir: set[str] | None = None) -> c.Secao | None:
+    diags = [r for r in _diagnosticos_pendentes(con) if not excluir or str(r["diagnostico_id"]) not in excluir]
     if not diags:
         return None
     itens = tuple(c.ItemCorpo(d["titulo"], url_painel(f"/revisao/diagnosticos/{d['diagnostico_id']}")) for d in diags)
@@ -112,7 +112,8 @@ def gerar_previa_diaria(
 ) -> str | None:
     """Prévia do resumo diário de `dia` (São Paulo). Sem conteúdo → None (o diário só sai se houver o que dizer)."""
     inicio = desde or tempo.local_para_utc(dia, time(0, 0))
-    fim = min(agora, tempo.local_para_utc(dia + timedelta(days=1), time(0, 0)))
+    # `agora` antes do início do dia (semente da demo com dia fixo e relógio real): janela vazia, nunca invertida.
+    fim = max(inicio, min(agora, tempo.local_para_utc(dia + timedelta(days=1), time(0, 0))))
     secoes: list[c.Secao] = []
     medias = con.execute(
         """SELECT v.item_id, i.titulo, v.data_referencia
@@ -128,7 +129,24 @@ def gerar_previa_diaria(
                 itens=tuple(_item(r, _vigencia(r["data_referencia"])) for r in medias),
             )
         )
-    if (s := _secao_diagnosticos(con)) is not None:
+    substitutos = con.execute(
+        """SELECT e.id,e.payload->>'diagnostico_id' AS diagnostico,e.payload->>'titulo' AS titulo
+          FROM nucleo.evento e JOIN nucleo.evento_consumo c ON c.evento_id=e.id
+          WHERE c.consumidor='alertas' AND c.resultado='substituicao_diario'
+            AND NOT (e.payload->>'linha_de_base')::boolean AND e.ocorrido_em<=%s
+            AND NOT EXISTS (SELECT 1 FROM alertas.alerta_evento x JOIN alertas.alerta a ON a.id=x.alerta_id
+              WHERE x.evento_id=e.id AND a.tipo_alerta='resumo_diario' AND NOT a.previa)
+          ORDER BY e.id""",
+        (fim,),
+    ).fetchall()
+    por_id = {x["diagnostico"]: x["titulo"] for x in substitutos}
+    if por_id:
+        itens = tuple(
+            c.ItemCorpo(titulo, url_painel(f"/revisao/{diag}"), "substitui diagnóstico anterior")
+            for diag, titulo in por_id.items()
+        )
+        secoes.append(c.Secao("Diagnósticos substitutos", itens=itens))
+    if (s := _secao_diagnosticos(con, set(por_id))) is not None:
         secoes.append(s)
     sem_vigencia = con.execute(
         "SELECT count(*) AS n FROM classificacao.fila_revisao WHERE motivo = 'vigencia_nao_identificada'"
@@ -183,6 +201,7 @@ def gerar_previa_diaria(
             previa=previa,
         ),
         agora,
+        evento_ids=[x["id"] for x in substitutos],
     )
     return alerta_id
 
