@@ -248,8 +248,10 @@ marcador `PRESUMIDO(fis-d008)` do código e o selo da tela.
     estavam (as variantes testadas não ganharam).
   - O semeador (T10) passou a gravar a fila já processada (3 trabalhos por item e 1 por diagnóstico); sem isso a
     medição saía otimista.
-  - Falta para fechar o CA008-16: rodar `painel dev medir` com o servidor no ar (p95 do servidor com Python e
-    HTTP) e no navegador. Depende do Python liberado e do Playwright (010-T12).
+  - Medição do servidor (17/12/2026, `painel dev medir --sem-navegador`, 30 vezes, banco com 12 meses no volume
+    da D008-14, migrações até a 0030): `/api/dashboard` p50 0,771 s, p95 0,854 s, máx. 0,902 s; `/app/painel`
+    p95 0,010 s. Servidor dentro de 1 s no p95. Falta só a parte do navegador (carregamento ≤ 3 s), que depende do
+    Playwright (010-T12).
 - **Depende de / bloqueio:** T10. OK dos donos para a 0023 dados em 16/12/2026: Rachel (004) e Kaike (002).
 
 ### T12 — Remover as telas Jinja2 do dashboard (rotas, templates e testes)
