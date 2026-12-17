@@ -200,6 +200,7 @@ marcador `PRESUMIDO(fis-d008)` do código e o selo da tela.
   `web/src`. Revisão do CSS a 360 px sem ponto de estouro; contraste do estado pressionado dos botões
   (`--cor-primario-fundo`) entrou em `contraste.test.ts`. Ainda não rodou: o Playwright chega com a T12 da 010 e
   a suíte Python depende do acesso ao Python 3.12; sem o Playwright os testes são pulados (`importorskip`).
+- **Decisão do Kaike (17/12/2026):** as verificações no navegador (Playwright, 010-T12) vão para a **próxima entrega**. CA008-09, 10 e 13 em e2e ficam escritos e pulados até lá.
 - **Depende de / bloqueio:** — (refazer a verificação depois da T08); para rodar: Playwright (010-T12) e Python
 
 ### T10 — Semeador de 12 meses + medição
@@ -252,6 +253,7 @@ marcador `PRESUMIDO(fis-d008)` do código e o selo da tela.
     da D008-14, migrações até a 0030): `/api/dashboard` p50 0,771 s, p95 0,854 s, máx. 0,902 s; `/app/painel`
     p95 0,010 s. Servidor dentro de 1 s no p95. Falta só a parte do navegador (carregamento ≤ 3 s), que depende do
     Playwright (010-T12).
+  - **Decisão do Kaike (17/12/2026):** as verificações no navegador (Playwright, 010-T12) vão para a **próxima entrega**. O carregamento ≤ 3 s no navegador fica para essa entrega; nesta, vale a medição do servidor.
 - **Depende de / bloqueio:** T10. OK dos donos para a 0023 dados em 16/12/2026: Rachel (004) e Kaike (002).
 
 ### T12 — Remover as telas Jinja2 do dashboard (rotas, templates e testes)
@@ -290,7 +292,7 @@ marcador `PRESUMIDO(fis-d008)` do código e o selo da tela.
     a compõem: `GET /api/pendencias/{tipo}` (só administradoras; 403 para leitura) e a tela
     `/app/pendencias/:tipo`. O tamanho da lista é igual à contagem do cartão.
   - CA008-07 e CA008-12 em e2e: o CA008-12 já está em `tests/e2e/test_dashboard_a11y.py`; o "Atualizado em" em
-    e2e fica para quando o Playwright chegar (010-T12). Pela API, todas as rotas da 008 conferem o aviso.
+    e2e fica para a próxima entrega, com o Playwright (010-T12; Kaike, 17/12/2026). Pela API, todas as rotas da 008 conferem o aviso.
 
 ## Cobertura dos critérios de aceite
 
