@@ -120,7 +120,8 @@ def test_rotas_f2_declaram_a_permissao_certa(semeado):
         ("POST", "/api/alertas/{alerta_id}/nao-lido"): Permissao.VER,
         ("POST", "/api/alertas/marcar-lidos"): Permissao.VER,
         ("POST", "/api/chat/perguntas"): Permissao.USAR_CHATBOT,
-        ("GET", "/api/chat/historico"): Permissao.VER_AUDITORIA,
+        ("GET", "/api/chat/historico"): Permissao.USAR_CHATBOT,  # escopo=global exige VER_AUDITORIA (D007-03)
+        ("GET", "/api/chat/perguntas/{pergunta_id}"): Permissao.USAR_CHATBOT,  # só a dona (404 para as demais)
     }
     for chave, permissao in esperado.items():
         assert por_rota.get(chave) == {permissao}, chave
@@ -469,13 +470,16 @@ def test_alertas_lista_detalhe_e_leitura(semeado):
 # ---- chatbot -------------------------------------------------------------------------------------------
 
 
-def test_chat_mascara_cpf_e_historico_so_administradora(semeado):
+def test_chat_mascara_cpf_e_historico_proprio_ou_global(semeado):
     leo = _cliente(semeado, "leo")
     r = _post(leo, "/api/chat/perguntas", {"pergunta": f"O cliente {CPF_FICTICIO} entra no split payment?"})
     assert r.status_code == 200, r.text
     assert CPF_FICTICIO not in r.text and "52998224725" not in r.text
     corpo = esquemas.ResultadoPergunta.model_validate(r.json())
     assert corpo.pergunta == "O cliente [CPF] entra no split payment?" and corpo.modo_demo
+    assert corpo.mascaras.model_dump() == {"cnpj": 0, "cpf": 1, "cliente_publico": 0, "cliente_privado": 0,
+                                           "fornecedor": 0}  # fmt: skip
+    assert "sinais" not in r.json()["resposta"]
     assert any("mascarad" in m for m in corpo.resposta.mensagens_fixas)
     r = _post(leo, "/api/chat/perguntas", {"pergunta": "   "})
     assert r.status_code == 422 and r.json()["campos"] == {"pergunta": "Escreva a pergunta."}
@@ -488,12 +492,27 @@ def test_chat_mascara_cpf_e_historico_so_administradora(semeado):
     if resp["resultado"] == "respondida":
         ns = {c["n"] for c in resp["citacoes"]}
         assert resp["frases"] and all(set(f["citacoes"]) <= ns for f in resp["frases"])
+        assert all(c["vigente"] and c["origem"] in ("norma", "diagnostico") for c in resp["citacoes"])
+        assert all((c["origem"] == "diagnostico") == (c["rotulo"] is not None) for c in resp["citacoes"])
 
-    assert leo.get("/api/chat/historico").status_code == 403
-    h = ana.get("/api/chat/historico")
-    assert h.status_code == 200
+    # D007-03/D007-12: cada pessoa vê o próprio histórico; o global é só das administradoras
+    h = leo.get("/api/chat/historico")
+    assert h.status_code == 200 and h.json()["escopo"] == "proprio"
     perguntas = [x["pergunta"] for x in h.json()["linhas"]]
     assert "O cliente [CPF] entra no split payment?" in perguntas and CPF_FICTICIO not in h.text
+    assert "Quando começa o split payment do IBS?" not in perguntas
+    assert all(x["ator_nome"] == h.json()["linhas"][0]["ator_nome"] for x in h.json()["linhas"])
+    proibido = leo.get("/api/chat/historico?escopo=global")
+    assert proibido.status_code == 403 and proibido.json()["erro"] == "perfil"
+    assert leo.get("/api/chat/historico?escopo=outro").status_code == 422
+    g = ana.get("/api/chat/historico?escopo=global")
+    assert g.status_code == 200 and g.json()["escopo"] == "global"
+    glob = esquemas.HistoricoChat.model_validate(g.json())
+    perguntas = [x.pergunta for x in glob.linhas]
+    assert {"O cliente [CPF] entra no split payment?", "Quando começa o split payment do IBS?"} <= set(perguntas)
+    respondida = next(x for x in glob.linhas if x.resultado == "respondida" and x.fontes)
+    assert respondida.config_sha256 and respondida.prompt_versao in (1, 2)
+    assert all("trecho" not in f for x in g.json()["linhas"] for f in x["fontes"])  # sem o texto do trecho
 
 
 # ---- resumo do dia -------------------------------------------------------------------------------------

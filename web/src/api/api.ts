@@ -8,6 +8,7 @@ import type {
   DetalheRevisao,
   EncerrarAcao,
   GerarAcoes,
+  EscopoHistoricoChat,
   HistoricoChat,
   ListaAcoes,
   ListaAlertas,
@@ -20,6 +21,10 @@ import type {
   ResultadoMarcacao,
   ResultadoPergunta,
   ResultadoRevisao,
+  EstadoChat,
+  EventosFluxo,
+  PerguntaGravada,
+  PerguntaCancelada,
   ConfirmarDescarte,
   CorpoErro,
   Dashboard,
@@ -243,9 +248,26 @@ export const api = {
     requisitar<ResultadoMarcacao>("POST", `/api/alertas/${encodeURIComponent(id)}/nao-lido`),
 
   // ---- Chatbot ----
+  /** Síncrona (compatível): espera a resposta inteira, sem streaming nem cancelamento. */
   perguntar: (pergunta: string) => requisitar<ResultadoPergunta>("POST", "/api/chat/perguntas", { pergunta }),
-  historicoChat: (pagina = 1, s?: AbortSignal) =>
-    requisitar<HistoricoChat>("GET", `/api/chat/historico${pagina > 1 ? `?pagina=${pagina}` : ""}`, undefined, s),
+  /** Streaming (SSE sobre fetch); ver `perguntarFluxo`. */
+  perguntarFluxo: (pergunta: string, aoEvento: (e: EventoFluxo) => void, sinal?: AbortSignal) =>
+    perguntarFluxo(pergunta, aoEvento, sinal),
+  /** 200 {estado:"cancelada"} | 404 | 409 `ja_terminou` (com `estado` = resultado já decidido). */
+  cancelarPergunta: (id: string) => requisitar<PerguntaCancelada>("POST", `/api/chat/perguntas/${encodeURIComponent(id)}/cancelar`),
+  /** Pergunta gravada (só a dona; 404 para as demais, inexistente ou id inválido). */
+  perguntaGravada: (id: string, s?: AbortSignal) =>
+    requisitar<PerguntaGravada>("GET", `/api/chat/perguntas/${encodeURIComponent(id)}`, undefined, s),
+  /** Situação da IA (ok | indisponivel | demo), da fila e da pergunta da própria pessoa. */
+  estadoChat: (s?: AbortSignal) => requisitar<EstadoChat>("GET", "/api/chat/estado", undefined, s),
+  /** Histórico do chatbot: `proprio` (cada pessoa) ou `global` (só com ver_auditoria; senão 403). */
+  historicoChat: (pagina = 1, escopo: EscopoHistoricoChat = "proprio", s?: AbortSignal) => {
+    const q = new URLSearchParams();
+    if (pagina > 1) q.set("pagina", String(pagina));
+    if (escopo === "global") q.set("escopo", "global");
+    const qs = q.toString();
+    return requisitar<HistoricoChat>("GET", `/api/chat/historico${qs ? `?${qs}` : ""}`, undefined, s);
+  },
 };
 
 /** Monta a query string só com os valores preenchidos. */
@@ -254,4 +276,170 @@ function consulta(p: Record<string, string | number | null | undefined>): string
   for (const [k, v] of Object.entries(p)) if (v !== null && v !== undefined && v !== "") q.set(k, String(v));
   const t = q.toString();
   return t ? `?${t}` : "";
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Server-Sent Events sobre fetch + ReadableStream (o EventSource não faz POST nem manda o CSRF, e reconecta sozinho).
+
+/** Evento SSE bruto: `event:` (padrão "message"), `data:` (linhas unidas por \n) e o último `id:`. */
+export type EventoSse = { evento: string; dados: string; id: string | null };
+
+/**
+ * Parser incremental de `text/event-stream` (WHATWG HTML §9.2): aceita eventos partidos em qualquer ponto entre
+ * chunks (inclusive no meio de um `\r\n`), várias linhas `data:`, comentários (`: ping`) e campos desconhecidos.
+ * Evento sem `data:` não é despachado; o que sobra sem linha em branco no fim do stream é descartado.
+ */
+export class LeitorSse {
+  private resto = "";
+  private evento = "";
+  private dados: string[] = [];
+  private temDados = false;
+  private ultimoId: string | null = null;
+
+  /** Recebe um pedaço de texto já decodificado e devolve os eventos completos. */
+  alimentar(texto: string): EventoSse[] {
+    this.resto += texto;
+    const saida: EventoSse[] = [];
+    let inicio = 0;
+    for (let i = 0; i < this.resto.length; i++) {
+      const c = this.resto[i];
+      if (c !== "\n" && c !== "\r") continue;
+      if (c === "\r") {
+        // "\r" no fim do buffer pode ser metade de um "\r\n": espera o próximo chunk.
+        if (i + 1 === this.resto.length) break;
+        if (this.resto[i + 1] === "\n") {
+          this.linha(this.resto.slice(inicio, i), saida);
+          i++;
+          inicio = i + 1;
+          continue;
+        }
+      }
+      this.linha(this.resto.slice(inicio, i), saida);
+      inicio = i + 1;
+    }
+    this.resto = this.resto.slice(inicio);
+    return saida;
+  }
+
+  private linha(l: string, saida: EventoSse[]): void {
+    if (l === "") {
+      if (this.temDados) saida.push({ evento: this.evento || "message", dados: this.dados.join("\n"), id: this.ultimoId });
+      this.evento = "";
+      this.dados = [];
+      this.temDados = false;
+      return;
+    }
+    if (l.startsWith(":")) return; // comentário (": ping" = batimento)
+    const p = l.indexOf(":");
+    const campo = p < 0 ? l : l.slice(0, p);
+    let valor = p < 0 ? "" : l.slice(p + 1);
+    if (valor.startsWith(" ")) valor = valor.slice(1);
+    if (campo === "event") this.evento = valor;
+    else if (campo === "data") {
+      this.dados.push(valor);
+      this.temDados = true;
+    } else if (campo === "id" && !valor.includes("\0")) this.ultimoId = valor;
+    // "retry" e campos desconhecidos: ignorados (não há reconexão automática).
+  }
+}
+
+/** Eventos do `POST /api/chat/perguntas/fluxo` (contrato: `EventosFluxoChat`). */
+export type EventoFluxo = {
+  [K in keyof EventosFluxo]-?: { tipo: K; dados: NonNullable<EventosFluxo[K]> };
+}[keyof EventosFluxo];
+export type EventoTerminal = Extract<EventoFluxo, { tipo: "fim" | "cancelada" | "erro" }>;
+
+const TIPOS_FLUXO: ReadonlySet<string> = new Set([
+  "recebida",
+  "fila",
+  "documentos",
+  "gerando",
+  "frase",
+  "substituir",
+  "fim",
+  "cancelada",
+  "erro",
+]);
+const TERMINAIS: ReadonlySet<string> = new Set(["fim", "cancelada", "erro"]);
+
+export const ERRO_CONEXAO_FLUXO =
+  "A conexão com o painel caiu antes do fim da resposta. Confira no histórico se a pergunta foi registrada e tente de novo.";
+
+function erroAbortado(): DOMException {
+  return new DOMException("A leitura foi cancelada.", "AbortError");
+}
+
+/**
+ * Envia a pergunta e lê a resposta em streaming. Chama `aoEvento` para cada evento conhecido (o JSON já
+ * interpretado) e resolve com o evento terminal (`fim`, `cancelada` ou `erro`).
+ * - Recusa antes do stream (403, 422, 429, 503…) → `ErroApi` com o corpo (`em_andamento_id` vem no 429).
+ * - Stream que termina sem evento terminal, ou cai no meio → `ErroApi(0, {erro: "conexao"})`.
+ * - `sinal` abortado → rejeita com `AbortError` (o servidor trata a desconexão como cancelamento).
+ */
+export async function perguntarFluxo(
+  pergunta: string,
+  aoEvento: (e: EventoFluxo) => void,
+  sinal?: AbortSignal,
+): Promise<EventoTerminal> {
+  let resposta: Response;
+  try {
+    resposta = await fetch("/api/chat/perguntas/fluxo", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { Accept: "text/event-stream", "Content-Type": "application/json", "X-CSRF-Token": tokenCsrf },
+      body: JSON.stringify({ pergunta }),
+      signal: sinal,
+      cache: "no-store",
+    });
+  } catch (e) {
+    if ((e instanceof DOMException && e.name === "AbortError") || sinal?.aborted) throw erroAbortado();
+    throw new ErroApi(0, { erro: "rede", mensagem: "Sem conexão com o painel. Verifique a rede e tente de novo." });
+  }
+  if (!resposta.ok) {
+    const erro = await lerErro(resposta);
+    if (resposta.status === 401) navegador.ir(destinoEntrar(erro));
+    throw new ErroApi(resposta.status, erro);
+  }
+  const corpo = resposta.body;
+  if (!corpo) throw new ErroApi(0, { erro: "conexao", mensagem: ERRO_CONEXAO_FLUXO });
+
+  const leitor = corpo.getReader();
+  const decodificador = new TextDecoder("utf-8");
+  const sse = new LeitorSse();
+  const aoAbortar = () => {
+    void leitor.cancel().catch(() => undefined);
+  };
+  sinal?.addEventListener("abort", aoAbortar, { once: true });
+  try {
+    for (;;) {
+      if (sinal?.aborted) throw erroAbortado();
+      let parte: ReadableStreamReadResult<Uint8Array>;
+      try {
+        parte = await leitor.read();
+      } catch (e) {
+        if ((e instanceof DOMException && e.name === "AbortError") || sinal?.aborted) throw erroAbortado();
+        throw new ErroApi(0, { erro: "conexao", mensagem: ERRO_CONEXAO_FLUXO });
+      }
+      if (sinal?.aborted) throw erroAbortado();
+      const texto = parte.done ? decodificador.decode() : decodificador.decode(parte.value, { stream: true });
+      for (const bruto of sse.alimentar(parte.done ? `${texto}` : texto)) {
+        if (!TIPOS_FLUXO.has(bruto.evento)) continue;
+        let dados: unknown;
+        try {
+          dados = JSON.parse(bruto.dados);
+        } catch {
+          continue; // evento malformado: ignora (sem terminal, vira erro de conexão no fim)
+        }
+        const evento = { tipo: bruto.evento, dados } as EventoFluxo;
+        aoEvento(evento);
+        if (TERMINAIS.has(evento.tipo)) {
+          void leitor.cancel().catch(() => undefined);
+          return evento as EventoTerminal;
+        }
+      }
+      if (parte.done) throw new ErroApi(0, { erro: "conexao", mensagem: ERRO_CONEXAO_FLUXO });
+    }
+  } finally {
+    sinal?.removeEventListener("abort", aoAbortar);
+  }
 }

@@ -1,9 +1,9 @@
 {
-  "pergunta": "O cliente [CPF] entra no split payment?",
+  "pergunta": "O cliente [CPF] do [cliente do setor público] entra no split payment?",
   "resposta": {
     "resultado": "respondida",
     "mensagens_fixas": [
-      "CPF ou CNPJ foi mascarado antes da busca e do registro; o número original não foi guardado."
+      "CPF, CNPJ ou nome de cliente ou fornecedor foi mascarado antes da busca e do registro; o valor original não foi guardado."
     ],
     "link_svrs": null,
     "frases": [
@@ -17,16 +17,28 @@
     "citacoes": [
       {
         "n": 1,
+        "origem": "norma",
         "fonte_nome": "CGIBS — Resoluções",
         "titulo": "Resolução CGIBS nº 41/2026 — split payment nas compras públicas",
         "item_href": "/itens/253623de-fbdf-5282-a6d2-281bd147096c",
+        "versao_numero": null,
+        "versao_hash": null,
+        "versao_href": null,
+        "vigente": true,
         "capturado_em": "2026-12-07T15:28:12.980873Z",
         "pagina": 1,
-        "trecho": "Disciplina o recolhimento na liquidação financeira (split payment) do IBS nas compras governamentais. O fornecedor de órgão público passa a apropriar o crédito de IBS somente após a confirmação do recolhimento segregado. Esta Resolução entra em vigor em 06/07/2027."
+        "trecho": "Disciplina o recolhimento na liquidação financeira (split payment) do IBS nas compras governamentais. O fornecedor de órgão público passa a apropriar o crédito de IBS somente após a confirmação do recolhimento segregado. Esta Resolução entra em vigor em 06/07/2027.",
+        "rotulo": null
       }
     ],
-    "sinais": [],
     "total_ms": 22
+  },
+  "mascaras": {
+    "cnpj": 0,
+    "cpf": 1,
+    "cliente_publico": 1,
+    "cliente_privado": 0,
+    "fornecedor": 0
   },
   "modo_demo": true,
   "aviso_independente": "Cada pergunta é respondida isoladamente; o chatbot não lembra perguntas anteriores."

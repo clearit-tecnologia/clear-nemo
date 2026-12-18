@@ -1,0 +1,12 @@
+{
+  "ia": "ok",
+  "fila": {
+    "gerando": true,
+    "aguardando": 2,
+    "limite": 5
+  },
+  "minha": {
+    "pergunta_id": "6f1c2b9e-3d4a-4f6b-9c1e-2a7d5e8b0c11",
+    "posicao": 2
+  }
+}

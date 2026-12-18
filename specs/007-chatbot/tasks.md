@@ -4,6 +4,11 @@ Status: **rascunho** · Spec: 007 (CHECKPOINT 1) · Plano: `plan.md` (rascunho) 
 Data: 29/10/2026 · Prazo: até 23/12/2026 ·
 demo 01/12: implementado em modo demonstração (ver adendo do plano)
 
+> Nota (18/12/2026): telas Jinja2 do chatbot removidas em 18/12/2026; endereços antigos levam ao React (ADR-100,
+> plano 008; D006-31). `GET /chat` → `/app/chat` (mesma consulta, inclusive `pergunta=<id>`) e `GET /chat/historico`
+> → `/app/chat?historico=1` (mantém `escopo`); o `POST /chat` saiu. Resposta gravada por id:
+> `GET /api/chat/perguntas/{id}` (só a dona).
+
 **Pré-requisito:** nenhuma tarefa começa antes da aprovação da spec 007 e do plano 007. As
 dependências de outros planos estão na coluna "Depende de / bloqueio" de cada tarefa.
 

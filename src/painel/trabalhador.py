@@ -23,7 +23,7 @@ log = logging.getLogger(__name__)
 
 CONSUMO_S = 30
 # importados na subida para registrar tarefas e consumidores
-MODULOS_FEATURES = ["painel.classificacao", "painel.relevancia.consumidor"]
+MODULOS_FEATURES = ["painel.classificacao", "painel.relevancia.consumidor", "painel.chatbot.consumidor"]
 
 
 @dataclass(frozen=True)

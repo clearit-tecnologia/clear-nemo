@@ -34,7 +34,6 @@ AREAS: tuple[Area, ...] = (
     Area(ItemNav("Diagnósticos", "/revisao", "revisao"), Permissao.VER, "006"),
     Area(ItemNav("Plano de ação", "/acoes", "acoes"), Permissao.VER, "006"),
     Area(ItemNav("Alertas", "/alertas", "alertas"), Permissao.VER, "009"),
-    Area(ItemNav("Chatbot", "/chat", "chat"), Permissao.USAR_CHATBOT, "007"),
     Area(ItemNav("Perfil", "/perfil", "perfil"), Permissao.VER, "003"),
     Area(ItemNav("Mapa", "/mapa", "mapa"), Permissao.VER, "003"),
     Area(ItemNav("Referências", "/referencias", "referencias"), Permissao.VER, "003"),

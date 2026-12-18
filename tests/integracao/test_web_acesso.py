@@ -350,7 +350,8 @@ def test_contexto_comum_entregue_aos_templates(banco):
             "presumidos",
         ]
     )
-    assert "auditoria" not in dados["nav"] and dados["nav"][0] == "dashboard" and len(dados["nav"]) == 10
+    assert "auditoria" not in dados["nav"] and dados["nav"][0] == "dashboard" and len(dados["nav"]) == 9
+    assert "chat" not in dados["nav"]  # o chatbot só existe no React (ADR-100); o menu React tem o item
     assert dados["mensagens"] == [["sucesso", "Alterações salvas."]]
     assert dados["tema"] == "escuro"
     assert dados["rotulo_ambiente"] == "Ambiente de demonstração · dados fictícios"

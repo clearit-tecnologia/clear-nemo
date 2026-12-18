@@ -59,6 +59,7 @@ MODELOS: dict[str, type[BaseModel]] = {
     "alertas_marcacao.json": esquemas.ResultadoMarcacao,
     "chat_resposta.json": esquemas.ResultadoPergunta,
     "chat_resposta_mascarada.json": esquemas.ResultadoPergunta,
+    "chat_pergunta_gravada.json": esquemas.PerguntaGravada,
     "chat_historico.json": esquemas.HistoricoChat,
     "corpo_decidir_revisao.json": esquemas.DecidirRevisao,
     "corpo_ajustar_revisao.json": esquemas.AjustarRevisao,
@@ -67,6 +68,12 @@ MODELOS: dict[str, type[BaseModel]] = {
     "corpo_encerrar_acao.json": esquemas.EncerrarAcao,
     "corpo_marcar_lidos.json": esquemas.MarcarLidos,
     "corpo_pergunta.json": esquemas.Pergunta,
+    # 007, lote 2: fila, cancelamento e estado do chatbot
+    "chat_estado.json": esquemas.EstadoChat,
+    "chat_cancelada.json": esquemas.PerguntaCancelada,
+    "erro_chat_fila_cheia.json": esquemas.ErroChat,
+    "erro_chat_em_andamento.json": esquemas.ErroChat,
+    "erro_chat_ja_terminou.json": esquemas.ErroCancelamento,
 }
 
 
@@ -112,7 +119,16 @@ def test_fixtures_da_f2():
     assert ler("revisao_detalhe.json")["pode_decidir"] is True
     alerta = ler("alerta.json")
     assert alerta["corpo_blocos"]["titulo"] and "<" not in json.dumps(alerta["corpo_blocos"], ensure_ascii=False)
-    assert ler("chat_resposta_mascarada.json")["pergunta"].count("[CPF]") == 1
+    mascarada = ler("chat_resposta_mascarada.json")
+    assert mascarada["pergunta"].count("[CPF]") == 1 and "[cliente do setor público]" in mascarada["pergunta"]
+    assert mascarada["mascaras"]["cpf"] == 1 and mascarada["mascaras"]["cliente_publico"] == 1
+    citacoes = ler("chat_resposta.json")["resposta"]["citacoes"]
+    assert {c["origem"] for c in citacoes} == {"norma", "diagnostico"} and all(c["vigente"] for c in citacoes)
+    assert all((c["origem"] == "diagnostico") == (c["rotulo"] is not None) for c in citacoes)
+    hrefs_versao = [c["versao_href"] for c in citacoes if c["versao_href"]]
+    assert hrefs_versao and all(h.startswith("/itens/") and h.endswith("/original") for h in hrefs_versao)
+    historico = ler("chat_historico.json")
+    assert historico["escopo"] == "proprio" and all("trecho" not in f for x in historico["linhas"] for f in x["fontes"])
     hrefs = [a["href"] for a in ler("acoes.json")["acoes"]] + [a["href"] for a in ler("alertas.json")["alertas"]]
     assert hrefs and all(h.startswith(("/acoes/", "/alertas/")) for h in hrefs)  # telas atuais; a SPA mapeia
     assert all(e["href"].startswith("/acoes/") for e in ler("acao.json")["evidencias"])
@@ -143,10 +159,15 @@ def test_contrato_so_tem_a_api_e_erros_no_formato_do_painel():
             "/api/acoes", "/api/acoes/{acao_id}", "/api/acoes/{acao_id}/status", "/api/acoes/{acao_id}/concluir",
             "/api/acoes/{acao_id}/cancelar", "/api/acoes/{acao_id}/evidencias",
             "/api/alertas", "/api/alertas/{alerta_id}", "/api/alertas/{alerta_id}/nao-lido",
-            "/api/alertas/marcar-lidos", "/api/chat/perguntas", "/api/chat/historico"} == set(c["paths"])  # fmt: skip
+            "/api/alertas/marcar-lidos", "/api/chat/perguntas", "/api/chat/historico",
+            # 007, lote 2
+            "/api/chat/perguntas/fluxo", "/api/chat/perguntas/{pergunta_id}/cancelar",
+            "/api/chat/estado", "/api/chat/perguntas/{pergunta_id}"} == set(c["paths"])  # fmt: skip
     multipart = c["paths"]["/api/acoes/{acao_id}/evidencias"]["post"]["requestBody"]["content"]
     assert set(multipart) == {"multipart/form-data"}
     assert "HTTPValidationError" not in json.dumps(c)
+    fluxo = c["paths"]["/api/chat/perguntas/fluxo"]["post"]["responses"]
+    assert set(fluxo["200"]["content"]) == {"text/event-stream"} and {"429", "503"} <= set(fluxo)
     for operacoes in c["paths"].values():
         for op in operacoes.values():
             assert op["responses"]["401"]["content"]["application/json"]["schema"]["$ref"].endswith("/Erro")
@@ -184,3 +205,24 @@ def test_codigos_de_erro():
         assert r.status_code == status and codigo in r.body and r.media_type == "application/json"
     assert erros_api.caminho_eh_api("/api/feed") and erros_api.caminho_eh_api("/api")
     assert not erros_api.caminho_eh_api("/apis") and not erros_api.caminho_eh_api("/app/api")
+
+
+def test_fixture_do_fluxo_do_chat_valida_evento_a_evento():
+    """`chat_fluxo.txt` (`text/event-stream`): `id` sequencial, cada `data` válido contra o campo de mesmo nome de
+    `EventosFluxoChat`, `recebida` primeiro e um único terminal no fim."""
+    texto = (FIXTURES / "chat_fluxo.txt").read_text(encoding="utf-8")
+    assert texto.endswith("\n\n")
+    campos_modelo = esquemas.EventosFluxoChat.model_fields
+    nomes, ids = [], []
+    for bloco in texto.split("\n\n")[:-1]:
+        if bloco == ": ping":
+            continue
+        linhas = dict(linha.split(": ", 1) for linha in bloco.split("\n"))
+        assert set(linhas) == {"id", "event", "data"}
+        ids.append(int(linhas["id"]))
+        nomes.append(linhas["event"])
+        modelo = campos_modelo[linhas["event"]].annotation.__args__[0]  # `Evento* | None`
+        modelo.model_validate(json.loads(linhas["data"]))
+    assert ids == list(range(1, len(ids) + 1))
+    assert nomes[0] == "recebida" and nomes[-1] == "fim"
+    assert sum(n in ("fim", "cancelada", "erro") for n in nomes) == 1

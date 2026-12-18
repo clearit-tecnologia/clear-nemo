@@ -184,6 +184,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/chat/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Estado */
+        get: operations["estado_api_chat_estado_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/chat/historico": {
         parameters: {
             query?: never;
@@ -210,8 +227,65 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Perguntar */
+        /**
+         * Perguntar
+         * @description Síncrona (compatível): passa pela mesma fila e espera a resposta, sem streaming nem cancelamento.
+         */
         post: operations["perguntar_api_chat_perguntas_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat/perguntas/fluxo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Perguntar Fluxo */
+        post: operations["perguntar_fluxo_api_chat_perguntas_fluxo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat/perguntas/{pergunta_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pergunta Gravada
+         * @description Só a dona: de outra pessoa (inclusive para administradoras) é 404, sem revelar que existe.
+         */
+        get: operations["pergunta_gravada_api_chat_perguntas__pergunta_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat/perguntas/{pergunta_id}/cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancelar */
+        post: operations["cancelar_api_chat_perguntas__pergunta_id__cancelar_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -844,20 +918,57 @@ export interface components {
         };
         /** CitacaoChat */
         CitacaoChat: {
-            /** Capturado Em */
+            /**
+             * Capturado Em
+             * @description Norma: captura da versão; diagnóstico: data da aprovação
+             */
             capturado_em: string | null;
             /** Fonte Nome */
             fonte_nome: string;
-            /** Item Href */
+            /**
+             * Item Href
+             * @description Norma: `/itens/{item}`; diagnóstico: `/revisao/{diagnostico}`
+             */
             item_href: string;
             /** N */
             n: number;
+            /**
+             * Origem
+             * @description norma (texto oficial) | diagnostico (diagnóstico aprovado, 005/006)
+             * @enum {string}
+             */
+            origem: "norma" | "diagnostico";
             /** Pagina */
             pagina: number | null;
+            /**
+             * Rotulo
+             * @description Diagnóstico: "Diagnóstico aprovado por <usuária> em <dd/mm/aaaa>"
+             */
+            rotulo: string | null;
             /** Titulo */
             titulo: string;
             /** Trecho */
             trecho: string;
+            /**
+             * Versao Hash
+             * @description 12 primeiros caracteres do SHA-256 da versão
+             */
+            versao_hash: string | null;
+            /**
+             * Versao Href
+             * @description Original arquivado: `/itens/{item}/versoes/{versao}/original`
+             */
+            versao_href: string | null;
+            /**
+             * Versao Numero
+             * @description Número da versão do documento (só norma com documento)
+             */
+            versao_numero: number | null;
+            /**
+             * Vigente
+             * @description Sempre true: só a versão vigente é citada (D007-21)
+             */
+            vigente: boolean;
         };
         /** Classificacao */
         Classificacao: {
@@ -1531,10 +1642,200 @@ export interface components {
             /** Mensagem */
             mensagem: string;
         };
+        /**
+         * ErroCancelamento
+         * @description 409 `ja_terminou`: a pergunta já tinha resposta pronta; `estado` traz o resultado gravado.
+         */
+        ErroCancelamento: {
+            /**
+             * Campos
+             * @description Só no 422: campo → mensagem (`geral` = formulário)
+             */
+            campos?: {
+                [key: string]: string;
+            } | null;
+            /**
+             * Entrar
+             * @description Só no 401 `sem_sessao`: URL da entrada (`/app/entrar`) com o destino
+             */
+            entrar?: string | null;
+            /**
+             * Erro
+             * @description sem_sessao | perfil | csrf | conflito | validacao | nao_encontrado | ...
+             */
+            erro: string;
+            /** Estado */
+            estado?: string | null;
+            /** Mensagem */
+            mensagem: string;
+        };
+        /**
+         * ErroChat
+         * @description Recusa de pergunta (429) ou chatbot indisponível (503). `erro`: `fila_cheia` | `pergunta_em_andamento` (429);
+         *     `armazenamento` | `fonte_referencia` | `encerrando` (503). Na recusa, a pergunta fica registrada no histórico (até
+         *     `fila.max_recusas_gravadas_por_minuto` por usuária; acima disso, 429 sem registro e sem `pergunta_id`).
+         */
+        ErroChat: {
+            /**
+             * Campos
+             * @description Só no 422: campo → mensagem (`geral` = formulário)
+             */
+            campos?: {
+                [key: string]: string;
+            } | null;
+            /**
+             * Em Andamento Id
+             * @description 429 `pergunta_em_andamento`: a pergunta da usuária que ainda está na fila ou em geração
+             */
+            em_andamento_id?: string | null;
+            /**
+             * Entrar
+             * @description Só no 401 `sem_sessao`: URL da entrada (`/app/entrar`) com o destino
+             */
+            entrar?: string | null;
+            /**
+             * Erro
+             * @description sem_sessao | perfil | csrf | conflito | validacao | nao_encontrado | ...
+             */
+            erro: string;
+            /** Mensagem */
+            mensagem: string;
+            /**
+             * Pergunta Id
+             * @description 429: id do registro da pergunta recusada (ausente acima do limite de recusas gravadas)
+             */
+            pergunta_id?: string | null;
+        };
         /** Estado */
         Estado: {
             atualizacao: components["schemas"]["Atualizacao"];
             saude: components["schemas"]["Saude"];
+        };
+        /** EstadoChat */
+        EstadoChat: {
+            fila: components["schemas"]["FilaChatEstado"];
+            /**
+             * Ia
+             * @description demo = gerador extrativo; indisponivel = última verificação ou geração falhou
+             * @enum {string}
+             */
+            ia: "ok" | "indisponivel" | "demo";
+            /** @description Pergunta da usuária aguardando ou em geração */
+            minha: components["schemas"]["MinhaPerguntaChat"] | null;
+        };
+        /** EventoCancelada */
+        EventoCancelada: {
+            /**
+             * Fase
+             * @enum {string}
+             */
+            fase: "fila" | "busca" | "geracao";
+            /**
+             * Por
+             * @enum {string}
+             */
+            por: "usuaria" | "desconexao" | "encerramento";
+        };
+        /** EventoDocumentos */
+        EventoDocumentos: {
+            /**
+             * Citacoes
+             * @description Documentos encontrados, antes da resposta
+             */
+            citacoes: components["schemas"]["CitacaoChat"][];
+        };
+        /** EventoErro */
+        EventoErro: {
+            /**
+             * Codigo
+             * @enum {string}
+             */
+            codigo: "ia_indisponivel" | "ia_timeout" | "interno";
+            /** Mensagem */
+            mensagem: string;
+        };
+        /** EventoFila */
+        EventoFila: {
+            /**
+             * Posicao
+             * @description 0 = em geração; 1 = a próxima. Enviado a cada mudança
+             */
+            posicao: number;
+        };
+        /** EventoFim */
+        EventoFim: {
+            /**
+             * Pergunta Id
+             * Format: uuid
+             */
+            pergunta_id: string;
+            resposta: components["schemas"]["RespostaChat"];
+            /** Resultado */
+            resultado: string;
+        };
+        /** EventoFrase */
+        EventoFrase: {
+            /** Citacoes */
+            citacoes: number[];
+            /**
+             * I
+             * @description Ordem da frase (0, 1, ...)
+             */
+            i: number;
+            /** Texto */
+            texto: string;
+        };
+        /** EventoGerando */
+        EventoGerando: Record<string, never>;
+        /** EventoRecebida */
+        EventoRecebida: {
+            /**
+             * Aviso Apos S
+             * @description Mostrar o aviso de espera (com cancelar) depois deste tempo
+             */
+            aviso_apos_s: number;
+            /** Aviso Independente */
+            aviso_independente: string;
+            mascaras: components["schemas"]["MascarasPergunta"];
+            /** Modo Demo */
+            modo_demo: boolean;
+            /**
+             * Pergunta
+             * @description Já mascarada
+             */
+            pergunta: string;
+            /**
+             * Pergunta Id
+             * Format: uuid
+             */
+            pergunta_id: string;
+        };
+        /**
+         * EventoSubstituir
+         * @description As frases já mostradas devem ser apagadas: a resposta foi substituída (CA007-03).
+         */
+        EventoSubstituir: {
+            /** Mensagens Fixas */
+            mensagens_fixas: string[];
+            /** Resultado */
+            resultado: string;
+        };
+        /**
+         * EventosFluxoChat
+         * @description Documentação dos eventos de `POST /api/chat/perguntas/fluxo` (`text/event-stream`). Cada evento vem como
+         *     `id: <n>`, `event: <nome>` e `data: <JSON>`; o campo abaixo com o nome do evento descreve o JSON. Terminais: `fim`,
+         *     `cancelada`, `erro`. Linhas `: ping` são só batimento.
+         */
+        EventosFluxoChat: {
+            cancelada?: components["schemas"]["EventoCancelada"] | null;
+            documentos?: components["schemas"]["EventoDocumentos"] | null;
+            erro?: components["schemas"]["EventoErro"] | null;
+            fila?: components["schemas"]["EventoFila"] | null;
+            fim?: components["schemas"]["EventoFim"] | null;
+            frase?: components["schemas"]["EventoFrase"] | null;
+            gerando?: components["schemas"]["EventoGerando"] | null;
+            recebida?: components["schemas"]["EventoRecebida"] | null;
+            substituir?: components["schemas"]["EventoSubstituir"] | null;
         };
         /** Evidencia */
         Evidencia: {
@@ -1610,6 +1911,24 @@ export interface components {
             governo: components["schemas"]["ResumoFeed"];
             mercado: components["schemas"]["ResumoFeed"];
         };
+        /** FilaChatEstado */
+        FilaChatEstado: {
+            /**
+             * Aguardando
+             * @description Perguntas aguardando (sem contar a em geração)
+             */
+            aguardando: number;
+            /**
+             * Gerando
+             * @description Há resposta sendo gerada agora
+             */
+            gerando: boolean;
+            /**
+             * Limite
+             * @description Máximo de perguntas aguardando (D007-09)
+             */
+            limite: number;
+        };
         /** FilaRevisao */
         FilaRevisao: {
             /** Classificacao Pendente */
@@ -1637,6 +1956,39 @@ export interface components {
             papel: string | null;
             /** Url */
             url: string | null;
+        };
+        /**
+         * FonteHistoricoChat
+         * @description Trecho recuperado para a pergunta, sem o texto (versão antiga e diagnóstico substituído continuam aqui).
+         */
+        FonteHistoricoChat: {
+            /** Capturado Em */
+            capturado_em: string | null;
+            /** Citado */
+            citado: boolean;
+            /** Fonte Nome */
+            fonte_nome: string;
+            /** Item Href */
+            item_href: string;
+            /** N */
+            n: number;
+            /**
+             * Origem
+             * @enum {string}
+             */
+            origem: "norma" | "diagnostico";
+            /** Pagina */
+            pagina: number | null;
+            /** Rotulo */
+            rotulo: string | null;
+            /** Titulo */
+            titulo: string;
+            /** Versao Hash */
+            versao_hash: string | null;
+            /** Versao Href */
+            versao_href: string | null;
+            /** Versao Numero */
+            versao_numero: number | null;
         };
         /** FonteSaude */
         FonteSaude: {
@@ -1717,6 +2069,12 @@ export interface components {
         };
         /** HistoricoChat */
         HistoricoChat: {
+            /**
+             * Escopo
+             * @description proprio: só as suas perguntas; global: auditoria
+             * @enum {string}
+             */
+            escopo: "proprio" | "global";
             /** Linhas */
             linhas: components["schemas"]["LinhaHistoricoChat"][];
             /** Pagina */
@@ -2114,16 +2472,38 @@ export interface components {
             /** Ator Nome */
             ator_nome: string | null;
             /**
+             * Config Sha256
+             * @description SHA-256 de config/chatbot.yaml (versão dos limiares de busca)
+             */
+            config_sha256: string;
+            /**
              * Criado Em
              * Format: date-time
              */
             criado_em: string;
+            /** Fontes */
+            fontes: components["schemas"]["FonteHistoricoChat"][];
+            /** Frases */
+            frases: components["schemas"]["FraseChat"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Link Svrs */
+            link_svrs: string | null;
+            /** Mensagens Fixas */
+            mensagens_fixas: string[];
+            /** Modelo */
+            modelo: string | null;
             /** N Citacoes */
             n_citacoes: number;
             /** Perfil */
             perfil: string | null;
             /** Pergunta */
             pergunta: string;
+            /** Prompt Versao */
+            prompt_versao: number | null;
             /** Resultado */
             resultado: string;
         };
@@ -2325,6 +2705,35 @@ export interface components {
             filtros?: components["schemas"]["FiltrosAlertas"] | null;
             /** Ids */
             ids?: string[] | null;
+        };
+        /**
+         * MascarasPergunta
+         * @description Quantos trechos de cada tipo foram mascarados na pergunta (D007-08, D007-18); nunca o valor.
+         */
+        MascarasPergunta: {
+            /** Cliente Privado */
+            cliente_privado: number;
+            /** Cliente Publico */
+            cliente_publico: number;
+            /** Cnpj */
+            cnpj: number;
+            /** Cpf */
+            cpf: number;
+            /** Fornecedor */
+            fornecedor: number;
+        };
+        /** MinhaPerguntaChat */
+        MinhaPerguntaChat: {
+            /**
+             * Pergunta Id
+             * Format: uuid
+             */
+            pergunta_id: string;
+            /**
+             * Posicao
+             * @description 0 = em geração; 1 = a próxima
+             */
+            posicao: number;
         };
         /** Motivo */
         Motivo: {
@@ -2528,6 +2937,40 @@ export interface components {
              */
             pergunta: string;
         };
+        /** PerguntaCancelada */
+        PerguntaCancelada: {
+            /**
+             * Estado
+             * @constant
+             */
+            estado: "cancelada";
+        };
+        /**
+         * PerguntaGravada
+         * @description `GET /api/chat/perguntas/{id}`: uma pergunta já respondida, relida do histórico (só a dona). As citações
+         *     trazem o texto do trecho gravado; `resposta.resultado` pode ser também `cancelada` ou `recusada_*`.
+         */
+        PerguntaGravada: {
+            /** Aviso Independente */
+            aviso_independente: string;
+            mascaras: components["schemas"]["MascarasPergunta"];
+            /**
+             * Modo Demo
+             * @description Gerador extrativo: resposta montada dos trechos, sem IA generativa
+             */
+            modo_demo: boolean;
+            /**
+             * Pergunta
+             * @description A pergunta já mascarada (CPF/CNPJ e nomes), como foi gravada
+             */
+            pergunta: string;
+            /**
+             * Pergunta Id
+             * Format: uuid
+             */
+            pergunta_id: string;
+            resposta: components["schemas"]["RespostaChat"];
+        };
         /**
          * PlanoAcao
          * @description Bloco Plano de ação (CA008-06): abertas na ordem sugerida da 006; `minhas`: as da pessoa logada como
@@ -2637,11 +3080,9 @@ export interface components {
             mensagens_fixas: string[];
             /**
              * Resultado
-             * @description respondida | sem_base_limiar | sem_base_oficial | tabela_svrs | ...
+             * @description respondida | sem_base_limiar | sem_base_modelo | substituida_citacao | substituida_calculo | tabela_svrs | erro | cancelada; no histórico também recusada_fila_cheia | recusada_em_andamento (sem_base_oficial só no histórico da demo de 01/12)
              */
             resultado: string;
-            /** Sinais */
-            sinais: components["schemas"]["SinalChat"][];
             /** Total Ms */
             total_ms: number;
         };
@@ -2690,6 +3131,7 @@ export interface components {
         ResultadoPergunta: {
             /** Aviso Independente */
             aviso_independente: string;
+            mascaras: components["schemas"]["MascarasPergunta"];
             /**
              * Modo Demo
              * @description Gerador extrativo: resposta montada dos trechos, sem IA generativa
@@ -2697,7 +3139,7 @@ export interface components {
             modo_demo: boolean;
             /**
              * Pergunta
-             * @description A pergunta já mascarada (CPF/CNPJ), como foi gravada
+             * @description A pergunta já mascarada (CPF/CNPJ e nomes), como foi gravada
              */
             pergunta: string;
             resposta: components["schemas"]["RespostaChat"];
@@ -2843,17 +3285,6 @@ export interface components {
             permissoes: string[];
             /** Primeiro Nome */
             primeiro_nome: string;
-        };
-        /** SinalChat */
-        SinalChat: {
-            /** Fonte Nome */
-            fonte_nome: string | null;
-            /** Publicado Em */
-            publicado_em: string | null;
-            /** Titulo */
-            titulo: string;
-            /** Url */
-            url: string | null;
         };
         /** Sinalizacao */
         Sinalizacao: {
@@ -3840,10 +4271,67 @@ export interface operations {
             };
         };
     };
+    estado_api_chat_estado_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstadoChat"];
+                };
+            };
+            /** @description Sem sessão: `entrar` traz a URL de entrada com o destino na SPA */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Campos inválidos (`campos`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro interno (com código para o suporte) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
     historico_api_chat_historico_get: {
         parameters: {
             query?: {
                 pagina?: number;
+                escopo?: "proprio" | "global";
             };
             header?: never;
             path?: never;
@@ -3869,7 +4357,7 @@ export interface operations {
                     "application/json": components["schemas"]["Erro"];
                 };
             };
-            /** @description Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`) */
+            /** @description `escopo=global` sem perfil de administradora */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3947,6 +4435,15 @@ export interface operations {
                     "application/json": components["schemas"]["Erro"];
                 };
             };
+            /** @description `fila_cheia` ou `pergunta_em_andamento` (registrada) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroChat"];
+                };
+            };
             /** @description Erro interno (com código para o suporte) */
             500: {
                 headers: {
@@ -3956,8 +4453,230 @@ export interface operations {
                     "application/json": components["schemas"]["Erro"];
                 };
             };
-            /** @description Armazenamento de arquivos não configurado */
+            /** @description `armazenamento` (arquivos não configurados), `fonte_referencia` (lista de clientes e fornecedores indisponível; nada é gravado) ou `encerrando` */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroChat"];
+                };
+            };
+        };
+    };
+    perguntar_fluxo_api_chat_perguntas_fluxo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Pergunta"];
+            };
+        };
+        responses: {
+            /** @description `text/event-stream`: eventos `recebida`, `fila`, `documentos`, `gerando`, `frase`, `substituir` e um terminal (`fim`, `cancelada`, `erro`). O JSON de cada evento é o campo de mesmo nome de `EventosFluxoChat`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["EventosFluxoChat"];
+                };
+            };
+            /** @description Sem sessão: `entrar` traz a URL de entrada com o destino na SPA */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Campos inválidos (`campos`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description `fila_cheia` ou `pergunta_em_andamento` (registrada) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroChat"];
+                };
+            };
+            /** @description Erro interno (com código para o suporte) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description `armazenamento` (arquivos não configurados), `fonte_referencia` (lista de clientes e fornecedores indisponível; nada é gravado) ou `encerrando` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroChat"];
+                };
+            };
+        };
+    };
+    pergunta_gravada_api_chat_perguntas__pergunta_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID da pergunta; o que não é UUID é 404 */
+                pergunta_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerguntaGravada"];
+                };
+            };
+            /** @description Sem sessão: `entrar` traz a URL de entrada com o destino na SPA */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Pergunta inexistente, sem resposta ou de outra pessoa */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Campos inválidos (`campos`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro interno (com código para o suporte) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    cancelar_api_chat_perguntas__pergunta_id__cancelar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pergunta_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerguntaCancelada"];
+                };
+            };
+            /** @description Sem sessão: `entrar` traz a URL de entrada com o destino na SPA */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Pergunta inexistente ou de outra pessoa */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description `ja_terminou`: a resposta já estava pronta */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroCancelamento"];
+                };
+            };
+            /** @description Campos inválidos (`campos`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro interno (com código para o suporte) */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

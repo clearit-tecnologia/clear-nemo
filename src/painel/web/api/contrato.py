@@ -22,7 +22,18 @@ VERSAO = "1"
 def gerar() -> dict[str, Any]:
     app = FastAPI(title=TITULO, version=VERSAO, docs_url=None, redoc_url=None)
     app.include_router(criar_roteador())
-    return app.openapi()
+    return _fluxos_sse(app.openapi())
+
+
+def _fluxos_sse(contrato: dict[str, Any]) -> dict[str, Any]:
+    """Rotas de 200 em `text/event-stream` (chatbot, 007): o FastAPI põe o esquema do `model` em `application/json`;
+    aqui ele passa para `text/event-stream`, o único tipo que a rota devolve com sucesso."""
+    for operacoes in contrato.get("paths", {}).values():
+        for op in operacoes.values():
+            conteudo = op.get("responses", {}).get("200", {}).get("content", {})
+            if "text/event-stream" in conteudo and "application/json" in conteudo:
+                conteudo["text/event-stream"] = conteudo.pop("application/json")
+    return contrato
 
 
 def serializar(contrato: dict[str, Any]) -> str:

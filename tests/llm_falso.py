@@ -5,7 +5,9 @@
   (chunked) ou em JSON único com `stream: false`;
 - simula atraso antes do cabeçalho e entre pedaços, HTTP de erro e conta requisições simultâneas;
 - registra quando o cliente fecha a conexão no meio da resposta;
-- `GET /health` e `GET /v1/models`.
+- `GET /health` e `GET /v1/models`;
+- 007: `POST /v1/embeddings` (formato OpenAI, dimensão configurável em `dimensao_embedding`, vetor determinístico por
+  texto) e chave opcional (`chave`: sem `Authorization: Bearer <chave>` → 401 em tudo).
 
 Conexão recusada: use `porta_livre()` sem servidor escutando.
 """
@@ -30,6 +32,13 @@ class RespostaLLM:
     pedacos: int = 4
     tokens_entrada: int = 120
     tokens_saida: int = 30
+    # 007 (revisão de segurança): texto do corpo de erro (para provar que não vaza), erro no meio do streaming,
+    # corpo de erro grande e lento, gotejamento sem `\n` e linha SSE gigante
+    detalhe_erro: str = "erro simulado"
+    erro_no_meio: bool = False
+    erro_grande_bytes: int = 0
+    gotejar_s: float = 0.0
+    linha_gigante_bytes: int = 0
 
 
 @dataclass
@@ -40,6 +49,18 @@ class Registro:
     max_simultaneas: int = 0
     fechadas_pelo_cliente: int = 0
     concluidas: int = 0
+
+
+def _vetor(texto: str, dimensao: int) -> list[float]:
+    """Vetor determinístico: cada palavra soma 1 numa dimensão (hash). Textos com palavras em comum ficam próximos."""
+    import hashlib
+
+    v = [0.0] * dimensao
+    for palavra in str(texto).lower().split():
+        v[int.from_bytes(hashlib.sha256(palavra.encode()).digest()[:4], "big") % dimensao] += 1.0
+    if not any(v):
+        v[0] = 1.0
+    return v
 
 
 def porta_livre() -> int:
@@ -54,6 +75,9 @@ class LlmFalso:
         self.exigir_json_schema = exigir_json_schema
         self.respostas: list[RespostaLLM] = []
         self.saude_status = 200
+        self.dimensao_embedding = 1024
+        self.embeddings_status = 200
+        self.chave: str | None = None
         self.reg = Registro()
         self._trava = threading.Lock()
         falso = self
@@ -72,7 +96,17 @@ class LlmFalso:
                 self.end_headers()
                 self.wfile.write(corpo)
 
+            def _autorizado(self) -> bool:
+                if falso.chave is None or self.headers.get("Authorization") == f"Bearer {falso.chave}":
+                    return True
+                self._json(401, {"error": {"message": "chave inválida"}})
+                return False
+
             def do_GET(self):
+                with falso._trava:
+                    falso.reg.cabecalhos.append(dict(self.headers.items()))
+                if not self._autorizado():
+                    return
                 if self.path == "/health":
                     ok = falso.saude_status == 200
                     self._json(falso.saude_status, {"status": "ok" if ok else "loading model"})
@@ -89,6 +123,13 @@ class LlmFalso:
                 except ValueError:
                     self._json(400, {"error": {"message": "corpo não é JSON"}})
                     return
+                if not self._autorizado():
+                    return
+                if self.path == "/v1/embeddings":
+                    with falso._trava:
+                        falso.reg.corpos.append(corpo)
+                    self._embeddings(corpo)
+                    return
                 with falso._trava:
                     falso.reg.corpos.append(corpo)
                     falso.reg.cabecalhos.append(dict(self.headers.items()))
@@ -104,6 +145,51 @@ class LlmFalso:
                     self.close_connection = True
                 finally:
                     self._encerrar()
+
+            def _embeddings(self, corpo: dict[str, Any]) -> None:
+                if falso.embeddings_status != 200:
+                    self._json(falso.embeddings_status, {"error": {"message": "erro simulado"}})
+                    return
+                entradas = corpo.get("input")
+                entradas = [entradas] if isinstance(entradas, str) else list(entradas or [])
+                dados = [
+                    {"object": "embedding", "index": i, "embedding": _vetor(texto, falso.dimensao_embedding)}
+                    for i, texto in reversed(list(enumerate(entradas)))  # fora de ordem: o cliente ordena por index
+                ]
+                self._json(200, {"object": "list", "model": corpo.get("model"), "data": dados})
+
+            def _fim_chunked(self) -> None:
+                self.wfile.write(b"0\r\n\r\n")
+                self.wfile.flush()
+
+            def _erro_grande(self, resp: RespostaLLM) -> None:
+                """Corpo de erro enorme: 2 KB na hora e o resto devagar (quem lê tudo fica preso)."""
+                self.send_response(resp.status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(resp.erro_grande_bytes))
+                self.end_headers()
+                enviado = 0
+                primeiro = (resp.detalhe_erro.encode() * 2048)[:2048]
+                self.wfile.write(primeiro)
+                self.wfile.flush()
+                enviado += len(primeiro)
+                while enviado < resp.erro_grande_bytes:
+                    time.sleep(0.2)
+                    self.wfile.write(b"x" * 1024)
+                    self.wfile.flush()
+                    enviado += 1024
+
+            def _sem_quebra(self, resp: RespostaLLM) -> None:
+                """Linha SSE sem `\n`: gigante de uma vez ou gotejando um byte por vez (até o cliente fechar)."""
+                if resp.linha_gigante_bytes:
+                    self._pedaco(b"data: " + b"a" * resp.linha_gigante_bytes)
+                    time.sleep(5)
+                    return
+                self._pedaco(b"data: ")
+                fim = time.monotonic() + 30
+                while time.monotonic() < fim:
+                    time.sleep(resp.gotejar_s)
+                    self._pedaco(b"a")
 
             def _encerrar(self, concluida: bool = False) -> None:
                 # Chamado antes do `[DONE]`: o cliente pode mandar o próximo pedido logo em seguida.
@@ -126,7 +212,10 @@ class LlmFalso:
                 if resp.atraso_inicial_s:
                     time.sleep(resp.atraso_inicial_s)
                 if resp.status != 200:
-                    self._json(resp.status, {"error": {"code": resp.status, "message": "erro simulado"}})
+                    if resp.erro_grande_bytes:
+                        self._erro_grande(resp)
+                        return
+                    self._json(resp.status, {"error": {"code": resp.status, "message": resp.detalhe_erro}})
                     return
                 if not corpo.get("stream"):
                     self._json(
@@ -142,12 +231,19 @@ class LlmFalso:
                 self.send_header("Content-Type", "text/event-stream")
                 self.send_header("Transfer-Encoding", "chunked")
                 self.end_headers()
+                if resp.gotejar_s or resp.linha_gigante_bytes:
+                    self._sem_quebra(resp)
+                    return
                 n = max(1, resp.pedacos)
                 passo = max(1, -(-len(resp.texto) // n))
                 partes = [resp.texto[i : i + passo] for i in range(0, len(resp.texto), passo)] or [""]
-                for parte in partes:
+                for i, parte in enumerate(partes):
                     if resp.atraso_por_pedaco_s:
                         time.sleep(resp.atraso_por_pedaco_s)
+                    if resp.erro_no_meio and i == 1:
+                        self._evento({"error": {"message": resp.detalhe_erro, "type": "internal_error"}})
+                        self._fim_chunked()
+                        return
                     self._evento(
                         {
                             "object": "chat.completion.chunk",

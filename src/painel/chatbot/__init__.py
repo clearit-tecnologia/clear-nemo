@@ -1,14 +1,16 @@
-"""Chatbot RAG sobre a base oficial (spec 007; versão da demo de 01/12/2026).
+"""Chatbot RAG sobre a base oficial (spec 007).
 
 Fluxo de uma pergunta (`resposta.responder`):
-1. máscara de CPF/CNPJ (D007-08) antes de buscar, gravar e montar o prompt;
+1. máscara de CPF/CNPJ e de nomes de clientes e fornecedores (D007-08, D007-18; `privacidade`) antes de buscar,
+   gravar e montar o prompt;
 2. intenções por código: tabelas do SVRS (D007-06) e pedido de cálculo (CA007-06);
-3. busca híbrida (tsvector + vetor, RRF) só em trechos de itens oficiais (`chatbot.trecho_buscavel`); nada acima do
-   critério → "não sei", sem chamar a IA (CA007-02);
+3. busca híbrida (tsvector + vetor, RRF) só na versão vigente de itens oficiais e em diagnósticos aprovados vigentes
+   (`chatbot.trecho_buscavel`, D007-21); nada acima do critério → "não sei", sem chamar a IA (CA007-02);
 4. resposta pelo `ServicoIA` (`chat_resposta`), registrada em `nucleo.ia_chamada` e validada pelo pydantic. Na demo,
    o "modelo" é o gerador extrativo (frases tiradas dos próprios trechos) entregue ao `AdaptadorFixo`;
-5. validação pós-resposta por código (citação em 1..k, sem "R$", números presentes no trecho citado);
-6. sinais de mercado (D007-02) num bloco à parte, nunca como citação.
+5. validação pós-resposta por código (citação em 1..k, sem "R$", números presentes no trecho citado).
+
+Fontes complementares ficam fora (D007-02, 15/12/2026): não há mais bloco de sinais de mercado.
 
 `config/chatbot.yaml` é lido aqui (`carregar`); arquivo ausente ou inválido levanta `ConfiguracaoInvalida`.
 """
@@ -55,6 +57,8 @@ class Busca(_Modelo):
     rrf_k: int = Field(ge=1)
     cobertura_minima: float = Field(gt=0, le=1)
     ignorar_lexemas: frozenset[str] = frozenset()
+    # PRESUMIDO(fis-d007-similaridade-minima): limiar de cosseno com embeddings reais; null = só o critério textual
+    similaridade_minima: float | None = Field(default=None, gt=0, le=1)
 
 
 class Pergunta(_Modelo):
@@ -67,19 +71,56 @@ class TabelasSvrs(_Modelo):
     presumido: str | None = None
 
 
-class Sinais(_Modelo):
-    maximo: int = Field(ge=0, le=3)
+class RotulosPrivacidade(_Modelo):
+    cliente_publico: str = Field(min_length=3)
+    cliente_privado: str = Field(min_length=3)
+    fornecedor: str = Field(min_length=3)
+
+
+class Privacidade(_Modelo):
+    """Máscara de nomes (D007-18) e de CPF/CNPJ com dígito errado (D007-26) na pergunta."""
+
+    rotulos: RotulosPrivacidade
+    # PRESUMIDO(fis-d007-18-nomes): só nomes com ao menos `minimo_palavras` palavras ou `minimo_caracteres` letras
+    minimo_caracteres: int = Field(ge=1, le=100)
+    minimo_palavras: int = Field(ge=1, le=10)
+    # PRESUMIDO(fis-d007-26-dv): sequência no formato de CPF/CNPJ é mascarada mesmo com dígito verificador errado
+    mascarar_dv_invalido: bool
+    # PRESUMIDO(fis-d007-18-nomes): termos que nunca são mascarados, mesmo iguais a nome de cliente ou fornecedor
+    nunca_mascarar: frozenset[str] = frozenset()
+
+
+class Fila(_Modelo):
+    """Atendimento interativo (D007-09, spec §5.3): uma resposta gerada por vez, até 5 aguardando, uma por usuária."""
+
+    # D007-09: "uma resposta é gerada por vez". Configurável (1–8) só para quando a spec mudar; o padrão é 1.
+    simultaneas: int = Field(default=1, ge=1, le=8)
+    max_aguardando: int = Field(default=5, ge=0, le=50)
+    por_usuaria: int = Field(default=1, ge=1, le=1)  # D007-09: no máximo uma pergunta por usuária
+    aviso_apos_s: int = Field(default=60, ge=1, le=600)  # aviso de espera com opção de cancelar (D007-04/D007-10)
+    batimento_s: int = Field(default=15, ge=1, le=60)  # comentário ": ping" no SSE, mantém proxies abertos
+    # Recusas (fila cheia, pergunta em andamento) gravadas por usuária por minuto; acima disso, 429 sem gravar (só log
+    # com a contagem). Evita encher o histórico com cliques repetidos.
+    max_recusas_gravadas_por_minuto: int = Field(default=10, ge=1, le=1000)
 
 
 class Mensagens(_Modelo):
     sem_base: str
-    sem_base_oficial: str
     calculo: str
     calculo_sem_regras: str
     tabelas_svrs: str
     privacidade: str
     independente: str
     erro: str
+    # lote 2 (fila e IA real); padrões para não quebrar arquivos antigos
+    # `{limite}` = `fila.max_aguardando` (ver `ConfigChatbot.mensagem_fila_cheia`)
+    fila_cheia: str = "A fila do chatbot está cheia ({limite} perguntas aguardando). Tente novamente em alguns minutos."
+    em_andamento: str = "Você já tem uma pergunta em andamento. Aguarde a resposta ou cancele-a para enviar outra."
+    cancelada: str = "Pergunta cancelada."
+    ia_indisponivel: str = "O assistente de IA está indisponível no momento. Tente novamente em instantes."
+    ia_ocupada: str = "O serviço de IA está ocupado. Tente novamente em instantes."
+    ia_timeout: str = "O assistente de IA demorou demais para responder. Tente novamente em instantes."
+    ia_recusada: str = "O serviço de IA recusou a conexão; avise a equipe."
 
 
 class ConfigChatbot(_Modelo):
@@ -89,8 +130,9 @@ class ConfigChatbot(_Modelo):
     pergunta: Pergunta
     pedido_calculo: list[str] = Field(min_length=1)
     tabelas_svrs: TabelasSvrs
-    sinais: Sinais
+    privacidade: Privacidade
     mensagens: Mensagens
+    fila: Fila = Fila()
     sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
 
     @field_validator("pedido_calculo")
@@ -107,6 +149,11 @@ class ConfigChatbot(_Modelo):
     @cached_property
     def re_svrs(self) -> re.Pattern[str]:
         return re.compile(self.tabelas_svrs.padrao)
+
+    @property
+    def mensagem_fila_cheia(self) -> str:
+        """`mensagens.fila_cheia` com o limite configurado no lugar de `{limite}`."""
+        return self.mensagens.fila_cheia.replace("{limite}", str(self.fila.max_aguardando))
 
 
 def carregar(caminho: Path = CONFIG_CHATBOT) -> ConfigChatbot:

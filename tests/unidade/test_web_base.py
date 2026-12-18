@@ -165,7 +165,6 @@ def test_navegacao_filtrada_pelo_perfil():
         "/revisao",
         "/acoes",
         "/alertas",
-        "/chat",
         "/perfil",
         "/mapa",
         "/referencias",

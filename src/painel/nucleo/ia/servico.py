@@ -25,13 +25,14 @@ import re
 import string
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import psycopg
 from psycopg.types.json import Jsonb
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from painel.nucleo import logs
 from painel.nucleo.arquivos import Armazenamento
@@ -42,6 +43,8 @@ from painel.nucleo.ia.artefatos import RECURSOS_IA, Artefato, ArtefatoInvalido
 from painel.nucleo.ia.configuracao import ConfigTarefas
 from painel.nucleo.ia.privacidade import GuardaPrivacidade
 from painel.nucleo.ia.tipos import (
+    FluxoBruto,
+    IACancelada,
     IAIndisponivel,
     IATimeout,
     M,
@@ -77,6 +80,16 @@ def _resumo_validacao(erro: ValidationError) -> str:
     partes = [f"{'.'.join(str(p) for p in e['loc']) or '(raiz)'}: {e['msg']}" for e in itens[:3]]
     resto = f" (+{len(itens) - 3})" if len(itens) > 3 else ""
     return f"{len(itens)} erro(s) de validação: " + "; ".join(partes) + resto
+
+
+@dataclass
+class _Preparado:
+    timeout_s: float
+    prompt_versao: int
+    schema_versao: int
+    pedido: PedidoEstruturado
+    registro: dict[str, Any]
+    enviado: dict[str, str]
 
 
 class ServicoIA:
@@ -124,16 +137,18 @@ class ServicoIA:
 
     # ---- execução ----------------------------------------------------------------------------
 
-    def executar(
+    def _preparar(
         self,
         tarefa: str,
         *,
         texto_norma: dict[str, str],
         contexto: dict[str, str],
-        Modelo: type[M],
-        especializar: Callable[[dict], dict] | None = None,
-        tentativa: int = 1,
-    ) -> SaidaValidada[M]:
+        Modelo: type[BaseModel],
+        especializar: Callable[[dict], dict] | None,
+        tentativa: int,
+        prioridade: int | None = None,
+    ) -> _Preparado:
+        """Passos 1 a 3 de `executar` (artefatos, privacidade, renderização e schema), sem chamar o adaptador."""
         if tentativa < 1:
             raise ValueError("tentativa começa em 1")
         if Modelo.model_config.get("extra") != "forbid":
@@ -180,6 +195,8 @@ class ServicoIA:
         schema_sha = hashlib.sha256(json_canonico(schema)).hexdigest()
 
         temperatura = 0.0 if tentativa == 1 else self.tarefas.nova_tentativa_temperatura
+        if tentativa == 1 and cfg.temperatura is not None:  # 007: amostragem explícita por tarefa (ia.yaml)
+            temperatura = cfg.temperatura
         seed = SEED_BASE if tentativa == 1 else SEED_BASE + tentativa
         pedido = PedidoEstruturado(
             tarefa=tarefa,
@@ -189,6 +206,8 @@ class ServicoIA:
             timeout_s=cfg.timeout_s,
             temperatura=temperatura,
             seed=seed,
+            top_p=cfg.top_p,
+            prioridade=prioridade,
         )
         parametros: dict[str, Any] = {
             "temperatura": temperatura,
@@ -198,6 +217,8 @@ class ServicoIA:
             "tentativa": tentativa,
             "mascaras": mascaras,
         }
+        if cfg.top_p is not None:
+            parametros["top_p"] = cfg.top_p
         registro = {
             "tarefa": tarefa,
             "prompt_id": prompt_id,
@@ -206,13 +227,28 @@ class ServicoIA:
             "entrada": entrada_canonica(mensagens, schema),
             "parametros": parametros,
         }
+        return _Preparado(cfg.timeout_s, prompt.versao, schema_art.versao, pedido, registro, enviado)
+
+    def executar(
+        self,
+        tarefa: str,
+        *,
+        texto_norma: dict[str, str],
+        contexto: dict[str, str],
+        Modelo: type[M],
+        especializar: Callable[[dict], dict] | None = None,
+        tentativa: int = 1,
+    ) -> SaidaValidada[M]:
+        prep = self._preparar(tarefa, texto_norma=texto_norma, contexto=contexto, Modelo=Modelo,
+                              especializar=especializar, tentativa=tentativa)  # fmt: skip
+        registro, parametros = prep.registro, prep.registro["parametros"]
 
         t0 = time.monotonic()
         try:
-            resposta = self.adaptador.gerar_estruturado(pedido)
+            resposta = self.adaptador.gerar_estruturado(prep.pedido)
         except IATimeout as erro:
             id_ = self._registrar(registro, None, "timeout", t0)
-            raise self._falha("timeout", f"LLM passou de {cfg.timeout_s} s ({erro})", id_) from erro
+            raise self._falha("timeout", f"LLM passou de {prep.timeout_s} s ({erro})", id_) from erro
         except IAIndisponivel as erro:
             id_ = self._registrar(registro, None, "indisponivel", t0)
             raise self._falha("indisponivel", logs.higienizar(str(erro)), id_) from erro
@@ -221,23 +257,43 @@ class ServicoIA:
             self._registrar(registro, None, "erro", t0)
             raise
 
+        return self._validar(prep, resposta, Modelo, t0)
+
+    def _validar(self, prep: _Preparado, resposta: RespostaBruta, Modelo: type[M], t0: float) -> SaidaValidada[M]:
         try:
             dados = Modelo.model_validate_json(resposta.texto)
         except ValidationError as erro:
             resumo = _resumo_validacao(erro)
-            parametros["validacao"] = resumo
-            id_ = self._registrar(registro, resposta, "invalida", t0)
+            prep.registro["parametros"]["validacao"] = resumo
+            id_ = self._registrar(prep.registro, resposta, "invalida", t0)
             raise self._falha("saida_invalida", resumo, id_) from None
-        id_ = self._registrar(registro, resposta, "valida", t0)
+        id_ = self._registrar(prep.registro, resposta, "valida", t0)
         return SaidaValidada(
             dados=dados,
             ia_chamada_id=id_,
             adaptador=self.adaptador.nome,
             modelo=resposta.modelo,
-            prompt_versao=prompt.versao,
-            schema_versao=schema_art.versao,
-            texto_enviado=enviado,
+            prompt_versao=prep.prompt_versao,
+            schema_versao=prep.schema_versao,
+            texto_enviado=prep.enviado,
         )
+
+    def executar_stream(
+        self,
+        tarefa: str,
+        *,
+        texto_norma: dict[str, str],
+        contexto: dict[str, str],
+        Modelo: type[M],
+        especializar: Callable[[dict], dict] | None = None,
+        prioridade: int | None = None,
+    ) -> Fluxo[M]:
+        """Como `executar` (1ª tentativa, sem nova tentativa: uso interativo da 007), mas em streaming: itere
+        `Fluxo.pedacos()` e depois chame `Fluxo.concluir()`. `Fluxo.cancelar()` pode vir de outra thread; a chamada
+        fica em `ia_chamada` com resultado `cancelada`. Nada é enviado ao adaptador antes de iterar."""
+        prep = self._preparar(tarefa, texto_norma=texto_norma, contexto=contexto, Modelo=Modelo,
+                              especializar=especializar, tentativa=1, prioridade=prioridade)  # fmt: skip
+        return Fluxo(self, prep, Modelo)
 
     @staticmethod
     def _falha(causa: str, detalhe: str, ia_chamada_id: int) -> FalhaTemporaria:
@@ -252,6 +308,9 @@ class ServicoIA:
         parametros = dict(r["parametros"])
         if getattr(self.adaptador, "espiao", False):
             parametros["espiao"] = True
+        revisao = getattr(self.adaptador, "revisao", None)
+        if isinstance(revisao, str) and revisao:  # 007: revisão dos pesos (PAINEL_CHAT_LLM_REVISAO)
+            parametros["modelo_revisao"] = revisao
         with self._con_factory() as con, con.transaction():
             entrada = self.armazenamento.salvar(con, r["entrada"], tipo_mime="application/json")
             saida = None
@@ -294,3 +353,85 @@ class ServicoIA:
             },
         )
         return id_
+
+
+class Fluxo[T: BaseModel]:
+    """Geração em streaming do `ServicoIA.executar_stream` (007).
+
+    `pedacos()` itera o texto bruto (só UMA thread). Erros viram `FalhaTemporaria` como em `executar` (`timeout`,
+    `indisponivel`, com `ia_chamada_id`); cancelado → `IACancelada`. `concluir()` valida o texto completo pelo
+    `Modelo` e registra `valida`/`invalida`. `cancelar()` (qualquer thread) fecha a conexão com o LLM. Cada fluxo
+    grava exatamente um `ia_chamada` (também quando cancelado antes de começar).
+    """
+
+    def __init__(self, servico: ServicoIA, prep: _Preparado, Modelo: type[T]) -> None:
+        self._servico = servico
+        self._prep = prep
+        self._Modelo = Modelo
+        self._trava = threading.Lock()
+        self._bruto: FluxoBruto | None = None
+        self._cancelado = False
+        self._registrado = False
+        self._t0 = time.monotonic()
+        self.ia_chamada_id: int | None = None
+
+    def cancelar(self) -> None:
+        with self._trava:
+            self._cancelado = True
+            bruto = self._bruto
+        if bruto is not None:
+            bruto.fechar()
+
+    def _registrar(self, resposta: RespostaBruta | None, resultado: str) -> int:
+        assert not self._registrado, "fluxo de IA registrado duas vezes"
+        self._registrado = True
+        self.ia_chamada_id = self._servico._registrar(self._prep.registro, resposta, resultado, self._t0)
+        return self.ia_chamada_id
+
+    def pedacos(self) -> Iterator[str]:
+        with self._trava:
+            if self._cancelado:
+                bruto = None
+            else:
+                bruto = self._bruto = self._servico.adaptador.gerar_estruturado_stream(self._prep.pedido)
+        if bruto is None:
+            self._registrar(None, "cancelada")
+            raise IACancelada("geração cancelada antes de começar")
+        self._t0 = time.monotonic()
+        try:
+            yield from bruto
+        except IACancelada:
+            self._registrar(None, "cancelada")
+            raise
+        except IATimeout as erro:
+            id_ = self._registrar(None, "timeout")
+            raise self._servico._falha("timeout", f"LLM passou de {self._prep.timeout_s} s ({erro})", id_) from erro
+        except IAIndisponivel as erro:
+            id_ = self._registrar(None, "indisponivel")
+            falha = self._servico._falha("indisponivel", logs.higienizar(str(erro)), id_)
+            raise falha from erro
+        except Exception as erro:
+            self._prep.registro["parametros"]["erro"] = type(erro).__name__
+            if isinstance(getattr(erro, "status", None), int):
+                self._prep.registro["parametros"]["erro_status"] = erro.status  # só o status, nunca o corpo
+            self._registrar(None, "erro")
+            raise
+
+    def descartar(self) -> None:
+        """Pedaços esgotados, mas a pergunta foi cancelada antes de validar: registra `cancelada` (sem `concluir`)."""
+        if not self._registrado:
+            self._registrar(None, "cancelada")
+
+    def concluir(self) -> SaidaValidada[T]:
+        """Valida o texto completo (depois de `pedacos()` esgotar)."""
+        bruto = self._bruto
+        if bruto is None or bruto.resposta is None:
+            raise RuntimeError("Fluxo.concluir antes de terminar os pedaços")
+        self._registrado = True  # `_validar` registra valida/invalida
+        try:
+            saida = self._servico._validar(self._prep, bruto.resposta, self._Modelo, self._t0)
+        except FalhaTemporaria as falha:
+            self.ia_chamada_id = getattr(falha, "ia_chamada_id", None)
+            raise
+        self.ia_chamada_id = saida.ia_chamada_id
+        return saida

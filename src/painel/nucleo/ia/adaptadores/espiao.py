@@ -10,7 +10,7 @@ import threading
 from collections.abc import Iterator
 
 from painel.nucleo.ia.adaptador import AdaptadorLLM
-from painel.nucleo.ia.tipos import PedidoEstruturado, PedidoTexto, RespostaBruta, Saude
+from painel.nucleo.ia.tipos import FluxoBruto, PedidoEstruturado, PedidoTexto, RespostaBruta, Saude
 
 
 class AdaptadorEspiao:
@@ -31,6 +31,10 @@ class AdaptadorEspiao:
         return getattr(self.interno, "modelo_sha256", None)
 
     @property
+    def revisao(self) -> str | None:
+        return getattr(self.interno, "revisao", None)
+
+    @property
     def chamadas(self) -> int:
         with self._trava:
             return len(self.pedidos)
@@ -39,6 +43,11 @@ class AdaptadorEspiao:
         with self._trava:
             self.pedidos.append(p)
         return self.interno.gerar_estruturado(p)
+
+    def gerar_estruturado_stream(self, p: PedidoEstruturado) -> FluxoBruto:
+        with self._trava:
+            self.pedidos.append(p)
+        return self.interno.gerar_estruturado_stream(p)
 
     def gerar_texto_stream(self, p: PedidoTexto) -> Iterator[str]:
         with self._trava:

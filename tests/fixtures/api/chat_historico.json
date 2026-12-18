@@ -1,46 +1,137 @@
 {
   "linhas": [
     {
+      "id": "0b9d6f2e-3c1a-4e5b-8d7f-1a2b3c4d5e6f",
       "criado_em": "2026-12-07T19:00:00Z",
       "ator_nome": "leo",
       "perfil": "leitura",
-      "pergunta": "O cliente [CPF] entra no split payment?",
+      "pergunta": "O cliente [CPF] do [cliente do setor público] entra no split payment?",
       "resultado": "respondida",
-      "n_citacoes": 1
+      "n_citacoes": 1,
+      "mensagens_fixas": [
+        "CPF, CNPJ ou nome de cliente ou fornecedor foi mascarado antes da busca e do registro; o valor original não foi guardado."
+      ],
+      "frases": [
+        {
+          "texto": "Disciplina o recolhimento na liquidação financeira (split payment) do IBS nas compras governamentais.",
+          "citacoes": [
+            1
+          ]
+        }
+      ],
+      "link_svrs": null,
+      "modelo": "fixo-demo",
+      "prompt_versao": 2,
+      "config_sha256": "5e2c0b7d4f9a1e3c6b8d0f2a4c6e8b0d1f3a5c7e9b2d4f6a8c0e2b4d6f8a0c2e",
+      "fontes": [
+        {
+          "n": 1,
+          "origem": "norma",
+          "titulo": "Resolução CGIBS nº 41/2026 — split payment nas compras públicas",
+          "fonte_nome": "CGIBS — Resoluções",
+          "item_href": "/itens/253623de-fbdf-5282-a6d2-281bd147096c",
+          "versao_numero": null,
+          "versao_hash": null,
+          "versao_href": null,
+          "capturado_em": "2026-12-07T15:28:12.980873Z",
+          "pagina": 1,
+          "citado": true,
+          "rotulo": null
+        }
+      ]
     },
     {
-      "criado_em": "2026-12-07T19:00:00Z",
+      "id": "1c0e7a3f-4d2b-4f6c-9e8a-2b3c4d5e6f70",
+      "criado_em": "2026-12-07T18:59:00Z",
       "ator_nome": "leo",
       "perfil": "leitura",
       "pergunta": "O split payment do IBS começa quando?",
       "resultado": "respondida",
-      "n_citacoes": 2
+      "n_citacoes": 2,
+      "mensagens_fixas": [],
+      "frases": [
+        {
+          "texto": "Disciplina o recolhimento na liquidação financeira (split payment) do IBS nas compras governamentais.",
+          "citacoes": [
+            1
+          ]
+        },
+        {
+          "texto": "Esta Nota Técnica altera o leiaute da NF-e para o grupo de tributação do IBS e da CBS.",
+          "citacoes": [
+            2
+          ]
+        }
+      ],
+      "link_svrs": null,
+      "modelo": "fixo-demo",
+      "prompt_versao": 2,
+      "config_sha256": "5e2c0b7d4f9a1e3c6b8d0f2a4c6e8b0d1f3a5c7e9b2d4f6a8c0e2b4d6f8a0c2e",
+      "fontes": [
+        {
+          "n": 1,
+          "origem": "norma",
+          "titulo": "Resolução CGIBS nº 41/2026 — split payment nas compras públicas",
+          "fonte_nome": "CGIBS — Resoluções",
+          "item_href": "/itens/253623de-fbdf-5282-a6d2-281bd147096c",
+          "versao_numero": null,
+          "versao_hash": null,
+          "versao_href": null,
+          "capturado_em": "2026-12-07T15:28:12.980873Z",
+          "pagina": 1,
+          "citado": true,
+          "rotulo": null
+        },
+        {
+          "n": 2,
+          "origem": "norma",
+          "titulo": "NT 2025.002 v1.40 — NF-e: grupo IBS/CBS e cClassTrib",
+          "fonte_nome": "Portal Nacional da NF-e — Notas Técnicas",
+          "item_href": "/itens/54fdfd26-4256-5895-8d6c-a42afde81748",
+          "versao_numero": 2,
+          "versao_hash": "3b8e1f0c9a72",
+          "versao_href": "/itens/54fdfd26-4256-5895-8d6c-a42afde81748/versoes/41/original",
+          "capturado_em": "2026-12-05T12:00:00Z",
+          "pagina": 1,
+          "citado": true,
+          "rotulo": null
+        },
+        {
+          "n": 3,
+          "origem": "diagnostico",
+          "titulo": "Decreto fictício — crédito presumido na ZFM",
+          "fonte_nome": "Diagnóstico aprovado",
+          "item_href": "/revisao/8f0c2a7e-5b1d-4c3e-9a6f-2d4b7e1c9a30",
+          "versao_numero": null,
+          "versao_hash": null,
+          "versao_href": null,
+          "capturado_em": "2026-12-15T13:00:00Z",
+          "pagina": null,
+          "citado": false,
+          "rotulo": "Diagnóstico aprovado por ana em 15/12/2026"
+        }
+      ]
     },
     {
-      "criado_em": "2026-12-07T15:28:13.863075Z",
-      "ator_nome": "Semente da demo",
-      "perfil": "administradora",
+      "id": "2d1f8b4a-5e3c-4a7d-8f9b-3c4d5e6f7081",
+      "criado_em": "2026-12-07T18:58:00Z",
+      "ator_nome": "leo",
+      "perfil": "leitura",
       "pergunta": "Quais são as regras do IPVA?",
       "resultado": "sem_base_limiar",
-      "n_citacoes": 0
-    },
-    {
-      "criado_em": "2026-12-07T15:28:13.857822Z",
-      "ator_nome": "Semente da demo",
-      "perfil": "administradora",
-      "pergunta": "Quanto vou pagar de CBS sobre R$ 50 mil?",
-      "resultado": "respondida",
-      "n_citacoes": 2
-    },
-    {
-      "criado_em": "2026-12-07T15:28:13.844940Z",
-      "ator_nome": "Semente da demo",
-      "perfil": "administradora",
-      "pergunta": "Como funciona o split payment nas compras públicas?",
-      "resultado": "respondida",
-      "n_citacoes": 1
+      "n_citacoes": 0,
+      "mensagens_fixas": [
+        "Não encontrei base nas fontes coletadas para responder."
+      ],
+      "frases": [],
+      "link_svrs": null,
+      "modelo": null,
+      "prompt_versao": null,
+      "config_sha256": "5e2c0b7d4f9a1e3c6b8d0f2a4c6e8b0d1f3a5c7e9b2d4f6a8c0e2b4d6f8a0c2e",
+      "fontes": []
     }
   ],
   "pagina": 1,
-  "tem_proxima": false
+  "tem_proxima": false,
+  "escopo": "proprio"
 }

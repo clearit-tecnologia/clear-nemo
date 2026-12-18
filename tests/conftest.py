@@ -94,3 +94,13 @@ def servidor():
     for s in criados:
         s.parar()
     CACHE_ROBOTS.limpar()
+
+
+@pytest.fixture(autouse=True)
+def _encerrar_chatbot():
+    """Sem threads órfãs entre testes: encerra a fila do chatbot (007) de todo app criado no teste."""
+    yield
+    from painel.chatbot import atendimento
+
+    for servico in list(atendimento.SERVICOS):
+        servico.encerrar(5)

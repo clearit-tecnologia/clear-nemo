@@ -637,6 +637,7 @@
                 "type": "null"
               }
             ],
+            "description": "Norma: captura da versão; diagnóstico: data da aprovação",
             "title": "Capturado Em"
           },
           "fonte_nome": {
@@ -644,12 +645,22 @@
             "type": "string"
           },
           "item_href": {
+            "description": "Norma: `/itens/{item}`; diagnóstico: `/revisao/{diagnostico}`",
             "title": "Item Href",
             "type": "string"
           },
           "n": {
             "title": "N",
             "type": "integer"
+          },
+          "origem": {
+            "description": "norma (texto oficial) | diagnostico (diagnóstico aprovado, 005/006)",
+            "enum": [
+              "norma",
+              "diagnostico"
+            ],
+            "title": "Origem",
+            "type": "string"
           },
           "pagina": {
             "anyOf": [
@@ -662,6 +673,18 @@
             ],
             "title": "Pagina"
           },
+          "rotulo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Diagnóstico: \"Diagnóstico aprovado por <usuária> em <dd/mm/aaaa>\"",
+            "title": "Rotulo"
+          },
           "titulo": {
             "title": "Titulo",
             "type": "string"
@@ -669,16 +692,63 @@
           "trecho": {
             "title": "Trecho",
             "type": "string"
+          },
+          "versao_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "12 primeiros caracteres do SHA-256 da versão",
+            "title": "Versao Hash"
+          },
+          "versao_href": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Original arquivado: `/itens/{item}/versoes/{versao}/original`",
+            "title": "Versao Href"
+          },
+          "versao_numero": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Número da versão do documento (só norma com documento)",
+            "title": "Versao Numero"
+          },
+          "vigente": {
+            "description": "Sempre true: só a versão vigente é citada (D007-21)",
+            "title": "Vigente",
+            "type": "boolean"
           }
         },
         "required": [
           "n",
+          "origem",
           "fonte_nome",
           "titulo",
           "item_href",
+          "versao_numero",
+          "versao_hash",
+          "versao_href",
+          "vigente",
           "capturado_em",
           "pagina",
-          "trecho"
+          "trecho",
+          "rotulo"
         ],
         "title": "CitacaoChat",
         "type": "object"
@@ -2506,6 +2576,137 @@
         "title": "Erro",
         "type": "object"
       },
+      "ErroCancelamento": {
+        "description": "409 `ja_terminou`: a pergunta já tinha resposta pronta; `estado` traz o resultado gravado.",
+        "properties": {
+          "campos": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Só no 422: campo → mensagem (`geral` = formulário)",
+            "title": "Campos"
+          },
+          "entrar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Só no 401 `sem_sessao`: URL da entrada (`/app/entrar`) com o destino",
+            "title": "Entrar"
+          },
+          "erro": {
+            "description": "sem_sessao | perfil | csrf | conflito | validacao | nao_encontrado | ...",
+            "title": "Erro",
+            "type": "string"
+          },
+          "estado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estado"
+          },
+          "mensagem": {
+            "title": "Mensagem",
+            "type": "string"
+          }
+        },
+        "required": [
+          "erro",
+          "mensagem"
+        ],
+        "title": "ErroCancelamento",
+        "type": "object"
+      },
+      "ErroChat": {
+        "description": "Recusa de pergunta (429) ou chatbot indisponível (503). `erro`: `fila_cheia` | `pergunta_em_andamento` (429);\n`armazenamento` | `fonte_referencia` | `encerrando` (503). Na recusa, a pergunta fica registrada no histórico (até\n`fila.max_recusas_gravadas_por_minuto` por usuária; acima disso, 429 sem registro e sem `pergunta_id`).",
+        "properties": {
+          "campos": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Só no 422: campo → mensagem (`geral` = formulário)",
+            "title": "Campos"
+          },
+          "em_andamento_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "429 `pergunta_em_andamento`: a pergunta da usuária que ainda está na fila ou em geração",
+            "title": "Em Andamento Id"
+          },
+          "entrar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Só no 401 `sem_sessao`: URL da entrada (`/app/entrar`) com o destino",
+            "title": "Entrar"
+          },
+          "erro": {
+            "description": "sem_sessao | perfil | csrf | conflito | validacao | nao_encontrado | ...",
+            "title": "Erro",
+            "type": "string"
+          },
+          "mensagem": {
+            "title": "Mensagem",
+            "type": "string"
+          },
+          "pergunta_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "429: id do registro da pergunta recusada (ausente acima do limite de recusas gravadas)",
+            "title": "Pergunta Id"
+          }
+        },
+        "required": [
+          "erro",
+          "mensagem"
+        ],
+        "title": "ErroChat",
+        "type": "object"
+      },
       "Estado": {
         "properties": {
           "atualizacao": {
@@ -2520,6 +2721,337 @@
           "saude"
         ],
         "title": "Estado",
+        "type": "object"
+      },
+      "EstadoChat": {
+        "properties": {
+          "fila": {
+            "$ref": "#/components/schemas/FilaChatEstado"
+          },
+          "ia": {
+            "description": "demo = gerador extrativo; indisponivel = última verificação ou geração falhou",
+            "enum": [
+              "ok",
+              "indisponivel",
+              "demo"
+            ],
+            "title": "Ia",
+            "type": "string"
+          },
+          "minha": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MinhaPerguntaChat"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pergunta da usuária aguardando ou em geração"
+          }
+        },
+        "required": [
+          "ia",
+          "fila",
+          "minha"
+        ],
+        "title": "EstadoChat",
+        "type": "object"
+      },
+      "EventoCancelada": {
+        "properties": {
+          "fase": {
+            "enum": [
+              "fila",
+              "busca",
+              "geracao"
+            ],
+            "title": "Fase",
+            "type": "string"
+          },
+          "por": {
+            "enum": [
+              "usuaria",
+              "desconexao",
+              "encerramento"
+            ],
+            "title": "Por",
+            "type": "string"
+          }
+        },
+        "required": [
+          "por",
+          "fase"
+        ],
+        "title": "EventoCancelada",
+        "type": "object"
+      },
+      "EventoDocumentos": {
+        "properties": {
+          "citacoes": {
+            "description": "Documentos encontrados, antes da resposta",
+            "items": {
+              "$ref": "#/components/schemas/CitacaoChat"
+            },
+            "title": "Citacoes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "citacoes"
+        ],
+        "title": "EventoDocumentos",
+        "type": "object"
+      },
+      "EventoErro": {
+        "properties": {
+          "codigo": {
+            "enum": [
+              "ia_indisponivel",
+              "ia_timeout",
+              "interno"
+            ],
+            "title": "Codigo",
+            "type": "string"
+          },
+          "mensagem": {
+            "title": "Mensagem",
+            "type": "string"
+          }
+        },
+        "required": [
+          "codigo",
+          "mensagem"
+        ],
+        "title": "EventoErro",
+        "type": "object"
+      },
+      "EventoFila": {
+        "properties": {
+          "posicao": {
+            "description": "0 = em geração; 1 = a próxima. Enviado a cada mudança",
+            "title": "Posicao",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "posicao"
+        ],
+        "title": "EventoFila",
+        "type": "object"
+      },
+      "EventoFim": {
+        "properties": {
+          "pergunta_id": {
+            "format": "uuid",
+            "title": "Pergunta Id",
+            "type": "string"
+          },
+          "resposta": {
+            "$ref": "#/components/schemas/RespostaChat"
+          },
+          "resultado": {
+            "title": "Resultado",
+            "type": "string"
+          }
+        },
+        "required": [
+          "resultado",
+          "resposta",
+          "pergunta_id"
+        ],
+        "title": "EventoFim",
+        "type": "object"
+      },
+      "EventoFrase": {
+        "properties": {
+          "citacoes": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Citacoes",
+            "type": "array"
+          },
+          "i": {
+            "description": "Ordem da frase (0, 1, ...)",
+            "title": "I",
+            "type": "integer"
+          },
+          "texto": {
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "i",
+          "texto",
+          "citacoes"
+        ],
+        "title": "EventoFrase",
+        "type": "object"
+      },
+      "EventoGerando": {
+        "properties": {},
+        "title": "EventoGerando",
+        "type": "object"
+      },
+      "EventoRecebida": {
+        "properties": {
+          "aviso_apos_s": {
+            "description": "Mostrar o aviso de espera (com cancelar) depois deste tempo",
+            "title": "Aviso Apos S",
+            "type": "integer"
+          },
+          "aviso_independente": {
+            "title": "Aviso Independente",
+            "type": "string"
+          },
+          "mascaras": {
+            "$ref": "#/components/schemas/MascarasPergunta"
+          },
+          "modo_demo": {
+            "title": "Modo Demo",
+            "type": "boolean"
+          },
+          "pergunta": {
+            "description": "Já mascarada",
+            "title": "Pergunta",
+            "type": "string"
+          },
+          "pergunta_id": {
+            "format": "uuid",
+            "title": "Pergunta Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pergunta_id",
+          "pergunta",
+          "mascaras",
+          "aviso_independente",
+          "aviso_apos_s",
+          "modo_demo"
+        ],
+        "title": "EventoRecebida",
+        "type": "object"
+      },
+      "EventoSubstituir": {
+        "description": "As frases já mostradas devem ser apagadas: a resposta foi substituída (CA007-03).",
+        "properties": {
+          "mensagens_fixas": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Mensagens Fixas",
+            "type": "array"
+          },
+          "resultado": {
+            "title": "Resultado",
+            "type": "string"
+          }
+        },
+        "required": [
+          "resultado",
+          "mensagens_fixas"
+        ],
+        "title": "EventoSubstituir",
+        "type": "object"
+      },
+      "EventosFluxoChat": {
+        "description": "Documentação dos eventos de `POST /api/chat/perguntas/fluxo` (`text/event-stream`). Cada evento vem como\n`id: <n>`, `event: <nome>` e `data: <JSON>`; o campo abaixo com o nome do evento descreve o JSON. Terminais: `fim`,\n`cancelada`, `erro`. Linhas `: ping` são só batimento.",
+        "properties": {
+          "cancelada": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EventoCancelada"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "documentos": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EventoDocumentos"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "erro": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EventoErro"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fila": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EventoFila"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fim": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EventoFim"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "frase": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EventoFrase"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gerando": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EventoGerando"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recebida": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EventoRecebida"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "substituir": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EventoSubstituir"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "EventosFluxoChat",
         "type": "object"
       },
       "Evidencia": {
@@ -2748,6 +3280,32 @@
         "title": "Feeds",
         "type": "object"
       },
+      "FilaChatEstado": {
+        "properties": {
+          "aguardando": {
+            "description": "Perguntas aguardando (sem contar a em geração)",
+            "title": "Aguardando",
+            "type": "integer"
+          },
+          "gerando": {
+            "description": "Há resposta sendo gerada agora",
+            "title": "Gerando",
+            "type": "boolean"
+          },
+          "limite": {
+            "description": "Máximo de perguntas aguardando (D007-09)",
+            "title": "Limite",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "gerando",
+          "aguardando",
+          "limite"
+        ],
+        "title": "FilaChatEstado",
+        "type": "object"
+      },
       "FilaRevisao": {
         "properties": {
           "classificacao_pendente": {
@@ -2845,6 +3403,122 @@
           "capturado_em"
         ],
         "title": "FonteFrase",
+        "type": "object"
+      },
+      "FonteHistoricoChat": {
+        "description": "Trecho recuperado para a pergunta, sem o texto (versão antiga e diagnóstico substituído continuam aqui).",
+        "properties": {
+          "capturado_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capturado Em"
+          },
+          "citado": {
+            "title": "Citado",
+            "type": "boolean"
+          },
+          "fonte_nome": {
+            "title": "Fonte Nome",
+            "type": "string"
+          },
+          "item_href": {
+            "title": "Item Href",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "origem": {
+            "enum": [
+              "norma",
+              "diagnostico"
+            ],
+            "title": "Origem",
+            "type": "string"
+          },
+          "pagina": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pagina"
+          },
+          "rotulo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rotulo"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          },
+          "versao_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Versao Hash"
+          },
+          "versao_href": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Versao Href"
+          },
+          "versao_numero": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Versao Numero"
+          }
+        },
+        "required": [
+          "n",
+          "origem",
+          "titulo",
+          "fonte_nome",
+          "item_href",
+          "versao_numero",
+          "versao_hash",
+          "versao_href",
+          "capturado_em",
+          "pagina",
+          "citado",
+          "rotulo"
+        ],
+        "title": "FonteHistoricoChat",
         "type": "object"
       },
       "FonteSaude": {
@@ -3069,6 +3743,15 @@
       },
       "HistoricoChat": {
         "properties": {
+          "escopo": {
+            "description": "proprio: só as suas perguntas; global: auditoria",
+            "enum": [
+              "proprio",
+              "global"
+            ],
+            "title": "Escopo",
+            "type": "string"
+          },
           "linhas": {
             "items": {
               "$ref": "#/components/schemas/LinhaHistoricoChat"
@@ -3088,7 +3771,8 @@
         "required": [
           "linhas",
           "pagina",
-          "tem_proxima"
+          "tem_proxima",
+          "escopo"
         ],
         "title": "HistoricoChat",
         "type": "object"
@@ -4284,10 +4968,63 @@
             ],
             "title": "Ator Nome"
           },
+          "config_sha256": {
+            "description": "SHA-256 de config/chatbot.yaml (versão dos limiares de busca)",
+            "title": "Config Sha256",
+            "type": "string"
+          },
           "criado_em": {
             "format": "date-time",
             "title": "Criado Em",
             "type": "string"
+          },
+          "fontes": {
+            "items": {
+              "$ref": "#/components/schemas/FonteHistoricoChat"
+            },
+            "title": "Fontes",
+            "type": "array"
+          },
+          "frases": {
+            "items": {
+              "$ref": "#/components/schemas/FraseChat"
+            },
+            "title": "Frases",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "link_svrs": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link Svrs"
+          },
+          "mensagens_fixas": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Mensagens Fixas",
+            "type": "array"
+          },
+          "modelo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelo"
           },
           "n_citacoes": {
             "title": "N Citacoes",
@@ -4308,18 +5045,37 @@
             "title": "Pergunta",
             "type": "string"
           },
+          "prompt_versao": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Versao"
+          },
           "resultado": {
             "title": "Resultado",
             "type": "string"
           }
         },
         "required": [
+          "id",
           "criado_em",
           "ator_nome",
           "perfil",
           "pergunta",
           "resultado",
-          "n_citacoes"
+          "n_citacoes",
+          "mensagens_fixas",
+          "frases",
+          "link_svrs",
+          "modelo",
+          "prompt_versao",
+          "config_sha256",
+          "fontes"
         ],
         "title": "LinhaHistoricoChat",
         "type": "object"
@@ -4932,6 +5688,60 @@
         "title": "MarcarLidos",
         "type": "object"
       },
+      "MascarasPergunta": {
+        "description": "Quantos trechos de cada tipo foram mascarados na pergunta (D007-08, D007-18); nunca o valor.",
+        "properties": {
+          "cliente_privado": {
+            "title": "Cliente Privado",
+            "type": "integer"
+          },
+          "cliente_publico": {
+            "title": "Cliente Publico",
+            "type": "integer"
+          },
+          "cnpj": {
+            "title": "Cnpj",
+            "type": "integer"
+          },
+          "cpf": {
+            "title": "Cpf",
+            "type": "integer"
+          },
+          "fornecedor": {
+            "title": "Fornecedor",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cnpj",
+          "cpf",
+          "cliente_publico",
+          "cliente_privado",
+          "fornecedor"
+        ],
+        "title": "MascarasPergunta",
+        "type": "object"
+      },
+      "MinhaPerguntaChat": {
+        "properties": {
+          "pergunta_id": {
+            "format": "uuid",
+            "title": "Pergunta Id",
+            "type": "string"
+          },
+          "posicao": {
+            "description": "0 = em geração; 1 = a próxima",
+            "title": "Posicao",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pergunta_id",
+          "posicao"
+        ],
+        "title": "MinhaPerguntaChat",
+        "type": "object"
+      },
       "Motivo": {
         "properties": {
           "codigo": {
@@ -5455,6 +6265,60 @@
         "title": "Pergunta",
         "type": "object"
       },
+      "PerguntaCancelada": {
+        "properties": {
+          "estado": {
+            "const": "cancelada",
+            "title": "Estado",
+            "type": "string"
+          }
+        },
+        "required": [
+          "estado"
+        ],
+        "title": "PerguntaCancelada",
+        "type": "object"
+      },
+      "PerguntaGravada": {
+        "description": "`GET /api/chat/perguntas/{id}`: uma pergunta já respondida, relida do histórico (só a dona). As citações\ntrazem o texto do trecho gravado; `resposta.resultado` pode ser também `cancelada` ou `recusada_*`.",
+        "properties": {
+          "aviso_independente": {
+            "title": "Aviso Independente",
+            "type": "string"
+          },
+          "mascaras": {
+            "$ref": "#/components/schemas/MascarasPergunta"
+          },
+          "modo_demo": {
+            "description": "Gerador extrativo: resposta montada dos trechos, sem IA generativa",
+            "title": "Modo Demo",
+            "type": "boolean"
+          },
+          "pergunta": {
+            "description": "A pergunta já mascarada (CPF/CNPJ e nomes), como foi gravada",
+            "title": "Pergunta",
+            "type": "string"
+          },
+          "pergunta_id": {
+            "format": "uuid",
+            "title": "Pergunta Id",
+            "type": "string"
+          },
+          "resposta": {
+            "$ref": "#/components/schemas/RespostaChat"
+          }
+        },
+        "required": [
+          "pergunta",
+          "resposta",
+          "mascaras",
+          "modo_demo",
+          "aviso_independente",
+          "pergunta_id"
+        ],
+        "title": "PerguntaGravada",
+        "type": "object"
+      },
       "PlanoAcao": {
         "description": "Bloco Plano de ação (CA008-06): abertas na ordem sugerida da 006; `minhas`: as da pessoa logada como\nacompanhante. `por_status` conta todas as ações.",
         "properties": {
@@ -5745,16 +6609,9 @@
             "type": "array"
           },
           "resultado": {
-            "description": "respondida | sem_base_limiar | sem_base_oficial | tabela_svrs | ...",
+            "description": "respondida | sem_base_limiar | sem_base_modelo | substituida_citacao | substituida_calculo | tabela_svrs | erro | cancelada; no histórico também recusada_fila_cheia | recusada_em_andamento (sem_base_oficial só no histórico da demo de 01/12)",
             "title": "Resultado",
             "type": "string"
-          },
-          "sinais": {
-            "items": {
-              "$ref": "#/components/schemas/SinalChat"
-            },
-            "title": "Sinais",
-            "type": "array"
           },
           "total_ms": {
             "title": "Total Ms",
@@ -5767,7 +6624,6 @@
           "link_svrs",
           "frases",
           "citacoes",
-          "sinais",
           "total_ms"
         ],
         "title": "RespostaChat",
@@ -5884,13 +6740,16 @@
             "title": "Aviso Independente",
             "type": "string"
           },
+          "mascaras": {
+            "$ref": "#/components/schemas/MascarasPergunta"
+          },
           "modo_demo": {
             "description": "Gerador extrativo: resposta montada dos trechos, sem IA generativa",
             "title": "Modo Demo",
             "type": "boolean"
           },
           "pergunta": {
-            "description": "A pergunta já mascarada (CPF/CNPJ), como foi gravada",
+            "description": "A pergunta já mascarada (CPF/CNPJ e nomes), como foi gravada",
             "title": "Pergunta",
             "type": "string"
           },
@@ -5901,6 +6760,7 @@
         "required": [
           "pergunta",
           "resposta",
+          "mascaras",
           "modo_demo",
           "aviso_independente"
         ],
@@ -6241,56 +7101,6 @@
           "demo"
         ],
         "title": "Sessao",
-        "type": "object"
-      },
-      "SinalChat": {
-        "properties": {
-          "fonte_nome": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Fonte Nome"
-          },
-          "publicado_em": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Publicado Em"
-          },
-          "titulo": {
-            "title": "Titulo",
-            "type": "string"
-          },
-          "url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Url"
-          }
-        },
-        "required": [
-          "titulo",
-          "fonte_nome",
-          "publicado_em",
-          "url"
-        ],
-        "title": "SinalChat",
         "type": "object"
       },
       "Sinalizacao": {
@@ -8002,29 +8812,15 @@
         ]
       }
     },
-    "/api/chat/historico": {
+    "/api/chat/estado": {
       "get": {
-        "operationId": "historico_api_chat_historico_get",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "pagina",
-            "required": false,
-            "schema": {
-              "default": 1,
-              "maximum": 999999,
-              "minimum": 1,
-              "title": "Pagina",
-              "type": "integer"
-            }
-          }
-        ],
+        "operationId": "estado_api_chat_estado_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HistoricoChat"
+                  "$ref": "#/components/schemas/EstadoChat"
                 }
               }
             },
@@ -8071,6 +8867,95 @@
             "description": "Erro interno (com código para o suporte)"
           }
         },
+        "summary": "Estado",
+        "tags": [
+          "chatbot"
+        ]
+      }
+    },
+    "/api/chat/historico": {
+      "get": {
+        "operationId": "historico_api_chat_historico_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "pagina",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 999999,
+              "minimum": 1,
+              "title": "Pagina",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "escopo",
+            "required": false,
+            "schema": {
+              "default": "proprio",
+              "enum": [
+                "proprio",
+                "global"
+              ],
+              "title": "Escopo",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoricoChat"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`escopo=global` sem perfil de administradora"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
         "summary": "Historico",
         "tags": [
           "chatbot"
@@ -8079,6 +8964,7 @@
     },
     "/api/chat/perguntas": {
       "post": {
+        "description": "Síncrona (compatível): passa pela mesma fila e espera a resposta, sem streaming nem cancelamento.",
         "operationId": "perguntar_api_chat_perguntas_post",
         "requestBody": {
           "content": {
@@ -8131,6 +9017,16 @@
             },
             "description": "Campos inválidos (`campos`)"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroChat"
+                }
+              }
+            },
+            "description": "`fila_cheia` ou `pergunta_em_andamento` (registrada)"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -8145,14 +9041,283 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "$ref": "#/components/schemas/ErroChat"
+                }
+              }
+            },
+            "description": "`armazenamento` (arquivos não configurados), `fonte_referencia` (lista de clientes e fornecedores indisponível; nada é gravado) ou `encerrando`"
+          }
+        },
+        "summary": "Perguntar",
+        "tags": [
+          "chatbot"
+        ]
+      }
+    },
+    "/api/chat/perguntas/fluxo": {
+      "post": {
+        "operationId": "perguntar_fluxo_api_chat_perguntas_fluxo_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Pergunta"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventosFluxoChat"
+                }
+              }
+            },
+            "description": "`text/event-stream`: eventos `recebida`, `fila`, `documentos`, `gerando`, `frase`, `substituir` e um terminal (`fim`, `cancelada`, `erro`). O JSON de cada evento é o campo de mesmo nome de `EventosFluxoChat`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
                   "$ref": "#/components/schemas/Erro"
                 }
               }
             },
-            "description": "Armazenamento de arquivos não configurado"
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroChat"
+                }
+              }
+            },
+            "description": "`fila_cheia` ou `pergunta_em_andamento` (registrada)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroChat"
+                }
+              }
+            },
+            "description": "`armazenamento` (arquivos não configurados), `fonte_referencia` (lista de clientes e fornecedores indisponível; nada é gravado) ou `encerrando`"
           }
         },
-        "summary": "Perguntar",
+        "summary": "Perguntar Fluxo",
+        "tags": [
+          "chatbot"
+        ]
+      }
+    },
+    "/api/chat/perguntas/{pergunta_id}": {
+      "get": {
+        "description": "Só a dona: de outra pessoa (inclusive para administradoras) é 404, sem revelar que existe.",
+        "operationId": "pergunta_gravada_api_chat_perguntas__pergunta_id__get",
+        "parameters": [
+          {
+            "description": "UUID da pergunta; o que não é UUID é 404",
+            "in": "path",
+            "name": "pergunta_id",
+            "required": true,
+            "schema": {
+              "description": "UUID da pergunta; o que não é UUID é 404",
+              "title": "Pergunta Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PerguntaGravada"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Pergunta inexistente, sem resposta ou de outra pessoa"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Pergunta Gravada",
+        "tags": [
+          "chatbot"
+        ]
+      }
+    },
+    "/api/chat/perguntas/{pergunta_id}/cancelar": {
+      "post": {
+        "operationId": "cancelar_api_chat_perguntas__pergunta_id__cancelar_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pergunta_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Pergunta Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PerguntaCancelada"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem sessão: `entrar` traz a URL de entrada com o destino na SPA"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Pergunta inexistente ou de outra pessoa"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroCancelamento"
+                }
+              }
+            },
+            "description": "`ja_terminou`: a resposta já estava pronta"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Campos inválidos (`campos`)"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Erro interno (com código para o suporte)"
+          }
+        },
+        "summary": "Cancelar",
         "tags": [
           "chatbot"
         ]

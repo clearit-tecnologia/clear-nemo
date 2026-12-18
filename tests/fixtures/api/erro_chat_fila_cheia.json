@@ -1,0 +1,5 @@
+{
+  "erro": "fila_cheia",
+  "mensagem": "A fila do chatbot está cheia (5 perguntas aguardando). Tente novamente em alguns minutos.",
+  "pergunta_id": "0b8e6a3c-1f2d-4c5e-8a9b-7d6e5f4c3b2a"
+}

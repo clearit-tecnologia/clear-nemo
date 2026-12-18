@@ -15,7 +15,6 @@ ENTREGUES |= {"feed", "descartados"}  # 004: rotas próprias em `feed`
 ENTREGUES |= {"dashboard"}  # 008: rota própria em `dashboard` (registrada antes deste roteador)
 ENTREGUES |= {"revisao", "acoes"}  # 006: rotas próprias em `revisao` e `acoes`
 ENTREGUES |= {"alertas"}  # 009: rotas próprias em `alertas`
-ENTREGUES |= {"chat"}  # 007: rotas próprias em `chat`
 EM_CONSTRUCAO: tuple[Area, ...] = tuple(a for a in AREAS if a.item.area not in ENTREGUES)
 
 

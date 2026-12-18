@@ -790,9 +790,10 @@ def _cmd_web_executar(args: argparse.Namespace) -> int:
     app = criar_app(config_web.carregar())  # configuração inválida: ConfiguracaoInvalida, não sobe
     log.info("web iniciando", extra={"host": args.host, "porta": args.porta})
     # log_config=None: o uvicorn usa o log JSON já configurado (com filtro de segredos)
-    uvicorn.run(
-        app, host=args.host, port=args.porta, workers=1, log_config=None, server_header=False, proxy_headers=False
-    )
+    # timeout_graceful_shutdown: fluxos do chatbot abertos no encerramento são cortados em 5 s e as perguntas ficam
+    # registradas como canceladas por `encerramento` (a fila em memória não sobrevive ao processo).
+    uvicorn.run(app, host=args.host, port=args.porta, workers=1, log_config=None, server_header=False,
+                proxy_headers=False, timeout_graceful_shutdown=5)  # fmt: skip
     return 0
 
 
@@ -819,6 +820,97 @@ def _cmd_web_exportar_contrato(args: argparse.Namespace) -> int:
 
     destino = contrato.exportar(Path(args.saida))
     print(f"Contrato da API gravado em {destino}")
+    return 0
+
+
+def _cmd_ia_verificar(args: argparse.Namespace) -> int:
+    """Saúde da IA, em duas partes: o chatbot (007, `PAINEL_CHAT_LLM_*` + embeddings `PAINEL_EMBED_*`) e o lote
+    (002/004/005, `PAINEL_LLM_*`). Saída 1 se alguma falhar. Só lê configuração e consulta os servidores; não grava
+    nada. Endereços aparecem só como esquema, host e porta."""
+    from painel.chatbot import embeddings, servidor_ia
+    from painel.nucleo import config
+    from painel.nucleo.config import ConfiguracaoInvalida
+    from painel.nucleo.ia import fabrica
+    from painel.nucleo.ia.configuracao import carregar_config_llm
+
+    def estado(s) -> str:
+        return ("ok" + (f" ({s.motivo})" if s.motivo else "")) if s.ok else f"FALHA: {s.motivo}"
+
+    ambiente = config.carregar_ambiente()
+    ok = True
+    print("== Chatbot (PAINEL_CHAT_LLM_*, PAINEL_EMBED_*) ==")
+    adaptador, cfg_chat = servidor_ia.criar_adaptador(ambiente)
+    try:
+        if adaptador is None:
+            print("LLM: gerador extrativo da demonstração (sem servidor de IA).")
+        else:
+            s = adaptador.saude()
+            revisao = f", revisão {cfg_chat.revisao}" if cfg_chat.revisao else ""
+            print(f"LLM {servidor_ia.descrever_url(adaptador.url)} (modelo {adaptador.modelo}{revisao}): {estado(s)}")
+            ok = ok and s.ok
+    finally:
+        if adaptador is not None:
+            adaptador.fechar()
+    embedder = embeddings.carregar(ambiente=ambiente)
+    try:
+        if embedder is None:
+            # PRESUMIDO(ti-d007-embed-pendente): sem embeddings, a busca é só textual
+            print("Embeddings: desligados (PAINEL_EMBED_ADAPTADOR=nenhum); a busca do chatbot é só textual.")
+        elif isinstance(embedder, embeddings.EmbedderLocal):
+            s = embedder.saude()
+            print(f"Embeddings {servidor_ia.descrever_url(embedder.url)} (modelo {embedder.modelo}): {estado(s)}")
+            ok = ok and s.ok
+        else:
+            print(f"Embeddings: {embedder.nome} (demonstração, dimensão {embedder.dimensao}).")
+    finally:
+        fechar = getattr(embedder, "fechar", None)
+        if callable(fechar):
+            fechar()
+
+    print("== Lote: diagnóstico e classificação (PAINEL_LLM_*) ==")
+    try:
+        lote = fabrica.criar_adaptador(carregar_config_llm(), ambiente)
+    except ConfiguracaoInvalida as erro:
+        print(f"LLM do lote: FALHA: {erro}")
+        return 1
+    try:
+        url = getattr(lote, "url", None)
+        alvo = f" {servidor_ia.descrever_url(url)}" if url else ""
+        s = lote.saude()
+        print(f"LLM do lote ({lote.nome}){alvo}: {estado(s)}")
+        ok = ok and s.ok
+    finally:
+        fechar = getattr(lote, "fechar", None)
+        if callable(fechar):
+            fechar()
+    return 0 if ok else 1
+
+
+def _cmd_chatbot_revetorizar(args: argparse.Namespace) -> int:
+    """Enfileira `chatbot.vetorizar` para os trechos sem vetor na geração atual (troca do modelo de embeddings).
+    Idempotente: a chave inclui a geração."""
+    from painel import chatbot
+    from painel.chatbot import embeddings, indice
+    from painel.chatbot.consumidor import PRIORIDADE
+    from painel.nucleo import banco, config, fila, tempo
+
+    ambiente = config.carregar_ambiente()
+    cfg = chatbot.carregar()
+    embedder = embeddings.carregar(ambiente=ambiente)
+    if embedder is None:
+        print("Embeddings desligados (PAINEL_EMBED_ADAPTADOR=nenhum): nada a vetorizar.")
+        return 0
+    agora = tempo.RelogioSistema().agora()
+    novos = 0
+    with banco.conectar(_url_banco()) as con, con.transaction():
+        g = embeddings.geracao(con, embedder, cfg.fatiador.versao)
+        pendentes = indice.pendentes_vetorizacao(con, cfg, embedder)
+        for origem, ref in pendentes:
+            criado = fila.enfileirar(con, fila="geral", tipo="chatbot.vetorizar",
+                                     chave=f"chatbot:vet:{origem}:{ref}:g{g}", payload={"origem": origem, "id": ref},
+                                     prioridade=PRIORIDADE, agora=agora)  # fmt: skip
+            novos += criado is not None
+    print(f"Geração {g} ({embedder.modelo}): {len(pendentes)} origem(ns) sem vetor; {novos} trabalho(s) novo(s).")
     return 0
 
 
@@ -1014,6 +1106,15 @@ def construir_parser() -> argparse.ArgumentParser:
     rea = rel.add_parser("reavaliar", help="reavaliação diária das regras de prazo (só regras, idempotente)")
     rea.add_argument("--dia", help="aaaa-mm-dd (padrão: hoje em São Paulo)")
     rea.set_defaults(func=_cmd_relevancia_reavaliar)
+
+    ia = sub.add_parser("ia", help="servidor de IA").add_subparsers(dest="acao", required=True)
+    ia.add_parser("verificar", help="saúde da IA do chatbot (modelo e embeddings); saída 1 se falhar").set_defaults(
+        func=_cmd_ia_verificar
+    )
+    cb = sub.add_parser("chatbot", help="chatbot (spec 007)").add_subparsers(dest="acao", required=True)
+    cb.add_parser("revetorizar", help="enfileira os vetores que faltam na geração atual de embeddings").set_defaults(
+        func=_cmd_chatbot_revetorizar
+    )
 
     dm = sub.add_parser("demo", help="dados fictícios da demonstração").add_subparsers(dest="acao", required=True)
     sd = dm.add_parser("semear", help="semente da demo (só dev/demo; idempotente)")

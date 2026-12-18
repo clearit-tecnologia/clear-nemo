@@ -54,6 +54,7 @@ markers = [
     "lento: testes demorados (ritmo de 2 s por domínio)",
     "integracao: exige PostgreSQL",
     "e2e: navegador de verdade (Playwright + axe) contra o servidor vivo; exige o build da SPA",
+    "llm_real: exige o servidor de IA real do chatbot (PAINEL_CHAT_LLM_URL); pulado sem ele (007, CA007-17)",
 ]
 
 [tool.ruff]

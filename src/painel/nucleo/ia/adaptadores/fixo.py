@@ -8,6 +8,9 @@ Duas fontes de resposta:
   registrada pode ser reproduzida (ADR-18).
 
 Entrada sem resposta gravada é erro (falhar alto). Recusado em produção.
+
+Streaming (007): `gerar_estruturado_stream` entrega a mesma saída fatiada em pedaços (palavras), com `atraso_ms`
+entre eles; o atraso é interrompido por `FluxoBruto.fechar()` (cancelamento).
 """
 
 from __future__ import annotations
@@ -20,7 +23,7 @@ from typing import ClassVar
 
 from painel.nucleo.config import ConfiguracaoInvalida
 from painel.nucleo.ia.adaptador import chave_entrada
-from painel.nucleo.ia.tipos import PedidoEstruturado, PedidoTexto, RespostaBruta, Saude
+from painel.nucleo.ia.tipos import FluxoBruto, PedidoEstruturado, PedidoTexto, RespostaBruta, Saude
 
 Resposta = str | RespostaBruta | BaseException
 _TAREFA = re.compile(r"^[a-z0-9_.]+$")
@@ -41,6 +44,7 @@ class AdaptadorFixo:
         ambiente: str,
         respostas: Iterable[Resposta] | None = None,
         diretorio: Path | None = None,
+        atraso_ms: int = 0,
     ) -> None:
         if ambiente == "producao":
             raise ConfiguracaoInvalida("o adaptador fixo (respostas gravadas) é proibido em produção")
@@ -49,6 +53,7 @@ class AdaptadorFixo:
         self._respostas = list(respostas) if respostas is not None else None
         self.diretorio = Path(diretorio) if diretorio is not None else None
         self._trava = threading.Lock()
+        self.atraso_ms = max(0, int(atraso_ms))
 
     def _proxima(self, tarefa: str, chave: str) -> Resposta:
         if self._respostas is not None:
@@ -71,6 +76,17 @@ class AdaptadorFixo:
         if isinstance(r, RespostaBruta):
             return r
         return RespostaBruta(r, self.modelo, None, None, None, 0)
+
+    def gerar_estruturado_stream(self, p: PedidoEstruturado) -> FluxoBruto:
+        def gerar(fluxo: FluxoBruto) -> Iterator[str]:
+            r = self.gerar_estruturado(p)
+            for pedaco in re.findall(r"\S+\s*|\s+", r.texto):
+                if self.atraso_ms and fluxo.esperar_fechamento(self.atraso_ms / 1000):
+                    return  # fechado durante o atraso: o `FluxoBruto` levanta `IACancelada`
+                yield pedaco
+            fluxo.resposta = r
+
+        return FluxoBruto(gerar)
 
     def gerar_texto_stream(self, p: PedidoTexto) -> Iterator[str]:
         r = self._proxima(p.tarefa, chave_entrada(p.mensagens, None))

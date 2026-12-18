@@ -40,12 +40,16 @@ tarefas:
     # formal da diretoria e contrato de retenção zero; sem contingência externa automática (D005-01).
     adaptador_externo: false
   chat_resposta:               # plano 007 §7.2; interativo (não passa por nucleo.trabalho); regras em config/chatbot.yaml
-    prompt: {nome: chat_resposta, versao: 1}
+    prompt: {nome: chat_resposta, versao: 2}  # v2 (18/12/2026): Nemo, versão vigente, diagnóstico rotulado, máscaras
     schema: {nome: chat_resposta, versao: 1}
     max_tokens_entrada: 2600
     max_tokens_saida: 700
     timeout_s: 180
     max_tentativas: 1            # sem nova tentativa: o uso é interativo (plano 007 §7.4)
+    # Amostragem explícita (007, lote 2): o servidor da DGX não tem padrão do painel; resposta quase determinística.
+    # PRESUMIDO(dir-d007-19-dgx): valores de partida, calibrar com a validação fiscal das respostas.
+    temperatura: 0.2
+    top_p: 0.9
 fila:
   atraso_limiar_min: 45
   llm_linha_de_base: true      # D002-10 / ADR-23: linha de base também vai ao LLM, com prioridade 90

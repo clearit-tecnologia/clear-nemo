@@ -1252,50 +1252,210 @@ class FraseChat(Modelo):
     citacoes: list[int] = Field(description="`n` das citações")
 
 
+OrigemCitacao = Literal["norma", "diagnostico"]
+
+
 class CitacaoChat(Modelo):
     n: int
+    origem: OrigemCitacao = Field(description="norma (texto oficial) | diagnostico (diagnóstico aprovado, 005/006)")
     fonte_nome: str
     titulo: str
-    item_href: str
-    capturado_em: datetime | None
+    item_href: str = Field(description="Norma: `/itens/{item}`; diagnóstico: `/revisao/{diagnostico}`")
+    versao_numero: int | None = Field(description="Número da versão do documento (só norma com documento)")
+    versao_hash: str | None = Field(description="12 primeiros caracteres do SHA-256 da versão")
+    versao_href: str | None = Field(description="Original arquivado: `/itens/{item}/versoes/{versao}/original`")
+    vigente: bool = Field(description="Sempre true: só a versão vigente é citada (D007-21)")
+    capturado_em: datetime | None = Field(description="Norma: captura da versão; diagnóstico: data da aprovação")
     pagina: int | None
     trecho: str
-
-
-class SinalChat(Modelo):
-    titulo: str
-    fonte_nome: str | None
-    publicado_em: datetime | None
-    url: str | None
+    rotulo: str | None = Field(description='Diagnóstico: "Diagnóstico aprovado por <usuária> em <dd/mm/aaaa>"')
 
 
 class RespostaChat(Modelo):
-    resultado: str = Field(description="respondida | sem_base_limiar | sem_base_oficial | tabela_svrs | ...")
+    resultado: str = Field(
+        description="respondida | sem_base_limiar | sem_base_modelo | substituida_citacao | substituida_calculo | "
+        "tabela_svrs | erro | cancelada; no histórico também recusada_fila_cheia | recusada_em_andamento "
+        "(sem_base_oficial só no histórico da demo de 01/12)"
+    )
     mensagens_fixas: list[str]
     link_svrs: str | None
     frases: list[FraseChat]
     citacoes: list[CitacaoChat]
-    sinais: list[SinalChat]
     total_ms: int
 
 
+class MascarasPergunta(Modelo):
+    """Quantos trechos de cada tipo foram mascarados na pergunta (D007-08, D007-18); nunca o valor."""
+
+    cnpj: int
+    cpf: int
+    cliente_publico: int
+    cliente_privado: int
+    fornecedor: int
+
+
 class ResultadoPergunta(Modelo):
-    pergunta: str = Field(description="A pergunta já mascarada (CPF/CNPJ), como foi gravada")
+    pergunta: str = Field(description="A pergunta já mascarada (CPF/CNPJ e nomes), como foi gravada")
     resposta: RespostaChat
+    mascaras: MascarasPergunta
     modo_demo: bool = Field(description="Gerador extrativo: resposta montada dos trechos, sem IA generativa")
     aviso_independente: str
 
 
+class PerguntaGravada(ResultadoPergunta):
+    """`GET /api/chat/perguntas/{id}`: uma pergunta já respondida, relida do histórico (só a dona). As citações
+    trazem o texto do trecho gravado; `resposta.resultado` pode ser também `cancelada` ou `recusada_*`."""
+
+    pergunta_id: uuid.UUID
+
+
+# ---- chatbot: fila, streaming e cancelamento (007, lote 2) ---------------------------------------------------
+
+
+class ErroChat(Erro):
+    """Recusa de pergunta (429) ou chatbot indisponível (503). `erro`: `fila_cheia` | `pergunta_em_andamento` (429);
+    `armazenamento` | `fonte_referencia` | `encerrando` (503). Na recusa, a pergunta fica registrada no histórico (até
+    `fila.max_recusas_gravadas_por_minuto` por usuária; acima disso, 429 sem registro e sem `pergunta_id`)."""
+
+    pergunta_id: uuid.UUID | None = Field(
+        None, description="429: id do registro da pergunta recusada (ausente acima do limite de recusas gravadas)"
+    )
+    em_andamento_id: uuid.UUID | None = Field(
+        None, description="429 `pergunta_em_andamento`: a pergunta da usuária que ainda está na fila ou em geração"
+    )
+
+
+class PerguntaCancelada(Modelo):
+    estado: Literal["cancelada"]
+
+
+class ErroCancelamento(Erro):
+    """409 `ja_terminou`: a pergunta já tinha resposta pronta; `estado` traz o resultado gravado."""
+
+    estado: str | None = None
+
+
+class FilaChatEstado(Modelo):
+    gerando: bool = Field(description="Há resposta sendo gerada agora")
+    aguardando: int = Field(description="Perguntas aguardando (sem contar a em geração)")
+    limite: int = Field(description="Máximo de perguntas aguardando (D007-09)")
+
+
+class MinhaPerguntaChat(Modelo):
+    pergunta_id: uuid.UUID
+    posicao: int = Field(description="0 = em geração; 1 = a próxima")
+
+
+class EstadoChat(Modelo):
+    ia: Literal["ok", "indisponivel", "demo"] = Field(
+        description="demo = gerador extrativo; indisponivel = última verificação ou geração falhou"
+    )
+    fila: FilaChatEstado
+    minha: MinhaPerguntaChat | None = Field(description="Pergunta da usuária aguardando ou em geração")
+
+
+class EventoRecebida(Modelo):
+    pergunta_id: uuid.UUID
+    pergunta: str = Field(description="Já mascarada")
+    mascaras: MascarasPergunta
+    aviso_independente: str
+    aviso_apos_s: int = Field(description="Mostrar o aviso de espera (com cancelar) depois deste tempo")
+    modo_demo: bool
+
+
+class EventoFila(Modelo):
+    posicao: int = Field(description="0 = em geração; 1 = a próxima. Enviado a cada mudança")
+
+
+class EventoDocumentos(Modelo):
+    citacoes: list[CitacaoChat] = Field(description="Documentos encontrados, antes da resposta")
+
+
+class EventoGerando(Modelo):
+    pass
+
+
+class EventoFrase(Modelo):
+    i: int = Field(description="Ordem da frase (0, 1, ...)")
+    texto: str
+    citacoes: list[int]
+
+
+class EventoSubstituir(Modelo):
+    """As frases já mostradas devem ser apagadas: a resposta foi substituída (CA007-03)."""
+
+    resultado: str
+    mensagens_fixas: list[str]
+
+
+class EventoFim(Modelo):
+    resultado: str
+    resposta: RespostaChat
+    pergunta_id: uuid.UUID
+
+
+class EventoCancelada(Modelo):
+    por: Literal["usuaria", "desconexao", "encerramento"]
+    fase: Literal["fila", "busca", "geracao"]
+
+
+class EventoErro(Modelo):
+    codigo: Literal["ia_indisponivel", "ia_timeout", "interno"]
+    mensagem: str
+
+
+class EventosFluxoChat(Modelo):
+    """Documentação dos eventos de `POST /api/chat/perguntas/fluxo` (`text/event-stream`). Cada evento vem como
+    `id: <n>`, `event: <nome>` e `data: <JSON>`; o campo abaixo com o nome do evento descreve o JSON. Terminais: `fim`,
+    `cancelada`, `erro`. Linhas `: ping` são só batimento."""
+
+    recebida: EventoRecebida | None = None
+    fila: EventoFila | None = None
+    documentos: EventoDocumentos | None = None
+    gerando: EventoGerando | None = None
+    frase: EventoFrase | None = None
+    substituir: EventoSubstituir | None = None
+    fim: EventoFim | None = None
+    cancelada: EventoCancelada | None = None
+    erro: EventoErro | None = None
+
+
+class FonteHistoricoChat(Modelo):
+    """Trecho recuperado para a pergunta, sem o texto (versão antiga e diagnóstico substituído continuam aqui)."""
+
+    n: int
+    origem: OrigemCitacao
+    titulo: str
+    fonte_nome: str
+    item_href: str
+    versao_numero: int | None
+    versao_hash: str | None
+    versao_href: str | None
+    capturado_em: datetime | None
+    pagina: int | None
+    citado: bool
+    rotulo: str | None
+
+
 class LinhaHistoricoChat(Modelo):
+    id: uuid.UUID
     criado_em: datetime
     ator_nome: str | None
     perfil: str | None
     pergunta: str
     resultado: str
     n_citacoes: int
+    mensagens_fixas: list[str]
+    frases: list[FraseChat]
+    link_svrs: str | None
+    modelo: str | None
+    prompt_versao: int | None
+    config_sha256: str = Field(description="SHA-256 de config/chatbot.yaml (versão dos limiares de busca)")
+    fontes: list[FonteHistoricoChat]
 
 
 class HistoricoChat(Modelo):
     linhas: list[LinhaHistoricoChat]
     pagina: int
     tem_proxima: bool
+    escopo: Literal["proprio", "global"] = Field(description="proprio: só as suas perguntas; global: auditoria")

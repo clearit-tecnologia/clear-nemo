@@ -7,13 +7,16 @@ import json
 from collections.abc import Iterator
 from typing import Any, ClassVar, Protocol
 
-from painel.nucleo.ia.tipos import Mensagem, PedidoEstruturado, PedidoTexto, RespostaBruta, Saude
+from painel.nucleo.ia.tipos import FluxoBruto, Mensagem, PedidoEstruturado, PedidoTexto, RespostaBruta, Saude
 
 
 class AdaptadorLLM(Protocol):
     nome: ClassVar[str]  # "local" | "externo" | "fixo"
 
     def gerar_estruturado(self, p: PedidoEstruturado) -> RespostaBruta: ...
+
+    # 007: mesma geração estruturada, pedaço a pedaço, cancelável de outra thread (`FluxoBruto.fechar`).
+    def gerar_estruturado_stream(self, p: PedidoEstruturado) -> FluxoBruto: ...
 
     def gerar_texto_stream(self, p: PedidoTexto) -> Iterator[str]: ...
 

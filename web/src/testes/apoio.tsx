@@ -15,8 +15,9 @@ export function fixture<T = unknown>(nome: string): T {
 }
 
 export type Resposta = { status?: number; corpo: unknown };
-export type Chamada = { metodo: string; url: string; cabecalhos: Record<string, string>; corpo: unknown };
-type Rota = Resposta | ((c: Chamada) => Resposta);
+export type Chamada = { metodo: string; url: string; cabecalhos: Record<string, string>; corpo: unknown; sinal?: AbortSignal };
+/** Uma rota devolve o corpo JSON ou, para streaming (SSE), a própria `Response`. */
+type Rota = Resposta | ((c: Chamada) => Resposta | Response);
 
 /** Respostas padrão: as fixtures de sucesso. Sobrescreva por "METODO /caminho" (sem query). */
 export function rotasPadrao(): Record<string, Rota> {
@@ -40,6 +41,7 @@ export function rotasPadrao(): Record<string, Rota> {
     "GET /api/alertas": { corpo: fixture("alertas") },
     "GET /api/alertas/:id": { corpo: fixture("alerta") },
     "GET /api/chat/historico": { corpo: fixture("chat_historico") },
+    "GET /api/chat/estado": { corpo: { ...fixture<Record<string, unknown>>("chat_estado"), minha: null } },
     "GET /api/sessao/entrada": { corpo: fixture("entrada") },
   };
 }
@@ -57,7 +59,7 @@ export function instalarApi(extra: Record<string, Rota> = {}) {
         : init?.body instanceof FormData
           ? Object.fromEntries(init.body.entries())
           : undefined;
-    const c: Chamada = { metodo, url, cabecalhos, corpo };
+    const c: Chamada = { metodo, url, cabecalhos, corpo, sinal: init?.signal ?? undefined };
     chamadas.push(c);
     const caminho = url.split("?")[0] ?? url;
     const chave = `${metodo} ${caminho}`;
@@ -65,6 +67,7 @@ export function instalarApi(extra: Record<string, Rota> = {}) {
     const rota = rotas[chave] ?? rotas[generica];
     if (!rota) return new Response(JSON.stringify({ erro: "nao_encontrado", mensagem: "Sem mock." }), { status: 404 });
     const r = typeof rota === "function" ? rota(c) : rota;
+    if (r instanceof Response) return r;
     return new Response(JSON.stringify(r.corpo), {
       status: r.status ?? 200,
       headers: { "Content-Type": "application/json" },
@@ -95,4 +98,70 @@ export function textoDoSistema(elemento: Element): string {
   const copia = elemento.cloneNode(true) as Element;
   copia.querySelectorAll(".trecho-fonte").forEach((n) => n.remove());
   return copia.textContent ?? "";
+}
+
+// ---- Streaming (SSE) ----
+
+/** Um evento no formato do servidor (`id:`, `event:`, `data:` JSON). */
+export function eventoSse(nome: string, dados: unknown, id = 1): string {
+  return `id: ${id}\nevent: ${nome}\ndata: ${JSON.stringify(dados)}\n\n`;
+}
+
+/**
+ * Stream SSE controlado pelo teste: `enviar` texto quando quiser, `fechar` o stream. Se o `sinal` do fetch for
+ * abortado, a leitura falha com AbortError (como no navegador) e `abortado` fica true.
+ */
+export function fluxoControlado(sinal?: AbortSignal) {
+  const codificador = new TextEncoder();
+  let controle!: ReadableStreamDefaultController<Uint8Array>;
+  let fechado = false;
+  let cancelado = false;
+  const corpo = new ReadableStream<Uint8Array>({
+    start(c) {
+      controle = c;
+    },
+    cancel() {
+      fechado = true;
+      cancelado = true;
+    },
+  });
+  sinal?.addEventListener("abort", () => {
+    if (fechado) return;
+    fechado = true;
+    try {
+      controle.error(new DOMException("A leitura foi cancelada.", "AbortError"));
+    } catch {
+      /* já fechado */
+    }
+  });
+  return {
+    resposta: new Response(corpo, { status: 200, headers: { "Content-Type": "text/event-stream" } }),
+    enviar(texto: string) {
+      if (!fechado) controle.enqueue(codificador.encode(texto));
+    },
+    fechar() {
+      if (fechado) return;
+      fechado = true;
+      controle.close();
+    },
+    get abortado() {
+      return sinal?.aborted ?? false;
+    },
+    /** O leitor cancelou o stream (ex.: depois do evento terminal). */
+    get cancelado() {
+      return cancelado;
+    },
+  };
+}
+
+/** Stream com um texto fixo, entregue em pedaços de `tamanho` bytes (partindo eventos e caracteres UTF-8). */
+export function respostaSse(texto: string, tamanho = 4096): Response {
+  const bytes = new TextEncoder().encode(texto);
+  const corpo = new ReadableStream<Uint8Array>({
+    start(c) {
+      for (let i = 0; i < bytes.length; i += tamanho) c.enqueue(bytes.slice(i, i + tamanho));
+      c.close();
+    },
+  });
+  return new Response(corpo, { status: 200, headers: { "Content-Type": "text/event-stream" } });
 }

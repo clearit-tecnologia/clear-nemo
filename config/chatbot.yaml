@@ -1,4 +1,4 @@
-# Chatbot (spec 007, plano 007 §7.2; versão da demo de 01/12/2026). O SHA-256 deste arquivo vai para
+# Chatbot (spec 007, plano 007 §7.2). O SHA-256 deste arquivo vai para
 # chatbot.resposta.config_sha256. Arquivo ausente ou fora do formato: o processo não sobe (Princípio 5).
 versao_formato: 1
 
@@ -20,9 +20,24 @@ busca:
   # Lexemas sem conteúdo que escapam da lista de stopwords (a lista do PostgreSQL tem acento; o texto é
   # comparado sem acento).
   ignorar_lexemas: [nao, tamb, voc, esta, estao, ja, so, sao, ate, apos, ha, tem, qual, quais, sobr, como, ser]
+  # Com embeddings reais (PAINEL_EMBED_ADAPTADOR=local): cosseno mínimo para um trecho contar como recuperado sem
+  # cobertura textual. null = só o critério textual (o vetor só ordena).
+  # PRESUMIDO(fis-d007-similaridade-minima): calibrar com o modelo real antes de ligar.
+  similaridade_minima: null
 
 pergunta:
   max_caracteres: 1000
+
+# D007-09 (spec §5.3): uma resposta gerada por vez; até 5 perguntas aguardando; no máximo uma por usuária (aguardando
+# ou em geração). Mesmos limites para administradora e leitura (D007-01). A fila fica em memória no processo web
+# (1 worker): reiniciar o processo cancela as perguntas em andamento (registradas como canceladas).
+fila:
+  simultaneas: 1       # D007-09: uma por vez. Aceita 1 a 8 só para quando a spec mudar (a infra suporta 4 a 8).
+  max_aguardando: 5
+  por_usuaria: 1
+  aviso_apos_s: 60     # aviso de espera com opção de cancelar
+  batimento_s: 15      # comentário ": ping" no fluxo SSE (mantém proxies abertos)
+  max_recusas_gravadas_por_minuto: 10  # por usuária; acima disso, 429 sem gravar (só log com a contagem)
 
 # Casamento sem acento e sem caixa. Os trechos que casam são retirados da busca (as regras aparecem mesmo assim).
 pedido_calculo:
@@ -40,15 +55,47 @@ tabelas_svrs:
   link: 'https://dfe-portal.svrs.rs.gov.br/'
   presumido: fis-d001-12-svrs
 
-sinais:
-  maximo: 3                # D007-02
+# D007-08 e D007-18: nomes de clientes e fornecedores das tabelas de referência (consulta local; a lista não vai ao
+# índice nem à IA) são trocados pelo rótulo antes da busca, do prompt e da gravação. Nome não reconhecido fica.
+privacidade:
+  rotulos:
+    cliente_publico: "[cliente do setor público]"
+    # PRESUMIDO(fis-d007-18-cliente-privado): ainda não há lista de clientes privados; o rótulo fica configurado,
+    # mas nenhum nome é trocado por ele.
+    cliente_privado: "[cliente do setor privado]"
+    fornecedor: "[fornecedor]"
+  # PRESUMIDO(fis-d007-18-nomes): só nomes com 2 palavras ou mais, ou com 6 caracteres ou mais; nome que é só a
+  # jurisdição ("Estado do Amazonas", "Município de Manaus") não é trocado, para não estragar perguntas da ZFM.
+  minimo_caracteres: 6
+  minimo_palavras: 2
+  # PRESUMIDO(fis-d007-26-dv): CPF/CNPJ com dígito verificador errado também é mascarado (só no chatbot).
+  mascarar_dv_invalido: true
+  # PRESUMIDO(fis-d007-18-nomes): termos de tema e lugar que nunca são mascarados, mesmo que um cliente ou
+  # fornecedor tenha esse nome (ex.: "Manaus S.A." não pode transformar "benefícios em Manaus" em "[fornecedor]").
+  # Comparação sem acento e sem caixa, com o nome inteiro (não com pedaços).
+  nunca_mascarar: [
+    Brasil, República Federativa do Brasil, União, Governo Federal, Receita Federal, Distrito Federal,
+    Zona Franca, Zona Franca de Manaus, ZFM, Amazônia, Amazônia Ocidental, Amazônia Legal, Área de Livre Comércio,
+    Suframa, Acre, Alagoas, Amapá, Amazonas, Bahia, Ceará, Espírito Santo, Goiás, Maranhão, Mato Grosso,
+    Mato Grosso do Sul, Minas Gerais, Pará, Paraíba, Paraná, Pernambuco, Piauí, Rio de Janeiro, Rio Grande do Norte,
+    Rio Grande do Sul, Rondônia, Roraima, Santa Catarina, São Paulo, Sergipe, Tocantins,
+    Manaus, Rio Preto da Eva, Presidente Figueiredo, Itacoatiara, Tabatinga, Boa Vista, Bonfim, Pacaraima,
+    Macapá, Santana, Porto Velho, Guajará-Mirim, Rio Branco, Brasiléia, Epitaciolândia, Cruzeiro do Sul,
+    Belém, Brasília
+  ]
 
 mensagens:
   sem_base: "Não encontrei base nas fontes coletadas para responder."
-  sem_base_oficial: "Não encontrei fonte oficial para responder. Abaixo, só sinais de mercado, que não fundamentam resposta."
   calculo: "O painel não calcula tributos nem estima valores no MVP. Abaixo, as regras encontradas nas fontes, sem cálculo."
   calculo_sem_regras: "O painel não calcula tributos nem estima valores no MVP."
   tabelas_svrs: "O chatbot não consulta as tabelas de CST e cClassTrib do SVRS. Consulte a tabela oficial no portal."
-  privacidade: "CPF ou CNPJ foi mascarado antes da busca e do registro; o número original não foi guardado."
+  privacidade: "CPF, CNPJ ou nome de cliente ou fornecedor foi mascarado antes da busca e do registro; o valor original não foi guardado."
   independente: "Cada pergunta é respondida isoladamente; o chatbot não lembra perguntas anteriores."
   erro: "O assistente está indisponível no momento. Tente novamente em instantes."
+  fila_cheia: "A fila do chatbot está cheia ({limite} perguntas aguardando). Tente novamente em alguns minutos."  # {limite} = fila.max_aguardando
+  em_andamento: "Você já tem uma pergunta em andamento. Aguarde a resposta ou cancele-a para enviar outra."
+  cancelada: "Pergunta cancelada."
+  ia_indisponivel: "O assistente de IA está indisponível no momento. Tente novamente em instantes."
+  ia_ocupada: "O serviço de IA está ocupado. Tente novamente em instantes."
+  ia_timeout: "O assistente de IA demorou demais para responder. Tente novamente em instantes."
+  ia_recusada: "O serviço de IA recusou a conexão; avise a equipe."  # 401/403 do servidor de IA

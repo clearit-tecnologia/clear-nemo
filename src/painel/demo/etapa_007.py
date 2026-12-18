@@ -1,6 +1,7 @@
 """Etapa 007 da semente da demo: base do chatbot e 3 perguntas de exemplo, pela lógica real (`painel.chatbot`).
 
-1. Indexa os itens oficiais da semente 004 (trechos, `tsvector` e vetores `fixo`), de forma incremental.
+1. Indexa os itens oficiais da semente 004 (trechos, `tsvector` e vetores `fixo`), de forma incremental, e os
+   diagnósticos aprovados ou ajustados que já existirem (semente 006, quando rodada antes; CA007-08).
 2. Grava 3 perguntas de exemplo (origem `semente`), respondidas pelo gerador extrativo via `ServicoIA`:
    - split payment nas compras públicas → `respondida`, citando a Resolução CGIBS nº 41/2026;
    - "quanto vou pagar de CBS sobre R$ 50 mil" → pedido de cálculo: a mensagem vem primeiro e as regras aparecem;
@@ -36,16 +37,20 @@ PERGUNTAS = (
 @etapa("007", depende=("004",))
 def semear_007(ctx: ContextoSemente) -> dict[str, Any]:
     from painel import chatbot
-    from painel.chatbot import embeddings, indice, persistencia, resposta
+    from painel.chatbot import embeddings, indice, persistencia, privacidade, resposta
     from painel.demo import etapa_004
     from painel.nucleo.ia.configuracao import carregar_tarefas
     from painel.nucleo.tempo import RelogioSistema
+    from painel.referencia.fontes import criar_fonte
 
     con = ctx.con
     cfg = chatbot.carregar()
-    embedder = embeddings.carregar()
+    embedder = embeddings.carregar(ambiente=ctx.ambiente)
     itens = [str(id_demo("004", y.id)) for y in etapa_004.carregar_dados().itens]
     r = indice.indexar_oficiais(con, ctx.armazenamento, cfg, embedder, itens=itens)
+    fonte = criar_fonte(ambiente=ctx.ambiente)
+    catalogo = privacidade.catalogo(con, fonte, cfg.privacidade, ambiente=ctx.ambiente)
+    rd = indice.indexar_diagnosticos_aprovados(con, cfg, embedder, catalogo=catalogo)
 
     dep = resposta.Dependencias(
         con=con,
@@ -76,5 +81,7 @@ def semear_007(ctx: ContextoSemente) -> dict[str, Any]:
         "extracoes": r.extracoes,
         "trechos_novos": r.trechos_novos,
         "vetores_novos": r.vetores_novos,
+        "diagnosticos": rd.extracoes,
+        "diagnosticos_trechos_novos": rd.trechos_novos,
         "perguntas_gravadas": gravadas,
     }

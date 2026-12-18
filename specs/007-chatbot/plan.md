@@ -2,6 +2,11 @@
 
 Status: **rascunho** · Spec: 007 (CHECKPOINT 1) · Constituição: v1.1 · Base: planos 001, 002 e 010 · Data: 29/10/2026
 
+> Nota (18/12/2026): telas Jinja2 do chatbot removidas em 18/12/2026; endereços antigos levam ao React (ADR-100,
+> plano 008; D006-31). `GET /chat` → `/app/chat` (mesma consulta, inclusive `pergunta=<id>`) e `GET /chat/historico`
+> → `/app/chat?historico=1` (mantém `escopo`); o `POST /chat` saiu. Resposta gravada por id:
+> `GET /api/chat/perguntas/{id}` (só a dona).
+
 > Este plano reutiliza a base técnica do plano 001, a fila de trabalho e o adaptador de IA do plano 002 e a base web do plano 010. Ele **muda a base** nos seguintes pontos, todos justificados na §2:
 > 1. o `llm` passa a ter dois slots, o que resolve o R6 do plano 002;
 > 2. o adaptador ganha fluxo estruturado e o resultado `cancelada`;
