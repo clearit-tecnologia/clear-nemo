@@ -397,6 +397,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/itens/{item_id}/texto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Texto Item
+         * @description Texto extraído (só texto puro; PRESUMIDO fis-d008-visualizador-texto). Sem parâmetro: o texto vigente do item.
+         *     A extração (ou a versão) tem de ser do item, direto ou pelo capítulo; senão 404.
+         */
+        get: operations["texto_item_api_itens__item_id__texto_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mapa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ver */
+        get: operations["ver_api_mapa_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mapa/beneficios/{codigo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Beneficio */
+        get: operations["beneficio_api_mapa_beneficios__codigo__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mapa/beneficios/{codigo}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mudar Status */
+        post: operations["mudar_status_api_mapa_beneficios__codigo__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mapa/sugestoes/{sugestao_id}/decisao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decidir Sugestao */
+        post: operations["decidir_sugestao_api_mapa_sugestoes__sugestao_id__decisao_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/pendencias/{tipo}": {
         parameters: {
             query?: never;
@@ -414,6 +503,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/perfil": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ver */
+        get: operations["ver_api_perfil_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/perfil/secoes/{secao}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Editar
+         * @description Grava a versão N+1 com a seção do caminho (`temas` | `exclusoes` | `trilha_zona_franca`).
+         */
+        post: operations["editar_api_perfil_secoes__secao__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/perfil/versoes/{numero}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Versao */
+        get: operations["versao_api_perfil_versoes__numero__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/prioridades": {
         parameters: {
             query?: never;
@@ -423,6 +566,120 @@ export interface paths {
         };
         /** Prioridades */
         get: operations["prioridades_api_prioridades_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/referencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Painel */
+        get: operations["painel_api_referencias_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/referencias/cargas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enviar Carga
+         * @description Carga rejeitada na validação também é 201 (a carga existe, com os erros); `mensagem` diz qual foi.
+         */
+        post: operations["enviar_carga_api_referencias_cargas_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/referencias/cargas/{carga_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Carga */
+        get: operations["carga_api_referencias_cargas__carga_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/referencias/cargas/{carga_id}/decisao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decidir Carga
+         * @description Queda acima do limite ou remoção dos ausentes sem `confirmar_queda` → 422 em `campos.confirmar_queda`.
+         */
+        post: operations["decidir_carga_api_referencias_cargas__carga_id__decisao_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/referencias/pendencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pendencias
+         * @description Contagem por tipo (sem CNPJ), restrita como na tela.
+         */
+        get: operations["pendencias_api_referencias_pendencias_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/referencias/tabelas/{tabela}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Registros
+         * @description Registros vigentes com CNPJ formatado e razão social (dado individualizado; não vai para a IA).
+         */
+        get: operations["registros_api_referencias_tabelas__tabela__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -866,6 +1123,42 @@ export interface components {
                 [key: string]: string | number;
             };
         };
+        /** BeneficioMapa */
+        BeneficioMapa: {
+            /** Base Legal */
+            base_legal: string;
+            /** Codigo */
+            codigo: string;
+            /**
+             * Evidencia Verificada
+             * @description Conferência do trecho da evidência no texto (003)
+             */
+            evidencia_verificada: string | null;
+            /**
+             * Href
+             * @description `/mapa/beneficios/{codigo}`; na API: `/api/mapa/beneficios/{codigo}`
+             */
+            href: string;
+            /** Nome */
+            nome: string;
+            /** Operacao */
+            operacao: string;
+            /** Regiao */
+            regiao: string[];
+            /**
+             * Sem Extracao
+             * @description Evidência em item sem extração de texto (selo 'Sem extração de texto')
+             */
+            sem_extracao: boolean;
+            /** Status */
+            status: string;
+            /** Status Rotulo */
+            status_rotulo: string;
+            /** Substituido Por */
+            substituido_por: string | null;
+            /** Tributo */
+            tributo: string;
+        };
         /** BeneficioZF */
         BeneficioZF: {
             /** Base Legal */
@@ -894,6 +1187,56 @@ export interface components {
             rotulo: string;
             /** Valor */
             valor: string;
+        };
+        /** CapituloTexto */
+        CapituloTexto: {
+            /** Rotulo */
+            rotulo: string;
+            /** Titulo */
+            titulo: string;
+        };
+        /**
+         * CargaReferencia
+         * @description Carga (sem linhas): contagens, validação e decisão. Não traz CNPJ nem razão social.
+         */
+        CargaReferencia: {
+            /** Aceitas */
+            aceitas: number;
+            /** Autor */
+            autor: string | null;
+            /** Criado Em */
+            criado_em: string | null;
+            /**
+             * Decisao
+             * @description aprovada | recusada | null (sem decisão)
+             */
+            decisao: string | null;
+            decisao_selo: components["schemas"]["SeloReferencia"] | null;
+            /**
+             * Href
+             * @description Tela atual da carga (`/referencias/cargas/{id}`)
+             */
+            href: string;
+            /** Id */
+            id: number;
+            /** Motivo Rejeicao */
+            motivo_rejeicao: string | null;
+            /** Numero */
+            numero: number;
+            /** Pendencias */
+            pendencias: number;
+            /** Rejeitadas */
+            rejeitadas: number;
+            /**
+             * Resultado
+             * @description aguardando_aprovacao | rejeitada
+             */
+            resultado: string;
+            resultado_selo: components["schemas"]["SeloReferencia"];
+            /** Tabela */
+            tabela: string;
+            /** Tabela Rotulo */
+            tabela_rotulo: string;
         };
         /** CartaoTema */
         CartaoTema: {
@@ -993,6 +1336,34 @@ export interface components {
             tributos: string[];
             /** Vigencia Estado */
             vigencia_estado: string | null;
+        };
+        /**
+         * ComparacaoCarga
+         * @description Totais exatos da proposta contra a vigente (não vão para a IA).
+         */
+        ComparacaoCarga: {
+            /**
+             * Acima Do Limite
+             * @description queda_pct > limite_queda_pct
+             */
+            acima_do_limite: boolean;
+            /** Alterados */
+            alterados: number;
+            /** Ausentes */
+            ausentes: number;
+            /** Inalterados */
+            inalterados: number;
+            /** Incluidos */
+            incluidos: number;
+            /** Proposta */
+            proposta: number;
+            /**
+             * Queda Pct
+             * @description Queda se remover os ausentes
+             */
+            queda_pct: number;
+            /** Vigentes */
+            vigentes: number;
         };
         /**
          * ConfirmarDescarte
@@ -1188,6 +1559,30 @@ export interface components {
             trecho: string | null;
         };
         /**
+         * DecidirCarga
+         * @description Corpo de `POST /api/referencias/cargas/{id}/decisao`.
+         */
+        DecidirCarga: {
+            /**
+             * Confirmar Queda
+             * @description Obrigatório para aprovar com queda acima do limite ou remoção
+             * @default false
+             */
+            confirmar_queda: boolean;
+            /**
+             * Decisao
+             * @enum {string}
+             */
+            decisao: "aprovada" | "recusada";
+            /** Justificativa */
+            justificativa?: string | null;
+            /**
+             * Remover Ausentes
+             * @default false
+             */
+            remover_ausentes: boolean;
+        };
+        /**
          * DecidirRevisao
          * @description Corpo de `POST /api/revisao/{id}/aprovar` e `/descartar`.
          */
@@ -1202,6 +1597,31 @@ export interface components {
              * @description `numero_base` exibido (controle de conflito)
              */
             numero_base: number;
+        };
+        /**
+         * DecidirSugestao
+         * @description Corpo de `POST /api/mapa/sugestoes/{id}/decisao`: a evidência é a da própria sugestão (`item_id`, `trecho`).
+         */
+        DecidirSugestao: {
+            /**
+             * Decisao
+             * @description aceitar | recusar
+             */
+            decisao: string;
+            /** Evidencia Item Id */
+            evidencia_item_id?: string | null;
+            /** Evidencia Trecho */
+            evidencia_trecho?: string | null;
+            /**
+             * Justificativa
+             * @description Obrigatória, até 1000 caracteres
+             */
+            justificativa: string;
+            /**
+             * Substituido Por
+             * @description Ao aceitar uma sugestão `substituido`
+             */
+            substituido_por?: string | null;
         };
         /** DecisaoRevisao */
         DecisaoRevisao: {
@@ -1274,6 +1694,52 @@ export interface components {
              */
             itens: components["schemas"]["ItemAlerta"][];
         };
+        /**
+         * DetalheBeneficio
+         * @description `GET /api/mapa/beneficios/{codigo}`: benefício, histórico e o que o formulário de status precisa.
+         */
+        DetalheBeneficio: {
+            beneficio: components["schemas"]["BeneficioMapa"];
+            /**
+             * Historico
+             * @description Justificativa prefixada com o status: '[extinto] ...'
+             */
+            historico: components["schemas"]["VersaoHistorico"][];
+            /**
+             * Itens Oficiais
+             * @description Itens de fonte oficial para a evidência (30 mais recentes)
+             */
+            itens_oficiais: components["schemas"]["ItemOficial"][];
+            limites: components["schemas"]["LimitesBeneficio"];
+            /** Pode Alterar */
+            pode_alterar: boolean;
+            /** Presumidos */
+            presumidos: components["schemas"]["Presumido"][];
+            /** Status Opcoes */
+            status_opcoes: components["schemas"]["OpcaoStatusBeneficio"][];
+            /**
+             * Substitutos
+             * @description Outros benefícios do Mapa (opções de 'Substituído por')
+             */
+            substitutos: components["schemas"]["OpcaoBeneficio"][];
+        };
+        /** DetalheCargaReferencia */
+        DetalheCargaReferencia: {
+            carga: components["schemas"]["CargaReferencia"];
+            comparacao: components["schemas"]["ComparacaoCarga"] | null;
+            /**
+             * Erros Linha
+             * @description null sem VER_REFERENCIA_INDIVIDUAL (dado individual)
+             */
+            erros_linha: components["schemas"]["ErroLinhaCarga"][] | null;
+            /** Limite Queda Pct */
+            limite_queda_pct: number;
+            /**
+             * Pode Decidir
+             * @description Perfil com UPLOAD_REFERENCIA (a carga ainda precisa estar aguardando)
+             */
+            pode_decidir: boolean;
+        };
         /** DetalheItem */
         DetalheItem: {
             avaliacao: components["schemas"]["Avaliacao"];
@@ -1286,8 +1752,18 @@ export interface components {
             origem: components["schemas"]["OrigemItem"];
             sinalizacao: components["schemas"]["Sinalizacao"] | null;
             sugestao_ia: components["schemas"]["SugestaoIA"] | null;
+            /**
+             * Texto Href
+             * @description Visualizador do texto vigente do item na SPA (`/itens/{id}/texto`); `null` sem texto extraído
+             */
+            texto_href: string | null;
             /** Trechos Ia */
             trechos_ia: string[];
+            /**
+             * Url Documento
+             * @description Endereço do documento na fonte (versão mais recente); `null` sem documento arquivado. `item.url_fonte` continua sendo a página da fonte onde o item foi visto
+             */
+            url_documento: string | null;
         };
         /** DetalheRevisao */
         DetalheRevisao: {
@@ -1546,6 +2022,50 @@ export interface components {
             /** Href */
             href: string;
         };
+        /** DocumentoPerfil */
+        DocumentoPerfil: {
+            /**
+             * Aprovado Pelo Fiscal
+             * @description false: mostrar o aviso 'Palavras-chave aguardando aprovação'
+             */
+            aprovado_pelo_fiscal: boolean;
+            empresa: components["schemas"]["PerfilEmpresa"];
+            /** Exclusoes */
+            exclusoes: components["schemas"]["PerfilExclusao"][];
+            /** Operacoes */
+            operacoes: components["schemas"]["PerfilOperacao"][];
+            /** Temas */
+            temas: components["schemas"]["PerfilTema"][];
+            trilha_zona_franca: components["schemas"]["PerfilTrilha"];
+            /** Versao Formato */
+            versao_formato: number;
+        };
+        /**
+         * EditarSecaoPerfil
+         * @description Corpo de `POST /api/perfil/secoes/{secao}`: só o campo da seção do caminho (`temas`, `exclusoes` ou `termos`).
+         *
+         *     - `temas`: todos os temas do perfil (só `ativo` e `palavras_chave` mudam);
+         *     - `exclusoes`: a lista completa (remover = omitir; código novo = exclusão nova);
+         *     - `termos`: os termos da trilha Zona Franca.
+         */
+        EditarSecaoPerfil: {
+            /** Exclusoes */
+            exclusoes?: components["schemas"]["ExclusaoEdicao"][] | null;
+            /**
+             * Justificativa
+             * @description Obrigatória, até 1000 caracteres
+             */
+            justificativa: string;
+            /**
+             * Numero Base
+             * @description Versão vigente exibida (controle de conflito)
+             */
+            numero_base: number;
+            /** Temas */
+            temas?: components["schemas"]["TemaEdicao"][] | null;
+            /** Termos */
+            termos?: string[] | null;
+        };
         /**
          * EncerrarAcao
          * @description Corpo de `POST /api/acoes/{id}/concluir` e `/cancelar`.
@@ -1705,6 +2225,17 @@ export interface components {
              * @description 429: id do registro da pergunta recusada (ausente acima do limite de recusas gravadas)
              */
             pergunta_id?: string | null;
+        };
+        /** ErroLinhaCarga */
+        ErroLinhaCarga: {
+            /** Codigo */
+            codigo: string | null;
+            /** Coluna */
+            coluna: string | null;
+            /** Linha */
+            linha: number;
+            /** Mensagem */
+            mensagem: string;
         };
         /** Estado */
         Estado: {
@@ -1870,6 +2401,21 @@ export interface components {
             tipo: "arquivo" | "link";
             /** Url */
             url: string | null;
+        };
+        /** ExclusaoEdicao */
+        ExclusaoEdicao: {
+            /**
+             * Codigo
+             * @description Código existente ou novo (novo: até 60, minúsculas, dígitos e _)
+             */
+            codigo: string;
+            /** Nome */
+            nome: string;
+            /**
+             * Palavras Chave
+             * @description Uma por item (linhas vazias ignoradas); até 10000 caracteres
+             */
+            palavras_chave: string[];
         };
         /** Feed */
         Feed: {
@@ -2221,6 +2767,18 @@ export interface components {
             /** Url Fonte */
             url_fonte: string | null;
         };
+        /** ItemOficial */
+        ItemOficial: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Publicado Em */
+            publicado_em: string | null;
+            /** Titulo */
+            titulo: string | null;
+        };
         /** ItemPendencia */
         ItemPendencia: {
             /**
@@ -2337,6 +2895,15 @@ export interface components {
              * @enum {string}
              */
             status: "a_fazer" | "em_andamento" | "concluida" | "cancelada";
+        };
+        /** LimitesBeneficio */
+        LimitesBeneficio: {
+            /** Base Legal */
+            base_legal: number;
+            /** Evidencia Trecho */
+            evidencia_trecho: number;
+            /** Justificativa */
+            justificativa: number;
         };
         /** LimitesEvidencia */
         LimitesEvidencia: {
@@ -2774,6 +3341,40 @@ export interface components {
              */
             status: "em_andamento";
         };
+        /**
+         * MudarStatusBeneficio
+         * @description Corpo de `POST /api/mapa/beneficios/{codigo}/status`. Evidência (item oficial + trecho literal) é exigida pelo
+         *     serviço, exceto para voltar a `em_duvida`; `substituido_por` é obrigatório com `substituido`.
+         */
+        MudarStatusBeneficio: {
+            /** Base Legal */
+            base_legal?: string | null;
+            /**
+             * Evidencia Item Id
+             * @description UUID de um item de `itens_oficiais`
+             */
+            evidencia_item_id?: string | null;
+            /**
+             * Evidencia Trecho
+             * @description Trecho literal do item
+             */
+            evidencia_trecho?: string | null;
+            /**
+             * Justificativa
+             * @description Obrigatória, até 1000 caracteres
+             */
+            justificativa: string;
+            /**
+             * Status
+             * @description mantido | alterado | extinto | substituido | em_duvida
+             */
+            status: string;
+            /**
+             * Substituido Por
+             * @description Código de outro benefício do Mapa
+             */
+            substituido_por?: string | null;
+        };
         /** NovidadeTema */
         NovidadeTema: {
             item: components["schemas"]["ItemFeed"];
@@ -2819,6 +3420,26 @@ export interface components {
             /** Valor */
             valor: string;
         };
+        /** OpcaoBeneficio */
+        OpcaoBeneficio: {
+            /** Codigo */
+            codigo: string;
+            /** Nome */
+            nome: string;
+        };
+        /** OpcaoStatusBeneficio */
+        OpcaoStatusBeneficio: {
+            /** Rotulo */
+            rotulo: string;
+            /**
+             * Tom
+             * @description Tom do selo do status
+             * @enum {string}
+             */
+            tom: "ok" | "aviso" | "erro" | "info" | "neutro";
+            /** Valor */
+            valor: string;
+        };
         /** OrdemIA */
         OrdemIA: {
             /** Descricao */
@@ -2832,6 +3453,26 @@ export interface components {
             diagnostico: components["schemas"]["DiagnosticoItem"] | null;
             /** Versoes */
             versoes: components["schemas"]["VersaoDocumento"][];
+        };
+        /**
+         * PaginaMapa
+         * @description `GET /api/mapa`: Mapa vigente e sugestões da IA aguardando decisão.
+         */
+        PaginaMapa: {
+            /** Beneficios */
+            beneficios: components["schemas"]["BeneficioMapa"][];
+            /** Pode Alterar */
+            pode_alterar: boolean;
+            /** Presumidos */
+            presumidos: components["schemas"]["Presumido"][];
+            /** Revisao */
+            revisao: number;
+            /** Sha256 */
+            sha256: string;
+            /** Status Opcoes */
+            status_opcoes: components["schemas"]["OpcaoStatusBeneficio"][];
+            /** Sugestoes */
+            sugestoes: components["schemas"]["SugestaoMapa"][];
         };
         /**
          * PaginaPendencia
@@ -2852,6 +3493,26 @@ export interface components {
             tipo: string;
         };
         /**
+         * PaginaPerfil
+         * @description `GET /api/perfil`: versão vigente, histórico (a mais nova primeiro) e se a pessoa pode editar.
+         */
+        PaginaPerfil: {
+            documento: components["schemas"]["DocumentoPerfil"];
+            /** Pode Editar */
+            pode_editar: boolean;
+            /** Presumidos */
+            presumidos: components["schemas"]["Presumido"][];
+            rotulos: components["schemas"]["RotulosPerfil"];
+            /**
+             * Secoes Editaveis
+             * @description temas | exclusoes | trilha_zona_franca (empresa e operações: só leitura)
+             */
+            secoes_editaveis: string[];
+            /** Versoes */
+            versoes: components["schemas"]["VersaoPerfil"][];
+            vigente: components["schemas"]["VigentePerfil"] | null;
+        };
+        /**
          * PaginaPrioridades
          * @description `/prioridades`: a lista completa (sem o limite de 15 do bloco).
          */
@@ -2863,6 +3524,16 @@ export interface components {
              */
             hoje: string;
             prioridades: components["schemas"]["Prioridades"];
+        };
+        /** PaginaTexto */
+        PaginaTexto: {
+            /** N */
+            n: number;
+            /**
+             * Texto
+             * @description Texto puro extraído; a SPA mostra como texto, nunca como HTML
+             */
+            texto: string;
         };
         /**
          * PaginaVigencias
@@ -2908,6 +3579,49 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** PainelReferencias */
+        PainelReferencias: {
+            /**
+             * Cargas
+             * @description As 50 mais recentes, da mais nova para a mais antiga
+             */
+            cargas: components["schemas"]["CargaReferencia"][];
+            /** Fonte Indisponivel */
+            fonte_indisponivel: boolean;
+            /**
+             * Max Mb
+             * @description Limite do arquivo CSV
+             */
+            max_mb: number;
+            /** Pode Individual */
+            pode_individual: boolean;
+            /** Pode Upload */
+            pode_upload: boolean;
+            /** Presumidos */
+            presumidos: components["schemas"]["Presumido"][];
+            /** @description null se a fonte das tabelas estiver indisponível */
+            resumo: components["schemas"]["ResumoReferenciaApi"] | null;
+            /**
+             * Resumo Texto
+             * @description O texto exato que a IA recebe
+             */
+            resumo_texto: string | null;
+            /** Situacao */
+            situacao: components["schemas"]["SituacaoTabelaReferencia"][];
+            /** Tabelas */
+            tabelas: components["schemas"]["TabelaReferenciaInfo"][];
+        };
+        /** PendenciaReferencia */
+        PendenciaReferencia: {
+            /** Descricao */
+            descricao: string;
+            /** Quantidade */
+            quantidade: number;
+            /** Rotulo */
+            rotulo: string;
+            /** Tipo */
+            tipo: string;
+        };
         /** Pendencias */
         Pendencias: {
             /** Diagnostico Falhou */
@@ -2925,6 +3639,73 @@ export interface components {
             links: {
                 [key: string]: string | null;
             };
+        };
+        /** PendenciasReferencia */
+        PendenciasReferencia: {
+            /** Pendencias */
+            pendencias: components["schemas"]["PendenciaReferencia"][];
+        };
+        /**
+         * PerfilEmpresa
+         * @description Só leitura (texto aprovado pelo fiscal).
+         */
+        PerfilEmpresa: {
+            /** Matriz Uf */
+            matriz_uf: string;
+            /** Optante Simples */
+            optante_simples: boolean;
+            /** Regime */
+            regime: string;
+            simples: components["schemas"]["PerfilInteresseSimples"];
+            /** Texto */
+            texto: string;
+        };
+        /** PerfilExclusao */
+        PerfilExclusao: {
+            /** Codigo */
+            codigo: string;
+            /** Nome */
+            nome: string;
+            /** Palavras Chave */
+            palavras_chave: string[];
+        };
+        /** PerfilInteresseSimples */
+        PerfilInteresseSimples: {
+            /**
+             * Emissao
+             * @enum {string}
+             */
+            emissao: "interessa" | "nao_interessa";
+            /**
+             * Recebimento
+             * @enum {string}
+             */
+            recebimento: "interessa" | "nao_interessa";
+        };
+        /** PerfilOperacao */
+        PerfilOperacao: {
+            /** Codigo */
+            codigo: string;
+            /** Descricao */
+            descricao: string;
+            /** Documento */
+            documento: string;
+        };
+        /** PerfilTema */
+        PerfilTema: {
+            /** Ativo */
+            ativo: boolean;
+            /** Codigo */
+            codigo: string;
+            /** Nome */
+            nome: string;
+            /** Palavras Chave */
+            palavras_chave: string[];
+        };
+        /** PerfilTrilha */
+        PerfilTrilha: {
+            /** Termos */
+            termos: string[];
         };
         /**
          * Pergunta
@@ -3068,6 +3849,50 @@ export interface components {
             /** Titulo */
             titulo: string;
         };
+        /**
+         * RegistroReferencia
+         * @description Dado individualizado (CNPJ formatado e razão social): só com VER_REFERENCIA_INDIVIDUAL.
+         */
+        RegistroReferencia: {
+            /** Cnpj */
+            cnpj: string;
+            /** Esfera */
+            esfera?: string | null;
+            /** Esfera Rotulo */
+            esfera_rotulo?: string | null;
+            /**
+             * Pendencia
+             * @description Texto do selo de pendência; null se o registro está completo
+             */
+            pendencia: string | null;
+            /** Razao Social */
+            razao_social: string;
+            /** Regime */
+            regime?: string | null;
+            /** Regime Rotulo */
+            regime_rotulo?: string | null;
+            /** Uf */
+            uf?: string | null;
+        };
+        /** RegistrosReferencia */
+        RegistrosReferencia: {
+            /** Limite */
+            limite: number;
+            /**
+             * Linhas
+             * @description Até `limite` registros
+             */
+            linhas: components["schemas"]["RegistroReferencia"][];
+            /** Rotulo */
+            rotulo: string;
+            /** So Pendentes */
+            so_pendentes: boolean;
+            /**
+             * Tabela
+             * @enum {string}
+             */
+            tabela: "clientes_publicos" | "fornecedores";
+        };
         /** RespostaChat */
         RespostaChat: {
             /** Citacoes */
@@ -3089,6 +3914,18 @@ export interface components {
         /** ResultadoAcao */
         ResultadoAcao: {
             acao: components["schemas"]["DetalheAcao"];
+            /** Mensagem */
+            mensagem: string;
+        };
+        /** ResultadoBeneficio */
+        ResultadoBeneficio: {
+            beneficio: components["schemas"]["DetalheBeneficio"];
+            /** Mensagem */
+            mensagem: string;
+        };
+        /** ResultadoCargaReferencia */
+        ResultadoCargaReferencia: {
+            carga: components["schemas"]["DetalheCargaReferencia"];
             /** Mensagem */
             mensagem: string;
         };
@@ -3118,6 +3955,12 @@ export interface components {
             /** Mensagem */
             mensagem: string;
         };
+        /** ResultadoMapa */
+        ResultadoMapa: {
+            mapa: components["schemas"]["PaginaMapa"];
+            /** Mensagem */
+            mensagem: string;
+        };
         /** ResultadoMarcacao */
         ResultadoMarcacao: {
             /** Marcados */
@@ -3126,6 +3969,12 @@ export interface components {
             mensagem: string;
             /** Nao Lidos */
             nao_lidos: number;
+        };
+        /** ResultadoPerfil */
+        ResultadoPerfil: {
+            /** Mensagem */
+            mensagem: string;
+            perfil: components["schemas"]["PaginaPerfil"];
         };
         /** ResultadoPergunta */
         ResultadoPergunta: {
@@ -3242,6 +4091,76 @@ export interface components {
             /** Rotulo */
             rotulo: string;
         };
+        /**
+         * ResumoReferenciaApi
+         * @description `painel.referencia.resumo.ResumoReferencia`: contagens inteiras ou faixas `menos_de_<k>`/`entre_<a>_e_<b>`.
+         */
+        ResumoReferenciaApi: {
+            /** Atualizado Em */
+            atualizado_em: string | null;
+            /** Clientes Por Esfera */
+            clientes_por_esfera: {
+                [key: string]: number | string;
+            };
+            /**
+             * Compras Por Regime Pct
+             * @description Percentuais em texto decimal ("12.50")
+             */
+            compras_por_regime_pct: {
+                [key: string]: string;
+            } | null;
+            /** Esferas Por Uf */
+            esferas_por_uf: {
+                [key: string]: string[];
+            };
+            /** Fornecedores Por Regime */
+            fornecedores_por_regime: {
+                [key: string]: number | string;
+            };
+            /** K Minimo */
+            k_minimo: number;
+            /** Pendencias */
+            pendencias: {
+                [key: string]: number | string;
+            };
+            /** Total Clientes */
+            total_clientes: number | string;
+            /** Total Fornecedores */
+            total_fornecedores: number | string;
+            /** Versao */
+            versao: string;
+        };
+        /**
+         * RotulosPerfil
+         * @description Rótulos de exibição (código → texto) do Perfil Fiscal e do histórico.
+         */
+        RotulosPerfil: {
+            /**
+             * Documentos
+             * @description Documento fiscal das operações (nfe, nfse, ...)
+             */
+            documentos: {
+                [key: string]: string;
+            };
+            /**
+             * Origens
+             * @description Origem de uma versão no histórico (humano, sistema, ia, regra)
+             */
+            origens: {
+                [key: string]: string;
+            };
+            /** Regimes */
+            regimes: {
+                [key: string]: string;
+            };
+            /**
+             * Secoes
+             * @description empresa | operacoes | temas | exclusoes | trilha_zona_franca
+             */
+            secoes: {
+                [key: string]: string;
+            };
+        };
         /** Saude */
         Saude: {
             /** Com Falha */
@@ -3259,6 +4178,16 @@ export interface components {
             paragrafos: string[];
             /** Titulo */
             titulo: string;
+        };
+        /** SeloReferencia */
+        SeloReferencia: {
+            /** Rotulo */
+            rotulo: string;
+            /**
+             * Tom
+             * @enum {string}
+             */
+            tom: "ok" | "aviso" | "erro" | "info" | "neutro";
         };
         /** Sessao */
         Sessao: {
@@ -3329,6 +4258,26 @@ export interface components {
             /** Titulo */
             titulo: string;
         };
+        /** SituacaoTabelaReferencia */
+        SituacaoTabelaReferencia: {
+            /**
+             * Atualizado Em
+             * @description Aprovação mais recente; null: sem carga aprovada
+             */
+            atualizado_em: string | null;
+            /**
+             * Href
+             * @description Registros (`/referencias/tabelas/{t}`); null sem VER_REFERENCIA_INDIVIDUAL
+             */
+            href: string | null;
+            /** Rotulo */
+            rotulo: string;
+            /**
+             * Tabela
+             * @enum {string}
+             */
+            tabela: "clientes_publicos" | "fornecedores";
+        };
         /** SugestaoIA */
         SugestaoIA: {
             /** Atencao */
@@ -3339,6 +4288,44 @@ export interface components {
             justificativa: string;
             /** Trechos */
             trechos: string[];
+        };
+        /** SugestaoMapa */
+        SugestaoMapa: {
+            /** Beneficio Codigo */
+            beneficio_codigo: string;
+            /** Beneficio Href */
+            beneficio_href: string;
+            /**
+             * Criado Em
+             * Format: date-time
+             */
+            criado_em: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Item Href
+             * @description `/itens/{id}` só quando o item tem avaliação; senão null
+             */
+            item_href: string | null;
+            /**
+             * Item Id
+             * @description Item citado (vai como `evidencia_item_id` na decisão)
+             */
+            item_id: string | null;
+            /** Item Titulo */
+            item_titulo: string | null;
+            /** Status Rotulo */
+            status_rotulo: string;
+            /** Status Sugerido */
+            status_sugerido: string;
+            /**
+             * Trecho
+             * @description Trecho citado pela IA (vai como `evidencia_trecho` na decisão)
+             */
+            trecho: string;
         };
         /**
          * SugestaoOrdem
@@ -3378,12 +4365,42 @@ export interface components {
             /** Status Sugerido */
             status_sugerido: string;
         };
+        /** TabelaReferenciaInfo */
+        TabelaReferenciaInfo: {
+            /**
+             * Cabecalhos
+             * @description Cabeçalho esperado do CSV, separado por vírgula
+             */
+            cabecalhos: string;
+            /**
+             * Codigo
+             * @enum {string}
+             */
+            codigo: "clientes_publicos" | "fornecedores";
+            /** Rotulo */
+            rotulo: string;
+        };
         /** Tema */
         Tema: {
             /** Codigo */
             codigo: string;
             /** Nome */
             nome: string;
+        };
+        /** TemaEdicao */
+        TemaEdicao: {
+            /** Ativo */
+            ativo: boolean;
+            /**
+             * Codigo
+             * @description Tema existente (tema não é criado nem removido por aqui)
+             */
+            codigo: string;
+            /**
+             * Palavras Chave
+             * @description Uma por item (linhas vazias ignoradas); até 10000 caracteres
+             */
+            palavras_chave: string[];
         };
         /** Temas */
         Temas: {
@@ -3393,6 +4410,55 @@ export interface components {
             janela_dias: number;
             /** Recolhidos */
             recolhidos: components["schemas"]["CartaoTema"][];
+        };
+        /**
+         * TextoItem
+         * @description `GET /api/itens/{id}/texto` (PRESUMIDO fis-d008-visualizador-texto): texto extraído, só texto puro.
+         */
+        TextoItem: {
+            /** @description Capítulo do texto compilado (LC 214), quando for o caso */
+            capitulo: components["schemas"]["CapituloTexto"] | null;
+            /**
+             * Documento Url
+             * @description Endereço do documento na fonte (da versão extraída)
+             */
+            documento_url: string | null;
+            /** Extracao Id */
+            extracao_id: number;
+            /**
+             * Extraido Em
+             * Format: date-time
+             */
+            extraido_em: string;
+            /** Extrator Versao */
+            extrator_versao: string;
+            /** Fonte Codigo */
+            fonte_codigo: string | null;
+            /** Fonte Nome */
+            fonte_nome: string | null;
+            /** Item Id */
+            item_id: string;
+            /**
+             * Metodo
+             * @description html | xml_inlabs | pdf_texto | pdf_ocr | texto | tabela_*
+             */
+            metodo: string;
+            /**
+             * Origem Texto
+             * @enum {string}
+             */
+            origem_texto: "documento" | "capitulo" | "metadados_item";
+            /** Paginas */
+            paginas: components["schemas"]["PaginaTexto"][];
+            /** Titulo */
+            titulo: string;
+            /**
+             * Url Fonte
+             * @description Página da fonte onde o item foi visto
+             */
+            url_fonte: string | null;
+            /** @description Versão do documento extraída; `null` em texto dos metadados */
+            versao: components["schemas"]["VersaoTexto"] | null;
         };
         /** UltimoItem */
         UltimoItem: {
@@ -3453,6 +4519,11 @@ export interface components {
             sha256: string;
             /** Tamanho */
             tamanho: number | null;
+            /**
+             * Texto Href
+             * @description Visualizador do texto extraído desta versão na SPA (`/itens/{id}/texto?versao={v}`); `null` quando a versão não tem texto extraído
+             */
+            texto_href: string | null;
             /** Tipo Mime */
             tipo_mime: string | null;
             /**
@@ -3483,6 +4554,82 @@ export interface components {
             origem: string;
             /** Vigente */
             vigente: boolean;
+        };
+        /** VersaoPerfil */
+        VersaoPerfil: {
+            /** Autor */
+            autor: string;
+            /**
+             * Criado Em
+             * Format: date-time
+             */
+            criado_em: string;
+            /**
+             * Href
+             * @description Tela da versão (`/perfil/versoes/{n}`); na API: `/api/perfil/versoes/{n}`
+             */
+            href: string;
+            /** Justificativa */
+            justificativa: string | null;
+            /** Numero */
+            numero: number;
+            /** Origem */
+            origem: string;
+            /** Vigente */
+            vigente: boolean;
+        };
+        /**
+         * VersaoPerfilDetalhe
+         * @description `GET /api/perfil/versoes/{n}`: versão histórica, só leitura.
+         */
+        VersaoPerfilDetalhe: {
+            documento: components["schemas"]["DocumentoPerfil"];
+            /** Numero */
+            numero: number;
+            /** Presumidos */
+            presumidos: components["schemas"]["Presumido"][];
+            rotulos: components["schemas"]["RotulosPerfil"];
+            /**
+             * Secoes Alteradas
+             * @description Seções que mudaram em relação à versão anterior
+             */
+            secoes_alteradas: string[];
+        };
+        /** VersaoTexto */
+        VersaoTexto: {
+            /**
+             * Capturado Em
+             * Format: date-time
+             */
+            capturado_em: string;
+            /**
+             * Href Original
+             * @description `/itens/{id}/versoes/{v}/original` (no capítulo, o item do documento)
+             */
+            href_original: string;
+            /** Numero */
+            numero: number;
+            /**
+             * Sha256 Curto
+             * @description Primeiros 12 caracteres do SHA-256 do original
+             */
+            sha256_curto: string;
+            /** Versao Id */
+            versao_id: number;
+        };
+        /** VigentePerfil */
+        VigentePerfil: {
+            /** Autor */
+            autor: string;
+            /**
+             * Criado Em
+             * Format: date-time
+             */
+            criado_em: string;
+            /** Justificativa */
+            justificativa: string | null;
+            /** Numero */
+            numero: number;
         };
         /**
          * ZonaFranca
@@ -5088,6 +6235,370 @@ export interface operations {
             };
         };
     };
+    texto_item_api_itens__item_id__texto_get: {
+        parameters: {
+            query?: {
+                /** @description Id da extração */
+                extracao?: number | null;
+                /** @description Id da versão do documento: a extração mais recente dela */
+                versao?: number | null;
+            };
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TextoItem"];
+                };
+            };
+            /** @description Sem sessão: `entrar` traz a URL de entrada com o destino na SPA */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Item, extração ou arquivo do texto inexistente */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Campos inválidos (`campos`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro interno (com código para o suporte) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    ver_api_mapa_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaMapa"];
+                };
+            };
+            /** @description Sem sessão: `entrar` traz a URL de entrada com o destino na SPA */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Campos inválidos (`campos`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro interno (com código para o suporte) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    beneficio_api_mapa_beneficios__codigo__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                codigo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalheBeneficio"];
+                };
+            };
+            /** @description Sem sessão: `entrar` traz a URL de entrada com o destino na SPA */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Campos inválidos (`campos`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro interno (com código para o suporte) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    mudar_status_api_mapa_beneficios__codigo__status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                codigo: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MudarStatusBeneficio"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoBeneficio"];
+                };
+            };
+            /** @description Sem sessão: `entrar` traz a URL de entrada com o destino na SPA */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Benefício inexistente */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Campos inválidos (`campos`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro interno (com código para o suporte) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Armazenamento de arquivos não configurado */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    decidir_sugestao_api_mapa_sugestoes__sugestao_id__decisao_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sugestao_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecidirSugestao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoMapa"];
+                };
+            };
+            /** @description Sem sessão: `entrar` traz a URL de entrada com o destino na SPA */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Sugestão (ou benefício) inexistente */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description A sugestão já foi decidida */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Campos inválidos (`campos`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro interno (com código para o suporte) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Armazenamento de arquivos não configurado */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
     pendencia_api_pendencias__tipo__get: {
         parameters: {
             query?: never;
@@ -5119,6 +6630,218 @@ export interface operations {
             };
             /** @description Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`) */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Campos inválidos (`campos`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro interno (com código para o suporte) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    ver_api_perfil_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaPerfil"];
+                };
+            };
+            /** @description Sem sessão: `entrar` traz a URL de entrada com o destino na SPA */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Campos inválidos (`campos`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro interno (com código para o suporte) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    editar_api_perfil_secoes__secao__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                secao: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditarSecaoPerfil"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoPerfil"];
+                };
+            };
+            /** @description Sem sessão: `entrar` traz a URL de entrada com o destino na SPA */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Seção inexistente ou não editável; perfil ainda não gravado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Outra versão foi salva depois de `numero_base` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Campos inválidos (`campos`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro interno (com código para o suporte) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    versao_api_perfil_versoes__numero__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                numero: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersaoPerfilDetalhe"];
+                };
+            };
+            /** @description Sem sessão: `entrar` traz a URL de entrada com o destino na SPA */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5193,6 +6916,448 @@ export interface operations {
             };
             /** @description Erro interno (com código para o suporte) */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    painel_api_referencias_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PainelReferencias"];
+                };
+            };
+            /** @description Sem sessão: `entrar` traz a URL de entrada com o destino na SPA */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Campos inválidos (`campos`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro interno (com código para o suporte) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    enviar_carga_api_referencias_cargas_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Arquivo
+                     * Format: binary
+                     * @description CSV até 5 MB
+                     */
+                    arquivo: string;
+                    /**
+                     * Justificativa
+                     * @description Observação opcional (até 1000 caracteres)
+                     */
+                    justificativa?: string | null;
+                    /**
+                     * Tabela
+                     * @enum {string}
+                     */
+                    tabela: "clientes_publicos" | "fornecedores";
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoCargaReferencia"];
+                };
+            };
+            /** @description Sem sessão: `entrar` traz a URL de entrada com o destino na SPA */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Sem Content-Length */
+            411: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Acima do limite (5,5 MB no corpo; 5 MB no arquivo) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Campos inválidos (`campos`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro interno (com código para o suporte) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Armazenamento de arquivos não configurado */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    carga_api_referencias_cargas__carga_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carga_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalheCargaReferencia"];
+                };
+            };
+            /** @description Sem sessão: `entrar` traz a URL de entrada com o destino na SPA */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Carga inexistente */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Campos inválidos (`campos`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro interno (com código para o suporte) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    decidir_carga_api_referencias_cargas__carga_id__decisao_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carga_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecidirCarga"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoCargaReferencia"];
+                };
+            };
+            /** @description Sem sessão: `entrar` traz a URL de entrada com o destino na SPA */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Carga inexistente */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Campos inválidos (`campos`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro interno (com código para o suporte) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    pendencias_api_referencias_pendencias_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendenciasReferencia"];
+                };
+            };
+            /** @description Sem sessão: `entrar` traz a URL de entrada com o destino na SPA */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Campos inválidos (`campos`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro interno (com código para o suporte) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Fonte das tabelas de referência indisponível */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    registros_api_referencias_tabelas__tabela__get: {
+        parameters: {
+            query?: {
+                /** @description 1 | true | on | sim */
+                so_pendentes?: string | null;
+            };
+            header?: never;
+            path: {
+                tabela: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrosReferencia"];
+                };
+            };
+            /** @description Sem sessão: `entrar` traz a URL de entrada com o destino na SPA */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Perfil sem permissão (`perfil`) ou CSRF/origem inválidos (`csrf`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Tabela de referência inexistente */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Campos inválidos (`campos`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro interno (com código para o suporte) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Fonte das tabelas de referência indisponível */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

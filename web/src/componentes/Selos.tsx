@@ -1,4 +1,4 @@
-import type { Relevancia, Urgencia } from "../api/modelos";
+import type { Relevancia, Tom, Urgencia } from "../api/modelos";
 import { ROTULO_MARCA, ROTULO_RELEVANCIA } from "../util/formato";
 
 /**
@@ -35,4 +35,17 @@ export function SeloPresumido({ id }: { id?: string }) {
 
 export function SeloMarca({ marca }: { marca: string }) {
   return <span className={`etiqueta etiqueta--${marca}`}>{ROTULO_MARCA[marca] ?? marca}</span>;
+}
+
+/**
+ * Selo com tom (ok, aviso, erro, info, neutro) da 003: status do benefício, resultado e decisão da carga.
+ * O tom só reforça; o significado está sempre no texto. `prefixo` vai só para leitor de tela ("Status: ").
+ */
+export function SeloTom({ rotulo, tom, prefixo }: { rotulo: string; tom: Tom; prefixo?: string }) {
+  return (
+    <span className={`etiqueta etiqueta--tom etiqueta--${tom}`}>
+      {prefixo ? <span className="sr-only">{prefixo}: </span> : null}
+      {rotulo}
+    </span>
+  );
 }

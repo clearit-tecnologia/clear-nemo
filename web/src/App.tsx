@@ -22,6 +22,17 @@ import { Pendencia } from "./telas/Pendencia";
 import { TemaNovidades } from "./telas/TemaNovidades";
 import { Vigencias } from "./telas/Vigencias";
 import { ZonaFrancaPagina } from "./telas/ZonaFrancaPagina";
+import { EmConstrucao } from "./telas/EmConstrucao";
+import { Mapa } from "./telas/Mapa";
+import { MapaBeneficio } from "./telas/MapaBeneficio";
+import { Perfil } from "./telas/Perfil";
+import { PerfilEditar } from "./telas/PerfilEditar";
+import { PerfilVersao } from "./telas/PerfilVersao";
+import { ReferenciaCarga } from "./telas/ReferenciaCarga";
+import { ReferenciaEnviar } from "./telas/ReferenciaEnviar";
+import { ReferenciaPendencias } from "./telas/ReferenciaPendencias";
+import { Referencias } from "./telas/Referencias";
+import { ReferenciaTabela } from "./telas/ReferenciaTabela";
 import { ContextoSessao } from "./util/sessao";
 import { usarRecurso } from "./util/usarRecurso";
 
@@ -82,6 +93,20 @@ function AreaLogada() {
           <Route path="alertas" element={<Alertas />} />
           <Route path="alertas/:id" element={<AlertaDetalhe />} />
           <Route path="chat" element={<Chat />} />
+          <Route path="perfil" element={<Perfil />} />
+          <Route path="perfil/versoes/:numero" element={<PerfilVersao />} />
+          <Route path="perfil/editar/:secao" element={<PerfilEditar />} />
+          <Route path="mapa" element={<Mapa />} />
+          <Route path="mapa/beneficios/:codigo" element={<MapaBeneficio />} />
+          <Route path="referencias" element={<Referencias />} />
+          <Route path="referencias/enviar" element={<ReferenciaEnviar />} />
+          <Route path="referencias/cargas/:id" element={<ReferenciaCarga />} />
+          <Route path="referencias/pendencias" element={<ReferenciaPendencias />} />
+          <Route path="referencias/tabelas/:tabela" element={<ReferenciaTabela />} />
+          <Route
+            path="auditoria"
+            element={<EmConstrucao titulo="Auditoria" aviso="esta área está prevista na spec 010 e ainda não tem tela." />}
+          />
           <Route path="*" element={<NaoEncontrada />} />
         </Route>
       </Routes>

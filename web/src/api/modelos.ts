@@ -101,3 +101,39 @@ export type EventoFim = E["EventoFim"];
 export type EventoCancelada = E["EventoCancelada"];
 export type EventoErro = E["EventoErro"];
 export type EventosFluxo = E["EventosFluxoChat"];
+// ---- Perfil Fiscal e Mapa de Benefícios (003) ----
+export type PaginaPerfil = E["PaginaPerfil"];
+export type VersaoPerfilDetalhe = E["VersaoPerfilDetalhe"];
+export type DocumentoPerfil = E["DocumentoPerfil"];
+export type RotulosPerfil = E["RotulosPerfil"];
+export type VersaoPerfil = E["VersaoPerfil"];
+export type EditarSecaoPerfil = E["EditarSecaoPerfil"];
+export type TemaEdicao = E["TemaEdicao"];
+export type ExclusaoEdicao = E["ExclusaoEdicao"];
+export type ResultadoPerfil = E["ResultadoPerfil"];
+export type PaginaMapa = E["PaginaMapa"];
+export type BeneficioMapa = E["BeneficioMapa"];
+export type SugestaoMapa = E["SugestaoMapa"];
+export type OpcaoStatusBeneficio = E["OpcaoStatusBeneficio"];
+export type DetalheBeneficio = E["DetalheBeneficio"];
+export type ItemOficial = E["ItemOficial"];
+export type MudarStatusBeneficio = E["MudarStatusBeneficio"];
+export type DecidirSugestao = E["DecidirSugestao"];
+export type ResultadoBeneficio = E["ResultadoBeneficio"];
+export type ResultadoMapa = E["ResultadoMapa"];
+/** Tom dos selos da 003 (status do benefício, resultado e decisão da carga). */
+export type Tom = OpcaoStatusBeneficio["tom"];
+
+// ---- Tabelas de referência (003) ----
+export type PainelReferencias = E["PainelReferencias"];
+export type CargaReferencia = E["CargaReferencia"];
+export type SeloReferencia = E["SeloReferencia"];
+export type DetalheCargaReferencia = E["DetalheCargaReferencia"];
+export type ComparacaoCarga = E["ComparacaoCarga"];
+export type ErroLinhaCarga = E["ErroLinhaCarga"];
+export type ResultadoCargaReferencia = E["ResultadoCargaReferencia"];
+export type DecidirCarga = E["DecidirCarga"];
+export type PendenciasReferencia = E["PendenciasReferencia"];
+export type RegistrosReferencia = E["RegistrosReferencia"];
+export type RegistroReferencia = E["RegistroReferencia"];
+export type TabelaReferencia = RegistrosReferencia["tabela"];

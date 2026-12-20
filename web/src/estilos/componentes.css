@@ -1817,3 +1817,116 @@ code.hash { overflow-wrap: anywhere; word-break: break-all; font-size: 0.85em; }
 .acao-plano--atrasada {
   border-left-color: var(--cor-alta-marca);
 }
+
+/* ---------- Perfil Fiscal, Mapa de Benefícios e Referências (003) ---------- */
+/* Selo com tom: pares texto/fundo já conferidos em contraste.test.ts (sucesso, erro, aviso, IA). */
+.etiqueta--tom { font-weight: 600; }
+.etiqueta--ok { color: var(--cor-sucesso-texto); background: var(--cor-sucesso-fundo); border-color: var(--cor-sucesso-texto); }
+.etiqueta--erro { color: var(--cor-erro-texto); background: var(--cor-erro-fundo); border-color: var(--cor-erro-texto); }
+.etiqueta--aviso { color: var(--cor-aviso-texto); background: var(--cor-aviso-fundo); border-color: var(--cor-aviso-texto); }
+.etiqueta--info { color: var(--cor-ia-texto); background: var(--cor-ia-fundo); border-color: var(--cor-ia-marca); }
+.etiqueta--neutro { border-style: solid; }
+
+.selos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-2);
+  margin: 0 0 var(--espaco-2);
+}
+
+.lista-chips {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-2);
+}
+
+.secao__cabeca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espaco-2) var(--espaco-4);
+  margin-bottom: var(--espaco-3);
+}
+
+.secao__cabeca h2 {
+  margin: 0;
+}
+
+.secao--alterada {
+  border-left: 4px solid var(--cor-ia-marca);
+}
+
+.pagina__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-3);
+  margin-top: var(--espaco-3);
+}
+
+.lista-edicao {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: var(--espaco-4);
+}
+
+.lista-edicao textarea,
+.lista-edicao input[type="text"],
+.formulario-003 textarea,
+.formulario-003 select,
+.formulario-003 input[type="text"] {
+  width: 100%;
+}
+
+.edicao--removida {
+  opacity: 0.75;
+  border-style: dashed;
+}
+
+.bloco-mono {
+  margin: 0;
+  padding: var(--espaco-4);
+  background: var(--cor-fundo-suave);
+  border-radius: var(--raio-controle);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--texto-p);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.numeros {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--espaco-4);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--espaco-3);
+}
+
+.numeros li {
+  padding: var(--espaco-3) var(--espaco-4);
+  background: var(--cor-fundo-suave);
+  border-radius: var(--raio-cartao-p);
+}
+
+.numeros strong {
+  display: block;
+  font-family: var(--fonte-titulo);
+  font-size: 1.5rem;
+}
+
+.numeros .numeros__alerta {
+  background: var(--cor-erro-fundo);
+  color: var(--cor-erro-texto);
+}
+
+.tabela td.tabela__numero,
+.tabela th.tabela__numero {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

@@ -29,6 +29,10 @@ describe("casca do app", () => {
       ["Plano de ação", "/app/acoes"],
       ["Alertas", "/app/alertas"],
       ["Chatbot", "/app/chat"],
+      ["Perfil Fiscal", "/app/perfil"],
+      ["Mapa de Benefícios", "/app/mapa"],
+      ["Referências", "/app/referencias"],
+      ["Auditoria", "/app/auditoria"],
     ]) {
       expect(within(nav).getByRole("link", { name: nome! }).getAttribute("href")).toBe(href);
     }
@@ -54,6 +58,10 @@ describe("casca do app", () => {
     await screen.findByText("Leitura");
     expect(screen.queryByText(/Ambiente de demonstração/)).toBeNull();
     expect(screen.queryByRole("link", { name: "Chatbot" })).toBeNull();
+    // Perfil, Mapa e Referências exigem só `ver`; Auditoria só com ver_auditoria.
+    const nav = screen.getByRole("navigation", { name: "Principal" });
+    for (const nome of ["Perfil Fiscal", "Mapa de Benefícios", "Referências"]) expect(within(nav).getByRole("link", { name: nome })).toBeTruthy();
+    expect(within(nav).queryByRole("link", { name: "Auditoria" })).toBeNull();
   });
 
   it("401 na sessão leva para a entrada", async () => {

@@ -48,6 +48,22 @@ import type {
   Entrar,
   ResultadoEntrada,
   ResultadoSaida,
+  PaginaPerfil,
+  VersaoPerfilDetalhe,
+  EditarSecaoPerfil,
+  ResultadoPerfil,
+  PaginaMapa,
+  DetalheBeneficio,
+  MudarStatusBeneficio,
+  DecidirSugestao,
+  ResultadoBeneficio,
+  ResultadoMapa,
+  PainelReferencias,
+  DetalheCargaReferencia,
+  ResultadoCargaReferencia,
+  DecidirCarga,
+  PendenciasReferencia,
+  RegistrosReferencia,
 } from "./modelos";
 import { caminhoInterno } from "../util/url";
 
@@ -268,6 +284,45 @@ export const api = {
     const qs = q.toString();
     return requisitar<HistoricoChat>("GET", `/api/chat/historico${qs ? `?${qs}` : ""}`, undefined, s);
   },
+
+  // ---- Perfil Fiscal (003) ----
+  perfil: (s?: AbortSignal) => requisitar<PaginaPerfil>("GET", "/api/perfil", undefined, s),
+  perfilVersao: (numero: string, s?: AbortSignal) =>
+    requisitar<VersaoPerfilDetalhe>("GET", `/api/perfil/versoes/${encodeURIComponent(numero)}`, undefined, s),
+  /** Grava a versão N+1 com a seção (`temas` | `exclusoes` | `trilha_zona_franca`); 409 se `numero_base` ficou velho. */
+  editarPerfil: (secao: string, corpo: EditarSecaoPerfil) =>
+    requisitar<ResultadoPerfil>("POST", `/api/perfil/secoes/${encodeURIComponent(secao)}`, corpo),
+
+  // ---- Mapa de Benefícios (003) ----
+  mapa: (s?: AbortSignal) => requisitar<PaginaMapa>("GET", "/api/mapa", undefined, s),
+  beneficio: (codigo: string, s?: AbortSignal) =>
+    requisitar<DetalheBeneficio>("GET", `/api/mapa/beneficios/${encodeURIComponent(codigo)}`, undefined, s),
+  mudarStatusBeneficio: (codigo: string, corpo: MudarStatusBeneficio) =>
+    requisitar<ResultadoBeneficio>("POST", `/api/mapa/beneficios/${encodeURIComponent(codigo)}/status`, corpo),
+  /** 409 quando a sugestão já foi decidida por outra pessoa. */
+  decidirSugestao: (id: string, corpo: DecidirSugestao) =>
+    requisitar<ResultadoMapa>("POST", `/api/mapa/sugestoes/${encodeURIComponent(id)}/decisao`, corpo),
+
+  // ---- Tabelas de referência (003) ----
+  referencias: (s?: AbortSignal) => requisitar<PainelReferencias>("GET", "/api/referencias", undefined, s),
+  carga: (id: string, s?: AbortSignal) =>
+    requisitar<DetalheCargaReferencia>("GET", `/api/referencias/cargas/${encodeURIComponent(id)}`, undefined, s),
+  /** multipart/form-data: tabela, arquivo (CSV até 5 MB) e justificativa opcional. CSRF no cabeçalho. 201 também na rejeitada. */
+  enviarCarga: (corpo: FormData) => requisitar<ResultadoCargaReferencia>("POST", "/api/referencias/cargas", corpo),
+  /** Queda acima do limite ou remoção sem `confirmar_queda` → 422 em `campos.confirmar_queda`. */
+  decidirCarga: (id: string, corpo: DecidirCarga) =>
+    requisitar<ResultadoCargaReferencia>("POST", `/api/referencias/cargas/${encodeURIComponent(id)}/decisao`, corpo),
+  /** Só com ver_referencia_individual; 503 se a fonte das tabelas estiver indisponível. */
+  pendenciasReferencia: (s?: AbortSignal) =>
+    requisitar<PendenciasReferencia>("GET", "/api/referencias/pendencias", undefined, s),
+  /** CNPJ e razão social (dado individualizado): só com ver_referencia_individual; 503 se a fonte cair. */
+  registrosReferencia: (tabela: string, soPendentes: boolean, s?: AbortSignal) =>
+    requisitar<RegistrosReferencia>(
+      "GET",
+      `/api/referencias/tabelas/${encodeURIComponent(tabela)}${soPendentes ? "?so_pendentes=1" : ""}`,
+      undefined,
+      s,
+    ),
 };
 
 /** Monta a query string só com os valores preenchidos. */

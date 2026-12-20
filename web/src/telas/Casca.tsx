@@ -15,6 +15,10 @@ const NAVEGACAO: ReadonlyArray<{ rotulo: string; para: string; permissao?: strin
   { rotulo: "Plano de ação", para: "/acoes" },
   { rotulo: "Alertas", para: "/alertas" },
   { rotulo: "Chatbot", para: "/chat", permissao: "usar_chatbot" },
+  { rotulo: "Perfil Fiscal", para: "/perfil", permissao: "ver" },
+  { rotulo: "Mapa de Benefícios", para: "/mapa", permissao: "ver" },
+  { rotulo: "Referências", para: "/referencias", permissao: "ver" },
+  { rotulo: "Auditoria", para: "/auditoria", permissao: "ver_auditoria" },
 ];
 
 const ROTULO_PERFIL: Record<string, string> = { administradora: "Administradora", leitura: "Leitura" };

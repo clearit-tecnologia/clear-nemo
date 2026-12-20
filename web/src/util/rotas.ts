@@ -1,7 +1,6 @@
-// Os href da API apontam para as rotas do servidor (/itens/…, /revisao/…, /acoes/…, /alertas…).
-// O href com tela React vira rota da SPA (basename /app). O que não tem tela continua link comum do
-// servidor: downloads (/itens/{id}/versoes/{v}/original, /acoes/{id}/evidencias/{id}) e o Mapa de
-// Benefícios (/mapa, /mapa/beneficios/{codigo}), que ainda não tem versão React.
+// Os href da API apontam para as rotas do servidor (/itens/…, /revisao/…, /acoes/…, /alertas…, /perfil…,
+// /mapa…, /referencias…). O href com tela React vira rota da SPA (basename /app). O que não tem tela continua
+// link comum do servidor: só os downloads (/itens/{id}/versoes/{v}/original, /acoes/{id}/evidencias/{id}).
 
 import { caminhoInterno, urlExterna } from "./url";
 
@@ -25,6 +24,18 @@ const ROTAS_SPA: ReadonlyArray<[RegExp, (m: RegExpExecArray) => string]> = [
   [/^\/vigencias\/?$/, () => "/vigencias"],
   [/^\/zona-franca\/?$/, () => "/zona-franca"],
   [/^\/pendencias\/([^/]+)\/?$/, (m) => `/pendencias/${m[1]}`],
+  // Perfil Fiscal, Mapa de Benefícios e Referências (003); Auditoria (010, ainda em construção)
+  [/^\/perfil\/?$/, () => "/perfil"],
+  [/^\/perfil\/versoes\/([^/]+)\/?$/, (m) => `/perfil/versoes/${m[1]}`],
+  [/^\/perfil\/editar\/([^/]+)\/?$/, (m) => `/perfil/editar/${m[1]}`],
+  [/^\/mapa\/?$/, () => "/mapa"],
+  [/^\/mapa\/beneficios\/([^/]+)\/?$/, (m) => `/mapa/beneficios/${m[1]}`],
+  [/^\/referencias\/?$/, () => "/referencias"],
+  [/^\/referencias\/cargas\/?$/, () => "/referencias/enviar"],
+  [/^\/referencias\/cargas\/([^/]+)\/?$/, (m) => `/referencias/cargas/${m[1]}`],
+  [/^\/referencias\/pendencias\/?$/, () => "/referencias/pendencias"],
+  [/^\/referencias\/tabelas\/([^/]+)\/?$/, (m) => `/referencias/tabelas/${m[1]}`],
+  [/^\/auditoria\/?$/, () => "/auditoria"],
 ];
 
 export function destino(href: string): Destino {

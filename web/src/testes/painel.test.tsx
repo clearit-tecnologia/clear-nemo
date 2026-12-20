@@ -141,8 +141,8 @@ describe("Painel: blocos da 008 (T05, T06; React na T08)", () => {
     const zf = screen.getByRole("region", { name: "Zona Franca / Suframa" });
     const mapa = within(zf).getByRole("list", { name: "Benefícios do Mapa" });
     expect(within(mapa).getByText("Em dúvida")).toBeTruthy();
-    expect(within(mapa).getByRole("link", { name: /^IPI/ }).getAttribute("href")).toBe("/mapa/beneficios/zfm_compra_revenda_ao_ipi");
-    expect(within(zf).getByRole("link", { name: "1 sugestão de status pendente" }).getAttribute("href")).toBe("/mapa");
+    expect(within(mapa).getByRole("link", { name: /^IPI/ }).getAttribute("href")).toBe("/app/mapa/beneficios/zfm_compra_revenda_ao_ipi");
+    expect(within(zf).getByRole("link", { name: "1 sugestão de status pendente" }).getAttribute("href")).toBe("/app/mapa");
     const itens = within(zf).getByRole("list", { name: "Itens da trilha Zona Franca" });
     expect(within(itens).getByRole("link", { name: /Suframa nº 912/ }).getAttribute("href")).toMatch(/^\/app\/itens\//);
     expect(within(zf).getByRole("link", { name: "Ver os 1 itens da trilha" }).getAttribute("href")).toBe("/app/zona-franca");

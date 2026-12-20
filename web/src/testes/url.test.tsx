@@ -66,12 +66,23 @@ describe("regra única de URL segura", () => {
     ["/relevancia/descartados", "/descartados"],
     ["/alertas?estado=nao_lidos", "/alertas?estado=nao_lidos"],
     ["/acoes?estado=a_fazer", "/acoes?estado=a_fazer"],
+    ["/perfil", "/perfil"],
+    ["/perfil/versoes/3", "/perfil/versoes/3"],
+    ["/perfil/editar/temas", "/perfil/editar/temas"],
+    ["/mapa", "/mapa"],
+    ["/mapa/beneficios/zfm", "/mapa/beneficios/zfm"],
+    ["/referencias", "/referencias"],
+    ["/referencias/cargas", "/referencias/enviar"],
+    ["/referencias/cargas/12", "/referencias/cargas/12"],
+    ["/referencias/pendencias", "/referencias/pendencias"],
+    ["/referencias/tabelas/fornecedores?so_pendentes=1", "/referencias/tabelas/fornecedores?so_pendentes=1"],
+    ["/auditoria", "/auditoria"],
   ])("destino() leva %j à rota da SPA %j", (href, para) => {
     expect(destino(href)).toEqual({ tipo: "spa", para });
   });
 
-  it.each(["/mapa", "/mapa/beneficios/zfm", "/itens/1/versoes/2/original", "/acoes/1/evidencias/2"])(
-    "destino() mantém %j como página do servidor (sem tela React ou download)",
+  it.each(["/itens/1/versoes/2/original", "/acoes/1/evidencias/2"])(
+    "destino() mantém %j como página do servidor (download)",
     (href) => expect(destino(href)).toEqual({ tipo: "pagina", href }),
   );
 });

@@ -4,12 +4,13 @@
 import { screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { fixture, instalarApi, renderApp } from "./apoio";
+import { rotas003 } from "./fixtures003";
 
 /** Downloads servidos pelo servidor: continuam link comum. */
 const DOWNLOADS = [/^\/itens\/[^/]+\/versoes\/[^/]+\/original$/, /^\/acoes\/[^/]+\/evidencias\/[^/]+$/];
 
-/** Páginas do servidor ainda sem tela React (ver util/rotas.ts). */
-const SEM_TELA_REACT = [/^\/mapa(\/beneficios\/[^/?#]+)?\/?$/];
+/** Páginas do servidor ainda sem tela React (ver util/rotas.ts). Vazia: Perfil, Mapa e Referências já são React. */
+const SEM_TELA_REACT: RegExp[] = [];
 
 function permitido(href: string): boolean {
   if (href.startsWith("#")) return true;
@@ -37,11 +38,23 @@ const TELAS = [
   "/alertas",
   "/alertas/3092e960-861e-4a1d-b14d-4a2cffbee8d1",
   "/chat",
+  "/perfil",
+  "/perfil/versoes/2",
+  "/perfil/editar/temas",
+  "/perfil/editar/exclusoes",
+  "/mapa",
+  "/mapa/beneficios/zfm_ipi",
+  "/referencias",
+  "/referencias/enviar",
+  "/referencias/cargas/12",
+  "/referencias/pendencias",
+  "/referencias/tabelas/fornecedores",
+  "/auditoria",
 ];
 
 describe("links internos passam pelo roteador", () => {
   it.each(TELAS)("%s: todo <a href> é rota da SPA, âncora, externo, download ou página listada", async (tela) => {
-    instalarApi({ "GET /api/temas/locacao": { corpo: fixture("tema_novidades") } });
+    instalarApi({ ...rotas003(), "GET /api/temas/locacao": { corpo: fixture("tema_novidades") } });
     const { container } = renderApp(tela);
     await screen.findAllByRole("heading", { level: 1 });
     await waitFor(() => expect(container.querySelector(".estado--carregando")).toBeNull());
