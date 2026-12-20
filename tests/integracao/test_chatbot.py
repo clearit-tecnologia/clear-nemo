@@ -235,7 +235,7 @@ def test_historico_proprio_para_todas_e_global_so_administradora(semeado):
         linha = proprio.linhas[0]
         assert linha["fontes"] and all("trecho" not in f for f in linha["fontes"])
         assert {f["n"] for f in linha["fontes"]} >= {n for fr in linha["frases"] for n in fr["citacoes"]}
-        assert linha["config_sha256"] == chatbot.carregar().sha256 and linha["prompt_versao"] == 3
+        assert linha["config_sha256"] == chatbot.carregar().sha256 and linha["prompt_versao"] == 4
         assert persistencia.historico(con, escopo="global").escopo == "global"
 
 
@@ -314,7 +314,7 @@ def _responder(con, arm, pergunta: str, ator: str = "teste", **extra) -> respost
     return resposta.responder(dep, pergunta, persistencia.Autor("semente", ator, "Teste", "administradora"))
 
 
-def test_prompt_v3_e_schema_v2_registrados_com_anteriores_intactas(semeado):
+def test_prompt_v4_e_schema_v2_registrados_com_anteriores_intactas(semeado):
     c = _cliente(semeado)
     assert _perguntar(c, "Como funciona o split payment?").status_code == 200
     with _con(semeado) as con:
@@ -330,9 +330,9 @@ def test_prompt_v3_e_schema_v2_registrados_com_anteriores_intactas(semeado):
             "SELECT tipo, versao, sha256 FROM nucleo.ia_artefato WHERE nome = 'chat_resposta'"
         ).fetchall()
     registrados = {(r["tipo"], r["versao"]): r["sha256"] for r in linhas}
-    assert (usado["versao"], schema["versao"]) == (3, 2)
-    assert set(registrados) == {("prompt", 1), ("prompt", 2), ("prompt", 3), ("schema", 1), ("schema", 2)}
-    esperado = {("prompt", n): RECURSOS_IA / "prompts" / "chat_resposta" / f"v{n}.txt" for n in (1, 2, 3)}
+    assert (usado["versao"], schema["versao"]) == (4, 2)
+    assert set(registrados) == {("prompt", n) for n in (1, 2, 3, 4)} | {("schema", 1), ("schema", 2)}
+    esperado = {("prompt", n): RECURSOS_IA / "prompts" / "chat_resposta" / f"v{n}.txt" for n in (1, 2, 3, 4)}
     esperado |= {("schema", n): RECURSOS_IA / "schemas" / "chat_resposta" / f"v{n}.json" for n in (1, 2)}
     assert registrados == {k: hashlib.sha256(a.read_bytes()).hexdigest() for k, a in esperado.items()}
 

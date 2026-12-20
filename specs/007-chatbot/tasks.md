@@ -14,6 +14,12 @@ demo 01/12: implementado em modo demonstração (ver adendo do plano)
 > ignorando trechos irrelevantes; resultados (`respondida`, `sem_base_modelo`, substituídas) sem mudança.
 > PRESUMIDO(fis-d007-prompt-v3), aguardando validação do fiscal.
 
+> Nota (20/12/2026): `chat_resposta` passa a prompt v4 (schema continua v2; v1–v3 intactas): escrever para quem
+> perguntou, sem "trecho 1"/"o texto fornecido" (pode nomear a norma) e, quando as normas tratam do assunto sem a
+> informação pedida, dizer isso numa frase objetiva, sem inventar o valor. Validação pós-resposta: o número da frase
+> pode estar também no título, na fonte ou no rótulo de capítulo do trecho citado (ex.: "A LC 214/2025 ..."); captura,
+> página, versão e trechos não citados continuam fora, e a regra de valor em R$ não mudou.
+
 **Pré-requisito:** nenhuma tarefa começa antes da aprovação da spec 007 e do plano 007. As
 dependências de outros planos estão na coluna "Depende de / bloqueio" de cada tarefa.
 

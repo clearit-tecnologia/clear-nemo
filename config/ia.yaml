@@ -45,7 +45,9 @@ tarefas:
     # recusava demais (decidia `tipo` antes de escrever); agora escreve as frases e decide depois, responde quando
     # qualquer trecho tratar do assunto (mesmo em parte) e ignora trechos irrelevantes.
     # PRESUMIDO(fis-d007-prompt-v3): "responder mesmo em parte" aguarda validação do fiscal.
-    prompt: {nome: chat_resposta, versao: 3}
+    # v4 (20/12/2026): escreve para quem perguntou (sem "trecho 1", "o texto fornecido"; pode nomear a norma) e,
+    # quando as normas tratam do assunto sem trazer a informação pedida, diz isso numa frase objetiva, sem inventar.
+    prompt: {nome: chat_resposta, versao: 4}
     schema: {nome: chat_resposta, versao: 2}  # frases antes de tipo (ordem imposta pela gramática)
     max_tokens_entrada: 2600
     max_tokens_saida: 1200  # 20/12/2026: v3 escreve as frases antes de decidir; JSON indentado do Qwen3.5

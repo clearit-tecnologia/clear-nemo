@@ -516,7 +516,7 @@ def test_schema_v2_pede_frases_antes_do_tipo_e_registra_prompt_v3(semeado, llm):
     assert schema["$defs"]["FraseChat"]["properties"]["citacoes"]["items"]["enum"]  # especializado para 1..k
     assert "QUALQUER trecho tratar do assunto" in corpo["messages"][0]["content"]
     reg = _registro(semeado, ev[0][2]["pergunta_id"])
-    assert (reg["prompt_versao"], reg["schema_versao"]) == (3, 2)
+    assert (reg["prompt_versao"], reg["schema_versao"]) == (4, 2)
 
 
 def test_frases_e_depois_sem_base_substitui_o_que_foi_mostrado(semeado, llm):

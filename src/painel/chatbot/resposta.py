@@ -157,9 +157,18 @@ class Validacao:
     motivo: str | None = None
 
 
+def _base_numeros(t: TrechoRecuperado) -> str:
+    """Onde um número da frase pode estar: corpo do trecho citado e a identificação do documento (título, fonte e
+    rótulo de capítulo), que o modelo vê no cabeçalho — "A LC 214/2025 ..." cita o título, não o corpo. Fora:
+    captura, página e versão (metadados, não conteúdo da norma) e qualquer trecho não citado."""
+    partes = (t.texto, t.titulo, t.fonte_nome, t.rotulo)
+    return " ".join(ntexto.normalizar_para_comparacao(p) for p in partes if p)
+
+
 def validar_frase(f: FraseChat, trechos: list[TrechoRecuperado]) -> Validacao:
-    """Uma frase: citação em 1..k, sem valor em R$ e números presentes nos trechos citados (plano 007 §7.4). No
-    streaming, cada frase passa por aqui antes de ser mostrada; no fim, `validar` repete para a resposta inteira."""
+    """Uma frase: citação em 1..k, sem valor em R$ e números presentes nos trechos citados — corpo ou identificação
+    do documento, ver `_base_numeros` (plano 007 §7.4). No streaming (`_frase_do_fluxo`), cada frase passa por aqui
+    antes de ser mostrada; no fim, `validar` repete para a resposta inteira."""
     k = len(trechos)
     if not f.citacoes:
         return Validacao("substituida_citacao", [], "frase sem citação")
@@ -171,8 +180,10 @@ def validar_frase(f: FraseChat, trechos: list[TrechoRecuperado]) -> Validacao:
         return Validacao("substituida_citacao", [], "frase vazia")
     if _MONETARIO.search(texto):
         return Validacao("substituida_calculo", [], "valor monetário na resposta")
-    citados = " ".join(ntexto.normalizar_para_comparacao(trechos[n - 1].texto) for n in f.citacoes)
-    ausentes = [x for x in _NUMERO.findall(texto) if x not in citados]
+    citados = " ".join(_base_numeros(trechos[n - 1]) for n in sorted(set(f.citacoes)))
+    # Número inteiro, não pedaço: "5" não passa só porque "2025" está no título (20/12/2026).
+    presentes = set(_NUMERO.findall(citados))
+    ausentes = [x for x in _NUMERO.findall(texto) if x not in presentes]
     if ausentes:
         return Validacao("substituida_calculo", [], "número ausente dos trechos citados")
     return Validacao("respondida", [{"texto": texto, "citacoes": sorted(set(f.citacoes))}])
