@@ -647,3 +647,22 @@ Dependências novas: `pypdfium2` (renderização para OCR) e o binário `tessera
   4. caminho de especialização futuro: as correções humanas (trecho + justificativa) formam um conjunto rotulado
      real da ClearIT; com algumas centenas de casos, avaliar ajuste fino leve (LoRA) do modelo genérico.
 - Consequência: nenhuma mudança de código; T18 ganha o conjunto de avaliação a partir das correções humanas.
+
+## Nota de implementação (20/12/2026) — lote pelo gateway LiteLLM do GX10
+
+Decisão do usuário: a IA do lote (002/004/005) pode usar o gateway, com chave própria (`PAINEL_LLM_CHAVE`). Detalhes em
+`src/painel/nucleo/ia/configuracao.py`. Pontos que mudam este plano:
+
+- **Modo servidor** do adaptador `local`: `PAINEL_LLM_URL` + `PAINEL_LLM_MODELO` + `PAINEL_LLM_REVISAO`, sem arquivo
+  nem SHA-256; a revisão vai para `ia_chamada.parametros.modelo_revisao` (`modelo_sha256` fica nulo). Fora de dev/demo,
+  exige `https://` e chave.
+- **"Um por vez" (§6.3, P6)**: `PAINEL_LLM_WORKERS` (padrão 1, que mantém o plano) põe N laços da fila `ia` no único
+  processo que tem o lock, com teto `PAINEL_LLM_SIMULTANEAS` (padrão 4; `WORKERS ≤ SIMULTANEAS`).
+  PRESUMIDO(ti-lote-gateway-workers): com 4 workers a constituição (P6) precisa ser revista. Resultados atrasados
+  (extração/classificação mais antiga) são descartados na gravação.
+- **HTTP 429 ou teto local cheio**: `Adiar("indisponivel")` com o `Retry-After` (1–900 s) ou 60 s, sem consumir
+  tentativa; a origem (`http_429`/`teto_local`) fica em `ia_chamada.parametros.ocupada_origem`.
+- **Mudanças no modo arquivo**: `/v1` final da URL é removido; o teto de simultâneas também vale; `MODELO`/`REVISAO`
+  junto com `MODELO_ARQUIVO`/`SHA256` impede a subida; com chave, o corpo de erro não vai para mensagens nem logs.
+- `CORPO_EXTRA` (lote e chat) aceita só `chat_template_kwargs`, `top_k`, `min_p`, `repetition_penalty`,
+  `presence_penalty` e `frequency_penalty`.

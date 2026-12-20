@@ -9,9 +9,11 @@
   `/v1/models` (modelo carregado = o esperado).
 
 Servidor (`servidor`, 007): `llama` (llama-server: `cache_prompt`, o padrão) ou `openai` (gateway compatível, ex.:
-LiteLLM na frente de vLLM: sem `cache_prompt`; HTTP 429 do gateway → `IAOcupada`). Opcionais por configuração:
-chave (`Authorization: Bearer`), contexto TLS com o arquivo de CA (a verificação nunca é desligada), corpo extra
-(ex.: `chat_template_kwargs`). Um bloco `<think>…</think>` antes da saída é descartado (modelos com raciocínio).
+LiteLLM na frente de vLLM: sem `cache_prompt`; HTTP 429 do gateway → `IAOcupada`, com o `Retry-After` em `espera_s`).
+Opcionais por configuração: chave (`Authorization: Bearer`), contexto TLS com o arquivo de CA (a verificação nunca é
+desligada), corpo extra (ex.: `chat_template_kwargs`) e `simultaneas` (teto de pedidos em curso deste cliente; cheio
+por mais que o prazo do pedido → `IAOcupada`). Um bloco `<think>…</think>` antes da saída é descartado (modelos com
+raciocínio).
 
 Streaming cancelável (007): `gerar_estruturado_stream` devolve um `FluxoBruto`. A conexão desse fluxo é sempre nova
 (cliente sem keep-alive) e o socket é capturado pelo `trace` do httpcore; `FluxoBruto.fechar()`, de outra thread,
@@ -27,6 +29,7 @@ import logging
 import re
 import socket
 import ssl
+import threading
 import time
 from collections.abc import Iterable, Iterator
 from functools import partial
@@ -38,7 +41,7 @@ from pydantic import SecretStr
 
 from painel.nucleo import logs
 from painel.nucleo.config import ConfiguracaoInvalida
-from painel.nucleo.ia.configuracao import CAMPOS_RESERVADOS_CORPO
+from painel.nucleo.ia.configuracao import CAMPOS_RESERVADOS_CORPO, validar_corpo_extra
 from painel.nucleo.ia.tipos import (
     FluxoBruto,
     IAErro,
@@ -56,10 +59,15 @@ log = logging.getLogger(__name__)
 CONEXAO_S = 5.0
 _RACIOCINIO = re.compile(r"^\s*<think>.*?</think>\s*", re.DOTALL)
 _ABRE, _FECHA = "<think>", "</think>"
-# Campos que o corpo extra não pode trocar (o contrato do pedido é do adaptador), inclusive `priority`.
+_SEGUNDOS = re.compile(r"[0-9]{1,6}")
+# Campos do pedido que o corpo extra nunca troca (a lista de permitidos `CAMPOS_CORPO_EXTRA` já os exclui).
 CAMPOS_RESERVADOS = CAMPOS_RESERVADOS_CORPO
 ERRO_CORPO_MAX = 1024  # bytes lidos do corpo de uma resposta de erro (o resto é descartado sem ler)
 LINHA_MAX = 256 * 1024  # bytes de uma linha SSE; acima disso o servidor está fora do protocolo
+RESPOSTA_MAX = 4 * 1024 * 1024  # bytes de uma resposta em streaming inteira; acima disso, `IAErro`
+MODELOS_MAX = 256 * 1024  # bytes lidos de `GET /v1/models`
+MODELOS_MOSTRADOS = 5  # ids de modelo mostrados quando o esperado não está na lista
+ESPERA_MAX_S = 900  # teto do `Retry-After` aceito (segundos)
 MENSAGEM_TLS = (
     "falha na verificação TLS do certificado do servidor (CA interna ausente ou errada? "
     "informe o arquivo da CA em {variavel})"
@@ -112,6 +120,35 @@ def falha_tls(erro: BaseException) -> bool:
     return False
 
 
+def espera_sugerida(valor: str | None) -> float | None:
+    """`Retry-After` em segundos (a forma com data HTTP é ignorada), limitado a 1..`ESPERA_MAX_S`. Só dígitos ASCII,
+    no máximo 6 (nada de "²", sinal, expoente ou número gigante)."""
+    if not valor or not _SEGUNDOS.fullmatch(valor.strip()):
+        return None
+    return float(min(max(int(valor.strip()), 1), ESPERA_MAX_S))
+
+
+def _normalizar(pedaco: dict[str, Any]) -> dict[str, Any]:
+    """Pedaço SSE só com o que o cliente usa, nos tipos esperados (escolha, delta, uso fora do formato: ignorados)."""
+    escolhas = pedaco.get("choices")
+    limpas = []
+    for e in escolhas if isinstance(escolhas, list) else []:
+        if not isinstance(e, dict):
+            continue
+        delta = e.get("delta") if isinstance(e.get("delta"), dict) else {}
+        conteudo = delta.get("content")
+        fim = e.get("finish_reason")
+        limpas.append({"delta": {"content": conteudo if isinstance(conteudo, str) else None},
+                       "finish_reason": fim if isinstance(fim, str) else None})  # fmt: skip
+    modelo, uso, tempos = pedaco.get("model"), pedaco.get("usage"), pedaco.get("timings")
+    return {
+        "model": modelo if isinstance(modelo, str) else None,
+        "choices": limpas,
+        "usage": uso if isinstance(uso, dict) else {},
+        "timings": tempos if isinstance(tempos, dict) else {},
+    }
+
+
 def _cortar(sock: socket.socket) -> None:
     # `socket.socket.shutdown` direto no descritor (também num SSLSocket): acorda o `recv` de outra thread.
     socket.socket.shutdown(sock, socket.SHUT_RDWR)
@@ -119,9 +156,13 @@ def _cortar(sock: socket.socket) -> None:
 
 def _linhas(r: httpx.Response, prazo: float, timeout_s: float, nome: str, fluxo: FluxoBruto | None) -> Iterator[str]:
     """Linhas do corpo SSE, com o prazo total conferido a cada pedaço recebido (um servidor que goteja sem `\n` não
-    segura a geração além de `timeout_s`) e teto de `LINHA_MAX` bytes por linha."""
+    segura a geração além de `timeout_s`), teto de `LINHA_MAX` bytes por linha e de `RESPOSTA_MAX` no total."""
     resto = b""
+    total = 0
     for bloco in r.iter_bytes():
+        total += len(bloco)
+        if total > RESPOSTA_MAX:
+            raise IAErro(f"{nome}: resposta passou de {RESPOSTA_MAX} bytes")
         if fluxo is not None and fluxo.fechado:
             return
         if time.monotonic() > prazo:
@@ -157,10 +198,12 @@ class ClienteChat:
         revisao: str | None = None,
         detalhar_erros: bool = True,
         variavel_ca: str | None = None,
+        simultaneas: int | None = None,
     ) -> None:
-        trocados = sorted(set(corpo_extra or {}) & CAMPOS_RESERVADOS)
-        if trocados:
-            raise ConfiguracaoInvalida(f"corpo extra do LLM não pode trocar campos do pedido: {trocados}")
+        try:
+            validar_corpo_extra(dict(corpo_extra or {}), "corpo extra do LLM")
+        except ValueError as erro:
+            raise ConfiguracaoInvalida(str(erro)) from None
         self.url = url.rstrip("/")
         # False (chatbot, 007): o corpo de erro do servidor nunca vai para mensagem, log ou banco (só status e tipo)
         self.detalhar_erros = detalhar_erros
@@ -172,6 +215,9 @@ class ClienteChat:
         self.conexao_s = conexao_s
         self.corpo_extra = dict(corpo_extra or {})
         self._status_ocupado: frozenset[int] = frozenset()
+        # Teto de pedidos em curso deste cliente (lote: chave do gateway com limite de simultâneas); None = sem teto
+        self.simultaneas = simultaneas
+        self._vagas = threading.BoundedSemaphore(simultaneas) if simultaneas else None
         # `tls`: contexto com a CA configurada; None = verificação padrão do sistema. Nunca `verify=False`.
         verificar: ssl.SSLContext | bool = tls if tls is not None else True
         comuns: dict[str, Any] = {"headers": cabecalhos or {}, "follow_redirects": False,
@@ -190,6 +236,27 @@ class ClienteChat:
         return [{"role": m.papel, "content": m.conteudo} for m in mensagens]
 
     def _eventos(
+        self, corpo: dict[str, Any], timeout_s: float, fluxo: FluxoBruto | None = None
+    ) -> Iterator[dict[str, Any]]:
+        """Pedaços SSE já decodificados, com no máximo `simultaneas` pedidos em curso (a vaga é devolvida ao sair)."""
+        if self._vagas is None:
+            yield from self._eventos_conexao(corpo, timeout_s, fluxo)
+            return
+        # Espera curta pela vaga (no máximo `conexao_s`), descontada do prazo da geração: quem não consegue vaga
+        # é adiado (`IAOcupada`) sem segurar o trabalho pelo prazo inteiro.
+        t0 = time.monotonic()
+        if not self._vagas.acquire(timeout=min(self.conexao_s, timeout_s)):
+            raise IAOcupada(f"{self.nome}: {self.simultaneas} chamada(s) simultânea(s) ao serviço de LLM em curso",
+                            origem="teto_local")  # fmt: skip
+        try:
+            restante = timeout_s - (time.monotonic() - t0)
+            if restante <= 0:
+                raise IATimeout(f"{self.nome}: prazo de {timeout_s} s esgotado esperando vaga")
+            yield from self._eventos_conexao(corpo, restante, fluxo)
+        finally:
+            self._vagas.release()
+
+    def _eventos_conexao(
         self, corpo: dict[str, Any], timeout_s: float, fluxo: FluxoBruto | None = None
     ) -> Iterator[dict[str, Any]]:
         """Pedaços SSE já decodificados. Ao sair (erro, prazo, fim ou fluxo fechado), a conexão é fechada."""
@@ -215,7 +282,11 @@ class ClienteChat:
                     raise IAIndisponivel(f"{self.nome}: serviço de LLM respondeu HTTP 503 (modelo carregando?)")
                 if r.status_code in self._status_ocupado:
                     log.warning("serviço de LLM ocupado (limite de requisições)", extra={"status": r.status_code})
-                    raise IAOcupada(f"{self.nome}: serviço de LLM ocupado (HTTP {r.status_code}); tente em instantes")
+                    raise IAOcupada(
+                        f"{self.nome}: serviço de LLM ocupado (HTTP {r.status_code}); tente em instantes",
+                        espera_s=espera_sugerida(r.headers.get("retry-after")),
+                        origem="http_429",
+                    )
                 if r.status_code >= 400:
                     raise self._erro_http(r)
                 for linha in _linhas(r, prazo, timeout_s, self.nome, fluxo):
@@ -230,11 +301,13 @@ class ClienteChat:
                         pedaco = json.loads(dado)
                     except ValueError:
                         raise IAErro(f"{self.nome}: pedaço SSE não é JSON") from None
-                    if isinstance(pedaco, dict) and pedaco.get("error"):
+                    if not isinstance(pedaco, dict):
+                        raise IAErro(f"{self.nome}: pedaço SSE não é um objeto JSON")
+                    if pedaco.get("error"):
                         if not self.detalhar_erros:
                             raise IAErro(f"{self.nome}: erro do servidor no meio da resposta")
                         raise IAErro(f"{self.nome}: erro do servidor: {logs.higienizar(str(pedaco['error']))[:200]}")
-                    yield pedaco
+                    yield _normalizar(pedaco)
                 if time.monotonic() > prazo:
                     raise IATimeout(f"{self.nome}: geração passou de {timeout_s} s")
         except (httpx.ConnectError, httpx.ConnectTimeout) as erro:
@@ -398,34 +471,55 @@ class AdaptadorLocal(ClienteChat):
             self.extras_corpo = {}  # type: ignore[misc]  # atributo de instância sobrepõe o da classe
             self._status_ocupado = frozenset({429})
 
+    def _get_limitado(self, caminho: str) -> tuple[int, bytes]:
+        """GET com leitura de no máximo `MODELOS_MAX` bytes do corpo (o resto é descartado sem ler)."""
+        with self._cliente.stream("GET", f"{self.url}{caminho}", timeout=self.conexao_s) as r:
+            lido = bytearray()
+            if r.status_code == 200:
+                for bloco in r.iter_bytes():
+                    lido += bloco
+                    if len(lido) > MODELOS_MAX:
+                        raise ValueError(f"{caminho} passou de {MODELOS_MAX} bytes")
+            return r.status_code, bytes(lido)
+
     def saude(self) -> Saude:
         try:
             if self.saude_caminho:
-                r = self._cliente.get(f"{self.url}{self.saude_caminho}", timeout=self.conexao_s)
-                if r.status_code == 503:
+                status, _ = self._get_limitado(self.saude_caminho)
+                if status == 503:
                     return Saude(False, "modelo carregando (HTTP 503)")
-                if r.status_code in (401, 403):
-                    return Saude(False, f"credencial recusada (HTTP {r.status_code})")
-                if r.status_code != 200:
-                    return Saude(False, f"{self.saude_caminho} respondeu HTTP {r.status_code}")
+                if status in (401, 403):
+                    return Saude(False, f"credencial recusada (HTTP {status})")
+                if status != 200:
+                    return Saude(False, f"{self.saude_caminho} respondeu HTTP {status}")
                 if self.modelo is None:
                     return Saude(True)
-            m = self._cliente.get(f"{self.url}/v1/models", timeout=self.conexao_s)
-            if m.status_code in (401, 403):
-                return Saude(False, f"credencial recusada (HTTP {m.status_code})")
-            if m.status_code != 200:
-                return Saude(False, f"/v1/models respondeu HTTP {m.status_code}")
+            status, corpo = self._get_limitado("/v1/models")
+            if status in (401, 403):
+                return Saude(False, f"credencial recusada (HTTP {status})")
+            if status != 200:
+                return Saude(False, f"/v1/models respondeu HTTP {status}")
             if self.modelo is None:
                 return Saude(True)
-            ids = [str(d.get("id")) for d in (m.json().get("data") or []) if isinstance(d, dict)]
+            dados = json.loads(corpo)
+            lista = dados.get("data") if isinstance(dados, dict) else None
+            if not isinstance(lista, list):
+                return Saude(False, "/v1/models fora do formato OpenAI")
+            ids = [str(d.get("id"))[:100] for d in lista if isinstance(d, dict)]
         except (httpx.ConnectError, httpx.ConnectTimeout) as erro:
             if falha_tls(erro):
                 return Saude(False, MENSAGEM_TLS.format(variavel=self.variavel_ca))
             return Saude(False, "conexão recusada")
         except httpx.HTTPError as erro:
             return Saude(False, f"falha de comunicação ({type(erro).__name__})")
-        except ValueError:
+        except ValueError as erro:
+            if "passou de" in str(erro):
+                return Saude(False, str(erro))
             return Saude(False, "/v1/models não devolveu JSON")
         if not any(i == self.modelo or PurePosixPath(i).name == self.modelo for i in ids):
-            return Saude(False, f"modelo carregado {ids} difere do esperado {self.modelo!r}")
+            mostrados = ids[:MODELOS_MOSTRADOS] + (
+                [f"+{len(ids) - MODELOS_MOSTRADOS}"] if len(ids) > MODELOS_MOSTRADOS else []
+            )
+            motivo = f"modelo esperado {self.modelo!r} difere dos carregados ({len(ids)} modelo(s): {mostrados})"
+            return Saude(False, motivo)
         return Saude(True)

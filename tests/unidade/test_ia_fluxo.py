@@ -19,15 +19,6 @@ from painel.nucleo.ia.configuracao import ConfigLLM, contexto_tls
 from painel.nucleo.ia.tipos import FluxoBruto, IACancelada, Mensagem, PedidoEstruturado
 
 
-@pytest.fixture(autouse=True)
-def _sem_env(monkeypatch):
-    import os
-
-    for nome in list(os.environ):
-        if nome.startswith(("PAINEL_LLM_", "PAINEL_CHAT_LLM_", "PAINEL_EMBED_")) or nome == "OPENAI_API_KEY":
-            monkeypatch.delenv(nome)
-
-
 def _pedido() -> PedidoEstruturado:
     return PedidoEstruturado("chat_resposta", [Mensagem("user", "x")], {"type": "object"}, 100, 5.0)
 
@@ -110,16 +101,21 @@ def test_adaptador_recusa_corpo_extra_com_campo_reservado():
 
 
 def test_lote_continua_lendo_painel_llm_como_antes(monkeypatch):
-    """A 002/004/005 não leem nada do chatbot nem a OPENAI_API_KEY e voltam a exigir arquivo + SHA-256."""
+    """A 002/004/005 não leem nada do chatbot nem a OPENAI_API_KEY; sem MODELO/REVISAO, exigem arquivo + SHA-256 como
+    antes. Desde 20/12/2026, `PAINEL_LLM_MODELO` liga o modo servidor (gateway), que exige `PAINEL_LLM_REVISAO`."""
     monkeypatch.setenv("OPENAI_API_KEY", "sk-do-chat")
     monkeypatch.setenv("PAINEL_CHAT_LLM_URL", "https://dgx/v1")
     monkeypatch.setenv("PAINEL_CHAT_LLM_MODELO", "kaike-qwen3-8b")
+    monkeypatch.setenv("PAINEL_CHAT_LLM_CHAVE", "sk-teste-chat-2")
     monkeypatch.setenv("PAINEL_LLM_URL", "http://llm:8080")
-    monkeypatch.setenv("PAINEL_LLM_MODELO", "kaike-qwen3-8b")  # não existe no lote: ignorada
     cfg = ConfigLLM()
-    assert not hasattr(cfg, "chave") and not hasattr(cfg, "modelo")
+    assert cfg.chave is None and cfg.modelo is None and not cfg.modo_servidor
     with pytest.raises(ConfiguracaoInvalida, match=r"MODELO_ARQUIVO, PAINEL_LLM_MODELO_SHA256"):
         fabrica.criar_adaptador(cfg, "dev")
+    monkeypatch.setenv("PAINEL_LLM_MODELO", "kaike-qwen3-8b")
+    with pytest.raises(ConfiguracaoInvalida, match=r"sem: PAINEL_LLM_REVISAO"):
+        fabrica.criar_adaptador(ConfigLLM(), "dev")
+    monkeypatch.delenv("PAINEL_LLM_MODELO")
     monkeypatch.setenv("PAINEL_LLM_MODELO_ARQUIVO", "/modelos/qwen3.gguf")
     monkeypatch.setenv("PAINEL_LLM_MODELO_SHA256", "a" * 64)
     a = fabrica.criar_adaptador(ConfigLLM(), "dev")

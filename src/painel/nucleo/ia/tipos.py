@@ -65,7 +65,17 @@ class IATimeout(Exception):
 
 
 class IAOcupada(IAIndisponivel):
-    """O gateway recusou por limite de requisições (HTTP 429): serviço ocupado, sem nova tentativa automática."""
+    """O gateway recusou por limite de requisições (HTTP 429) ou o teto local de chamadas simultâneas está cheio:
+    serviço ocupado. No chat, sem nova tentativa automática; no lote, o trabalho é adiado sem consumir tentativa.
+    `espera_s`: espera sugerida pelo servidor (`Retry-After`, em segundos), se houver. `origem`: `http_429` (gateway)
+    ou `teto_local` (`PAINEL_LLM_SIMULTANEAS` cheio)."""
+
+    def __init__(
+        self, *args: object, espera_s: float | None = None, origem: Literal["teto_local", "http_429"] = "http_429"
+    ) -> None:
+        super().__init__(*args)
+        self.espera_s = espera_s
+        self.origem = origem
 
 
 class IACancelada(Exception):

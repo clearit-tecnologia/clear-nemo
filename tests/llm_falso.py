@@ -39,6 +39,9 @@ class RespostaLLM:
     erro_grande_bytes: int = 0
     gotejar_s: float = 0.0
     linha_gigante_bytes: int = 0
+    retry_after: str | None = None  # cabeçalho `Retry-After` da resposta de erro (ex.: 429 do gateway)
+    # linhas `data:` cruas, no lugar dos pedaços gerados de `texto` (protocolo fora do formato, resposta gigante)
+    eventos_brutos: list[str] | None = None
 
 
 @dataclass
@@ -78,6 +81,7 @@ class LlmFalso:
         self.dimensao_embedding = 1024
         self.embeddings_status = 200
         self.chave: str | None = None
+        self.modelos_corpo: bytes | None = None  # corpo cru de `GET /v1/models` (None = lista com `modelo`)
         self.reg = Registro()
         self._trava = threading.Lock()
         falso = self
@@ -88,10 +92,12 @@ class LlmFalso:
             def log_message(self, *args):  # silencioso
                 pass
 
-            def _json(self, status: int, dados: Any) -> None:
+            def _json(self, status: int, dados: Any, cabecalhos: dict[str, str] | None = None) -> None:
                 corpo = json.dumps(dados).encode()
                 self.send_response(status)
                 self.send_header("Content-Type", "application/json")
+                for nome, valor in (cabecalhos or {}).items():
+                    self.send_header(nome, valor)
                 self.send_header("Content-Length", str(len(corpo)))
                 self.end_headers()
                 self.wfile.write(corpo)
@@ -110,6 +116,12 @@ class LlmFalso:
                 if self.path == "/health":
                     ok = falso.saude_status == 200
                     self._json(falso.saude_status, {"status": "ok" if ok else "loading model"})
+                elif self.path == "/v1/models" and falso.modelos_corpo is not None:
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(falso.modelos_corpo)))
+                    self.end_headers()
+                    self.wfile.write(falso.modelos_corpo)
                 elif self.path == "/v1/models":
                     self._json(200, {"object": "list", "data": [{"id": f"/modelos/{falso.modelo}"}]})
                 else:
@@ -215,7 +227,8 @@ class LlmFalso:
                     if resp.erro_grande_bytes:
                         self._erro_grande(resp)
                         return
-                    self._json(resp.status, {"error": {"code": resp.status, "message": resp.detalhe_erro}})
+                    extra = {"Retry-After": resp.retry_after} if resp.retry_after else None
+                    self._json(resp.status, {"error": {"code": resp.status, "message": resp.detalhe_erro}}, extra)
                     return
                 if not corpo.get("stream"):
                     self._json(
@@ -233,6 +246,13 @@ class LlmFalso:
                 self.end_headers()
                 if resp.gotejar_s or resp.linha_gigante_bytes:
                     self._sem_quebra(resp)
+                    return
+                if resp.eventos_brutos is not None:
+                    for dado in resp.eventos_brutos:
+                        self._pedaco(b"data: " + dado.encode() + b"\n\n")
+                    self._encerrar(concluida=True)
+                    self._pedaco(b"data: [DONE]\n\n")
+                    self._pedaco(b"")
                     return
                 n = max(1, resp.pedacos)
                 passo = max(1, -(-len(resp.texto) // n))

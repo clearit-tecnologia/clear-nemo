@@ -8,7 +8,8 @@
   trabalho e eventos entram juntos ou não entram.
 - Falha temporária → nova tentativa com espera crescente; esgotou ou falha definitiva → `falhou` e
   `ao_falhar(con, ...)` da tarefa publica o evento de domínio. Nada de `except: pass`.
-- A fila `ia` roda um trabalho por vez em todo o sistema (lock consultivo por fila).
+- A fila `ia` roda num processo só em todo o sistema (lock consultivo por fila), com `workers` laços nesse processo
+  (padrão 1 = um trabalho por vez; `PAINEL_LLM_WORKERS` com o gateway, PRESUMIDO(ti-lote-gateway-workers)).
 
 Todo instante vem do relógio injetável (testes determinísticos).
 """
@@ -322,8 +323,9 @@ def executar_um(ctx: ContextoTrabalho, fila: str, *, registro: dict[str, Tarefa]
             if isinstance(falha, Adiar) or falha.causa == "indisponivel":
                 segundos = falha.segundos if isinstance(falha, Adiar) else 300
                 _registrar_tentativa(
-                    con, t, "indisponivel", f"{falha.causa}: {falha.detalhe}", inicio, fim, duracao_ms=duracao
-                )
+                    con, t, "indisponivel", f"{falha.causa}: {falha.detalhe}", inicio, fim, duracao_ms=duracao,
+                    ia_chamada_id=getattr(falha, "ia_chamada_id", None),
+                )  # fmt: skip
                 con.execute(
                     """UPDATE nucleo.trabalho SET estado = 'pendente', tentativas = greatest(tentativas - 1, 0),
                          arrendado_ate = NULL, disponivel_em = %s, ultima_causa = %s, atualizado_em = %s
@@ -339,7 +341,8 @@ def executar_um(ctx: ContextoTrabalho, fila: str, *, registro: dict[str, Tarefa]
             resultado = "falha_definitiva" if isinstance(falha, FalhaDefinitiva) else falha.causa
             if resultado not in ("timeout", "saida_invalida", "indisponivel", "erro_interno", "falha_definitiva"):
                 resultado = "erro_interno"
-            _registrar_tentativa(con, t, resultado, f"{falha.causa}: {falha.detalhe}", inicio, fim, duracao_ms=duracao)
+            _registrar_tentativa(con, t, resultado, f"{falha.causa}: {falha.detalhe}", inicio, fim, duracao_ms=duracao,
+                                 ia_chamada_id=getattr(falha, "ia_chamada_id", None))  # fmt: skip
             esperas = tarefa_.esperas if tarefa_ else ESPERAS_PADRAO
             espera = esperas[min(t.tentativas, len(esperas)) - 1]
             con.execute(
@@ -378,10 +381,14 @@ def executar_laco(
     *,
     ocioso_s: float = 2.0,
     batimento: Callable[[], None] | None = None,
+    workers: int = 1,
 ) -> None:
-    """Laço de uma fila. A fila `ia` exige o lock exclusivo: uma segunda instância falha alto."""
+    """Laço de uma fila, com `workers` threads tomando trabalhos (`tomar` usa SKIP LOCKED). A fila `ia` exige o lock
+    exclusivo: uma segunda instância falha alto."""
     from painel.nucleo.banco import conectar as _conectar
 
+    if workers < 1:
+        raise ValueError("workers começa em 1")
     trava = _conectar(ctx.url_banco, autocommit=True)
     try:
         if (
@@ -391,15 +398,49 @@ def executar_laco(
             ).fetchone()["ok"]
         ):
             raise OutraInstanciaFila("Já existe um laço da fila 'ia' em execução; esta instância vai encerrar.")
-        while not parar.is_set():
-            try:
-                if batimento:
-                    batimento()  # dentro do try: banco fora por 1 s não pode matar o laço
-                t = executar_um(ctx, fila)
-            except Exception:
-                log.exception("laço da fila falhou", extra={"fila": fila})
-                t = None
-            if t is None:
-                parar.wait(ocioso_s)
+        extras = [
+            threading.Thread(
+                target=_laco_worker, args=(ctx, fila, parar, ocioso_s, batimento), name=f"fila-{fila}-{n}", daemon=True
+            )
+            for n in range(2, workers + 1)
+        ]
+        for t in extras:
+            t.start()
+        if extras:
+            log.info("laço da fila com vários workers", extra={"fila": fila, "workers": workers})
+        _laco_worker(ctx, fila, parar, ocioso_s, batimento)
+        if extras:
+            # Parada: espera os outros workers terminarem o trabalho em curso (até o maior timeout dos trabalhos em
+            # execução + folga) antes de soltar a trava; só então outra instância pode assumir a fila.
+            prazo = time.monotonic() + espera_parada_s(trava, fila)
+            for t in extras:
+                t.join(timeout=max(prazo - time.monotonic(), 0.0))
+            vivos = [t.name for t in extras if t.is_alive()]
+            if vivos:
+                log.error("workers da fila não pararam no prazo", extra={"fila": fila, "workers": vivos})
     finally:
         trava.close()
+
+
+def espera_parada_s(con: psycopg.Connection, fila: str) -> float:
+    """Maior `timeout_s` dos trabalhos em execução nesta fila + `FOLGA_ARRENDAMENTO` (sem nenhum: só a folga)."""
+    linha = con.execute(
+        "SELECT coalesce(max(timeout_s), 0) AS s FROM nucleo.trabalho WHERE fila = %s AND estado = 'em_execucao'",
+        (fila,),
+    ).fetchone()
+    return float(linha["s"]) + FOLGA_ARRENDAMENTO.total_seconds()
+
+
+def _laco_worker(
+    ctx: ContextoTrabalho, fila: str, parar: threading.Event, ocioso_s: float, batimento: Callable[[], None] | None
+) -> None:
+    while not parar.is_set():
+        try:
+            if batimento:
+                batimento()  # dentro do try: banco fora por 1 s não pode matar o laço
+            t = executar_um(ctx, fila)
+        except Exception:
+            log.exception("laço da fila falhou", extra={"fila": fila})
+            t = None
+        if t is None:
+            parar.wait(ocioso_s)

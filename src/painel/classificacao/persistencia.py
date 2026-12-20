@@ -63,9 +63,24 @@ def gravar(con: psycopg.Connection, c: NovaClassificacao) -> tuple[str, int]:
     """Grava a classificação na transação de quem chamou. Devolve (id, número)."""
     con.execute("SELECT pg_advisory_xact_lock(727030, hashtext(%s))", (c.item_id,))
     ultima = con.execute(
-        "SELECT id, numero FROM classificacao.classificacao WHERE item_id = %s ORDER BY numero DESC LIMIT 1",
+        """SELECT id, numero, extracao_id FROM classificacao.classificacao WHERE item_id = %s
+           ORDER BY numero DESC LIMIT 1""",
         (c.item_id,),
     ).fetchone()
+    if (
+        ultima is not None
+        and c.origem == "automatica"
+        and c.extracao_id is not None
+        and ultima["extracao_id"] is not None
+        and ultima["extracao_id"] > c.extracao_id
+    ):
+        # Fila `ia` com vários workers (ou nova tentativa atrasada): o resultado de uma extração mais antiga chegou
+        # depois do de uma mais nova; não grava por cima (a trava por item acima serializa a decisão).
+        log.warning(
+            "classificação automática de extração antiga descartada; já há classificação de extração mais nova",
+            extra={"item": c.item_id, "extracao": c.extracao_id, "extracao_vigente": ultima["extracao_id"]},
+        )
+        return str(ultima["id"]), ultima["numero"]
     if ultima is not None and c.origem == "automatica":
         humano = con.execute(
             "SELECT origem FROM classificacao.classificacao WHERE id = %s", (ultima["id"],)

@@ -472,6 +472,7 @@ def test_ia_verificar(semeado, llm, monkeypatch, capsys, logs_restaurados):
     from painel import cli
 
     lote = LlmFalso(modelo="qwen3-lote.gguf")  # llama-server do lote (002/004/005), sem chave
+    lote.responder(RespostaLLM(texto='{"verificacao_painel": "ok-7f3a", "numero": 7}'))  # sonda json_schema
     try:
         monkeypatch.setenv("PAINEL_LLM_URL", lote.url)
         monkeypatch.setenv("PAINEL_LLM_MODELO_ARQUIVO", "/modelos/qwen3-lote.gguf")
@@ -484,6 +485,7 @@ def test_ia_verificar(semeado, llm, monkeypatch, capsys, logs_restaurados):
         assert f"LLM http://127.0.0.1:{porta} (modelo kaike-qwen3-8b, revisão rev-teste): ok" in chat
         assert "/v1" not in saida and "busca do chatbot é só textual" in chat
         assert "LLM do lote (local) http://127.0.0.1:" in parte_lote and ": ok" in parte_lote
+        assert "Saída estruturada do lote (json_schema): ok" in parte_lote
         assert llm.chave not in saida
         monkeypatch.setenv("PAINEL_CHAT_LLM_URL", f"http://127.0.0.1:{porta_livre()}")
         assert cli.main(["ia", "verificar"]) == 1

@@ -1,7 +1,8 @@
 """Servidor de IA do chatbot (007): configuração própria `PAINEL_CHAT_LLM_*`, separada da IA do lote.
 
-Decisão de 18/12/2026: por enquanto só o chatbot usa o servidor da DGX. A 002/004/005 continuam lendo `PAINEL_LLM_*`
-exatamente como antes (`painel.nucleo.ia.configuracao.ConfigLLM`); nada daqui vale para elas.
+Decisão de 18/12/2026: o chatbot usa o servidor da DGX. Desde 20/12/2026 o lote (002/004/005) também pode usar o
+gateway, mas com configuração e chave próprias (`PAINEL_LLM_*`, `painel.nucleo.ia.configuracao.ConfigLLM`); nada daqui
+vale para ele.
 
 Variáveis (todas opcionais; sem `ADAPTADOR`, dev/demo usam o gerador extrativo e os demais ambientes exigem o
 servidor):
@@ -15,8 +16,8 @@ servidor):
   `SecretStr`, registrada no filtro de log.
 - `PAINEL_CHAT_LLM_CA_ARQUIVO`: PEM da CA interna (só com `https://`); ausente = verificação padrão do sistema. Não
   existe opção para desligar a verificação; arquivo inexistente ou ilegível: o processo não sobe.
-- `PAINEL_CHAT_LLM_CORPO_EXTRA` (objeto JSON; ex. `{"chat_template_kwargs": {"enable_thinking": false}}`); não pode
-  trocar campos do pedido (`CAMPOS_RESERVADOS_CORPO`, inclusive `priority`).
+- `PAINEL_CHAT_LLM_CORPO_EXTRA` (objeto JSON; ex. `{"chat_template_kwargs": {"enable_thinking": false}}`); só com os
+  campos permitidos (`CAMPOS_CORPO_EXTRA`: `chat_template_kwargs` e parâmetros de amostragem extras).
 - `PAINEL_CHAT_LLM_SAUDE_CAMINHO` (padrão vazio = só `GET /v1/models`, com a chave), `PAINEL_CHAT_LLM_CONEXAO_S=5`,
   `PAINEL_CHAT_LLM_SAUDE_INTERVALO_S=30`, `PAINEL_CHAT_LLM_PRIORIDADE` (inteiro; `priority` do vLLM),
   `PAINEL_CHAT_LLM_FIXO_ATRASO_MS=0` (streaming visível do gerador extrativo).
@@ -24,18 +25,17 @@ servidor):
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import urlsplit
 
 from pydantic import AliasChoices, Field, SecretStr, ValidationError, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, SettingsConfigDict, SettingsError
 
 from painel.nucleo import logs
 from painel.nucleo.config import ConfiguracaoInvalida
 from painel.nucleo.ia.adaptadores.local import AdaptadorLocal
-from painel.nucleo.ia.configuracao import CAMPOS_RESERVADOS_CORPO, contexto_tls, exigir_https_com_chave
+from painel.nucleo.ia.configuracao import contexto_tls, exigir_https_com_chave, url_base, validar_corpo_extra
 
 AMBIENTES_DEMO = frozenset({"dev", "demo"})
 PREFIXO = "PAINEL_CHAT_LLM_"
@@ -63,12 +63,7 @@ class ConfigChatLLM(BaseSettings):
     @field_validator("corpo_extra")
     @classmethod
     def _corpo_extra(cls, v: dict[str, Any]) -> dict[str, Any]:
-        trocados = sorted(set(v) & CAMPOS_RESERVADOS_CORPO)
-        if trocados:
-            raise ValueError(f"{PREFIXO}CORPO_EXTRA não pode trocar campos do pedido: {trocados}")
-        if len(json.dumps(v)) > 2000:
-            raise ValueError(f"{PREFIXO}CORPO_EXTRA grande demais (máximo 2000 caracteres)")
-        return v
+        return validar_corpo_extra(v, f"{PREFIXO}CORPO_EXTRA")
 
     def model_post_init(self, __context: Any) -> None:
         if self.chave is not None and self.chave.get_secret_value():
@@ -87,12 +82,12 @@ def carregar_config() -> ConfigChatLLM:
         campos = sorted({PREFIXO + str(e["loc"][0]).upper() for e in erro.errors() if e["loc"]})
         lista = ", ".join(campos)
         raise ConfiguracaoInvalida(f"configuração {PREFIXO}* inválida ({lista}); o processo não sobe") from None
-
-
-def url_base(url: str) -> str:
-    """URL sem barra final e sem o `/v1` final (o adaptador acrescenta `/v1/...`)."""
-    url = url.strip().rstrip("/")
-    return url[: -len("/v1")] if url.endswith("/v1") else url
+    except SettingsError:
+        # JSON inválido em variável de objeto (ex.: CORPO_EXTRA); a mensagem original pode trazer o valor
+        raise ConfiguracaoInvalida(
+            f"configuração {PREFIXO}* inválida (variável de objeto sem JSON válido, ex.: {PREFIXO}CORPO_EXTRA); "
+            "o processo não sobe"
+        ) from None
 
 
 def descrever_url(url: str | None) -> str:

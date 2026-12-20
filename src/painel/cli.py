@@ -196,9 +196,10 @@ def _cmd_vigia_executar(args: argparse.Namespace) -> int:
 
 def _cmd_trabalhador_executar(args: argparse.Namespace) -> int:
     from painel import trabalhador
+    from painel.nucleo.ia.configuracao import carregar_config_llm
 
     trabalhador.carregar_features()
-    trabalhador.executar(_contexto_trabalho())
+    trabalhador.executar(_contexto_trabalho(), ia_workers=carregar_config_llm().workers)
     return 0
 
 
@@ -826,46 +827,60 @@ def _cmd_web_exportar_contrato(args: argparse.Namespace) -> int:
 def _cmd_ia_verificar(args: argparse.Namespace) -> int:
     """Saúde da IA, em duas partes: o chatbot (007, `PAINEL_CHAT_LLM_*` + embeddings `PAINEL_EMBED_*`) e o lote
     (002/004/005, `PAINEL_LLM_*`). Saída 1 se alguma falhar. Só lê configuração e consulta os servidores; não grava
-    nada. Endereços aparecem só como esquema, host e porta."""
+    nada. Para cada serviço: só esquema, host e porta, modelo, revisão, ok/erro e latência (nunca a chave). O lote faz
+    ainda uma chamada mínima com `response_format` json_schema e valida a resposta (detecta `drop_params`)."""
+    import time
+
     from painel.chatbot import embeddings, servidor_ia
     from painel.nucleo import config
     from painel.nucleo.config import ConfiguracaoInvalida
-    from painel.nucleo.ia import fabrica
+    from painel.nucleo.ia import fabrica, sonda
     from painel.nucleo.ia.configuracao import carregar_config_llm
 
-    def estado(s) -> str:
-        return ("ok" + (f" ({s.motivo})" if s.motivo else "")) if s.ok else f"FALHA: {s.motivo}"
+    def estado(ok: bool, motivo: str | None, ms: int) -> str:
+        texto = ("ok" + (f" ({motivo})" if motivo else "")) if ok else f"FALHA: {motivo}"
+        return f"{texto}; latência {ms} ms"
+
+    def saude(alvo) -> tuple[bool, str]:
+        t0 = time.monotonic()
+        s = alvo.saude()
+        return s.ok, estado(s.ok, s.motivo, int((time.monotonic() - t0) * 1000))
+
+    def identificacao(url: str | None, modelo: str | None, revisao: str | None) -> str:
+        extra = f", revisão {revisao}" if revisao else ""
+        return f"{servidor_ia.descrever_url(url)} (modelo {modelo}{extra})"
+
+    def fechar(alvo) -> None:
+        metodo = getattr(alvo, "fechar", None)
+        if callable(metodo):
+            metodo()
 
     ambiente = config.carregar_ambiente()
     ok = True
     print("== Chatbot (PAINEL_CHAT_LLM_*, PAINEL_EMBED_*) ==")
-    adaptador, cfg_chat = servidor_ia.criar_adaptador(ambiente)
+    adaptador, _cfg_chat = servidor_ia.criar_adaptador(ambiente)
     try:
         if adaptador is None:
             print("LLM: gerador extrativo da demonstração (sem servidor de IA).")
         else:
-            s = adaptador.saude()
-            revisao = f", revisão {cfg_chat.revisao}" if cfg_chat.revisao else ""
-            print(f"LLM {servidor_ia.descrever_url(adaptador.url)} (modelo {adaptador.modelo}{revisao}): {estado(s)}")
-            ok = ok and s.ok
+            bom, texto = saude(adaptador)
+            print(f"LLM {identificacao(adaptador.url, adaptador.modelo, adaptador.revisao)}: {texto}")
+            ok = ok and bom
     finally:
-        if adaptador is not None:
-            adaptador.fechar()
+        fechar(adaptador)
     embedder = embeddings.carregar(ambiente=ambiente)
     try:
         if embedder is None:
             # PRESUMIDO(ti-d007-embed-pendente): sem embeddings, a busca é só textual
             print("Embeddings: desligados (PAINEL_EMBED_ADAPTADOR=nenhum); a busca do chatbot é só textual.")
         elif isinstance(embedder, embeddings.EmbedderLocal):
-            s = embedder.saude()
-            print(f"Embeddings {servidor_ia.descrever_url(embedder.url)} (modelo {embedder.modelo}): {estado(s)}")
-            ok = ok and s.ok
+            bom, texto = saude(embedder)
+            print(f"Embeddings {identificacao(embedder.url, embedder.modelo, embedder.revisao)}: {texto}")
+            ok = ok and bom
         else:
             print(f"Embeddings: {embedder.nome} (demonstração, dimensão {embedder.dimensao}).")
     finally:
-        fechar = getattr(embedder, "fechar", None)
-        if callable(fechar):
-            fechar()
+        fechar(embedder)
 
     print("== Lote: diagnóstico e classificação (PAINEL_LLM_*) ==")
     try:
@@ -875,14 +890,23 @@ def _cmd_ia_verificar(args: argparse.Namespace) -> int:
         return 1
     try:
         url = getattr(lote, "url", None)
-        alvo = f" {servidor_ia.descrever_url(url)}" if url else ""
-        s = lote.saude()
-        print(f"LLM do lote ({lote.nome}){alvo}: {estado(s)}")
-        ok = ok and s.ok
+        if url:
+            revisao = getattr(lote, "revisao", None)
+            sha = getattr(lote, "modelo_sha256", None)
+            if not revisao and sha:
+                revisao = f"SHA-256 {sha[:12]}…"
+            alvo = f" {identificacao(url, getattr(lote, 'modelo', None), revisao)}"
+        else:
+            alvo = ""
+        bom, texto = saude(lote)
+        print(f"LLM do lote ({lote.nome}){alvo}: {texto}")
+        ok = ok and bom
+        if bom and lote.nome == "local":  # só o servidor próprio/gateway (nunca o `externo` pago nem o `fixo`)
+            r = sonda.saida_estruturada(lote)
+            print(f"Saída estruturada do lote (json_schema): {estado(r.ok, r.motivo, r.latencia_ms)}")
+            ok = ok and r.ok
     finally:
-        fechar = getattr(lote, "fechar", None)
-        if callable(fechar):
-            fechar()
+        fechar(lote)
     return 0 if ok else 1
 
 

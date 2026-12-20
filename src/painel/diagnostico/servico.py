@@ -218,7 +218,9 @@ def executar_ate_concluir(
     """Execução síncrona (semente da demo e testes): até `max_tentativas` chamadas de `gerar`, gravando em `con`.
 
     Devolve (gerado, tentativas). Sem sucesso, publica `diagnostico.falhou` como o `ao_falhar` da fila.
-    `Adiar` e `FalhaDefinitiva` sobem para quem chamou (falhar alto).
+    `Adiar` e `FalhaDefinitiva` sobem para quem chamou (falhar alto). Isso inclui o gateway ocupado (HTTP 429 ou teto
+    `PAINEL_LLM_SIMULTANEAS`, que o `ServicoIA` transforma em `Adiar`): aqui não há fila para reagendar, então a
+    semente/teste aborta em vez de esperar; rode de novo quando o gateway liberar.
     """
     causa = "erro_interno"
     for tentativa in range(1, max_tentativas + 1):

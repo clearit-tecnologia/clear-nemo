@@ -8,8 +8,14 @@ Fluxo de `executar`:
    especialização do schema (enums dinâmicos), cujo SHA-256 é registrado;
 4. chamada ao adaptador e registro em `nucleo.ia_chamada` numa **transação própria** (sobrevive ao
    rollback do trabalho), com entrada renderizada e saída bruta em `nucleo.arquivo`;
-5. validação pelo modelo pydantic (`extra="forbid"`). Saída inválida vira
-   `FalhaTemporaria("saida_invalida")` e **nunca** é consertada (P2).
+5. validação pelo modelo pydantic (`extra="forbid"`), sempre, qualquer que seja o adaptador: é ela que garante a
+   saída mesmo quando o gateway (LiteLLM com `drop_params`) descarta `response_format` em silêncio. As restrições
+   dinâmicas da especialização (enums do perfil, `maxItems: 0`) e as que o schema declara só para a gramática (ex.:
+   `minItems: 1` do fundamento na 005) são reconferidas pelas features, com o descarte item a item das specs.
+   Saída inválida vira `FalhaTemporaria("saida_invalida")` e **nunca** é consertada (P2).
+
+Serviço ocupado (`IAOcupada`: HTTP 429 do gateway ou teto local de simultâneas) vira `Adiar("indisponivel")`: o
+trabalho volta à fila depois de `Retry-After` (ou `ESPERA_OCUPADA_S`) sem consumir tentativa.
 
 Formato do prompt: o arquivo pode ter as seções `### SISTEMA` e `### USUÁRIO`, cada uma numa
 linha sozinha; sem elas, o texto inteiro vai como uma única mensagem `user`.
@@ -36,7 +42,7 @@ from pydantic import BaseModel, ValidationError
 
 from painel.nucleo import logs
 from painel.nucleo.arquivos import Armazenamento
-from painel.nucleo.fila import FalhaTemporaria
+from painel.nucleo.fila import Adiar, FalhaTemporaria
 from painel.nucleo.ia import artefatos
 from painel.nucleo.ia.adaptador import AdaptadorLLM, entrada_canonica, json_canonico
 from painel.nucleo.ia.artefatos import RECURSOS_IA, Artefato, ArtefatoInvalido
@@ -46,6 +52,7 @@ from painel.nucleo.ia.tipos import (
     FluxoBruto,
     IACancelada,
     IAIndisponivel,
+    IAOcupada,
     IATimeout,
     M,
     Mensagem,
@@ -58,6 +65,7 @@ from painel.nucleo.tempo import Relogio
 log = logging.getLogger(__name__)
 
 SEED_BASE = 42
+ESPERA_OCUPADA_S = 60.0  # adiamento quando o gateway responde 429 sem `Retry-After`
 _SECAO = re.compile(r"^###[ \t]+(SISTEMA|USUÁRIO)[ \t]*$", re.MULTILINE)
 _PAPEL = {"SISTEMA": "system", "USUÁRIO": "user"}
 
@@ -249,11 +257,20 @@ class ServicoIA:
         except IATimeout as erro:
             id_ = self._registrar(registro, None, "timeout", t0)
             raise self._falha("timeout", f"LLM passou de {prep.timeout_s} s ({erro})", id_) from erro
+        except IAOcupada as erro:
+            parametros["ocupada"] = True
+            parametros["ocupada_origem"] = erro.origem  # teto_local | http_429
+            id_ = self._registrar(registro, None, "indisponivel", t0)
+            adiar = Adiar("indisponivel", logs.higienizar(str(erro)), segundos=erro.espera_s or ESPERA_OCUPADA_S)
+            adiar.ia_chamada_id = id_  # type: ignore[attr-defined]  # para trabalho_tentativa
+            raise adiar from erro
         except IAIndisponivel as erro:
             id_ = self._registrar(registro, None, "indisponivel", t0)
             raise self._falha("indisponivel", logs.higienizar(str(erro)), id_) from erro
         except Exception as erro:
             parametros["erro"] = type(erro).__name__
+            if isinstance(getattr(erro, "status", None), int):
+                parametros["erro_status"] = erro.status  # type: ignore[attr-defined]  # só o status, nunca o corpo
             self._registrar(registro, None, "erro", t0)
             raise
 

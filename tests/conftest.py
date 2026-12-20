@@ -104,3 +104,17 @@ def _encerrar_chatbot():
 
     for servico in list(atendimento.SERVICOS):
         servico.encerrar(5)
+
+
+PREFIXOS_IA = ("PAINEL_LLM_", "PAINEL_CHAT_LLM_", "PAINEL_EMBED_")
+
+
+@pytest.fixture(autouse=True)
+def _ambiente_ia_limpo(request, monkeypatch):
+    """Nenhuma configuração de IA do shell (chaves, URLs do gateway) vaza para os testes: limpa `PAINEL_LLM_*`,
+    `PAINEL_CHAT_LLM_*`, `PAINEL_EMBED_*` e `OPENAI_API_KEY`. Os testes `llm_real` usam o ambiente de propósito."""
+    if request.node.get_closest_marker("llm_real") is not None:
+        return
+    for nome in list(os.environ):
+        if nome.startswith(PREFIXOS_IA) or nome == "OPENAI_API_KEY":
+            monkeypatch.delenv(nome)

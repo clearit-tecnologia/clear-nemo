@@ -2,7 +2,7 @@
 
 - consumidor: lê eventos e os transforma em trabalhos (consumo transacional);
 - fila `geral`: extração, regras e diffs determinísticos;
-- fila `ia`: chamadas ao LLM, um trabalho por vez em todo o sistema.
+- fila `ia`: chamadas ao LLM, num processo só em todo o sistema; `ia_workers` laços nele (padrão 1 = um por vez).
 
 Cada laço grava o próprio batimento; o `vigia` confere os três e a idade da fila.
 As features registram consumidores com `registrar_consumidor` e tarefas com `@fila.tarefa`.
@@ -82,6 +82,7 @@ def executar(
     *,
     ocioso_s: float = 2.0,
     consumo_s: float = CONSUMO_S,
+    ia_workers: int = 1,
 ) -> None:
     parar = parar or threading.Event()
     threads = [
@@ -96,7 +97,7 @@ def executar(
         threading.Thread(
             target=fila.executar_laco,
             args=(ctx, "ia", parar),
-            kwargs={"ocioso_s": ocioso_s, "batimento": _bater(ctx, "trabalhador:ia")},
+            kwargs={"ocioso_s": ocioso_s, "batimento": _bater(ctx, "trabalhador:ia"), "workers": ia_workers},
             name="fila-ia",
             daemon=True,
         ),
@@ -111,4 +112,5 @@ def executar(
             raise RuntimeError(f"laço(s) do trabalhador encerrado(s): {', '.join(mortos)}")
         parar.wait(1.0)
     for t in threads:
-        t.join(timeout=10)
+        # a fila `ia` já limita a própria espera (maior timeout em curso + folga) antes de soltar a trava
+        t.join(timeout=None if t.name == "fila-ia" else 10)

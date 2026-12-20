@@ -261,3 +261,10 @@ Regras para todas as tarefas:
 | T10 | D002-03 | Só se o OCR entrar |
 | T12 | D002-01, D002-02 | Suposições; não bloqueiam |
 | T14 | D002-15 | Só se o trecho virar obrigatório |
+
+## Nota (20/12/2026) — lote pelo gateway
+
+Fora das tarefas T01–T18: modo servidor do adaptador `local` (gateway LiteLLM), workers da fila `ia`, 429 adiado e
+`painel ia verificar` com sonda de `json_schema`. Mudanças de comportamento no modo arquivo e o conflito com P6
+("um por vez") estão na nota de 20/12/2026 do `plan.md`. Testes: `tests/integracao/test_ia_lote_gateway.py`,
+`tests/unidade/test_ia_configuracao.py`.

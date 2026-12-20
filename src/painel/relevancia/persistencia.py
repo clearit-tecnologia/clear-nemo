@@ -105,6 +105,18 @@ def trechos_de(con: psycopg.Connection, avaliacao_id: str) -> list[tuple[str, st
     ]
 
 
+def _classificacao_mais_nova(con: psycopg.Connection, vigente: Any, nova: str | None) -> bool:
+    """A classificação da avaliação vigente tem número maior que a da avaliação a gravar (mesmo item)?"""
+    if vigente is None or nova is None or str(vigente) == str(nova):
+        return False
+    linhas = con.execute(
+        "SELECT id::text AS id, numero FROM classificacao.classificacao WHERE id = ANY(%s::uuid[])",
+        ([str(vigente), str(nova)],),
+    ).fetchall()
+    numeros = {r["id"]: r["numero"] for r in linhas}
+    return numeros.get(str(vigente), 0) > numeros.get(str(nova), 0) > 0
+
+
 def gravar(con: psycopg.Connection, a: NovaAvaliacao) -> Gravada:
     """Grava na transação de quem chamou."""
     if not a.motivos:
@@ -122,6 +134,15 @@ def gravar(con: psycopg.Connection, a: NovaAvaliacao) -> Gravada:
         log.warning(
             "avaliação automática não grava por cima de decisão humana",
             extra={"item": a.item_id, "numero_humano": ultima["numero"], "gatilho": a.gatilho},
+        )
+        return Gravada(str(ultima["id"]), ultima["numero"], gravou=False, publicou=False)
+    if ultima is not None and a.camada != "humano" and _classificacao_mais_nova(con, ultima["classificacao_id"],
+                                                                               a.classificacao_id):  # fmt: skip
+        # Fila `ia` com vários workers (ou nova tentativa atrasada): avaliação de uma classificação mais antiga
+        # chegou depois da de uma mais nova; não grava por cima (a trava por item acima serializa a decisão).
+        log.warning(
+            "avaliação automática de classificação antiga descartada; já há avaliação de classificação mais nova",
+            extra={"item": a.item_id, "numero_vigente": ultima["numero"], "gatilho": a.gatilho},
         )
         return Gravada(str(ultima["id"]), ultima["numero"], gravou=False, publicou=False)
     numero = (ultima["numero"] + 1) if ultima else 1
