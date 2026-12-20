@@ -2,12 +2,12 @@
 versao_formato: 1
 nova_tentativa_temperatura: 0.3
 tarefas:
-  # 20/12/2026: saídas ampliadas para o Qwen3.5 do GX10, que formata o JSON com quebras e indentação (400 cortava)
+  # 20/12/2026: saídas ampliadas para o Qwen3.5 do GX10, que formata o JSON com quebras e indentação (400 e 1000 cortavam: listas de datas/temas sem limite no schema v1)
   classificacao:
     prompt: {nome: classificacao, versao: 1}
     schema: {nome: classificacao, versao: 1}
     max_tokens_entrada: 2500   # janela: título, ementa, início e janelas em torno de vigor/vigência/produção/homologação
-    max_tokens_saida: 1000
+    max_tokens_saida: 2500
     timeout_s: 240
     max_tentativas: 3
     prioridade: 40
@@ -16,7 +16,7 @@ tarefas:
     prompt: {nome: relevancia, versao: 1}
     schema: {nome: relevancia, versao: 1}
     max_tokens_entrada: 2500
-    max_tokens_saida: 1000
+    max_tokens_saida: 2500
     timeout_s: 180
     max_tentativas: 3
     prioridade: 30               # oficiais; linha de base sobe para 90 pela regra geral da fila
