@@ -3,7 +3,9 @@
 Fluxo por evento da coleta:
 - `documento_nova_versao` → `extrair` (geral) → `classificar_regras` (geral) → `classificar_llm` (ia) só se
   faltar algo e o item for oficial → se NT de fonte do escopo: `diff_nt` (geral). Versão de documento que é
-  o texto compilado por capítulo (Planalto) não é extraída inteira: os capítulos alterados já viram itens.
+  o texto compilado por capítulo (Planalto) não é extraída inteira: os capítulos alterados já viram itens, e cada
+  capítulo cujo conteúdo (rótulo + hash) ainda não tem extração é extraído só para a base do chatbot
+  (`so_indexar`, no item do documento: sem classificação, sem item, sem alerta; linha de base incluída).
 - `item_criado` sem documento (manchete, proposição, versão da Calculadora, página sem anexo) → `classificar_regras`.
 - `capitulo_alterado` → `extrair` do texto do capítulo → `classificar_regras`.
 - `tabela_nova_versao` → `classificar_regras` (+ `diff_tabela` se houver versão anterior).
@@ -71,8 +73,115 @@ TIPOS_CONSUMIDOS = [
 
 def timeout_extrair(ctx) -> int:
     """Prazo do trabalho `extrair` cobre o pior caso do PDF com OCR (revisões de 26/11)."""
-    lim = ctx.servicos.get("limites_pdf", LIMITES_PDF_PADRAO)
+    return _timeout_limites(ctx.servicos.get("limites_pdf", LIMITES_PDF_PADRAO))
+
+
+def _timeout_limites(lim: LimitesPdf) -> int:
     return int(lim.timeout_s + lim.ocr_max_paginas * lim.ocr_timeout_pagina_s + 120)
+
+
+# Capítulos de uma versão do texto compilado ainda sem extração do mesmo conteúdo. Equivalência igual à da visão
+# `chatbot.trecho_buscavel` (0031): mesmo documento, mesmo rótulo e mesmo `hash_normalizado`. Capítulo com item
+# `alteracao_capitulo` fica com o fluxo `capitulo_alterado` (extrai e classifica no item da alteração).
+SQL_CAPITULOS_SEM_EXTRACAO = """
+SELECT cv.id, d.item_id::text AS item_id
+  FROM coleta.capitulo_versao cv
+  JOIN coleta.documento_versao dv ON dv.id = cv.documento_versao_id
+  JOIN coleta.documento d ON d.id = dv.documento_id
+ WHERE cv.documento_versao_id = %(dv)s
+   AND NOT EXISTS (SELECT 1 FROM coleta.item_capitulo ic WHERE ic.capitulo_novo_id = cv.id)
+   AND NOT EXISTS (SELECT 1 FROM classificacao.extracao e
+                     JOIN coleta.capitulo_versao c2 ON c2.id = e.capitulo_versao_id
+                     JOIN coleta.documento_versao d2 ON d2.id = c2.documento_versao_id
+                    WHERE e.resultado = 'sucesso' AND e.texto_sha256 IS NOT NULL
+                      AND d2.documento_id = dv.documento_id AND c2.rotulo = cv.rotulo
+                      AND c2.hash_normalizado = cv.hash_normalizado)
+ ORDER BY cv.ordem"""
+
+
+def enfileirar_capitulos_sem_extracao(
+    con,
+    *,
+    documento_versao_id: int,
+    agora,
+    timeout_s: int,
+    linha_de_base: bool,
+    evento_id: int | None = None,
+) -> tuple[int, int]:
+    """Enfileira `extrair` (só indexação) para os capítulos da versão sem extração equivalente.
+
+    Chave por capítulo (`extrair:capbase:<capitulo_versao_id>`): evento reentregue ou reprocessamento não cria
+    outro trabalho. Devolve (capítulos pendentes, trabalhos novos)."""
+    pendentes = con.execute(SQL_CAPITULOS_SEM_EXTRACAO, {"dv": documento_versao_id}).fetchall()
+    novos = 0
+    for c in pendentes:
+        criado = fila.enfileirar(
+            con,
+            fila="geral",
+            tipo="classificacao.extrair",
+            chave=f"extrair:capbase:{c['id']}",
+            payload={"item_id": c["item_id"], "capitulo_versao_id": c["id"], "so_indexar": True},
+            prioridade=PRIORIDADE_GERAL,
+            agora=agora,
+            linha_de_base=linha_de_base,
+            evento_origem_id=evento_id,
+            timeout_s=timeout_s,
+        )
+        novos += criado is not None
+    return len(pendentes), novos
+
+
+def reprocessar_capitulos(
+    con: psycopg.Connection, *, ator: str, justificativa: str, agora, fonte: str | None = None
+) -> list[dict[str, Any]]:
+    """Enfileira a extração (só indexação) dos capítulos sem extração na ÚLTIMA versão de cada texto compilado
+    (`painel classificacao reprocessar-capitulos`). Para bases coletadas antes desta regra: a linha de base da LC 214
+    ficou sem capítulos no chatbot. Idempotente (mesmas chaves do consumidor); auditado. Não cria item nem alerta.
+    Devolve, por versão: documento_versao_id, numero, capitulos_pendentes, trabalhos_novos."""
+    from painel.nucleo import auditoria
+
+    if not justificativa or not justificativa.strip():
+        raise ValueError("Reprocessar capítulos exige justificativa")
+    resumo: list[dict[str, Any]] = []
+    with con.transaction():
+        versoes = con.execute(
+            """SELECT DISTINCT ON (dv.documento_id) dv.id, dv.numero, dv.documento_id
+                 FROM coleta.documento_versao dv JOIN coleta.documento d ON d.id = dv.documento_id
+                WHERE EXISTS (SELECT 1 FROM coleta.capitulo_versao c WHERE c.documento_versao_id = dv.id)
+                  AND (%(fonte)s::text IS NULL OR EXISTS (SELECT 1 FROM coleta.ocorrencia o
+                                                           WHERE o.item_id = d.item_id AND o.fonte_codigo = %(fonte)s))
+                ORDER BY dv.documento_id, dv.numero DESC""",
+            {"fonte": fonte},
+        ).fetchall()
+        if fonte is not None and not versoes:
+            raise ValueError(f"Nenhum texto compilado por capítulo coletado da fonte {fonte}")
+        for v in versoes:
+            pendentes, novos = enfileirar_capitulos_sem_extracao(
+                con,
+                documento_versao_id=v["id"],
+                agora=agora,
+                timeout_s=_timeout_limites(LIMITES_PDF_PADRAO),
+                linha_de_base=True,
+            )
+            resumo.append(
+                {"documento_versao_id": v["id"], "numero": v["numero"], "capitulos_pendentes": pendentes,
+                 "trabalhos_novos": novos}
+            )  # fmt: skip
+        auditoria.registrar(
+            con,
+            ator=ator,
+            tipo_ator="pessoa",
+            entidade="classificacao.extracao",
+            entidade_id=fonte or "*",
+            operacao="reprocessar_capitulos",
+            antes=None,
+            depois={"versoes": resumo},
+            justificativa=justificativa,
+            origem="cli",
+        )
+    log.info("capítulos reprocessados para a base do chatbot",
+             extra={"versoes": len(resumo), "trabalhos_novos": sum(r["trabalhos_novos"] for r in resumo)})  # fmt: skip
+    return resumo
 
 
 def _enfileirar(
@@ -118,7 +227,15 @@ def tratar_evento(con: psycopg.Connection, evento: dict[str, Any], ctx: fila.Con
                 linha_de_base=p.get("linha_de_base", False),
                 evento_id=eid,
             )
-            return "texto compilado: só regras"
+            _, novos = enfileirar_capitulos_sem_extracao(
+                con,
+                documento_versao_id=p["documento_versao_id"],
+                agora=ctx.relogio.agora(),
+                timeout_s=timeout_extrair(ctx),
+                linha_de_base=p.get("linha_de_base", False),
+                evento_id=eid,
+            )
+            return f"texto compilado: só regras; {novos} capítulo(s) para a base do chatbot"
         _enfileirar(
             con,
             ctx,
@@ -230,8 +347,12 @@ def tarefa_extrair(ctx: fila.ContextoTrabalho, t: fila.Trabalho):
     if res.tipo_falha in ("limite_excedido", "erro_interno") and t.tentativas < t.max_tentativas:
         raise fila.FalhaTemporaria("erro_interno", res.detalhe or "limite excedido na extração")
 
+    so_indexar = bool(p.get("so_indexar"))
+
     def gravar(con: psycopg.Connection) -> None:
         arm = ctx.servicos["armazenamento"]
+        if so_indexar and _capitulo_ja_extraido(con, p["capitulo_versao_id"]):
+            return  # mesmo conteúdo já extraído por outro trabalho (corrida entre versões): não duplica trechos
         texto_sha = None
         if res.ok:
             corpo = {
@@ -261,8 +382,10 @@ def tarefa_extrair(ctx: fila.ContextoTrabalho, t: fila.Trabalho):
                 sum(len(pg.texto) for pg in res.paginas),
             ),
         ).fetchone()
-        if eid is None:
-            return  # já extraído por esta versão do extrator (idempotente)
+        if eid is None:  # já extraído por esta versão do extrator (idempotente)
+            if p.get("capitulo_versao_id") and not so_indexar:
+                _classificar_com_extracao_existente(con, ctx, t, p["item_id"], p["capitulo_versao_id"])
+            return
         if res.ok:
             eventos.publicar(
                 con,
@@ -277,6 +400,8 @@ def tarefa_extrair(ctx: fila.ContextoTrabalho, t: fila.Trabalho):
                 ),
                 origem=persistencia.ORIGEM_EVENTO,
             )
+            if so_indexar:
+                return  # capítulo só para a base do chatbot: sem classificação (nem relevância, item ou alerta)
             fila.enfileirar(
                 con,
                 fila="geral",
@@ -300,6 +425,47 @@ def tarefa_extrair(ctx: fila.ContextoTrabalho, t: fila.Trabalho):
     return gravar
 
 
+def _capitulo_ja_extraido(con, capitulo_versao_id: int) -> bool:
+    """Há extração com sucesso de capítulo equivalente (mesmo documento, rótulo e hash)?"""
+    return (
+        con.execute(
+            """SELECT 1 FROM coleta.capitulo_versao cv
+                 JOIN coleta.documento_versao dv ON dv.id = cv.documento_versao_id
+                WHERE cv.id = %s
+                  AND EXISTS (SELECT 1 FROM classificacao.extracao e
+                                JOIN coleta.capitulo_versao c2 ON c2.id = e.capitulo_versao_id
+                                JOIN coleta.documento_versao d2 ON d2.id = c2.documento_versao_id
+                               WHERE e.resultado = 'sucesso' AND e.texto_sha256 IS NOT NULL
+                                 AND d2.documento_id = dv.documento_id AND c2.rotulo = cv.rotulo
+                                 AND c2.hash_normalizado = cv.hash_normalizado)""",
+            (capitulo_versao_id,),
+        ).fetchone()
+        is not None
+    )
+
+
+def _classificar_com_extracao_existente(con, ctx, t: fila.Trabalho, item_id: str, capitulo_versao_id: int) -> None:
+    """Capítulo já extraído por outro item (ex.: capítulo removido, extraído antes na linha de base no item do
+    documento): o item da alteração é classificado com essa extração, em vez de ficar sem classificação."""
+    e = con.execute(
+        """SELECT id, item_id::text FROM classificacao.extracao
+            WHERE capitulo_versao_id = %s AND resultado = 'sucesso' ORDER BY id DESC LIMIT 1""",
+        (capitulo_versao_id,),
+    ).fetchone()
+    if e is None or e["item_id"] == item_id:
+        return  # reexecução do próprio trabalho: a classificação já foi enfileirada na primeira vez
+    fila.enfileirar(
+        con,
+        fila="geral",
+        tipo="classificacao.classificar_regras",
+        chave=f"regras:{item_id}:ext:{e['id']}",
+        payload={"item_id": item_id, "extracao_id": e["id"]},
+        prioridade=PRIORIDADE_GERAL,
+        agora=ctx.relogio.agora(),
+        linha_de_base=t.linha_de_base,
+    )
+
+
 # ---- classificar por regras -------------------------------------------------------------------
 
 
@@ -315,11 +481,7 @@ def carregar_item(
         (item_id,),
     ).fetchone()
     if extracao_id is None:
-        e = con.execute(
-            """SELECT id, texto_sha256 FROM classificacao.extracao WHERE item_id = %s AND resultado = 'sucesso'
-                           ORDER BY id DESC LIMIT 1""",
-            (item_id,),
-        ).fetchone()
+        e = persistencia.extracao_do_item(con, item_id)
     else:
         e = con.execute("SELECT id, texto_sha256 FROM classificacao.extracao WHERE id = %s", (extracao_id,)).fetchone()
     paginas: tuple[str, ...] = ()

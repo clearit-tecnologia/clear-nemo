@@ -49,11 +49,7 @@ class DataInformada:
 def texto_do_item(con: psycopg.Connection, armazenamento: Armazenamento, item_id: str) -> str:
     import json
 
-    ext = con.execute(
-        """SELECT texto_sha256 FROM classificacao.extracao WHERE item_id = %s AND resultado = 'sucesso'
-           ORDER BY id DESC LIMIT 1""",
-        (item_id,),
-    ).fetchone()
+    ext = persistencia.extracao_do_item(con, item_id)
     partes = []
     if ext:
         dados = json.loads(armazenamento.abrir(ext["texto_sha256"]))

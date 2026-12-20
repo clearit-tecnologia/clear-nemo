@@ -263,11 +263,9 @@ def _conferir_evidencia(
         )
     if len(ntexto.normalizar_para_comparacao(trecho)) < 8:
         raise EvidenciaInvalida("O trecho da evidência é curto demais para provar algo (mínimo de 8 caracteres).")
-    ext = con.execute(
-        """SELECT texto_sha256 FROM classificacao.extracao WHERE item_id = %s AND resultado = 'sucesso'
-           ORDER BY id DESC LIMIT 1""",
-        (str(item_id),),
-    ).fetchone()
+    from painel.classificacao.persistencia import extracao_do_item
+
+    ext = extracao_do_item(con, str(item_id))
     if ext is None:
         return "sem_extracao"  # D003-11: aceito com marca e destaque na tela
     dados = json.loads(armazenamento.abrir(ext["texto_sha256"]))

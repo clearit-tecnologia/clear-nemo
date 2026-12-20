@@ -910,6 +910,28 @@ def _cmd_ia_verificar(args: argparse.Namespace) -> int:
     return 0 if ok else 1
 
 
+def _cmd_classificacao_reprocessar_capitulos(args: argparse.Namespace) -> int:
+    from painel.classificacao import tarefas
+    from painel.nucleo import banco, tempo
+
+    with banco.conectar(_url_banco()) as con:
+        resumo = tarefas.reprocessar_capitulos(
+            con,
+            ator=args.ator,
+            justificativa=args.justificativa,
+            agora=tempo.RelogioSistema().agora(),
+            fonte=args.fonte,
+        )
+    for r in resumo:
+        print(
+            f"Versão {r['numero']} (documento_versao {r['documento_versao_id']}): {r['capitulos_pendentes']} "
+            f"capítulo(s) sem extração; {r['trabalhos_novos']} trabalho(s) novo(s)."
+        )
+    if not resumo:
+        print("Nenhum texto compilado por capítulo coletado.")
+    return 0
+
+
 def _cmd_chatbot_revetorizar(args: argparse.Namespace) -> int:
     """Enfileira `chatbot.vetorizar` para os trechos sem vetor na geração atual (troca do modelo de embeddings).
     Idempotente: a chave inclui a geração."""
@@ -1029,6 +1051,14 @@ def construir_parser() -> argparse.ArgumentParser:
     cor.add_argument("--trecho", help="trecho literal da norma que contém a data (obrigatório com --data)")
     cor.add_argument("--observacao")
     cor.set_defaults(func=_cmd_classificacao_corrigir)
+    rpc = cl.add_parser(
+        "reprocessar-capitulos",
+        help="extrai para o chatbot os capítulos do texto compilado ainda sem extração (idempotente; sem alertas)",
+    )
+    rpc.add_argument("--fonte", help="só os textos compilados desta fonte (ex.: planalto-lc214)")
+    rpc.add_argument("--ator", required=True)
+    rpc.add_argument("--justificativa", required=True)
+    rpc.set_defaults(func=_cmd_classificacao_reprocessar_capitulos)
 
     ref = sub.add_parser("referencia", help="tabelas de referência e semente (spec 003)").add_subparsers(
         dest="acao", required=True

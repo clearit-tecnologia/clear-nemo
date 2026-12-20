@@ -51,6 +51,23 @@ class NovaClassificacao:
     datas_humanas: list[tuple[str, date, str, str | None]] = field(default_factory=list)  # tipo, data, trecho, obs
 
 
+def extracao_do_item(con: psycopg.Connection, item_id: str) -> dict | None:
+    """Extração com sucesso mais recente que é o texto do PRÓPRIO item (id, texto_sha256).
+
+    Capítulos do texto compilado (LC 214) extraídos só para a base do chatbot ficam no item do documento, mas não
+    são o texto dele: o documento inteiro não é extraído. Para item `alteracao_capitulo`, vale a extração do seu
+    capítulo, mesmo que ela tenha sido feita antes, na linha de base, no item do documento (capítulo removido)."""
+    return con.execute(
+        """SELECT e.id, e.texto_sha256 FROM classificacao.extracao e
+            WHERE e.resultado = 'sucesso'
+              AND ((e.item_id = %(item)s AND e.capitulo_versao_id IS NULL)
+                   OR e.capitulo_versao_id = (SELECT coalesce(ic.capitulo_novo_id, ic.capitulo_anterior_id)
+                                                FROM coleta.item_capitulo ic WHERE ic.item_id = %(item)s))
+            ORDER BY e.id DESC LIMIT 1""",
+        {"item": str(item_id)},
+    ).fetchone()
+
+
 def _origem(a: Atributo) -> str:
     if a.regra.startswith("llm"):
         return "llm"
