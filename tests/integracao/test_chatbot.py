@@ -135,7 +135,7 @@ def test_ca03_citacao_invalida_vira_nao_sei(semeado):
     cfg = chatbot.carregar()
 
     def gerador_mentiroso(trechos, lexemas):
-        return '{"tipo": "resposta", "frases": [{"texto": "Vale para tudo.", "citacoes": [9]}]}'
+        return '{"frases": [{"texto": "Vale para tudo.", "citacoes": [9]}], "tipo": "resposta"}'
 
     with _con(semeado) as con:
         dep = resposta.Dependencias(con, arm, tempo.RelogioSistema(), "demo", cfg, carregar_tarefas(),
@@ -235,7 +235,7 @@ def test_historico_proprio_para_todas_e_global_so_administradora(semeado):
         linha = proprio.linhas[0]
         assert linha["fontes"] and all("trecho" not in f for f in linha["fontes"])
         assert {f["n"] for f in linha["fontes"]} >= {n for fr in linha["frases"] for n in fr["citacoes"]}
-        assert linha["config_sha256"] == chatbot.carregar().sha256 and linha["prompt_versao"] == 2
+        assert linha["config_sha256"] == chatbot.carregar().sha256 and linha["prompt_versao"] == 3
         assert persistencia.historico(con, escopo="global").escopo == "global"
 
 
@@ -314,7 +314,7 @@ def _responder(con, arm, pergunta: str, ator: str = "teste", **extra) -> respost
     return resposta.responder(dep, pergunta, persistencia.Autor("semente", ator, "Teste", "administradora"))
 
 
-def test_prompt_v2_registrado_com_v1_intacta(semeado):
+def test_prompt_v3_e_schema_v2_registrados_com_anteriores_intactas(semeado):
     c = _cliente(semeado)
     assert _perguntar(c, "Como funciona o split payment?").status_code == 200
     with _con(semeado) as con:
@@ -322,13 +322,19 @@ def test_prompt_v2_registrado_com_v1_intacta(semeado):
             """SELECT a.versao FROM nucleo.ia_chamada c JOIN nucleo.ia_artefato a ON a.id = c.prompt_id
                 WHERE c.tarefa = 'chat_resposta' ORDER BY c.id DESC LIMIT 1"""
         ).fetchone()
+        schema = con.execute(
+            """SELECT a.versao FROM nucleo.ia_chamada c JOIN nucleo.ia_artefato a ON a.id = c.schema_id
+                WHERE c.tarefa = 'chat_resposta' ORDER BY c.id DESC LIMIT 1"""
+        ).fetchone()
         linhas = con.execute(
-            "SELECT versao, sha256 FROM nucleo.ia_artefato WHERE tipo = 'prompt' AND nome = 'chat_resposta'"
+            "SELECT tipo, versao, sha256 FROM nucleo.ia_artefato WHERE nome = 'chat_resposta'"
         ).fetchall()
-    registrados = {r["versao"]: r["sha256"] for r in linhas}
-    assert usado["versao"] == 2 and set(registrados) == {1, 2}
-    pasta = RECURSOS_IA / "prompts" / "chat_resposta"
-    assert registrados == {n: hashlib.sha256((pasta / f"v{n}.txt").read_bytes()).hexdigest() for n in (1, 2)}
+    registrados = {(r["tipo"], r["versao"]): r["sha256"] for r in linhas}
+    assert (usado["versao"], schema["versao"]) == (3, 2)
+    assert set(registrados) == {("prompt", 1), ("prompt", 2), ("prompt", 3), ("schema", 1), ("schema", 2)}
+    esperado = {("prompt", n): RECURSOS_IA / "prompts" / "chat_resposta" / f"v{n}.txt" for n in (1, 2, 3)}
+    esperado |= {("schema", n): RECURSOS_IA / "schemas" / "chat_resposta" / f"v{n}.json" for n in (1, 2)}
+    assert registrados == {k: hashlib.sha256(a.read_bytes()).hexdigest() for k, a in esperado.items()}
 
 
 # ---- CA007-16 e CA007-01: só a versão vigente é citada, com versão, hash, link e captura -----------------------

@@ -9,6 +9,11 @@ demo 01/12: implementado em modo demonstração (ver adendo do plano)
 > → `/app/chat?historico=1` (mantém `escopo`); o `POST /chat` saiu. Resposta gravada por id:
 > `GET /api/chat/perguntas/{id}` (só a dona).
 
+> Nota (20/12/2026): `chat_resposta` passa a prompt v3 + schema v2 (`config/ia.yaml`): `frases` antes de `tipo` (o
+> modelo escreve e só depois decide) e regra de responder quando qualquer trecho tratar do assunto, mesmo em parte,
+> ignorando trechos irrelevantes; resultados (`respondida`, `sem_base_modelo`, substituídas) sem mudança.
+> PRESUMIDO(fis-d007-prompt-v3), aguardando validação do fiscal.
+
 **Pré-requisito:** nenhuma tarefa começa antes da aprovação da spec 007 e do plano 007. As
 dependências de outros planos estão na coluna "Depende de / bloqueio" de cada tarefa.
 

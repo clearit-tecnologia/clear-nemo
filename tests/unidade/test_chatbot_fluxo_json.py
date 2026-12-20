@@ -8,12 +8,12 @@ import pytest
 
 from painel.chatbot.fluxo_json import LeitorFrases
 
-SAIDA = {
-    "tipo": "resposta",
+SAIDA = {  # ordem do schema v2: frases antes da decisão
     "frases": [
         {"texto": 'Com aspas "x", colchetes [1] e chaves {y}.', "citacoes": [1]},
         {"texto": "Segunda frase \\ com barra.", "citacoes": [2, 3]},
     ],
+    "tipo": "resposta",
 }
 
 
@@ -46,3 +46,27 @@ def test_chaves_aninhadas_fora_de_frases_sao_ignoradas():
     leitor = LeitorFrases()
     texto = '{"extra": {"frases": [{"texto": "não"}]}, "tipo": "resposta", "frases": []}'
     assert leitor.alimentar(texto) == [] and leitor.tipo == "resposta"
+
+
+@pytest.mark.parametrize("passo", [1, 3, 7])
+def test_schema_v2_frases_saem_antes_do_tipo(passo):
+    """Schema v2: as frases são emitidas enquanto `tipo` ainda não foi lido; a decisão chega só no fim."""
+    texto = json.dumps(SAIDA, ensure_ascii=False, indent=2)  # o Qwen formata com quebras e indentação
+    leitor, tipos_ao_emitir = LeitorFrases(), []
+    for i in range(0, len(texto), passo):
+        for _ in leitor.alimentar(texto[i : i + passo]):
+            tipos_ao_emitir.append(leitor.tipo)
+    assert tipos_ao_emitir == [None, None] and leitor.tipo == "resposta"
+
+
+def test_sem_base_com_frases_vazias():
+    leitor = LeitorFrases()
+    assert leitor.alimentar('{"frases": [], "tipo": "sem_base"}') == [] and leitor.tipo == "sem_base"
+
+
+def test_ordem_da_v1_continua_lida():
+    leitor = LeitorFrases()
+    assert leitor.alimentar('{"tipo": "resposta", "frases": [{"texto": "a", "citacoes": [1]}]}') == [
+        {"texto": "a", "citacoes": [1]}
+    ]
+    assert leitor.tipo == "resposta"

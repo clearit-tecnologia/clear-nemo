@@ -93,6 +93,13 @@ if _CFG.privacidade.mascarar_dv_invalido:
         "O chatbot mascara qualquer número no formato de CPF ou CNPJ, mesmo com dígito verificador errado.",
     )
 
+# PRESUMIDO(fis-d007-prompt-v3): prompt chat_resposta v3 responde se algum trecho trata do assunto, mesmo em parte
+presumidos.registrar(
+    "fis-d007-prompt-v3",
+    "O chatbot responde sempre que algum trecho encontrado tratar do assunto, mesmo que responda só parte da "
+    "pergunta, citando apenas o que o trecho diz; a mensagem de sem base fica para quando nenhum trecho trata do "
+    "assunto.",
+)
 # PRESUMIDO(fis-d007-09-ativa): "uma pergunta por usuária" conta a que aguarda e a que está em geração
 presumidos.registrar(
     "fis-d007-09-ativa",

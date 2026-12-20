@@ -1,9 +1,10 @@
 """Leitura incremental da saída `chat_resposta` em streaming (spec 007 §5.3; CA007-07). Módulo puro.
 
-O LLM gera `{"tipo": "...", "frases": [{"texto": "...", "citacoes": [n]}, ...]}` aos pedaços. `LeitorFrases.alimentar`
-recebe cada pedaço e devolve os objetos de `frases[]` que acabaram de fechar, na ordem, para serem validados
-(`resposta.validar_frase`) e mostrados antes do fim da geração. Objeto que não é JSON válido vem como `None` (a
-resposta inteira será substituída no fim). O valor de `tipo` no nível de cima fica em `tipo` assim que é lido.
+O LLM gera `{"frases": [{"texto": "...", "citacoes": [n]}, ...], "tipo": "..."}` (schema v2: frases antes da
+decisão) aos pedaços. `LeitorFrases.alimentar` recebe cada pedaço e devolve os objetos de `frases[]` que acabaram de
+fechar, na ordem, para serem validados (`resposta.validar_frase`) e mostrados antes do fim da geração. Objeto que não
+é JSON válido vem como `None` (a resposta inteira será substituída no fim). O valor de `tipo` no nível de cima fica em
+`tipo` assim que é lido; a leitura não depende da ordem das chaves (saídas da v1, com `tipo` antes, também servem).
 
 Não valida o resto do documento: no fim, o texto completo passa pelo `SaidaChat` (pydantic) e pela validação completa,
 que é a que vale.

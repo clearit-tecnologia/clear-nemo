@@ -1,0 +1,55 @@
+{
+  "$defs": {
+    "FraseChat": {
+      "additionalProperties": false,
+      "properties": {
+        "texto": {
+          "maxLength": 600,
+          "minLength": 1,
+          "title": "Texto",
+          "type": "string"
+        },
+        "citacoes": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 4,
+          "minItems": 1,
+          "title": "Citacoes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "texto",
+        "citacoes"
+      ],
+      "title": "FraseChat",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "frases": {
+      "items": {
+        "$ref": "#/$defs/FraseChat"
+      },
+      "maxItems": 12,
+      "title": "Frases",
+      "type": "array"
+    },
+    "tipo": {
+      "enum": [
+        "resposta",
+        "sem_base"
+      ],
+      "title": "Tipo",
+      "type": "string"
+    }
+  },
+  "required": [
+    "frases",
+    "tipo"
+  ],
+  "title": "SaidaChat",
+  "type": "object"
+}

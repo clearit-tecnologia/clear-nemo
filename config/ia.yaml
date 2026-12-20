@@ -41,10 +41,14 @@ tarefas:
     # formal da diretoria e contrato de retenção zero; sem contingência externa automática (D005-01).
     adaptador_externo: false
   chat_resposta:               # plano 007 §7.2; interativo (não passa por nucleo.trabalho); regras em config/chatbot.yaml
-    prompt: {nome: chat_resposta, versao: 2}  # v2 (18/12/2026): Nemo, versão vigente, diagnóstico rotulado, máscaras
-    schema: {nome: chat_resposta, versao: 1}
+    # v2 (18/12/2026): Nemo, versão vigente, diagnóstico rotulado, máscaras. v3 + schema v2 (20/12/2026): o modelo
+    # recusava demais (decidia `tipo` antes de escrever); agora escreve as frases e decide depois, responde quando
+    # qualquer trecho tratar do assunto (mesmo em parte) e ignora trechos irrelevantes.
+    # PRESUMIDO(fis-d007-prompt-v3): "responder mesmo em parte" aguarda validação do fiscal.
+    prompt: {nome: chat_resposta, versao: 3}
+    schema: {nome: chat_resposta, versao: 2}  # frases antes de tipo (ordem imposta pela gramática)
     max_tokens_entrada: 2600
-    max_tokens_saida: 700
+    max_tokens_saida: 1200  # 20/12/2026: v3 escreve as frases antes de decidir; JSON indentado do Qwen3.5
     timeout_s: 180
     max_tentativas: 1            # sem nova tentativa: o uso é interativo (plano 007 §7.4)
     # Amostragem explícita (007, lote 2): o servidor da DGX não tem padrão do painel; resposta quase determinística.

@@ -44,7 +44,8 @@ LIMITE_S = 10.0
 
 
 def _saida(*frases: tuple[str, list[int]], tipo: str = "resposta") -> str:
-    return json.dumps({"tipo": tipo, "frases": [{"texto": t, "citacoes": c} for t, c in frases]}, ensure_ascii=False)
+    """Saída na ordem do schema `chat_resposta` v2: frases primeiro, decisão (`tipo`) no fim."""
+    return json.dumps({"frases": [{"texto": t, "citacoes": c} for t, c in frases], "tipo": tipo}, ensure_ascii=False)
 
 
 SAIDA_VALIDA = _saida(
@@ -500,6 +501,45 @@ def test_ia_verificar(semeado, llm, monkeypatch, capsys, logs_restaurados):
         assert "LLM do lote: FALHA" in capsys.readouterr().out
     finally:
         lote.parar()
+
+
+def test_schema_v2_pede_frases_antes_do_tipo_e_registra_prompt_v3(semeado, llm):
+    """Schema v2 (20/12/2026): o corpo enviado ao servidor pede `frases` antes de `tipo` (a gramática segue essa
+    ordem) e a resposta registrada usa o prompt v3 e o schema v2."""
+    llm.responder(RespostaLLM(texto=SAIDA_VALIDA, pedacos=40))
+    c = _cliente(semeado)
+    ev = _eventos(_fluxo(c).text)
+    assert ev[-1][2]["resultado"] == "respondida" and [n for _i, n, _d in ev].count("frase") == 3
+    corpo = next(x for x in llm.reg.corpos if "messages" in x)
+    schema = corpo["response_format"]["json_schema"]["schema"]
+    assert list(schema["properties"]) == ["frases", "tipo"] and schema["required"] == ["frases", "tipo"]
+    assert schema["$defs"]["FraseChat"]["properties"]["citacoes"]["items"]["enum"]  # especializado para 1..k
+    assert "QUALQUER trecho tratar do assunto" in corpo["messages"][0]["content"]
+    reg = _registro(semeado, ev[0][2]["pergunta_id"])
+    assert (reg["prompt_versao"], reg["schema_versao"]) == (3, 2)
+
+
+def test_frases_e_depois_sem_base_substitui_o_que_foi_mostrado(semeado, llm):
+    """O modelo escreve frases válidas e só no fim decide `sem_base`: elas aparecem e depois são substituídas pela
+    mensagem fixa (`sem_base_modelo`), como em CA007-03."""
+    llm.responder(RespostaLLM(texto=_saida(("O recolhimento ocorre na liquidação financeira.", [1]), tipo="sem_base"),
+                              pedacos=10))  # fmt: skip
+    ev = _eventos(_fluxo(_cliente(semeado)).text)
+    nomes = [n for _i, n, _d in ev]
+    assert nomes.count("frase") == 1 and nomes.index("frase") < nomes.index("substituir") < nomes.index("fim")
+    sub = next(d for _i, n, d in ev if n == "substituir")
+    assert sub == {"resultado": "sem_base_modelo", "mensagens_fixas": [chatbot.carregar().mensagens.sem_base]}
+    assert ev[-1][2]["resultado"] == "sem_base_modelo" and ev[-1][2]["resposta"]["frases"] == []
+
+
+def test_sem_base_com_frases_vazias_nao_mostra_nada(semeado, llm):
+    llm.responder(RespostaLLM(texto=_saida(tipo="sem_base"), pedacos=3))
+    ev = _eventos(_fluxo(_cliente(semeado)).text)
+    nomes = [n for _i, n, _d in ev]
+    assert "frase" not in nomes and "substituir" not in nomes
+    fim = ev[-1][2]
+    assert fim["resultado"] == "sem_base_modelo" and fim["resposta"]["frases"] == []
+    assert fim["resposta"]["mensagens_fixas"] == [chatbot.carregar().mensagens.sem_base]
 
 
 # ---- CA007-17: servidor de IA real (só com PAINEL_CHAT_LLM_URL; fora da suíte padrão) ------------------------------

@@ -73,7 +73,11 @@ Resultado = Literal[
 ]
 
 
-# ---- saída do modelo (schema chat_resposta v1) -----------------------------------------------------------------
+# ---- saída do modelo (schema chat_resposta v2) -----------------------------------------------------------------
+# v2 (20/12/2026): `frases` antes de `tipo`. Com a gramática, o modelo segue a ordem do schema; na v1 ele decidia
+# `sem_base` antes de ler os trechos e recusava demais (homologação no gateway). Agora escreve as frases e decide
+# depois. Mesmos limites da v1 e mesmo significado de `tipo` (frases mostradas e depois `sem_base` → substituídas).
+# A v1 continua em `recursos_ia` (registrada com o hash dela); o pydantic aceita as duas ordens.
 
 
 class FraseChat(BaseModel):
@@ -86,8 +90,8 @@ class FraseChat(BaseModel):
 class SaidaChat(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
-    tipo: Literal["resposta", "sem_base"]
     frases: list[FraseChat] = Field(max_length=12)
+    tipo: Literal["resposta", "sem_base"]
 
 
 def especializar(k: int) -> Callable[[dict], dict]:
@@ -135,8 +139,8 @@ def gerar_extrativo(trechos: list[TrechoRecuperado], lexemas: list[str]) -> str:
         if len(frases) >= FRASES_EXTRATIVAS:
             break
     if not frases:
-        return json.dumps({"tipo": "sem_base", "frases": []}, ensure_ascii=False)
-    return json.dumps({"tipo": "resposta", "frases": frases}, ensure_ascii=False)
+        return json.dumps({"frases": [], "tipo": "sem_base"}, ensure_ascii=False)
+    return json.dumps({"frases": frases, "tipo": "resposta"}, ensure_ascii=False)
 
 
 # ---- validação pós-resposta (plano 007 §7.4) ----------------------------------------------------------------------
@@ -685,6 +689,8 @@ def _gerar(
     try:
         for pedaco in fluxo.pedacos():
             for obj in leitor.alimentar(pedaco):
+                # schema v2: `tipo` vem depois das frases, então quase sempre chega aqui como None; um `sem_base`
+                # dado depois de frases já mostradas é tratado no fim (`validar` → evento `substituir`)
                 if invalida or leitor.tipo == "sem_base":
                     continue
                 v = _frase_do_fluxo(obj, trechos)

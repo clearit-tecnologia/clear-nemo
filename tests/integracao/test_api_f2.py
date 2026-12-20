@@ -511,7 +511,7 @@ def test_chat_mascara_cpf_e_historico_proprio_ou_global(semeado):
     perguntas = [x.pergunta for x in glob.linhas]
     assert {"O cliente [CPF] entra no split payment?", "Quando começa o split payment do IBS?"} <= set(perguntas)
     respondida = next(x for x in glob.linhas if x.resultado == "respondida" and x.fontes)
-    assert respondida.config_sha256 and respondida.prompt_versao in (1, 2)
+    assert respondida.config_sha256 and respondida.prompt_versao in (1, 2, 3)
     assert all("trecho" not in f for x in g.json()["linhas"] for f in x["fontes"])  # sem o texto do trecho
 
 
