@@ -14,6 +14,7 @@ import pytest
 from painel import trabalhador
 from painel.classificacao import tarefas
 from painel.coleta import executor
+from painel.dashboard import texto as dtexto
 from painel.nucleo import banco as nbanco
 from tests.integracao.classificacao_aux import contexto, processar_tudo
 from tests.integracao.coleta_aux import ambiente, consulta, fixture, fonte
@@ -164,6 +165,23 @@ def test_versao_2_com_um_capitulo_alterado_so_troca_esse(banco, lc214):
         )
         == 0
     )
+    # visualizador: o item do texto compilado abre a LEI INTEIRA da última versão, montada pelos capítulos na ordem
+    # do documento (inalterados pela extração da linha de base, o alterado pela da alteração)
+    doc_item = consulta(banco, "SELECT id::text FROM coleta.item WHERE natureza = 'documento'")[0]["id"]
+    ordem = consulta(
+        banco,
+        """SELECT cv.rotulo, cv.titulo FROM coleta.capitulo_versao cv
+             JOIN coleta.documento_versao dv ON dv.id = cv.documento_versao_id
+            WHERE dv.numero = %s ORDER BY cv.ordem""",
+        ultima,
+    )
+    with nbanco.conectar(banco.url_app) as con:
+        t = dtexto.texto_do_item(con, amb.armazenamento, doc_item)
+        assert dtexto.tem_texto(con, doc_item)
+    assert t is not None and t.origem_texto == "capitulos" and t.versao.numero == ultima
+    assert [p.rotulo for p in t.paginas] == [f"{c['rotulo']} — {c['titulo']}" for c in ordem]
+    assert [p.n for p in t.paginas] == list(range(1, len(ordem) + 1))
+    assert all(p.texto.strip() for p in t.paginas)
 
 
 def test_capitulo_removido_e_classificado_com_a_extracao_da_linha_de_base(banco, lc214):

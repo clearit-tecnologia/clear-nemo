@@ -29,7 +29,8 @@ class VersaoDocumento:
     tipo_mime: str | None
     tamanho: int | None
     href_original: str
-    texto_href: str | None = None  # visualizador do texto extraído desta versão na SPA (None: sem extração)
+    # visualizador do texto extraído desta versão na SPA (None: sem extração do documento nem lei inteira por capítulos)
+    texto_href: str | None = None
 
     @property
     def exibivel(self) -> bool:
@@ -67,11 +68,30 @@ def texto_href(item_id: str, versao_id: int | None = None) -> str:
     return f"/itens/{item_id}/texto" + (f"?versao={versao_id}" if versao_id is not None else "")
 
 
-_VERSOES = """
+# Extração com sucesso equivalente ao capítulo `cv` (do documento `dv`): a do próprio capítulo ou a de um capítulo
+# de outra versão do MESMO documento com o mesmo rótulo e o mesmo texto normalizado (capítulo inalterado não é
+# extraído de novo: `classificacao.tarefas.SQL_CAPITULOS_SEM_EXTRACAO`; a base do chatbot faz o mesmo).
+EXTRACAO_DO_CAPITULO = """
+SELECT e.id, e.texto_sha256, e.metodo, e.extrator_versao, e.criado_em
+  FROM classificacao.extracao e
+  JOIN coleta.capitulo_versao c2 ON c2.id = e.capitulo_versao_id
+  JOIN coleta.documento_versao d2 ON d2.id = c2.documento_versao_id
+ WHERE e.resultado = 'sucesso' AND e.texto_sha256 IS NOT NULL
+   AND d2.documento_id = dv.documento_id AND c2.rotulo = cv.rotulo AND c2.hash_normalizado = cv.hash_normalizado"""
+
+# A lei inteira da versão sai dos capítulos quando ela tem capítulos e TODOS têm extração equivalente
+# (`dashboard.texto`: capítulo faltando → 404; o link só aparece quando o texto abre inteiro).
+LEI_POR_CAPITULOS = f"""
+(EXISTS (SELECT 1 FROM coleta.capitulo_versao cv WHERE cv.documento_versao_id = dv.id)
+ AND NOT EXISTS (SELECT 1 FROM coleta.capitulo_versao cv
+                  WHERE cv.documento_versao_id = dv.id AND NOT EXISTS ({EXTRACAO_DO_CAPITULO})))"""
+
+_VERSOES = f"""
 SELECT dv.id AS versao_id, dv.numero, d.url, dv.sha256, dv.capturado_em, a.tipo_mime, a.tamanho, a.nome_original,
-       EXISTS (SELECT 1 FROM classificacao.extracao e
-                WHERE e.documento_versao_id = dv.id AND e.capitulo_versao_id IS NULL
-                  AND e.resultado = 'sucesso' AND e.texto_sha256 IS NOT NULL) AS tem_texto
+       (EXISTS (SELECT 1 FROM classificacao.extracao e
+                 WHERE e.documento_versao_id = dv.id AND e.capitulo_versao_id IS NULL
+                   AND e.resultado = 'sucesso' AND e.texto_sha256 IS NOT NULL)
+        OR {LEI_POR_CAPITULOS}) AS tem_texto
   FROM coleta.documento d
   JOIN coleta.documento_versao dv ON dv.documento_id = d.id
   LEFT JOIN nucleo.arquivo a ON a.sha256 = dv.sha256

@@ -1759,7 +1759,7 @@ export interface components {
             sugestao_ia: components["schemas"]["SugestaoIA"] | null;
             /**
              * Texto Href
-             * @description Visualizador do texto vigente do item na SPA (`/itens/{id}/texto`); `null` sem texto extraído
+             * @description Visualizador do texto vigente do item na SPA (`/itens/{id}/texto`); `null` sem texto extraído. No texto compilado extraído só por capítulos, aparece quando todos os capítulos da versão vigente têm texto
              */
             texto_href: string | null;
             /** Trechos Ia */
@@ -3537,6 +3537,11 @@ export interface components {
             /** N */
             n: number;
             /**
+             * Rotulo
+             * @description Só em `origem_texto='capitulos'`: rótulo e título do capítulo (ex.: `LIVRO I > TÍTULO I > CAPÍTULO I — DISPOSIÇÕES PRELIMINARES`); `null` nas demais
+             */
+            rotulo?: string | null;
+            /**
              * Texto
              * @description Texto puro extraído; a SPA mostra como texto, nunca como HTML
              */
@@ -4430,11 +4435,15 @@ export interface components {
              * @description Endereço do documento na fonte (da versão extraída)
              */
             documento_url: string | null;
-            /** Extracao Id */
+            /**
+             * Extracao Id
+             * @description Em `capitulos`, a extração mais recente entre as dos capítulos
+             */
             extracao_id: number;
             /**
              * Extraido Em
              * Format: date-time
+             * @description Em `capitulos`, a extração mais recente entre as dos capítulos
              */
             extraido_em: string;
             /** Extrator Versao */
@@ -4452,9 +4461,10 @@ export interface components {
             metodo: string;
             /**
              * Origem Texto
+             * @description `capitulos`: lei inteira do texto compilado montada pelas extrações dos capítulos da versão (item-pai sem extração do documento inteiro), uma página por capítulo, na ordem do documento
              * @enum {string}
              */
-            origem_texto: "documento" | "capitulo" | "metadados_item";
+            origem_texto: "documento" | "capitulo" | "capitulos" | "metadados_item";
             /** Paginas */
             paginas: components["schemas"]["PaginaTexto"][];
             /** Titulo */
@@ -4528,7 +4538,7 @@ export interface components {
             tamanho: number | null;
             /**
              * Texto Href
-             * @description Visualizador do texto extraído desta versão na SPA (`/itens/{id}/texto?versao={v}`); `null` quando a versão não tem texto extraído
+             * @description Visualizador do texto extraído desta versão na SPA (`/itens/{id}/texto?versao={v}`); `null` quando a versão não tem texto extraído (nem do documento inteiro, nem de todos os capítulos)
              */
             texto_href: string | null;
             /** Tipo Mime */

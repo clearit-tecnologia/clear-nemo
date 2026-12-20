@@ -303,7 +303,7 @@ class VersaoDocumento(Modelo):
     exibivel: bool = Field(description="O original abre na aba (PDF, texto, imagem); senão, baixa como arquivo")
     texto_href: str | None = Field(
         description="Visualizador do texto extraído desta versão na SPA (`/itens/{id}/texto?versao={v}`); "
-        "`null` quando a versão não tem texto extraído"
+        "`null` quando a versão não tem texto extraído (nem do documento inteiro, nem de todos os capítulos)"
     )
 
 
@@ -335,13 +335,19 @@ class DetalheItem(Modelo):
         "`item.url_fonte` continua sendo a página da fonte onde o item foi visto"
     )
     texto_href: str | None = Field(
-        description="Visualizador do texto vigente do item na SPA (`/itens/{id}/texto`); `null` sem texto extraído"
+        description="Visualizador do texto vigente do item na SPA (`/itens/{id}/texto`); `null` sem texto extraído. "
+        "No texto compilado extraído só por capítulos, aparece quando todos os capítulos da versão vigente têm texto"
     )
 
 
 class PaginaTexto(Modelo):
     n: int
     texto: str = Field(description="Texto puro extraído; a SPA mostra como texto, nunca como HTML")
+    rotulo: str | None = Field(
+        default=None,
+        description="Só em `origem_texto='capitulos'`: rótulo e título do capítulo "
+        "(ex.: `LIVRO I > TÍTULO I > CAPÍTULO I — DISPOSIÇÕES PRELIMINARES`); `null` nas demais",
+    )
 
 
 class VersaoTexto(Modelo):
@@ -365,11 +371,14 @@ class TextoItem(Modelo):
     fonte_codigo: str | None
     fonte_nome: str | None
     url_fonte: str | None = Field(description="Página da fonte onde o item foi visto")
-    extracao_id: int
-    origem_texto: Literal["documento", "capitulo", "metadados_item"]
+    extracao_id: int = Field(description="Em `capitulos`, a extração mais recente entre as dos capítulos")
+    origem_texto: Literal["documento", "capitulo", "capitulos", "metadados_item"] = Field(
+        description="`capitulos`: lei inteira do texto compilado montada pelas extrações dos capítulos da versão "
+        "(item-pai sem extração do documento inteiro), uma página por capítulo, na ordem do documento"
+    )
     metodo: str = Field(description="html | xml_inlabs | pdf_texto | pdf_ocr | texto | tabela_*")
     extrator_versao: str
-    extraido_em: datetime
+    extraido_em: datetime = Field(description="Em `capitulos`, a extração mais recente entre as dos capítulos")
     versao: VersaoTexto | None = Field(description="Versão do documento extraída; `null` em texto dos metadados")
     capitulo: CapituloTexto | None = Field(description="Capítulo do texto compilado (LC 214), quando for o caso")
     documento_url: str | None = Field(description="Endereço do documento na fonte (da versão extraída)")

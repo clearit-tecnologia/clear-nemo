@@ -2077,7 +2077,7 @@
                 "type": "null"
               }
             ],
-            "description": "Visualizador do texto vigente do item na SPA (`/itens/{id}/texto`); `null` sem texto extraído",
+            "description": "Visualizador do texto vigente do item na SPA (`/itens/{id}/texto`); `null` sem texto extraído. No texto compilado extraído só por capítulos, aparece quando todos os capítulos da versão vigente têm texto",
             "title": "Texto Href"
           },
           "trechos_ia": {
@@ -7139,6 +7139,18 @@
             "title": "N",
             "type": "integer"
           },
+          "rotulo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Só em `origem_texto='capitulos'`: rótulo e título do capítulo (ex.: `LIVRO I > TÍTULO I > CAPÍTULO I — DISPOSIÇÕES PRELIMINARES`); `null` nas demais",
+            "title": "Rotulo"
+          },
           "texto": {
             "description": "Texto puro extraído; a SPA mostra como texto, nunca como HTML",
             "title": "Texto",
@@ -9439,10 +9451,12 @@
             "title": "Documento Url"
           },
           "extracao_id": {
+            "description": "Em `capitulos`, a extração mais recente entre as dos capítulos",
             "title": "Extracao Id",
             "type": "integer"
           },
           "extraido_em": {
+            "description": "Em `capitulos`, a extração mais recente entre as dos capítulos",
             "format": "date-time",
             "title": "Extraido Em",
             "type": "string"
@@ -9483,9 +9497,11 @@
             "type": "string"
           },
           "origem_texto": {
+            "description": "`capitulos`: lei inteira do texto compilado montada pelas extrações dos capítulos da versão (item-pai sem extração do documento inteiro), uma página por capítulo, na ordem do documento",
             "enum": [
               "documento",
               "capitulo",
+              "capitulos",
               "metadados_item"
             ],
             "title": "Origem Texto",
@@ -9688,7 +9704,7 @@
                 "type": "null"
               }
             ],
-            "description": "Visualizador do texto extraído desta versão na SPA (`/itens/{id}/texto?versao={v}`); `null` quando a versão não tem texto extraído",
+            "description": "Visualizador do texto extraído desta versão na SPA (`/itens/{id}/texto?versao={v}`); `null` quando a versão não tem texto extraído (nem do documento inteiro, nem de todos os capítulos)",
             "title": "Texto Href"
           },
           "tipo_mime": {
