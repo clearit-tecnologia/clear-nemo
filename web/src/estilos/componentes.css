@@ -2035,11 +2035,85 @@ code.hash { overflow-wrap: anywhere; word-break: break-all; font-size: 0.85em; }
   margin: var(--espaco-4) 0 0;
 }
 
+/* Lei montada a partir dos capítulos (origem "capitulos"): sumário agrupado por LIVRO › TÍTULO. */
+.texto-extraido__sumario--capitulos {
+  margin: 0 0 var(--espaco-5);
+}
+
+.texto-extraido__sumario--capitulos ol {
+  display: block;
+  margin: 0;
+}
+
+.texto-extraido__sumario--capitulos .texto-extraido__grupos {
+  columns: 2 22rem;
+  column-gap: var(--espaco-5);
+}
+
+.texto-extraido__grupo {
+  break-inside: avoid;
+  margin: 0 0 var(--espaco-4);
+}
+
+.texto-extraido__caminho,
+.texto-extraido__titulo-caminho {
+  display: block;
+  font-size: var(--texto-pp);
+  color: var(--cor-texto-suave);
+  letter-spacing: 0.02em;
+  margin: 0 0 var(--espaco-1);
+}
+
+.texto-extraido__sumario--capitulos a {
+  display: inline-block;
+  min-width: 0;
+  min-height: 1.5rem;
+  padding: var(--espaco-1) 0;
+  border: 0;
+  text-align: left;
+  font-weight: 500;
+}
+
+.texto-extraido__achados ul {
+  margin: var(--espaco-1) 0 0;
+  padding-left: var(--espaco-5);
+  font-size: var(--texto-p);
+}
+
+/* Título do capítulo: faixa do sistema, distinta do texto da fonte (que repete "CAPÍTULO …" logo abaixo). */
+.texto-extraido__titulo-pagina--capitulo {
+  font-family: var(--fonte-titulo);
+  color: var(--cor-texto);
+  background: var(--cor-fundo-suave);
+  border-left: 4px solid var(--cor-citacao-marca);
+  border-radius: var(--raio-controle);
+  padding: var(--espaco-2) var(--espaco-4);
+  max-width: 70ch;
+}
+
+.texto-extraido__titulo-nome {
+  display: block;
+  font-size: var(--texto-gg);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* ~500 mil caracteres: o navegador só faz layout/pintura das seções perto da tela;
+   a busca do navegador (Ctrl+F) e as âncoras continuam funcionando. */
+.texto-extraido--capitulos .texto-extraido__pagina {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 60rem;
+}
+
 @media print {
   .texto-extraido__busca,
   .texto-extraido__sumario,
   .texto-extraido__topo {
     display: none;
+  }
+
+  .texto-extraido--capitulos .texto-extraido__pagina {
+    content-visibility: visible;
   }
 }
 

@@ -17,6 +17,23 @@ function paginas(n: number): TextoItem["paginas"] {
   return Array.from({ length: n }, (_, i) => ({ n: i + 1, texto: `Art. ${i + 1}º Conteúdo da página ${i + 1}.\nParágrafo único.` }));
 }
 
+/** Lei montada (origem "capitulos"): `n` capítulos sintéticos com rótulo LIVRO > TÍTULO > CAPÍTULO, ~9 mil caracteres cada. */
+function lei(n: number): TextoItem["paginas"] {
+  const romano = (k: number) => ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"][(k - 1) % 10]!;
+  return Array.from({ length: n }, (_, i) => {
+    const livro = romano(Math.floor(i / 30) + 1);
+    const titulo = romano(Math.floor(i / 10) % 3 + 1);
+    const cap = romano((i % 10) + 1);
+    const nome = `TEMA ${i + 1}`;
+    const corpo = Array.from({ length: 40 }, (_, k) => `Art. ${i * 40 + k + 1}. Dispositivo sobre o tributo e a apuração ${k}.`).join("\n");
+    return {
+      n: i + 1,
+      rotulo: `LIVRO ${livro} > TÍTULO ${titulo} > CAPÍTULO ${cap} — ${nome}`,
+      texto: `CAPÍTULO ${cap} ${nome}\n${corpo}`.repeat(4),
+    };
+  });
+}
+
 const DOC_REAL = "https://www.gov.br/cgibs/resolucoes/15-apuracao-assistida";
 const PAGINA_REAL = "https://www.gov.br/cgibs/noticias/15-apuracao-assistida";
 const NOTA = "Documento fictício da demonstração: não existe no site oficial.";
@@ -196,5 +213,85 @@ describe("Texto extraído do item", () => {
     expect(destino(`/itens/${ID}/texto`)).toEqual({ tipo: "spa", para: `/itens/${ID}/texto` });
     expect(destino(`/itens/${ID}/texto?versao=12#p3`)).toEqual({ tipo: "spa", para: `/itens/${ID}/texto?versao=12#p3` });
     expect(destino(`/itens/${ID}/texto/?extracao=41`)).toEqual({ tipo: "spa", para: `/itens/${ID}/texto?extracao=41` });
+  });
+  it("lei montada (capitulos): aviso, sumário pelos rótulos, títulos das seções e âncoras", async () => {
+    const caps = [
+      { n: 1, rotulo: "LIVRO I > TÍTULO I > CAPÍTULO I — DISPOSIÇÕES PRELIMINARES", texto: "CAPÍTULO I DISPOSIÇÕES PRELIMINARES\nArt. 1º Fica instituído o IBS." },
+      { n: 2, rotulo: "LIVRO I > TÍTULO I > CAPÍTULO II — DO FATO GERADOR", texto: "CAPÍTULO II DO FATO GERADOR\nArt. 3º Considera-se ocorrido." },
+      { n: 3, rotulo: "LIVRO I > TÍTULO II > CAPÍTULO I — DO SPLIT PAYMENT", texto: "CAPÍTULO I DO SPLIT PAYMENT\nArt. 31. Recolhimento na liquidação." },
+    ];
+    instalarApi({ [ROTA]: { corpo: texto({ origem_texto: "capitulos", paginas: caps }) } });
+    const { container } = renderApp(`/itens/${ID}/texto#p3`);
+    const nav = await screen.findByRole("navigation", { name: "Sumário (3 capítulos)" });
+    // Sumário sempre visível com rótulos (mesmo com menos de 4 seções); caminho em texto menor, agrupado.
+    expect(within(nav).getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
+      ["CAPÍTULO I — DISPOSIÇÕES PRELIMINARES", "#p1"],
+      ["CAPÍTULO II — DO FATO GERADOR", "#p2"],
+      ["CAPÍTULO I — DO SPLIT PAYMENT", "#p3"],
+    ]);
+    expect(Array.from(nav.querySelectorAll(".texto-extraido__caminho")).map((e) => e.textContent)).toEqual([
+      "LIVRO I › TÍTULO I",
+      "LIVRO I › TÍTULO II",
+    ]);
+    expect(screen.getByText(/Lei montada a partir dos capítulos extraídos \(3 capítulos\)/)).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: /Ir para a página/ })).toBeNull();
+
+    for (const c of caps) {
+      const s = container.querySelector(`#p${c.n}`) as HTMLElement;
+      const nome = c.rotulo.split(" > ").pop()!;
+      const h = within(s).getByRole("heading", { level: 2 });
+      expect(h.textContent).toContain(nome);
+      expect(h.className).toContain("texto-extraido__titulo-pagina--capitulo");
+      expect(h.textContent).not.toMatch(/Página \d/);
+      // O texto da fonte fica como veio (repete o capítulo), separado do título.
+      expect(s.querySelector(".texto-extraido__corpo")!.textContent).toBe(c.texto);
+    }
+    expect(screen.getByRole("heading", { level: 2, name: "LIVRO I › TÍTULO II: CAPÍTULO I — DO SPLIT PAYMENT" })).toBeTruthy();
+    const voltar = screen.getAllByRole("link", { name: "Voltar ao sumário" });
+    expect(voltar).toHaveLength(3);
+    expect(voltar[0]!.getAttribute("href")).toBe(`#${nav.id}`);
+    expect(screen.queryByRole("link", { name: "Voltar à lista de páginas" })).toBeNull();
+    await semViolacoes(container);
+  });
+
+  it("lei grande (60 capítulos, ~530 mil caracteres): busca conta tudo, aponta capítulos e limita o realce", async () => {
+    const caps = lei(60);
+    expect(caps.reduce((s, p) => s + p.texto.length, 0)).toBeGreaterThan(500_000);
+    instalarApi({ [ROTA]: { corpo: texto({ origem_texto: "capitulos", paginas: caps }) } });
+    const { container } = renderApp(`/itens/${ID}/texto`);
+    const nav = await screen.findByRole("navigation", { name: "Sumário (60 capítulos)" });
+    expect(within(nav).getAllByRole("link")).toHaveLength(60);
+    expect(container.querySelectorAll(".texto-extraido--capitulos > section")).toHaveLength(60);
+    const busca = screen.getByRole("searchbox", { name: "Buscar no texto" });
+
+    // Termo raro: 4 ocorrências (o texto repete) num capítulo só, com link e caminho.
+    await userEvent.type(busca, "Art. 1234.");
+    await waitFor(() => expect(screen.getByText("4 ocorrências em 1 capítulo.")).toBeTruthy());
+    const achados = container.querySelector(".texto-extraido__achados") as HTMLElement;
+    const link = within(achados).getByRole("link");
+    expect(link.textContent).toBe("CAPÍTULO I — TEMA 31");
+    expect(link.getAttribute("href")).toBe("#p31");
+    expect(achados.textContent).toContain("LIVRO II › TÍTULO I");
+    expect(container.querySelectorAll("#p31 mark")).toHaveLength(4);
+
+    // Termo comum (sem acento): 60 × 4 × 40 = 9.600 ocorrências; só as primeiras 1.000 são realçadas, com aviso.
+    await userEvent.clear(busca);
+    await userEvent.type(busca, "APURACAO");
+    await waitFor(() => expect(screen.getByText(/^9\.600 ocorrências em 60 capítulos\./)).toBeTruthy());
+    expect(screen.getByRole("status").textContent).toContain("Realçadas só as primeiras 1.000");
+    expect(container.querySelectorAll(".texto-extraido__corpo mark")).toHaveLength(1000);
+    expect(container.querySelector("#p1 mark")!.textContent).toBe("apuração");
+    expect(container.querySelector("#p60 mark")).toBeNull();
+    await semViolacoes(container);
+  }, 30_000); // o axe sobre ~530 mil caracteres leva alguns segundos no jsdom
+
+  it("busca com debounce: não busca a cada tecla", async () => {
+    instalarApi({ [ROTA]: { corpo: texto({ paginas: [{ n: 1, texto: "A apuração do IBS." }] }) } });
+    renderApp(`/itens/${ID}/texto`);
+    const busca = await screen.findByRole("searchbox", { name: "Buscar no texto" });
+    await userEvent.type(busca, "ibs");
+    // Logo após digitar, ainda mostra a dica; o resultado chega depois da espera.
+    expect(screen.getByRole("status").textContent).toMatch(/Digite ao menos|Buscando/);
+    await waitFor(() => expect(screen.getByText("1 ocorrência.")).toBeTruthy());
   });
 });
