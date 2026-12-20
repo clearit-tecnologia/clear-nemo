@@ -77,10 +77,24 @@ describe("casca do app", () => {
     instalarApi();
     renderApp("/");
     const botao = await screen.findByRole("button", { name: "Tema escuro" });
+    // Tema claro: mostra a lua (ação: ir para o escuro); ícone decorativo, sem texto visível.
+    expect(botao.getAttribute("aria-pressed")).toBe("false");
+    expect(botao.getAttribute("title")).toBe("Ativar tema escuro");
+    expect(botao.textContent).toBe("");
+    expect(botao.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    expect(botao.querySelector("svg circle")).toBeNull();
     await userEvent.click(botao);
     expect(document.documentElement.getAttribute("data-tema")).toBe("escuro");
     expect(document.cookie).toContain("painel_tema=escuro");
     expect(botao.getAttribute("aria-pressed")).toBe("true");
+    // Tema escuro: mostra o sol (ação: voltar ao claro); o nome acessível não muda com o estado.
+    expect(botao.getAttribute("title")).toBe("Ativar tema claro");
+    expect(botao.querySelector("svg circle")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Tema escuro" })).toBe(botao);
+    await userEvent.click(botao);
+    expect(document.documentElement.getAttribute("data-tema")).toBe("claro");
+    expect(botao.getAttribute("aria-pressed")).toBe("false");
+    await semViolacoes(screen.getByRole("banner"));
   });
 
   it("a logo tem versão para fundo claro, acessível e sem atributo style", async () => {

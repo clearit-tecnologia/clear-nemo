@@ -19,21 +19,57 @@ const NAVEGACAO: ReadonlyArray<{ rotulo: string; para: string; permissao?: strin
 
 const ROTULO_PERFIL: Record<string, string> = { administradora: "Administradora", leitura: "Leitura" };
 
+/** Lua (no tema claro: leva ao escuro). Herda currentColor. */
+function IconeLua() {
+  return (
+    <svg className="cabecalho__icone" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+      <path
+        d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** Sol (no tema escuro: leva ao claro). Herda currentColor. */
+function IconeSol() {
+  return (
+    <svg className="cabecalho__icone" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+      <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+      </g>
+    </svg>
+  );
+}
+
+/**
+ * Botão de alternância do tema escuro. O nome acessível é estável ("Tema escuro") e o estado vem de
+ * aria-pressed (padrão WAI-ARIA para toggle: o rótulo não muda com o estado). O title descreve a ação
+ * para quem usa mouse, já que o botão só mostra o ícone.
+ */
 function BotaoTema() {
   const [tema, setTema] = useState<Tema>(() => temaEfetivo());
   const escuro = tema === "escuro";
+  const acao = escuro ? "Ativar tema claro" : "Ativar tema escuro";
   return (
     <button
       type="button"
-      className="cabecalho__botao"
+      className="cabecalho__botao cabecalho__botao--icone"
+      aria-label="Tema escuro"
       aria-pressed={escuro}
+      title={acao}
       onClick={() => {
         const novo: Tema = escuro ? "claro" : "escuro";
         definirTema(novo);
         setTema(novo);
       }}
     >
-      Tema escuro
+      {escuro ? <IconeSol /> : <IconeLua />}
     </button>
   );
 }
