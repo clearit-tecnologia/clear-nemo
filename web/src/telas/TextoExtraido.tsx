@@ -10,7 +10,7 @@ import { Fonte } from "../componentes/Fonte";
 import { dataHora, plural } from "../util/formato";
 import { usarTituloDocumento } from "../util/titulo";
 import { usarRecurso } from "../util/usarRecurso";
-import { caminhoInterno, urlExterna } from "../util/url";
+import { NOTA_FICTICIA, caminhoInterno, urlExterna, urlFicticia } from "../util/url";
 
 /** A partir de quantas páginas aparece o sumário. */
 const MUITAS_PAGINAS = 4;
@@ -126,11 +126,15 @@ function Versao({ t }: { t: TextoItem }) {
 }
 
 function Acoes({ t }: { t: TextoItem }) {
-  const documento = urlExterna(t.documento_url, true);
+  const externo = urlExterna(t.documento_url, true);
+  // Endereço fictício (.invalid, demonstração): sem link externo; o documento é o que está nesta tela.
+  const ficticio = urlFicticia(externo);
+  const documento = ficticio ? null : externo;
   const original = caminhoInterno(t.versao?.href_original);
-  if (!documento && !original) return null;
+  if (!documento && !original && !ficticio) return null;
   return (
     <p className="barra-acoes">
+      {ficticio ? <span className="nota">{NOTA_FICTICIA}</span> : null}
       {documento ? (
         <a href={documento} rel="noopener noreferrer" className="botao botao--primario link-externo">
           Abrir o documento na fonte<span className="sr-only"> (site da fonte)</span>
@@ -271,6 +275,11 @@ export function TextoExtraido() {
 
   const item = `/itens/${encodeURIComponent(id)}`;
   const pagina = t ? urlExterna(t.url_fonte, true) : null;
+  // A página vai ao bloco da fonte quando difere do documento; se ambos são fictícios, a nota das ações basta.
+  const paginaFonte =
+    t && pagina && pagina !== urlExterna(t.documento_url, true) && !(urlFicticia(pagina) && urlFicticia(t.documento_url))
+      ? pagina
+      : null;
 
   return (
     <div className="pagina pagina--leitura">
@@ -284,7 +293,7 @@ export function TextoExtraido() {
           {t ? <span className="trecho-fonte">{t.titulo}</span> : "Texto do item"}
         </h1>
         {t ? (
-          <Fonte nome={t.fonte_nome} url={pagina && pagina !== urlExterna(t.documento_url, true) ? pagina : null} />
+          <Fonte nome={t.fonte_nome} url={paginaFonte} />
         ) : null}
       </div>
 

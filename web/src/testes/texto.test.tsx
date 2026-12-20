@@ -17,9 +17,13 @@ function paginas(n: number): TextoItem["paginas"] {
   return Array.from({ length: n }, (_, i) => ({ n: i + 1, texto: `Art. ${i + 1}º Conteúdo da página ${i + 1}.\nParágrafo único.` }));
 }
 
+const DOC_REAL = "https://www.gov.br/cgibs/resolucoes/15-apuracao-assistida";
+const PAGINA_REAL = "https://www.gov.br/cgibs/noticias/15-apuracao-assistida";
+const NOTA = "Documento fictício da demonstração: não existe no site oficial.";
+
 describe("Texto extraído do item", () => {
   it("mostra título, fonte, versão, aviso com método e os links do documento e do original", async () => {
-    instalarApi();
+    instalarApi({ [ROTA]: { corpo: texto({ documento_url: DOC_REAL, url_fonte: PAGINA_REAL }) } });
     const { container } = renderApp(`/itens/${ID}/texto`);
     expect(
       await screen.findByRole("heading", { level: 1, name: "Resolução CGIBS nº 38/2026 — apuração assistida do IBS" }),
@@ -35,13 +39,12 @@ describe("Texto extraído do item", () => {
     expect(screen.getByText("Versão do documento").nextElementSibling?.textContent).toBe("2");
 
     const doc = screen.getByRole("link", { name: /Abrir o documento na fonte/ });
-    expect(doc.getAttribute("href")).toBe("https://demo.invalid/cgibs-resolucoes/15-apuracao-assistida");
+    expect(doc.getAttribute("href")).toBe(DOC_REAL);
     expect(doc.getAttribute("rel")).toContain("noopener");
     const original = screen.getByRole("link", { name: "Abrir ou baixar o original arquivado" });
     expect(original.getAttribute("href")).toBe(`/itens/${ID}/versoes/12/original`); // download do servidor, fora da SPA
-    expect(screen.getByRole("link", { name: /Abrir a página da fonte/ }).getAttribute("href")).toBe(
-      "https://demo.invalid/004/15-apuracao-assistida",
-    );
+    expect(screen.getByRole("link", { name: /Abrir a página da fonte/ }).getAttribute("href")).toBe(PAGINA_REAL);
+    expect(screen.queryByText(NOTA)).toBeNull();
     expect(screen.getByRole("link", { name: "Voltar ao item" }).getAttribute("href")).toBe(`/app/itens/${ID}`);
 
     // Uma página só: sem sumário, título "Texto extraído", quebras preservadas.
@@ -133,7 +136,9 @@ describe("Texto extraído do item", () => {
     unmount();
 
     instalarApi({
-      [ROTA]: { corpo: texto({ origem_texto: "metadados_item", versao: null, documento_url: null, metodo: "pdf_ocr" }) },
+      [ROTA]: {
+        corpo: texto({ origem_texto: "metadados_item", versao: null, documento_url: null, url_fonte: PAGINA_REAL, metodo: "pdf_ocr" }),
+      },
     });
     renderApp(`/itens/${ID}/texto`);
     expect(await screen.findByText(/não tem documento arquivado/)).toBeTruthy();
@@ -142,6 +147,20 @@ describe("Texto extraído do item", () => {
     expect(screen.queryByRole("link", { name: /original arquivado/ })).toBeNull();
     // Sem documento, o link da página da fonte continua.
     expect(screen.getByRole("link", { name: /Abrir a página da fonte/ })).toBeTruthy();
+  });
+
+  it("endereços fictícios (.invalid): só a nota, sem link externo (o documento é o desta tela)", async () => {
+    expect(fixture<TextoItem>("item_texto").documento_url).toMatch(/^https:\/\/demo\.invalid\//);
+    instalarApi();
+    const { container } = renderApp(`/itens/${ID}/texto`);
+    await screen.findByRole("heading", { level: 1, name: /Resolução CGIBS/ });
+    expect(screen.getAllByText(NOTA)).toHaveLength(1);
+    expect(screen.queryByRole("link", { name: /Abrir o documento na fonte|Abrir a página da fonte/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Ver o documento no painel" })).toBeNull();
+    expect(container.querySelector('a[href*=".invalid"]')).toBeNull();
+    // O original arquivado continua.
+    expect(screen.getByRole("link", { name: "Abrir ou baixar o original arquivado" })).toBeTruthy();
+    await semViolacoes(container);
   });
 
   it("URL do documento que não é http(s) não vira link", async () => {

@@ -21,7 +21,7 @@ import { dataHora, plural } from "../util/formato";
 import { pode, usarSessao } from "../util/sessao";
 import { usarTituloDocumento } from "../util/titulo";
 import { usarRecurso } from "../util/usarRecurso";
-import { urlExterna } from "../util/url";
+import { NOTA_FICTICIA, urlExterna, urlFicticia } from "../util/url";
 
 const MAX = 1000;
 
@@ -145,6 +145,7 @@ function Frases({ frases, ancora }: { frases: ReadonlyArray<Frase | FraseChat>; 
 function LinkSvrs({ href }: { href: string | null }) {
   const url = urlExterna(href);
   if (!url) return null;
+  if (urlFicticia(url)) return <p className="nota">{NOTA_FICTICIA}</p>;
   return (
     <p>
       <a href={url} rel="noopener noreferrer" className="link-externo">

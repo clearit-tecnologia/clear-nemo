@@ -83,9 +83,26 @@ describe("Painel (dashboard)", () => {
     expect(chamadas.some((c) => c.url === "/api/temas/locacao")).toBe(true);
     const itens = within(lista).getAllByRole("article");
     expect(itens).toHaveLength(tema.itens.length);
-    expect(within(lista).getAllByRole("link", { name: "Abrir na fonte" })[0]!.getAttribute("href")).toBe(tema.itens[0]!.item.url_fonte);
+    // Fixture com endereço fictício (.invalid): sem "Abrir na fonte", só a nota.
+    expect(tema.itens[0]!.item.url_fonte).toMatch(/\.invalid\//);
+    expect(within(lista).queryByRole("link", { name: "Abrir na fonte" })).toBeNull();
+    expect(lista.querySelector('a[href*=".invalid"]')).toBeNull();
+    expect(within(lista).getAllByText(/Documento fictício da demonstração: não existe no site oficial\./).length).toBeGreaterThan(0);
     expect(within(lista).getByRole("link", { name: "Versão 2" }).getAttribute("href")).toBe(`/app/itens/${tema.itens[0]!.item.item_id}`);
     expect(within(lista).getByText(/Sem documento arquivado/)).toBeTruthy();
+  });
+
+  it("novidades do tema com endereço real mantêm 'Abrir na fonte' externo", async () => {
+    const tema = fixture<NovidadesTema>("tema_novidades");
+    const real = "https://www.gov.br/cgibs/resolucoes/15-apuracao-assistida";
+    const t = { ...tema, itens: tema.itens.map((n, i) => (i === 0 ? { ...n, item: { ...n.item, url_fonte: real } } : n)) };
+    instalarApi({ "GET /api/temas/locacao": { corpo: t } });
+    const { container } = renderApp("/temas/locacao");
+    const lista = await screen.findByRole("list", { name: `Itens contados no cartão ${tema.nome}` });
+    const abrir = within(lista).getByRole("link", { name: "Abrir na fonte" });
+    expect(abrir.getAttribute("href")).toBe(real);
+    expect(abrir.getAttribute("rel")).toContain("noopener");
+    await semViolacoes(container);
   });
 
   it("temas em cartões, recolhidos num disclosure fechado, e os dois feeds", async () => {

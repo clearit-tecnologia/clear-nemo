@@ -91,9 +91,10 @@ describe("Início = Resumo do dia", () => {
     await userEvent.click(within(segunda).getByText("Fonte e trechos"));
     expect(detalhes.open).toBe(true);
     expect(within(segunda).getByText("CGIBS — Resoluções")).toBeTruthy();
-    expect(within(segunda).getByRole("link", { name: /Abrir a página da fonte/ }).getAttribute("href")).toBe(
-      "https://demo.invalid/004/d008-01-locacao-recolhimento-segregado",
-    );
+    // Endereço fictício da demonstração (.invalid): sem link externo, só a nota.
+    expect(within(segunda).queryByRole("link", { name: /Abrir a página da fonte/ })).toBeNull();
+    expect(segunda.querySelector('a[href*=".invalid"]')).toBeNull();
+    expect(within(segunda).getByText("Documento fictício da demonstração: não existe no site oficial.")).toBeTruthy();
     const trecho = within(segunda).getByText("Esta Resolução entra em vigor em 10/12/2026.");
     expect(trecho.classList.contains("trecho-fonte")).toBe(true);
   });

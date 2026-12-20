@@ -6,7 +6,7 @@ import { LinkPainel } from "../componentes/LinkPainel";
 import { dataCurta, dataHora } from "../util/formato";
 import { usarTituloDocumento } from "../util/titulo";
 import { usarRecurso } from "../util/usarRecurso";
-import { urlExterna } from "../util/url";
+import { NOTA_FICTICIA, urlExterna, urlFicticia } from "../util/url";
 
 /** Spec 008 CA008-20: a contagem do cartão do tema leva aos mesmos itens, com fonte, versão e captura. */
 export function TemaNovidades() {
@@ -45,7 +45,9 @@ export function TemaNovidades() {
               <li key={n.item.item_id}>
                 <CartaoDecisao item={n.item} />
                 <p className="nota">
-                  {url ? (
+                  {url && urlFicticia(url) ? (
+                    NOTA_FICTICIA
+                  ) : url ? (
                     <a href={url} rel="noopener noreferrer">
                       Abrir na fonte
                     </a>

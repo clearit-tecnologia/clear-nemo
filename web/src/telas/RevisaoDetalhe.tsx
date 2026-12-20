@@ -11,7 +11,7 @@ import { Pilula, SeloPresumido, SeloRelevancia } from "../componentes/Selos";
 import { Versoes } from "../componentes/Versoes";
 import { ROTULO_ESFORCO, ROTULO_ESTADO_REVISAO, ROTULO_NIVEL, dataCurta, dataHora } from "../util/formato";
 import { usarTituloDocumento } from "../util/titulo";
-import { urlExterna } from "../util/url";
+import { NOTA_FICTICIA, urlExterna, urlFicticia } from "../util/url";
 import { usarRecurso } from "../util/usarRecurso";
 import { FormAjustarRevisao } from "./FormAjustarRevisao";
 import { NIVEL_ESTADO_REVISAO } from "./Revisao";
@@ -307,6 +307,7 @@ export function RevisaoDetalhe() {
 function LinkOriginal({ url }: { url: string | null | undefined }) {
   const href = urlExterna(url, true);
   if (!href) return null;
+  if (urlFicticia(href)) return <span className="nota">{` · ${NOTA_FICTICIA}`}</span>;
   return (
     <>
       {" · "}

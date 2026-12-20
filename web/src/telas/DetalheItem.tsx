@@ -11,6 +11,7 @@ import { ROTULO_ESTADO_REVISAO, ROTULO_ORIGEM, ROTULO_RELEVANCIA, dataCurta, dat
 import { pode, usarSessao } from "../util/sessao";
 import { usarTituloDocumento } from "../util/titulo";
 import { usarRecurso } from "../util/usarRecurso";
+import { NOTA_FICTICIA, urlFicticia } from "../util/url";
 import { FormReclassificar } from "./FormReclassificar";
 
 function Sinalizacao({ s }: { s: NonNullable<Detalhe["sinalizacao"]> }) {
@@ -205,7 +206,11 @@ function Origem({ d }: { d: Detalhe }) {
                   <span className="sr-only">(versão {v.numero})</span>
                 </a>
                 {" · "}
-                <LinkPainel href={v.url}>Endereço na fonte</LinkPainel>
+                {urlFicticia(v.url) ? (
+                  <span className="nota">{NOTA_FICTICIA}</span>
+                ) : (
+                  <LinkPainel href={v.url}>Endereço na fonte</LinkPainel>
+                )}
               </span>
             </li>
           ))}
@@ -248,6 +253,7 @@ function Abertura({ d, idTitulo }: { d: Detalhe | null; idTitulo: string }) {
           capturadoEm={i.capturado_em}
           url={i.url_fonte}
           urlDocumento={d?.url_documento}
+          textoHref={d?.texto_href}
         />
       ) : null}
       {d?.texto_href ? (

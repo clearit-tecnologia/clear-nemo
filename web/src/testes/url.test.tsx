@@ -5,7 +5,7 @@ import { caminhoSeguro } from "../api/api";
 import { LinkPainel } from "../componentes/LinkPainel";
 import { destinoSeguro } from "../telas/Entrar";
 import { destino, hrefSeguro } from "../util/rotas";
-import { caminhoInterno, urlExterna } from "../util/url";
+import { caminhoInterno, urlExterna, urlFicticia } from "../util/url";
 
 // O navegador remove \t, \n e \r da URL ("/\t/evil.com" vira "//evil.com") e trata "\" como "/".
 const MALICIOSOS = [
@@ -85,4 +85,26 @@ describe("regra única de URL segura", () => {
     "destino() mantém %j como página do servidor (download)",
     (href) => expect(destino(href)).toEqual({ tipo: "pagina", href }),
   );
+});
+
+describe("urlFicticia (endereço fictício da demonstração)", () => {
+  it.each([
+    "https://demo.invalid/004/15-apuracao-assistida",
+    "http://exemplo.invalid",
+    "https://DEMO.INVALID/x",
+    "https://demo.invalid./x",
+    "https://a.b.invalid:8443/x?y=1#z",
+  ])("reconhece %j", (u) => expect(urlFicticia(u)).toBe(true));
+
+  it.each([
+    "https://www.gov.br/cgibs/resolucoes/15",
+    "https://invalid.gov.br/x",
+    "https://demo.invalido.com/x",
+    "https://gov.br/x?u=demo.invalid",
+    "/itens/1/texto",
+    "nao é url",
+    "",
+    null,
+    undefined,
+  ])("não reconhece %j", (u) => expect(urlFicticia(u)).toBe(false));
 });

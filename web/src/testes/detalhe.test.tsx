@@ -6,6 +6,17 @@ import { fixture, instalarApi, renderApp, semViolacoes } from "./apoio";
 
 const ID = "ceacefe1-0d20-516c-adfd-ad386e85a6f2";
 const POST = `POST /api/itens/${ID}/reclassificar`;
+const NOTA = "Documento fictício da demonstração: não existe no site oficial.";
+
+/** A fixture usa endereços fictícios da demonstração (.invalid); aqui, endereços reais. */
+function comUrlsReais(): DetalheItem {
+  const d = fixture<DetalheItem>("item");
+  return {
+    ...d,
+    url_documento: "https://www.gov.br/cgibs/resolucoes/15-apuracao-assistida",
+    item: { ...d.item, url_fonte: "https://www.gov.br/cgibs/noticias/15-apuracao-assistida" },
+  };
+}
 
 describe("Detalhe do item", () => {
   it("cartão grande no topo, motivos, classificação e histórico recolhidos", async () => {
@@ -29,7 +40,7 @@ describe("Detalhe do item", () => {
     const abertura = h1.closest(".abertura") as HTMLElement;
     expect(within(abertura).getByText("Alta")).toBeTruthy();
     expect(within(abertura).getByText("Vigência em 30/11/2026 · prazo vencido")).toBeTruthy();
-    expect(within(abertura).getByRole("link", { name: /Abrir o documento na fonte/ })).toBeTruthy();
+    expect(within(abertura).getByRole("link", { name: "Ver o documento no painel" })).toBeTruthy();
     const cartao = screen.getByRole("article", { name: /Resolução CGIBS nº 38/ });
     expect(within(cartao).getByText("Por que você precisa ver")).toBeTruthy();
     expect(within(cartao).getByRole("link", { name: "Revisar diagnóstico" })).toBeTruthy();
@@ -56,11 +67,13 @@ describe("Detalhe do item", () => {
   });
 
   it("D008-15: o link principal é o documento; url_fonte vira 'Página da fonte'; 'Ler o texto arquivado' abre o visualizador", async () => {
-    instalarApi();
+    const d = comUrlsReais();
+    instalarApi({ "GET /api/itens/:id": { corpo: d } });
     renderApp(`/itens/${ID}`);
     const h1 = await screen.findByRole("heading", { level: 1, name: /Resolução CGIBS nº 38/ });
     const abertura = h1.closest(".abertura") as HTMLElement;
-    const d = fixture<DetalheItem>("item");
+    expect(within(abertura).queryByText(NOTA)).toBeNull();
+    expect(within(abertura).queryByRole("link", { name: "Ver o documento no painel" })).toBeNull();
     const doc = within(abertura).getByRole("link", { name: /Abrir o documento na fonte/ });
     expect(doc.getAttribute("href")).toBe(d.url_documento);
     expect(within(abertura).getByText("Página da fonte")).toBeTruthy();
@@ -76,7 +89,7 @@ describe("Detalhe do item", () => {
   });
 
   it("sem url_documento nem texto: só 'Página da fonte', sem 'Ler o texto arquivado'", async () => {
-    const d = fixture<DetalheItem>("item");
+    const d = comUrlsReais();
     instalarApi({ "GET /api/itens/:id": { corpo: { ...d, url_documento: null, texto_href: null } } });
     renderApp(`/itens/${ID}`);
     const h1 = await screen.findByRole("heading", { level: 1, name: /Resolução CGIBS nº 38/ });
@@ -84,6 +97,38 @@ describe("Detalhe do item", () => {
     expect(within(abertura).queryByRole("link", { name: /Abrir o documento na fonte/ })).toBeNull();
     expect(within(abertura).getByRole("link", { name: /Abrir a página da fonte/ }).getAttribute("href")).toBe(d.item.url_fonte);
     expect(screen.queryByRole("link", { name: "Ler o texto arquivado" })).toBeNull();
+  });
+
+  it("endereço fictício (.invalid): 'Ver o documento no painel' leva ao visualizador, sem link externo", async () => {
+    const d = fixture<DetalheItem>("item");
+    expect(d.item.url_fonte).toMatch(/^https:\/\/demo\.invalid\//);
+    // Caso relatado na demo: sem documento nem versões, só a página da fonte fictícia e o texto arquivado.
+    instalarApi({ "GET /api/itens/:id": { corpo: { ...d, url_documento: null } } });
+    const { container } = renderApp(`/itens/${ID}`);
+    const h1 = await screen.findByRole("heading", { level: 1, name: /Resolução CGIBS nº 38/ });
+    const abertura = h1.closest(".abertura") as HTMLElement;
+    const ver = within(abertura).getByRole("link", { name: "Ver o documento no painel" });
+    expect(ver.getAttribute("href")).toBe(`/app/itens/${ID}/texto`);
+    expect(within(abertura).getByText(NOTA)).toBeTruthy();
+    expect(within(abertura).getByText("Página da fonte")).toBeTruthy();
+    expect(within(abertura).queryByRole("link", { name: /Abrir a página da fonte|Abrir o documento na fonte/ })).toBeNull();
+    expect(container.querySelector('a[href*="demo.invalid"]')).toBeNull();
+    await screen.findByText("Ainda sem coleta concluída");
+    await semViolacoes(container);
+    await userEvent.click(ver);
+    expect(await screen.findByRole("note", { name: "Sobre este texto" })).toBeTruthy();
+  });
+
+  it("endereço fictício sem texto arquivado: só a nota, sem link", async () => {
+    const d = fixture<DetalheItem>("item");
+    instalarApi({ "GET /api/itens/:id": { corpo: { ...d, texto_href: null } } });
+    const { container } = renderApp(`/itens/${ID}`);
+    const h1 = await screen.findByRole("heading", { level: 1, name: /Resolução CGIBS nº 38/ });
+    const abertura = h1.closest(".abertura") as HTMLElement;
+    expect(within(abertura).getByText("Documento")).toBeTruthy();
+    expect(within(abertura).getByText(NOTA)).toBeTruthy();
+    expect(within(abertura).queryByRole("link", { name: "Ver o documento no painel" })).toBeNull();
+    expect(container.querySelector('a[href*=".invalid"]')).toBeNull();
   });
 
   it("Origem: 'Ler o texto' por versão quando há texto_href", async () => {
