@@ -48,22 +48,22 @@ function OQueFazer({ item, detalhe, idTitulo }: { item: ItemFeed; detalhe: boole
       <p className="bloco__rotulo">O que fazer</p>
       <div className="o-que-fazer__acoes">
         {did && est === "aguardando_revisao" ? (
-          <a className="botao botao--primario" href={hrefDiag} aria-describedby={idTitulo}>
+          <Link className="botao botao--primario" to={hrefDiag} aria-describedby={idTitulo}>
             Revisar diagnóstico
-          </a>
+          </Link>
         ) : did && (est === "aprovado" || est === "ajustado") ? (
           <>
-            <a className="botao botao--primario" href="/acoes" aria-describedby={idTitulo}>
+            <Link className="botao botao--primario" to="/acoes" aria-describedby={idTitulo}>
               Ver ações
-            </a>
-            <a className="botao botao--secundario" href={hrefDiag} aria-describedby={idTitulo}>
+            </Link>
+            <Link className="botao botao--secundario" to={hrefDiag} aria-describedby={idTitulo}>
               Abrir diagnóstico
-            </a>
+            </Link>
           </>
         ) : did ? (
-          <a className="botao botao--secundario" href={hrefDiag} aria-describedby={idTitulo}>
+          <Link className="botao botao--secundario" to={hrefDiag} aria-describedby={idTitulo}>
             Abrir diagnóstico
-          </a>
+          </Link>
         ) : !detalhe ? (
           <Link className="botao botao--secundario" to={`/itens/${encodeURIComponent(item.item_id)}`} aria-describedby={idTitulo}>
             Abrir

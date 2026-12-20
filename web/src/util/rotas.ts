@@ -1,6 +1,7 @@
 // Os href da API apontam para as rotas do servidor (/itens/…, /revisao/…, /acoes/…, /alertas…).
-// Todas as telas já têm versão React: o href vira rota da SPA (basename /app). O que não tem tela
-// (download de evidência, por exemplo) continua como link comum do servidor.
+// O href com tela React vira rota da SPA (basename /app). O que não tem tela continua link comum do
+// servidor: downloads (/itens/{id}/versoes/{v}/original, /acoes/{id}/evidencias/{id}) e o Mapa de
+// Benefícios (/mapa, /mapa/beneficios/{codigo}), que ainda não tem versão React.
 
 import { caminhoInterno, urlExterna } from "./url";
 
@@ -32,7 +33,7 @@ export function destino(href: string): Destino {
   if (url.pathname === "/app" || url.pathname.startsWith("/app/")) {
     return { tipo: "spa", para: url.pathname.slice(4) + url.search || "/" };
   }
-  if (url.pathname === "/" && !url.search) return { tipo: "spa", para: "/painel" };
+  if (url.pathname === "/" && !url.search) return { tipo: "spa", para: "/painel" + url.hash };
   for (const [re, para] of ROTAS_SPA) {
     const m = re.exec(url.pathname);
     if (m) return { tipo: "spa", para: para(m) + url.search + url.hash };

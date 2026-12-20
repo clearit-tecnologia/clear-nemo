@@ -31,12 +31,12 @@ describe("Feed", () => {
     renderApp("/feed");
     const cartoes = await cartoesPrincipais();
     expect(within(cartoes[0]!).getByRole("link", { name: "Revisar diagnóstico" }).getAttribute("href")).toBe(
-      "/revisao/5a0487e4-5ffb-4e54-9893-2f07089cff99",
+      "/app/revisao/5a0487e4-5ffb-4e54-9893-2f07089cff99",
     );
     expect(within(cartoes[1]!).getByRole("link", { name: "Abrir" }).getAttribute("href")).toBe(
       "/app/itens/e643200d-f4c0-57cb-912c-c5658f8b7780",
     );
-    expect(within(cartoes[2]!).getByRole("link", { name: "Ver ações" }).getAttribute("href")).toBe("/acoes");
+    expect(within(cartoes[2]!).getByRole("link", { name: "Ver ações" }).getAttribute("href")).toBe("/app/acoes");
   });
 
   it("a Sugestão da IA é discreta (recolhida) e não muda a ordem da API", async () => {

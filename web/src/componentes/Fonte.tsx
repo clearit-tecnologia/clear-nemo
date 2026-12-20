@@ -1,4 +1,5 @@
 import { ROTULO_PAPEL, dataHora, dataCurta } from "../util/formato";
+import { urlExterna } from "../util/url";
 
 type Props = {
   nome?: string | null;
@@ -10,7 +11,9 @@ type Props = {
 };
 
 /** "Aqui está a fonte": órgão, papel, publicação, captura e o link do original. */
-export function Fonte({ nome, orgao, papel, publicadoEm, capturadoEm, url }: Props) {
+export function Fonte({ nome, orgao, papel, publicadoEm, capturadoEm, url: bruta }: Props) {
+  // Só site externo http(s): caminho interno ou outro esquema não vira link comum fora do roteador.
+  const url = urlExterna(bruta, true);
   return (
     <dl className="fonte">
       <div>

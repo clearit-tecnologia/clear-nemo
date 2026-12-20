@@ -11,6 +11,7 @@ import { Pilula, SeloPresumido, SeloRelevancia } from "../componentes/Selos";
 import { Versoes } from "../componentes/Versoes";
 import { ROTULO_ESFORCO, ROTULO_ESTADO_REVISAO, ROTULO_NIVEL, dataCurta, dataHora } from "../util/formato";
 import { usarTituloDocumento } from "../util/titulo";
+import { urlExterna } from "../util/url";
 import { usarRecurso } from "../util/usarRecurso";
 import { FormAjustarRevisao } from "./FormAjustarRevisao";
 import { NIVEL_ESTADO_REVISAO } from "./Revisao";
@@ -111,14 +112,7 @@ function Conteudo({ d }: { d: Diagnostico }) {
                   {[f.fonte_nome, f.pagina ? `página ${f.pagina}` : null, f.capturado_em ? `capturado em ${dataHora(f.capturado_em)}` : null]
                     .filter(Boolean)
                     .join(" · ")}
-                  {f.url ? (
-                    <>
-                      {" · "}
-                      <a href={f.url} rel="noopener noreferrer" className="link-externo">
-                        Abrir o original<span className="sr-only"> (site da fonte)</span>
-                      </a>
-                    </>
-                  ) : null}
+                  <LinkOriginal url={f.url} />
                 </p>
               </li>
             ))}
@@ -306,5 +300,19 @@ export function RevisaoDetalhe() {
         </>
       ) : null}
     </div>
+  );
+}
+
+/** Link do original de um fundamento: só site externo http(s); outro valor não vira link. */
+function LinkOriginal({ url }: { url: string | null | undefined }) {
+  const href = urlExterna(url, true);
+  if (!href) return null;
+  return (
+    <>
+      {" · "}
+      <a href={href} rel="noopener noreferrer" className="link-externo">
+        Abrir o original<span className="sr-only"> (site da fonte)</span>
+      </a>
+    </>
   );
 }

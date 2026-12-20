@@ -58,4 +58,20 @@ describe("regra única de URL segura", () => {
     expect(container.querySelector("a")).toBeNull();
     expect(container.textContent).toBe("texto");
   });
+
+  it.each([
+    ["/", "/painel"],
+    ["/#bloco-saude", "/painel#bloco-saude"],
+    ["/revisao/diagnosticos/d1", "/revisao/d1"],
+    ["/relevancia/descartados", "/descartados"],
+    ["/alertas?estado=nao_lidos", "/alertas?estado=nao_lidos"],
+    ["/acoes?estado=a_fazer", "/acoes?estado=a_fazer"],
+  ])("destino() leva %j à rota da SPA %j", (href, para) => {
+    expect(destino(href)).toEqual({ tipo: "spa", para });
+  });
+
+  it.each(["/mapa", "/mapa/beneficios/zfm", "/itens/1/versoes/2/original", "/acoes/1/evidencias/2"])(
+    "destino() mantém %j como página do servidor (sem tela React ou download)",
+    (href) => expect(destino(href)).toEqual({ tipo: "pagina", href }),
+  );
 });
