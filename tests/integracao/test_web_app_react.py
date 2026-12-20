@@ -64,7 +64,7 @@ def test_rotas_do_app_declaram_permissao(banco):
 
 
 def test_link_para_a_nova_interface_no_layout(banco):
-    resposta = cliente(banco.url_app).get("/feed")
+    resposta = cliente(banco.url_app).get("/mapa")  # layout das telas Jinja2 que ainda existem
     assert resposta.status_code == 200
     assert 'href="/app">Experimentar a nova interface</a>' in resposta.text
 

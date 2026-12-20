@@ -29,6 +29,7 @@ class VersaoDocumento:
     tipo_mime: str | None
     tamanho: int | None
     href_original: str
+    texto_href: str | None = None  # visualizador do texto extraído desta versão na SPA (None: sem extração)
 
     @property
     def exibivel(self) -> bool:
@@ -61,8 +62,16 @@ def href_original(item_id: str, versao_id: int) -> str:
     return f"/itens/{item_id}/versoes/{versao_id}/original"
 
 
+def texto_href(item_id: str, versao_id: int | None = None) -> str:
+    """Visualizador do texto extraído na SPA (`/itens/{id}/texto`); o front acrescenta o prefixo `/app`."""
+    return f"/itens/{item_id}/texto" + (f"?versao={versao_id}" if versao_id is not None else "")
+
+
 _VERSOES = """
-SELECT dv.id AS versao_id, dv.numero, d.url, dv.sha256, dv.capturado_em, a.tipo_mime, a.tamanho, a.nome_original
+SELECT dv.id AS versao_id, dv.numero, d.url, dv.sha256, dv.capturado_em, a.tipo_mime, a.tamanho, a.nome_original,
+       EXISTS (SELECT 1 FROM classificacao.extracao e
+                WHERE e.documento_versao_id = dv.id AND e.capitulo_versao_id IS NULL
+                  AND e.resultado = 'sucesso' AND e.texto_sha256 IS NOT NULL) AS tem_texto
   FROM coleta.documento d
   JOIN coleta.documento_versao dv ON dv.documento_id = d.id
   LEFT JOIN nucleo.arquivo a ON a.sha256 = dv.sha256
@@ -83,6 +92,7 @@ def versoes(con: psycopg.Connection, item_id: str) -> list[VersaoDocumento]:
             tipo_mime=r["tipo_mime"],
             tamanho=r["tamanho"],
             href_original=href_original(item_id, r["versao_id"]),
+            texto_href=texto_href(item_id, r["versao_id"]) if r["tem_texto"] else None,
         )
         for r in linhas
     ]

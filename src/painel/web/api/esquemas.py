@@ -301,6 +301,10 @@ class VersaoDocumento(Modelo):
         description="`/itens/{id}/versoes/{versao_id}/original` (HTML e tipos executáveis: anexo com sandbox)"
     )
     exibivel: bool = Field(description="O original abre na aba (PDF, texto, imagem); senão, baixa como arquivo")
+    texto_href: str | None = Field(
+        description="Visualizador do texto extraído desta versão na SPA (`/itens/{id}/texto?versao={v}`); "
+        "`null` quando a versão não tem texto extraído"
+    )
 
 
 class DiagnosticoItem(Modelo):
@@ -326,6 +330,50 @@ class DetalheItem(Modelo):
     sinalizacao: Sinalizacao | None
     sugestao_ia: SugestaoIA | None
     origem: OrigemItem
+    url_documento: str | None = Field(
+        description="Endereço do documento na fonte (versão mais recente); `null` sem documento arquivado. "
+        "`item.url_fonte` continua sendo a página da fonte onde o item foi visto"
+    )
+    texto_href: str | None = Field(
+        description="Visualizador do texto vigente do item na SPA (`/itens/{id}/texto`); `null` sem texto extraído"
+    )
+
+
+class PaginaTexto(Modelo):
+    n: int
+    texto: str = Field(description="Texto puro extraído; a SPA mostra como texto, nunca como HTML")
+
+
+class VersaoTexto(Modelo):
+    versao_id: int
+    numero: int
+    sha256_curto: str = Field(description="Primeiros 12 caracteres do SHA-256 do original")
+    capturado_em: datetime
+    href_original: str = Field(description="`/itens/{id}/versoes/{v}/original` (no capítulo, o item do documento)")
+
+
+class CapituloTexto(Modelo):
+    rotulo: str
+    titulo: str
+
+
+class TextoItem(Modelo):
+    """`GET /api/itens/{id}/texto` (PRESUMIDO fis-d008-visualizador-texto): texto extraído, só texto puro."""
+
+    item_id: str
+    titulo: str
+    fonte_codigo: str | None
+    fonte_nome: str | None
+    url_fonte: str | None = Field(description="Página da fonte onde o item foi visto")
+    extracao_id: int
+    origem_texto: Literal["documento", "capitulo", "metadados_item"]
+    metodo: str = Field(description="html | xml_inlabs | pdf_texto | pdf_ocr | texto | tabela_*")
+    extrator_versao: str
+    extraido_em: datetime
+    versao: VersaoTexto | None = Field(description="Versão do documento extraída; `null` em texto dos metadados")
+    capitulo: CapituloTexto | None = Field(description="Capítulo do texto compilado (LC 214), quando for o caso")
+    documento_url: str | None = Field(description="Endereço do documento na fonte (da versão extraída)")
+    paginas: list[PaginaTexto]
 
 
 class Reclassificar(BaseModel):
@@ -1459,3 +1507,403 @@ class HistoricoChat(Modelo):
     pagina: int
     tem_proxima: bool
     escopo: Literal["proprio", "global"] = Field(description="proprio: só as suas perguntas; global: auditoria")
+
+
+# ---- referências (003), 20/12/2026 ---------------------------------------------------------------------------
+# Tabelas de referência (clientes públicos e fornecedores): situação, resumo agregado para a IA, cargas de CSV
+# (proposta → decisão), pendências e registros vigentes. CNPJ e razão social só em `RegistroReferencia`
+# (`VER_REFERENCIA_INDIVIDUAL`); erros por linha, idem (`DetalheCargaReferencia.erros_linha` = null sem ela).
+
+TabelaReferencia = Literal["clientes_publicos", "fornecedores"]
+
+
+class SeloReferencia(Modelo):
+    rotulo: str
+    tom: Literal["ok", "aviso", "erro", "info", "neutro"]
+
+
+class TabelaReferenciaInfo(Modelo):
+    codigo: TabelaReferencia
+    rotulo: str
+    cabecalhos: str = Field(description="Cabeçalho esperado do CSV, separado por vírgula")
+
+
+class SituacaoTabelaReferencia(Modelo):
+    tabela: TabelaReferencia
+    rotulo: str
+    atualizado_em: datetime | None = Field(description="Aprovação mais recente; null: sem carga aprovada")
+    href: str | None = Field(description="Registros (`/referencias/tabelas/{t}`); null sem VER_REFERENCIA_INDIVIDUAL")
+
+
+class CargaReferencia(Modelo):
+    """Carga (sem linhas): contagens, validação e decisão. Não traz CNPJ nem razão social."""
+
+    id: int
+    tabela: str
+    tabela_rotulo: str
+    numero: int
+    criado_em: datetime | None
+    resultado: str = Field(description="aguardando_aprovacao | rejeitada")
+    resultado_selo: SeloReferencia
+    motivo_rejeicao: str | None
+    aceitas: int
+    rejeitadas: int
+    pendencias: int
+    decisao: str | None = Field(description="aprovada | recusada | null (sem decisão)")
+    decisao_selo: SeloReferencia | None
+    autor: str | None
+    href: str = Field(description="Tela atual da carga (`/referencias/cargas/{id}`)")
+
+
+class ResumoReferenciaApi(Modelo):
+    """`painel.referencia.resumo.ResumoReferencia`: contagens inteiras ou faixas `menos_de_<k>`/`entre_<a>_e_<b>`."""
+
+    versao: str
+    k_minimo: int
+    atualizado_em: date | None
+    total_clientes: int | str
+    clientes_por_esfera: dict[str, int | str]
+    esferas_por_uf: dict[str, list[str]]
+    total_fornecedores: int | str
+    fornecedores_por_regime: dict[str, int | str]
+    compras_por_regime_pct: dict[str, str] | None = Field(description="Percentuais em texto decimal (\"12.50\")")
+    pendencias: dict[str, int | str]
+
+
+class PainelReferencias(Modelo):
+    situacao: list[SituacaoTabelaReferencia]
+    cargas: list[CargaReferencia] = Field(description="As 50 mais recentes, da mais nova para a mais antiga")
+    resumo: ResumoReferenciaApi | None = Field(description="null se a fonte das tabelas estiver indisponível")
+    resumo_texto: str | None = Field(description="O texto exato que a IA recebe")
+    fonte_indisponivel: bool
+    tabelas: list[TabelaReferenciaInfo]
+    max_mb: int = Field(description="Limite do arquivo CSV")
+    pode_upload: bool
+    pode_individual: bool
+    presumidos: list[Presumido]
+
+
+class ComparacaoCarga(Modelo):
+    """Totais exatos da proposta contra a vigente (não vão para a IA)."""
+
+    proposta: int
+    vigentes: int
+    incluidos: int
+    alterados: int
+    inalterados: int
+    ausentes: int
+    queda_pct: float = Field(description="Queda se remover os ausentes")
+    acima_do_limite: bool = Field(description="queda_pct > limite_queda_pct")
+
+
+class ErroLinhaCarga(Modelo):
+    linha: int
+    coluna: str | None
+    codigo: str | None
+    mensagem: str
+
+
+class DetalheCargaReferencia(Modelo):
+    carga: CargaReferencia
+    comparacao: ComparacaoCarga | None
+    erros_linha: list[ErroLinhaCarga] | None = Field(description="null sem VER_REFERENCIA_INDIVIDUAL (dado individual)")
+    limite_queda_pct: float
+    pode_decidir: bool = Field(description="Perfil com UPLOAD_REFERENCIA (a carga ainda precisa estar aguardando)")
+
+
+class CorpoCargaReferencia(BaseModel):
+    """`multipart/form-data` de `POST /api/referencias/cargas` (CSRF no cabeçalho, nunca no corpo)."""
+
+    tabela: TabelaReferencia
+    arquivo: bytes = Field(json_schema_extra={"format": "binary"}, description="CSV até 5 MB")
+    justificativa: str | None = Field(None, description="Observação opcional (até 1000 caracteres)")
+
+
+class ResultadoCargaReferencia(Modelo):
+    mensagem: str
+    carga: DetalheCargaReferencia
+
+
+class DecidirCarga(BaseModel):
+    """Corpo de `POST /api/referencias/cargas/{id}/decisao`."""
+
+    model_config = ConfigDict(extra="forbid")
+    decisao: Literal["aprovada", "recusada"]
+    justificativa: str | None = None
+    remover_ausentes: bool = False
+    confirmar_queda: bool = Field(False, description="Obrigatório para aprovar com queda acima do limite ou remoção")
+
+
+class PendenciaReferencia(Modelo):
+    tipo: str
+    rotulo: str
+    descricao: str
+    quantidade: int
+
+
+class PendenciasReferencia(Modelo):
+    pendencias: list[PendenciaReferencia]
+
+
+class RegistroReferencia(Modelo):
+    """Dado individualizado (CNPJ formatado e razão social): só com VER_REFERENCIA_INDIVIDUAL."""
+
+    cnpj: str
+    razao_social: str
+    esfera: str | None = None
+    esfera_rotulo: str | None = None
+    uf: str | None = None
+    regime: str | None = None
+    regime_rotulo: str | None = None
+    pendencia: str | None = Field(description="Texto do selo de pendência; null se o registro está completo")
+
+
+class RegistrosReferencia(Modelo):
+    tabela: TabelaReferencia
+    rotulo: str
+    so_pendentes: bool
+    linhas: list[RegistroReferencia] = Field(description="Até `limite` registros")
+    limite: int
+
+
+# ---- perfil e mapa (003), 20/12/2026 -------------------------------------------------------------------------
+# Perfil Fiscal (`/api/perfil`) e Mapa de Benefícios (`/api/mapa`): o que as telas Jinja `perfil/*` e `mapa/*`
+# mostravam, com os rótulos das macros (`componentes/referencia.html`) vindos na própria resposta.
+
+
+class OpcaoStatusBeneficio(Opcao):
+    tom: Literal["ok", "aviso", "erro", "info", "neutro"] = Field(description="Tom do selo do status")
+
+
+class RotulosPerfil(Modelo):
+    """Rótulos de exibição (código → texto) do Perfil Fiscal e do histórico."""
+
+    secoes: dict[str, str] = Field(description="empresa | operacoes | temas | exclusoes | trilha_zona_franca")
+    regimes: dict[str, str]
+    documentos: dict[str, str] = Field(description="Documento fiscal das operações (nfe, nfse, ...)")
+    origens: dict[str, str] = Field(description="Origem de uma versão no histórico (humano, sistema, ia, regra)")
+
+
+class PerfilInteresseSimples(Modelo):
+    emissao: Literal["interessa", "nao_interessa"]
+    recebimento: Literal["interessa", "nao_interessa"]
+
+
+class PerfilEmpresa(Modelo):
+    """Só leitura (texto aprovado pelo fiscal)."""
+
+    regime: str
+    optante_simples: bool
+    simples: PerfilInteresseSimples
+    matriz_uf: str
+    texto: str
+
+
+class PerfilOperacao(Modelo):
+    codigo: str
+    documento: str
+    descricao: str
+
+
+class PerfilTema(Modelo):
+    codigo: str
+    nome: str
+    ativo: bool
+    palavras_chave: list[str]
+
+
+class PerfilExclusao(Modelo):
+    codigo: str
+    nome: str
+    palavras_chave: list[str]
+
+
+class PerfilTrilha(Modelo):
+    termos: list[str]
+
+
+class DocumentoPerfil(Modelo):
+    versao_formato: int
+    aprovado_pelo_fiscal: bool = Field(description="false: mostrar o aviso 'Palavras-chave aguardando aprovação'")
+    empresa: PerfilEmpresa
+    operacoes: list[PerfilOperacao]
+    temas: list[PerfilTema]
+    exclusoes: list[PerfilExclusao]
+    trilha_zona_franca: PerfilTrilha
+
+
+class VigentePerfil(Modelo):
+    numero: int
+    criado_em: datetime
+    autor: str
+    justificativa: str | None
+
+
+class VersaoPerfil(VersaoHistorico):
+    href: str = Field(description="Tela da versão (`/perfil/versoes/{n}`); na API: `/api/perfil/versoes/{n}`")
+
+
+class PaginaPerfil(Modelo):
+    """`GET /api/perfil`: versão vigente, histórico (a mais nova primeiro) e se a pessoa pode editar."""
+
+    documento: DocumentoPerfil
+    vigente: VigentePerfil | None
+    versoes: list[VersaoPerfil]
+    pode_editar: bool
+    secoes_editaveis: list[str] = Field(
+        description="temas | exclusoes | trilha_zona_franca (empresa e operações: só leitura)"
+    )
+    presumidos: list[Presumido]
+    rotulos: RotulosPerfil
+
+
+class VersaoPerfilDetalhe(Modelo):
+    """`GET /api/perfil/versoes/{n}`: versão histórica, só leitura."""
+
+    numero: int
+    documento: DocumentoPerfil
+    secoes_alteradas: list[str] = Field(description="Seções que mudaram em relação à versão anterior")
+    presumidos: list[Presumido]
+    rotulos: RotulosPerfil
+
+
+class TemaEdicao(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    codigo: str = Field(max_length=100, description="Tema existente (tema não é criado nem removido por aqui)")
+    ativo: bool
+    palavras_chave: list[str] = Field(description="Uma por item (linhas vazias ignoradas); até 10000 caracteres")
+
+
+class ExclusaoEdicao(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    codigo: str = Field(max_length=100, description="Código existente ou novo (novo: até 60, minúsculas, dígitos e _)")
+    nome: str = Field(max_length=200)
+    palavras_chave: list[str] = Field(description="Uma por item (linhas vazias ignoradas); até 10000 caracteres")
+
+
+class EditarSecaoPerfil(BaseModel):
+    """Corpo de `POST /api/perfil/secoes/{secao}`: só o campo da seção do caminho (`temas`, `exclusoes` ou `termos`).
+
+    - `temas`: todos os temas do perfil (só `ativo` e `palavras_chave` mudam);
+    - `exclusoes`: a lista completa (remover = omitir; código novo = exclusão nova);
+    - `termos`: os termos da trilha Zona Franca.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+    numero_base: int = Field(ge=0, le=999_999_999, description="Versão vigente exibida (controle de conflito)")
+    justificativa: str = Field(description="Obrigatória, até 1000 caracteres")
+    temas: list[TemaEdicao] | None = None
+    exclusoes: list[ExclusaoEdicao] | None = None
+    termos: list[str] | None = None
+
+
+class ResultadoPerfil(Modelo):
+    mensagem: str
+    perfil: PaginaPerfil
+
+
+class BeneficioMapa(Modelo):
+    codigo: str
+    nome: str
+    tributo: str
+    operacao: str
+    regiao: list[str]
+    status: str
+    status_rotulo: str
+    base_legal: str
+    substituido_por: str | None
+    evidencia_verificada: str | None = Field(description="Conferência do trecho da evidência no texto (003)")
+    sem_extracao: bool = Field(description="Evidência em item sem extração de texto (selo 'Sem extração de texto')")
+    href: str = Field(description="`/mapa/beneficios/{codigo}`; na API: `/api/mapa/beneficios/{codigo}`")
+
+
+class SugestaoMapa(Modelo):
+    id: uuid.UUID
+    beneficio_codigo: str
+    beneficio_href: str
+    status_sugerido: str
+    status_rotulo: str
+    trecho: str = Field(description="Trecho citado pela IA (vai como `evidencia_trecho` na decisão)")
+    item_id: uuid.UUID | None = Field(description="Item citado (vai como `evidencia_item_id` na decisão)")
+    item_titulo: str | None
+    item_href: str | None = Field(description="`/itens/{id}` só quando o item tem avaliação; senão null")
+    criado_em: datetime
+
+
+class PaginaMapa(Modelo):
+    """`GET /api/mapa`: Mapa vigente e sugestões da IA aguardando decisão."""
+
+    revisao: int
+    sha256: str
+    beneficios: list[BeneficioMapa]
+    sugestoes: list[SugestaoMapa]
+    pode_alterar: bool
+    status_opcoes: list[OpcaoStatusBeneficio]
+    presumidos: list[Presumido]
+
+
+class ItemOficial(Modelo):
+    id: uuid.UUID
+    titulo: str | None
+    publicado_em: datetime | None
+
+
+class OpcaoBeneficio(Modelo):
+    codigo: str
+    nome: str
+
+
+class LimitesBeneficio(Modelo):
+    evidencia_trecho: int
+    base_legal: int
+    justificativa: int
+
+
+class DetalheBeneficio(Modelo):
+    """`GET /api/mapa/beneficios/{codigo}`: benefício, histórico e o que o formulário de status precisa."""
+
+    beneficio: BeneficioMapa
+    historico: list[VersaoHistorico] = Field(description="Justificativa prefixada com o status: '[extinto] ...'")
+    itens_oficiais: list[ItemOficial] = Field(description="Itens de fonte oficial para a evidência (30 mais recentes)")
+    substitutos: list[OpcaoBeneficio] = Field(description="Outros benefícios do Mapa (opções de 'Substituído por')")
+    status_opcoes: list[OpcaoStatusBeneficio]
+    pode_alterar: bool
+    limites: LimitesBeneficio
+    presumidos: list[Presumido]
+
+
+class MudarStatusBeneficio(BaseModel):
+    """Corpo de `POST /api/mapa/beneficios/{codigo}/status`. Evidência (item oficial + trecho literal) é exigida pelo
+    serviço, exceto para voltar a `em_duvida`; `substituido_por` é obrigatório com `substituido`."""
+
+    model_config = ConfigDict(extra="forbid")
+    status: str = Field(max_length=30, description="mantido | alterado | extinto | substituido | em_duvida")
+    justificativa: str = Field(description="Obrigatória, até 1000 caracteres")
+    evidencia_item_id: str | None = Field(None, max_length=64, description="UUID de um item de `itens_oficiais`")
+    evidencia_trecho: str | None = Field(None, max_length=2000, description="Trecho literal do item")
+    base_legal: str | None = Field(None, max_length=500)
+    substituido_por: str | None = Field(None, max_length=100, description="Código de outro benefício do Mapa")
+
+
+class DecidirSugestao(BaseModel):
+    """Corpo de `POST /api/mapa/sugestoes/{id}/decisao`: a evidência é a da própria sugestão (`item_id`, `trecho`)."""
+
+    model_config = ConfigDict(extra="forbid")
+    decisao: str = Field(max_length=20, description="aceitar | recusar")
+    justificativa: str = Field(description="Obrigatória, até 1000 caracteres")
+    evidencia_item_id: str | None = Field(None, max_length=64)
+    evidencia_trecho: str | None = Field(None, max_length=2000)
+    substituido_por: str | None = Field(None, max_length=100, description="Ao aceitar uma sugestão `substituido`")
+
+
+class ResultadoBeneficio(Modelo):
+    mensagem: str
+    beneficio: DetalheBeneficio
+
+
+class ResultadoMapa(Modelo):
+    mensagem: str
+    mapa: PaginaMapa
+
+
+# ---- fim: perfil e mapa (003) ---------------------------------------------------------------------------------

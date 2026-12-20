@@ -1,4 +1,5 @@
-"""Rotas da 004 (feed, Descartados, detalhe, reclassificar e confirmar) sobre a semente da demo.
+"""Filtro de relevância (004) sobre a semente da demo: feed, Descartados, detalhe, reclassificar e confirmar, pela
+API que o React usa (as telas Jinja2 saíram em 20/12/2026, ADR-100), e os endereços antigos redirecionando ao React.
 
 CA004-09, 10, 16, 18, 19 e 21; D004-13 (Sugestão da IA só recomendação).
 """
@@ -13,8 +14,7 @@ from painel.nucleo import banco as nbanco
 from painel.nucleo import tempo
 from painel.nucleo.arquivos import Armazenamento
 from painel.relevancia import persistencia
-from painel.web.rotas.feed import caminho_seguro
-from tests.apoio.web import ClienteWeb, app_de_teste
+from tests.apoio.web import URL_BASE, ClienteWeb, app_de_teste
 from tests.integracao.perfil_aux import RAIZ
 
 pytestmark = pytest.mark.integracao
@@ -27,15 +27,25 @@ def semeado(banco, tmp_path, monkeypatch):
     with nbanco.conectar(banco.url_app, autocommit=True) as con:
         with con.transaction():
             catalogo.sincronizar(con, RAIZ / "config" / "fontes.yaml", ator="teste", justificativa="carga de teste")
-        demo.semear(con, ["004"], tempo.hoje_local(tempo.RelogioSistema()),
-                    armazenamento=Armazenamento(tmp_path / "arquivos"))  # fmt: skip
+        demo.semear(
+            con, ["004"], tempo.hoje_local(tempo.RelogioSistema()), armazenamento=Armazenamento(tmp_path / "arquivos")
+        )
     return banco
 
 
 def _cliente(banco, usuario="ana") -> ClienteWeb:
     c = ClienteWeb(app_de_teste(banco.url_app))
-    assert c.entrar(usuario).status_code == 303
+    assert c.entrar(usuario).status_code == 200
     return c
+
+
+def _post(c: ClienteWeb, url: str, corpo: dict, *, csrf: bool = True):
+    cabecalhos = {"Origin": URL_BASE, **({"X-CSRF-Token": c.csrf_token} if csrf else {})}
+    return c.post(url, json=corpo, headers=cabecalhos)
+
+
+def _titulos(itens: list[dict]) -> list[str]:
+    return [i["titulo"] for i in itens]
 
 
 def _id(prefixo: str) -> str:
@@ -50,92 +60,139 @@ def _vigente(banco, item_id):
         return persistencia.vigente(con, item_id)
 
 
-@pytest.mark.parametrize(
-    ("valor", "esperado"),
-    [
-        ("/itens/x?msg=1", "/itens/x?msg=1"),
-        ("https://mal.example/", "/p"),
-        ("//mal.example/", "/p"),
-        ("/\\mal", "/p"),
-        ("javascript:alert(1)", "/p"),
-        (None, "/p"),
-        ("/a\nb", "/p"),
-    ],
-)
-def test_voltar_para_so_caminho_relativo(valor, esperado):
-    assert caminho_seguro(valor, "/p") == esperado
+def test_enderecos_antigos_redirecionam_ao_react_com_a_consulta(semeado):
+    """ADR-100 (20/12/2026): `/feed`, `/relevancia/descartados` e `/itens/{id}` só levam ao React, exigindo sessão."""
+    c = _cliente(semeado, "leo")
+    item = _id("06")
+    casos = {
+        "/feed": "/app/feed",
+        "/feed?aba=mercado&tema=locacao&pagina=2": "/app/feed?aba=mercado&tema=locacao&pagina=2",
+        "/relevancia/descartados": "/app/descartados",
+        "/relevancia/descartados?pagina=2": "/app/descartados?pagina=2",
+        f"/itens/{item}": f"/app/itens/{item}",
+        f"/itens/{item.upper()}?msg=reclassificado": f"/app/itens/{item}?msg=reclassificado",
+    }
+    for origem, destino in casos.items():
+        r = c.get(origem)
+        assert (r.status_code, r.headers["location"]) == (303, destino), origem
+    assert c.get("/itens/nao-e-uuid").status_code == 404
+    anonima = ClienteWeb(c.app)
+    for origem in ("/feed", "/relevancia/descartados", f"/itens/{item}"):
+        r = anonima.get(origem)
+        assert r.status_code == 303 and r.headers["location"].startswith("/app/entrar?destino="), origem
+    # os formulários Jinja2 saíram: a decisão é só pela API
+    v = _vigente(semeado, _id("12"))
+    p = c.enviar(f"/relevancia/itens/{_id('12')}/confirmar-descarte", {"avaliacao_id": str(v["id"])})
+    assert p.status_code in (404, 405)
 
 
 def test_feed_governo_mercado_e_baixa_recolhida(semeado):
     c = _cliente(semeado)
-    r = c.get("/feed")
-    assert r.status_code == 200
-    assert "Resolução CAS/Suframa nº 912/2026" in r.text  # alta pela trilha (fonte)
-    assert "Comunicado CGIBS nº 12/2026" in r.text  # baixa, recolhida
-    assert "Governo estuda crédito presumido" not in r.text  # notícia só na aba mercado
-    assert "Sugestão da IA" in r.text and "Presumido" in r.text
-    assert r.text.index("Resolução CAS/Suframa") < r.text.index("Resolução CGIBS nº 41/2026")  # alta antes de média
-    m = c.get("/feed?aba=mercado")
-    assert m.status_code == 200 and "Governo estuda crédito presumido" in m.text
-    assert "Sinal: buscar ato oficial" in m.text
-    assert c.get("/feed?tema=inexistente&pagina=abc").status_code == 200
+    g = c.get("/api/feed")
+    assert g.status_code == 200, g.text
+    principais, baixa = _titulos(g.json()["principais"]), _titulos(g.json()["baixa"])
+    texto = " | ".join(principais)
+    assert "Resolução CAS/Suframa nº 912/2026" in texto  # alta pela trilha (fonte)
+    assert any("Comunicado CGIBS nº 12/2026" in t for t in baixa)  # baixa, recolhida
+    assert "Governo estuda crédito presumido" not in texto + " ".join(baixa)  # notícia só na aba mercado
+    assert any(i["sugestao_ia"] for i in g.json()["principais"]) and any(
+        i["presumidos"] for i in g.json()["principais"]
+    )
+    assert texto.index("Resolução CAS/Suframa") < texto.index("Resolução CGIBS nº 41/2026")  # alta antes de média
+    m = c.get("/api/feed?aba=mercado")
+    assert m.status_code == 200
+    noticia = next(
+        i for i in m.json()["principais"] + m.json()["baixa"] if "Governo estuda crédito presumido" in i["titulo"]
+    )
+    assert noticia["papel"] == "complementar" and noticia["ato_oficial"] == "buscando"  # sinal: buscar ato oficial
+    assert c.get("/api/feed?tema=inexistente").status_code == 422
+    assert c.get("/api/feed?pagina=abc").status_code == 422
 
 
 def test_descartados_e_detalhe(semeado):  # CA004-09, CA004-16
     c = _cliente(semeado)
-    r = c.get("/relevancia/descartados")
+    r = c.get("/api/relevancia/descartados")
     assert r.status_code == 200
-    assert "Ato Conjunto RFB/CGIBS nº 12/2026" in r.text and "RN22" in r.text  # sinalização no topo
-    assert r.text.index("nº 12/2026") < r.text.index("Portaria RFB nº 9/2026")
-    assert "exclusao:combustiveis" in r.text and "Confirmar descarte" in r.text
-    d = c.get(f"/itens/{_id('06')}")
-    assert d.status_code == 200 and "alteracao_vigencia_90d" in d.text and "Abrir original" in d.text
-    assert c.get("/itens/nao-e-uuid").status_code == 404
-    assert c.get("/itens/00000000-0000-0000-0000-000000000000").status_code == 404
+    sinalizados, descartados = r.json()["sinalizados"], r.json()["descartados"]
+    s = next(x for x in sinalizados if "Ato Conjunto RFB/CGIBS nº 12/2026" in x["titulo"])  # sinalização no topo
+    assert s["sinalizacao"]["regra"] == "RN22"
+    assert any("Portaria RFB nº 9/2026" in x["titulo"] for x in descartados)
+    assert any(x["motivo"] == "exclusao:combustiveis" for x in descartados)
+    d = c.get(f"/api/itens/{_id('06')}")
+    assert d.status_code == 200 and d.json()["item"]["motivo_codigo"] == "alteracao_vigencia_90d"
+    assert c.get("/api/itens/nao-e-uuid").status_code == 404
+    assert c.get("/api/itens/00000000-0000-0000-0000-000000000000").status_code == 404
 
 
-def test_leitura_ve_sem_botoes_e_post_e_negado(semeado):  # CA004-21
+def test_leitura_recebe_403_na_decisao(semeado):  # CA004-21
     c = _cliente(semeado, "leo")
-    r = c.get("/relevancia/descartados")
-    assert r.status_code == 200 and "RN22" in r.text and "Confirmar descarte" not in r.text
+    assert c.get("/api/relevancia/descartados").json()["sinalizados"]
     item = _id("12")
     v = _vigente(semeado, item)
-    p = c.enviar(f"/relevancia/itens/{item}/confirmar-descarte",
-                 {"avaliacao_id": str(v["id"]), "justificativa": "Tentativa sem permissão."})  # fmt: skip
+    p = _post(
+        c,
+        f"/api/itens/{item}/confirmar-descarte",
+        {"avaliacao_id": str(v["id"]), "justificativa": "Tentativa sem permissão."},
+    )
+    assert p.status_code == 403 and p.json()["erro"] == "perfil"
+    p = _post(
+        c,
+        f"/api/itens/{item}/reclassificar",
+        {"numero_base": v["numero"], "relevancia": "media", "justificativa": "Tentativa sem permissão."},
+    )
     assert p.status_code == 403
     assert _vigente(semeado, item)["id"] == v["id"]
 
 
-def test_confirmar_descarte_pela_tela(semeado):  # CA004-18
+def test_confirmar_descarte(semeado):  # CA004-18
     c = _cliente(semeado)
     item = _id("12")
     v = _vigente(semeado, item)
-    dados = {"avaliacao_id": str(v["id"]), "justificativa": "curta", "voltar_para": "/relevancia/descartados"}
-    curta = c.enviar(f"/relevancia/itens/{item}/confirmar-descarte", dados)
-    assert curta.status_code == 422 and "pelo menos 10" in curta.text
-    ok = c.enviar(f"/relevancia/itens/{item}/confirmar-descarte",
-                  {"avaliacao_id": str(v["id"]), "justificativa": "Emissão pelo Simples não interessa à ClearIT.",
-                   "voltar_para": "https://mal.example/"})  # fmt: skip
-    assert ok.status_code == 303 and ok.headers["location"] == "/relevancia/descartados?msg=descarte_confirmado"
-    r = c.get(ok.headers["location"])
-    assert "Descarte confirmado" in r.text and "Sinalização de prazo: aguardando decisão" not in r.text
+    curta = _post(c, f"/api/itens/{item}/confirmar-descarte", {"avaliacao_id": str(v["id"]), "justificativa": "curta"})
+    assert curta.status_code == 422 and "pelo menos 10" in curta.json()["campos"]["justificativa"]
+    sem_csrf = _post(
+        c,
+        f"/api/itens/{item}/confirmar-descarte",
+        {"avaliacao_id": str(v["id"]), "justificativa": "Emissão pelo Simples não interessa."},
+        csrf=False,
+    )
+    assert sem_csrf.status_code == 403
+    ok = _post(
+        c,
+        f"/api/itens/{item}/confirmar-descarte",
+        {"avaliacao_id": str(v["id"]), "justificativa": "Emissão pelo Simples não interessa à ClearIT."},
+    )
+    assert ok.status_code == 200, ok.text
+    assert ok.json()["mensagem"].startswith("Descarte confirmado")
+    assert not any(x["item_id"] == item for x in c.get("/api/relevancia/descartados").json()["sinalizados"])
+    de_novo = _post(
+        c,
+        f"/api/itens/{item}/confirmar-descarte",
+        {"avaliacao_id": str(v["id"]), "justificativa": "Emissão pelo Simples não interessa à ClearIT."},
+    )
+    assert de_novo.status_code in (409, 422)
 
 
-def test_reclassificar_pela_tela(semeado):  # CA004-10, CA004-19
+def test_reclassificar(semeado):  # CA004-10, CA004-19
     c = _cliente(semeado)
     item = _id("11")
     v = _vigente(semeado, item)
-    sem = c.enviar(f"/relevancia/itens/{item}/reclassificar",
-                   {"numero_base": str(v["numero"]), "relevancia": "media", "justificativa": ""})  # fmt: skip
-    assert sem.status_code == 422 and "justificativa" in sem.text.lower()
-    antigo = c.enviar(f"/relevancia/itens/{item}/reclassificar",
-                      {"numero_base": str(v["numero"] + 5), "relevancia": "media",
-                       "justificativa": "Há contratos com distribuidora."})  # fmt: skip
+    url = f"/api/itens/{item}/reclassificar"
+    sem = _post(c, url, {"numero_base": v["numero"], "relevancia": "media", "justificativa": ""})
+    assert sem.status_code == 422 and "justificativa" in sem.json()["campos"]
+    longa = _post(c, url, {"numero_base": v["numero"], "relevancia": "media", "justificativa": "x" * 1001})
+    assert longa.status_code == 422 and "limite é 1000" in longa.json()["campos"]["justificativa"]
+    antigo = _post(
+        c,
+        url,
+        {"numero_base": v["numero"] + 5, "relevancia": "media", "justificativa": "Há contratos com distribuidora."},
+    )
     assert antigo.status_code == 409
-    ok = c.enviar(f"/relevancia/itens/{item}/reclassificar",
-                  {"numero_base": str(v["numero"]), "relevancia": "media",
-                   "justificativa": "Há contratos com distribuidora.", "voltar_para": f"/itens/{item}"})  # fmt: skip
-    assert ok.status_code == 303 and ok.headers["location"] == f"/itens/{item}?msg=reclassificado"
+    ok = _post(
+        c, url, {"numero_base": v["numero"], "relevancia": "media", "justificativa": "Há contratos com distribuidora."}
+    )
+    assert ok.status_code == 200, ok.text
+    assert ok.json()["item"]["item"]["relevancia"] == "media"
     nova = _vigente(semeado, item)
     assert (nova["origem"], nova["relevancia_final"], nova["ator"]) == ("humano", "media", "ana")
     with nbanco.conectar(semeado.url_app, autocommit=True) as con:

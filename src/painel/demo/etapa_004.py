@@ -2,8 +2,9 @@
 
 Para cada item de `dados/004.yaml` (pulado se já existe, pelo id `uuid5("demo:004:<id>")`):
 1. item, ocorrência (`https://demo.invalid/...`, `metadados {"demo": true}`) e captura `refiltragem` da fonte do
-   catálogo (a fonte precisa existir no banco: `painel fontes sincronizar`);
-2. texto extraído (oficiais) e classificação gravada pela persistência da 002, com `ator='semente-demo'`;
+   catálogo (a fonte precisa existir no banco: `painel fontes sincronizar`); oficial com texto ganha o original
+   fictício arquivado (documento + versão 1, `originais`);
+2. texto extraído do original (oficiais) e classificação gravada pela persistência da 002, com `ator='semente-demo'`;
 3. avaliação pela lógica real: camada 1; camada 2 pelo `ServicoIA` com o `AdaptadorFixo` alimentado pela resposta
    do YAML; consolidação no dia `avaliar_em` (ou no dia da semente).
 Depois: reavaliação diária no dia da semente, Sugestão da IA (`relevancia.sugestao`, adaptador `fixo`, selo "demo")
@@ -12,7 +13,6 @@ e conferência do `esperado` de cada item. Qualquer divergência desfaz a sement
 
 from __future__ import annotations
 
-import json
 import logging
 import re
 from dataclasses import dataclass
@@ -25,7 +25,7 @@ import yaml
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from painel.demo import ContextoSemente, SementeDemoRecusada, etapa, id_demo
+from painel.demo import ContextoSemente, SementeDemoRecusada, etapa, id_demo, originais
 from painel.nucleo import tempo
 from painel.relevancia.ia_modelos import SaidaRelevancia, SaidaSugestao
 
@@ -246,6 +246,9 @@ def _gravar_item(ctx: ContextoSemente, it: ItemResolvido, fonte: dict[str, Any],
         (it.item_id, fonte["id"], fonte["fonte_codigo"], captura_id, f"https://demo.invalid/004/{y.id}", y.titulo,
          it.publicado_em, agora, Jsonb(metadados)),
     )  # fmt: skip
+    if fonte["papel"] == "oficial" and it.texto:  # original fictício arquivado (fis-d008-visualizador-texto)
+        originais.gravar_original(ctx, item_id=it.item_id, fonte_codigo=fonte["fonte_codigo"], slug=y.id,
+                                  texto=it.texto, captura_id=captura_id, capturado_em=agora)  # fmt: skip
 
 
 def _gravar_classificacao(ctx: ContextoSemente, it: ItemResolvido, papel: str, perfil_versao: str) -> None:
@@ -255,16 +258,7 @@ def _gravar_classificacao(ctx: ContextoSemente, it: ItemResolvido, papel: str, p
     con, c = ctx.con, it.y.classificacao
     extracao_id = None
     if papel == "oficial" and it.texto:
-        corpo = {"paginas": [{"n": 1, "texto": it.texto, "tabelas": []}]}
-        sha = ctx.armazenamento.salvar(
-            con, json.dumps(corpo, ensure_ascii=False).encode(), tipo_mime="application/json"
-        )
-        extracao_id = con.execute(
-            """INSERT INTO classificacao.extracao (item_id, origem_texto, metodo, extrator_versao, resultado,
-                 texto_sha256, paginas, caracteres)
-               VALUES (%s, 'metadados_item', 'texto', 'semente-demo-1', 'sucesso', %s, 1, %s) RETURNING id""",
-            (it.item_id, sha, len(it.texto)),
-        ).fetchone()["id"]
+        extracao_id = originais.gravar_extracao(ctx, it.item_id, it.texto)  # do original arquivado em `_gravar_item`
     regra = "semente_demo"
     cpersistencia.gravar(
         con,

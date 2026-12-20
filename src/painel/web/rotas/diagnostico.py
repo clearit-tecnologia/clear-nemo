@@ -1,7 +1,10 @@
-"""Tela do pré-diagnóstico (spec 005; revisão na 006): detalhe só leitura.
+"""Endereço do pré-diagnóstico (spec 005) no servidor: só redireciona para o React (ADR-100).
 
-`GET /revisao/diagnosticos/{id}` → `diagnostico/detalhe.html` com o dict `diag` de `painel.diagnostico.consulta`.
-Id que não é UUID ou diagnóstico inexistente → 404.
+A tela Jinja2 só leitura saiu em 20/12/2026: `GET /revisao/diagnosticos/{id}` → `/app/revisao/{id}` (a tela React da
+revisão mostra o mesmo pré-diagnóstico, servido por `GET /api/revisao/{id}`), com a mesma consulta e exigindo sessão
+e `VER` como antes. Id que não é UUID → 404.
+
+Os presumidos da 005 continuam registrados aqui (a API e o contexto das telas os leem do registro).
 """
 
 from __future__ import annotations
@@ -9,18 +12,15 @@ from __future__ import annotations
 from typing import Annotated
 from uuid import UUID
 
-import psycopg
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import RedirectResponse
 
 from painel.acesso.autorizacao import exige
 from painel.acesso.contexto import ContextoAcesso
 from painel.acesso.perfis import Permissao
-from painel.diagnostico import consulta
 from painel.diagnostico.regras import juridico, prioridade
 from painel.web import presumidos
-from painel.web.banco import conexao
-from painel.web.render import renderizar
+from painel.web.rotas.app_react import para_o_app
 
 roteador = APIRouter()
 
@@ -32,18 +32,12 @@ presumidos.registrar(juridico.PRESUMIDO_ID, "Lista de termos que levam ao juríd
 presumidos.registrar(juridico.DESTINO_PRESUMIDO_ID, "Quem é o jurídico (interno ou escritório) cabe à ClearIT.")
 
 
-@roteador.get("/revisao/diagnosticos/{diagnostico_id}", response_class=HTMLResponse, include_in_schema=False)
+@roteador.get("/revisao/diagnosticos/{diagnostico_id}", include_in_schema=False)
 def detalhe(
-    request: Request,
-    diagnostico_id: str,
-    ctx: Annotated[ContextoAcesso, Depends(exige(Permissao.VER))],
-    con: Annotated[psycopg.Connection, Depends(conexao)],
-) -> Response:
+    request: Request, diagnostico_id: str, ctx: Annotated[ContextoAcesso, Depends(exige(Permissao.VER))]
+) -> RedirectResponse:
     try:
-        UUID(diagnostico_id)
+        did = UUID(diagnostico_id)
     except ValueError:
         raise HTTPException(404, "Pré-diagnóstico não encontrado.") from None
-    diag = consulta.detalhe(con, diagnostico_id)
-    if diag is None:
-        raise HTTPException(404, "Pré-diagnóstico não encontrado.")
-    return renderizar(request, "diagnostico/detalhe.html", {"diag": diag})
+    return para_o_app(request, f"/revisao/{did}")

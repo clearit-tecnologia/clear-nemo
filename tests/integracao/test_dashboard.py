@@ -17,7 +17,7 @@ from painel.nucleo import banco as nbanco
 from painel.nucleo import tempo
 from painel.nucleo.arquivos import Armazenamento
 from painel.nucleo.tempo import RelogioFalso
-from tests.apoio.texto_sistema import texto_do_sistema
+from tests.apoio.texto_sistema import texto_do_sistema_json
 from tests.apoio.web import INICIO, ClienteWeb, app_de_teste
 from tests.integracao.perfil_aux import RAIZ
 
@@ -41,7 +41,7 @@ def semeado(banco, tmp_path, monkeypatch):
 
 def _cliente(banco, usuario: str) -> ClienteWeb:
     c = ClienteWeb(app_de_teste(banco.url_app))
-    assert c.entrar(usuario).status_code == 303
+    assert c.entrar(usuario).status_code == 200
     return c
 
 
@@ -49,11 +49,6 @@ def _get(banco, usuario: str) -> dict:
     r = _cliente(banco, usuario).get("/api/dashboard")
     assert r.status_code == 200, r.text
     return r.json()
-
-
-def _sem_rs_fora_da_fonte(html: str) -> None:
-    """CA008-11 (ADR-95): remove todo elemento `.trecho-fonte` (span, q, blockquote, figure...)."""
-    assert "R$" not in texto_do_sistema(html)
 
 
 def test_raiz_e_enderecos_antigos_levam_ao_react(semeado):  # ADR-100, T12
@@ -113,7 +108,7 @@ def test_sem_visao_de_acoes_avisa(semeado, monkeypatch, caplog):
     assert any("acao_vigente" in r.getMessage() and r.levelname == "WARNING" for r in caplog.records)
 
 
-def test_rs_no_titulo_da_fonte_so_no_trecho_literal(semeado):  # CA008-11, ADR-95 (telas Jinja2 que ficaram)
+def test_rs_no_titulo_da_fonte_so_no_trecho_literal(semeado):  # CA008-11, ADR-95 (feed e item: só o React, ADR-100)
     alta = etapa_008.item_id(etapa_008.ID_ALTA)
     with nbanco.conectar(semeado.url_admin, autocommit=True) as con:
         con.execute("SET session_replication_role = replica")  # cenário: coleta.item é imutável
@@ -121,8 +116,8 @@ def test_rs_no_titulo_da_fonte_so_no_trecho_literal(semeado):  # CA008-11, ADR-9
             "UPDATE coleta.item SET titulo = titulo || ' — multa de R$ 500,00' WHERE id = %s::uuid", (str(alta),)
         )
     c = _cliente(semeado, "ana")
-    for url in ("/feed?aba=governo", f"/itens/{alta}"):
+    for url in ("/api/feed?aba=governo", f"/api/itens/{alta}"):
         r = c.get(url)
         assert r.status_code == 200, (url, r.text)
-        assert "multa de R$ 500,00" in r.text, url  # o literal aparece...
-        _sem_rs_fora_da_fonte(r.text)  # ...mas só dentro de `.trecho-fonte`
+        assert "multa de R$ 500,00" in r.text, url  # o literal aparece (no título da fonte)...
+        assert "R$" not in texto_do_sistema_json(r.json()), url  # ...mas nunca em texto do sistema

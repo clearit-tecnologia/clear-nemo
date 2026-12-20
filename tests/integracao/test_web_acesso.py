@@ -22,6 +22,7 @@ from tests.apoio.web import (
     INICIO,
     IP_CLIENTE,
     SENHA,
+    URL_BASE,
     ClienteWeb,
     app_de_teste,
     cliente,
@@ -53,9 +54,8 @@ def test_entrada_com_sucesso_cria_sessao_e_audita(banco):
     relogio = RelogioFalso(INICIO)
     c = ClienteWeb(app_de_teste(banco.url_app, relogio))
     resposta = c.entrar("ana", destino="/mapa?x=1")
-    assert resposta.status_code == 303
-    assert resposta.headers["location"] == "/mapa?x=1"
-    cookie = resposta.headers["set-cookie"]
+    assert resposta.status_code == 200 and resposta.json() == {"destino": "/mapa?x=1"}
+    cookie = next(k for k in resposta.headers.get_list("set-cookie") if k.startswith("painel_sessao="))
     assert "painel_sessao=" in cookie and "HttpOnly" in cookie and "SameSite=lax" in cookie and "Path=/" in cookie
     assert "Secure" not in cookie
     [s] = _sessoes(banco)
@@ -73,38 +73,27 @@ def test_cada_entrada_gera_token_novo(banco):
     c = cliente(banco.url_app)
     primeiro = c.token_sessao
     c.enviar("/sair")
-    assert c.entrar("ana").status_code == 303
+    assert c.entrar("ana").status_code == 200
     assert c.token_sessao and c.token_sessao != primeiro
     assert len({bytes(s["token_sha256"]) for s in _sessoes(banco)}) == 2
 
 
-def test_get_entrar_com_sessao_vai_para_o_destino(banco):
-    c = cliente(banco.url_app)
-    resposta = c.get("/entrar", params={"destino": "/acoes"})
-    assert resposta.status_code == 303 and resposta.headers["location"] == "/acoes"
-
-
-@pytest.mark.parametrize("destino", ["//evil.example/x", "https://evil.example", "/\\evil.example", "javascript:x"])
-def test_destino_externo_vira_raiz(banco, destino):
-    c = ClienteWeb(app_de_teste(banco.url_app))
-    resposta = c.entrar("ana", destino=destino)
-    assert resposta.status_code == 303 and resposta.headers["location"] == "/"
-
-
-def test_senha_errada_e_conta_inexistente_sao_recusadas_e_auditadas_sem_senha(banco):
-    c = ClienteWeb(app_de_teste(banco.url_app))
-    r1 = c.entrar("ana", "senha-errada-xyz")
-    r2 = c.entrar("ninguem", "senha-errada-xyz")
-    assert r1.status_code == r2.status_code == 401
-    assert "Usuário ou senha inválidos." in r1.text and "Usuário ou senha inválidos." in r2.text
-    assert c.token_sessao is None and _sessoes(banco) == []
-    recusas = _auditoria(banco, "login_recusado")
-    assert [(a["ator"], a["depois"]["motivo"]) for a in recusas] == [
-        ("ana", "senha_incorreta"),
-        ("desconhecido", "conta_inexistente"),
-    ]
-    tudo = consulta(banco, "SELECT * FROM nucleo.auditoria")
-    assert "senha-errada-xyz" not in str(tudo) and "ninguem" not in str(tudo)
+@pytest.mark.parametrize("com_sessao", [False, True])
+def test_get_entrar_so_redireciona_para_a_entrada_da_spa(banco, com_sessao):
+    """ADR-100 (20/12/2026): a tela Jinja2 de entrada saiu; `/entrar` é pública e leva a `/app/entrar` com a mesma
+    consulta (a tela da SPA saneia o destino e trata quem já tem sessão). Senha errada, bloqueio, CSRF, origem e
+    destino externo pela API: `test_web_entrada_api`."""
+    c = cliente(banco.url_app) if com_sessao else ClienteWeb(app_de_teste(banco.url_app))
+    casos = {
+        "/entrar": "/app/entrar",
+        "/entrar?destino=%2Fmapa%3Fa%3D1&msg=saiu": "/app/entrar?destino=%2Fmapa%3Fa%3D1&msg=saiu",
+        "/entrar?destino=%2F%2Fevil.example": "/app/entrar?destino=%2F%2Fevil.example",
+    }
+    for origem, destino in casos.items():
+        r = c.get(origem)
+        assert (r.status_code, r.headers["location"]) == (303, destino), origem
+        assert "painel_login" not in r.headers.get("set-cookie", "")
+    assert c.post("/entrar", data={"usuario": "ana", "senha": SENHA}, headers={"Origin": URL_BASE}).status_code == 405
 
 
 def test_bloqueio_apos_cinco_falhas_por_cinco_minutos(banco):
@@ -115,30 +104,11 @@ def test_bloqueio_apos_cinco_falhas_por_cinco_minutos(banco):
     bloqueado = c.entrar("ana")  # senha certa, mas bloqueado
     assert bloqueado.status_code == 429 and "Aguarde 5 minutos" in bloqueado.text
     assert c.token_sessao is None
-    assert ClienteWeb(c.app, client=("192.0.2.99", 1)).entrar("ana").status_code == 303  # outro IP não é afetado
+    assert ClienteWeb(c.app, client=("192.0.2.99", 1)).entrar("ana").status_code == 200  # outro IP não é afetado
     relogio.avancar(timedelta(minutes=5))
-    assert c.entrar("ana").status_code == 303
+    assert c.entrar("ana").status_code == 200
     motivos = [a["depois"]["motivo"] for a in _auditoria(banco, "login_recusado")]
     assert motivos == ["senha_incorreta"] * 5 + ["bloqueado"]
-
-
-def test_entrada_sem_csrf_ou_de_outra_origem_e_recusada(banco):
-    c = ClienteWeb(app_de_teste(banco.url_app))
-    c.get("/entrar")
-    sem_token = c.post("/entrar", data={"usuario": "ana", "senha": "x"}, headers={"Origin": "http://testserver"})
-    assert sem_token.status_code == 403
-    c2 = ClienteWeb(c.app)
-    assert c2.entrar("ana").status_code == 303
-    c3 = ClienteWeb(c.app)
-    c3.get("/entrar")
-    from painel.acesso import csrf
-
-    token = csrf.token_de_pre_sessao(c3.cookies.get("painel_login"))
-    outra = c3.post(
-        "/entrar", data={"usuario": "ana", "senha": "x", "csrf_token": token}, headers={"Origin": "http://evil.example"}
-    )
-    assert outra.status_code == 403 and c3.token_sessao is None
-    assert [a["depois"]["motivo"] for a in _auditoria(banco, "login_recusado")] == ["csrf", "csrf"]
 
 
 # ---- saída ---------------------------------------------------------------------------------------------
@@ -150,7 +120,7 @@ def test_sair_encerra_a_sessao_e_audita(banco):
     assert s["motivo_encerramento"] == "logout" and s["encerrada_em"] is not None
     [aud] = _auditoria(banco, "logout")
     assert aud["sessao_id"] == s["id"] and aud["ator"] == "ana"
-    assert c.get("/feed").status_code == 303  # o cookie foi apagado e a sessão não vale mais
+    assert c.get("/mapa").status_code == 303  # o cookie foi apagado e a sessão não vale mais
 
 
 def test_post_sem_csrf_ou_de_outra_origem_da_403_e_audita(banco):
@@ -184,11 +154,11 @@ def test_sessao_expira_por_inatividade(banco):
     relogio = RelogioFalso(INICIO)
     c = cliente(banco.url_app, relogio)
     relogio.avancar(timedelta(minutes=29, seconds=59))
-    assert c.get("/feed").status_code == 200
+    assert c.get("/mapa").status_code == 200
     relogio.avancar(timedelta(minutes=30))
-    resposta = c.get("/feed")
+    resposta = c.get("/mapa")
     assert resposta.status_code == 303
-    assert resposta.headers["location"] == "/app/entrar?destino=%2Ffeed&msg=sessao_expirada"
+    assert resposta.headers["location"] == "/app/entrar?destino=%2Fmapa&msg=sessao_expirada"
     [s] = _sessoes(banco)
     assert s["motivo_encerramento"] == "inatividade"
 
@@ -198,9 +168,9 @@ def test_sessao_expira_no_limite_de_8_horas_mesmo_em_uso(banco):
     c = cliente(banco.url_app, relogio)
     for _ in range(23):  # 23 × 20 min = 7 h 40 min
         relogio.avancar(timedelta(minutes=20))
-        assert c.get("/feed").status_code == 200
+        assert c.get("/mapa").status_code == 200
     relogio.avancar(timedelta(minutes=20))
-    assert c.get("/feed").status_code == 303
+    assert c.get("/mapa").status_code == 303
     assert _sessoes(banco)[0]["motivo_encerramento"] == "expirada"
 
 
@@ -208,10 +178,10 @@ def test_ultimo_uso_atualizado_no_maximo_uma_vez_por_minuto(banco):
     relogio = RelogioFalso(INICIO)
     c = cliente(banco.url_app, relogio)
     relogio.avancar(timedelta(seconds=59))
-    c.get("/feed")
+    c.get("/mapa")
     assert _sessoes(banco)[0]["ultimo_uso_em"] == INICIO
     relogio.avancar(timedelta(seconds=1))
-    c.get("/feed")
+    c.get("/mapa")
     assert _sessoes(banco)[0]["ultimo_uso_em"] == INICIO + timedelta(minutes=1)
 
 
@@ -241,8 +211,8 @@ def test_token_adulterado_ou_inventado_nao_entra(banco):
     for falso in (c.token_sessao[:-2] + "xx", "inventado", "x" * 500):
         outro = ClienteWeb(c.app)
         outro.cookies.set("painel_sessao", falso)
-        assert outro.get("/feed").status_code == 303
-    assert c.get("/feed").status_code == 200
+        assert outro.get("/mapa").status_code == 303
+    assert c.get("/mapa").status_code == 200
 
 
 # ---- autorização -------------------------------------------------------------------------------------------
@@ -401,35 +371,27 @@ def test_pagina_404_e_500(banco):
 def test_https_usa_cookie_host_e_secure(banco):
     app = app_de_teste(banco.url_app, web_url_publica="https://painel.exemplo.invalid")
     c = ClienteWeb(app, base_url="https://painel.exemplo.invalid")
-    c.get("/entrar")
-    from painel.acesso import csrf
-
-    pre = c.cookies.get("__Host-painel_login")
-    assert pre
-    resposta = c.post(
-        "/entrar",
-        data={"usuario": "ana", "senha": SENHA, "csrf_token": csrf.token_de_pre_sessao(pre)},
-        headers={"Origin": "https://painel.exemplo.invalid"},
-    )
-    assert resposta.status_code == 303
+    resposta = c.entrar("ana")  # a pré-sessão vem no cookie `__Host-painel_login`
+    assert resposta.status_code == 200, resposta.text
     cookie = next(v for k, v in resposta.headers.multi_items() if k == "set-cookie" and "painel_sessao" in v)
     assert cookie.startswith("__Host-painel_sessao=") and "Secure" in cookie and "Path=/" in cookie
-    assert "max-age=31536000" in c.get("/feed").headers["strict-transport-security"]
+    assert "max-age=31536000" in c.get("/mapa").headers["strict-transport-security"]
 
 
 def test_limite_global_do_corpo(banco):  # auditoria de segurança: 64 KB, exceto cargas e evidências
     from painel.web.limite_corpo import MAX_CORPO, _excecao
 
     c = ClienteWeb(app_de_teste(banco.url_app))
-    grande = c.post("/entrar", content=b"x" * (1024 * 1024), headers={"Content-Type": "application/octet-stream"})
+    grande = c.post("/sair", content=b"x" * (1024 * 1024), headers={"Content-Type": "application/octet-stream"})
     assert grande.status_code == 413 and grande.headers["X-Content-Type-Options"] == "nosniff"
-    assert c.post("/entrar", content=b"x" * (MAX_CORPO + 1)).status_code == 413
+    assert c.post("/sair", content=b"x" * (MAX_CORPO + 1)).status_code == 413
 
     def pedacos():
         yield b"usuario=ana"
 
-    sem_tamanho = c.post("/entrar", content=pedacos())  # Transfer-Encoding: chunked, sem Content-Length
+    sem_tamanho = c.post("/sair", content=pedacos())  # Transfer-Encoding: chunked, sem Content-Length
     assert sem_tamanho.status_code == 411
-    assert c.post("/entrar", data={"usuario": "ana", "senha": "x"}).status_code not in (411, 413)
-    assert _excecao("/referencias/cargas") and _excecao(f"/acoes/{uuid.uuid4()}/evidencias")
-    assert not _excecao("/referencias/cargas/1/decisao") and not _excecao("/acoes/x/evidencias/y")
+    assert c.post("/sair", data={"usuario": "ana", "senha": "x"}).status_code not in (411, 413)
+    assert _excecao("/referencias/cargas") and _excecao(f"/api/acoes/{uuid.uuid4()}/evidencias")
+    assert not _excecao("/referencias/cargas/1/decisao") and not _excecao("/api/acoes/x/evidencias/y")
+    assert not _excecao(f"/acoes/{uuid.uuid4()}/evidencias")  # o formulário Jinja2 saiu (ADR-100)

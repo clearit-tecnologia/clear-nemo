@@ -104,23 +104,19 @@ def arred(x: float) -> float:
 
 
 def entrar(cliente: httpx.Client, usuario: str, senha: str) -> None:
-    """Mesmo fluxo do formulário: pré-sessão, token CSRF derivado dela e POST em `/entrar` (303 = sessão aberta)."""
+    """Mesmo fluxo da tela de entrada da SPA: pré-sessão, token CSRF derivado dela (no cabeçalho) e
+    `POST /api/sessao` (200 = sessão aberta)."""
     https = str(cliente.base_url).startswith("https://")
     cliente.get("/api/sessao/entrada")
     pre = cliente.cookies.get(nome_cookie_pre_sessao(https))
     if not pre:
         raise MedicaoRecusada("o servidor não devolveu o cookie de pré-sessão")
     r = cliente.post(
-        "/entrar",
-        data={
-            "usuario": usuario,
-            "senha": senha,
-            "destino": "/app/painel",
-            "csrf_token": csrf.token_de_pre_sessao(pre),
-        },
-        headers={"Origin": str(cliente.base_url).rstrip("/")},
+        "/api/sessao",
+        json={"usuario": usuario, "senha": senha, "destino": "/app/painel"},
+        headers={"Origin": str(cliente.base_url).rstrip("/"), csrf.CABECALHO: csrf.token_de_pre_sessao(pre)},
     )
-    if r.status_code != 303:
+    if r.status_code != 200:
         raise MedicaoRecusada(f"login recusado (HTTP {r.status_code}); confira usuário e senha")
 
 

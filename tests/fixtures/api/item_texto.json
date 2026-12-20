@@ -1,0 +1,27 @@
+{
+  "item_id": "ceacefe1-0d20-516c-adfd-ad386e85a6f2",
+  "titulo": "Resolução CGIBS nº 38/2026 — apuração assistida do IBS",
+  "fonte_codigo": "cgibs-resolucoes",
+  "fonte_nome": "CGIBS — Resoluções",
+  "url_fonte": "https://demo.invalid/004/15-apuracao-assistida",
+  "extracao_id": 41,
+  "origem_texto": "documento",
+  "metodo": "texto",
+  "extrator_versao": "semente-demo-1",
+  "extraido_em": "2026-12-07T14:29:58.112233Z",
+  "versao": {
+    "versao_id": 12,
+    "numero": 2,
+    "sha256_curto": "fb04dcb6970e",
+    "capturado_em": "2026-12-05T13:10:00Z",
+    "href_original": "/itens/ceacefe1-0d20-516c-adfd-ad386e85a6f2/versoes/12/original"
+  },
+  "capitulo": null,
+  "documento_url": "https://demo.invalid/cgibs-resolucoes/15-apuracao-assistida",
+  "paginas": [
+    {
+      "n": 1,
+      "texto": "Art. 1º Fica instituída, em caráter fictício, a apuração assistida do IBS.\nArt. 2º Esta Resolução entra em vigor na data de sua publicação."
+    }
+  ]
+}

@@ -113,22 +113,17 @@ def servidor_vivo(banco_template, tmp_path_factory) -> Iterator[str]:
 
 
 def _cookies_de_sessao(url: str, usuario: str = "leo") -> list[dict]:
-    """Entra pelo mesmo fluxo do formulário (pré-sessão + CSRF) e devolve os cookies para o navegador."""
+    """Entra pelo mesmo fluxo da tela de entrada da SPA (pré-sessão + CSRF no cabeçalho) e devolve os cookies."""
     with httpx.Client(base_url=url, follow_redirects=False) as c:
         c.get("/api/sessao/entrada")
         pre = c.cookies.get(nome_cookie_pre_sessao(False))
         assert pre, "sem cookie de pré-sessão"
         r = c.post(
-            "/entrar",
-            data={
-                "usuario": usuario,
-                "senha": SENHA,
-                "destino": "/app/painel",
-                "csrf_token": csrf.token_de_pre_sessao(pre),
-            },
-            headers={"Origin": url},
+            "/api/sessao",
+            json={"usuario": usuario, "senha": SENHA, "destino": "/app/painel"},
+            headers={"Origin": url, csrf.CABECALHO: csrf.token_de_pre_sessao(pre)},
         )
-        assert r.status_code == 303, r.text
+        assert r.status_code == 200, r.text
         return [{"name": k.name, "value": k.value, "url": url} for k in c.cookies.jar]
 
 

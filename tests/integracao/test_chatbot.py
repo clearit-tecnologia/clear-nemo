@@ -46,7 +46,7 @@ def semeado(banco, tmp_path, monkeypatch):
 def _cliente(semeado, usuario="ana") -> ClienteWeb:
     banco, arm = semeado
     c = ClienteWeb(criar_app(config(banco.url_app), RelogioFalso(INICIO), armazenamento=arm))
-    assert c.entrar(usuario).status_code == 303
+    assert c.entrar(usuario).status_code == 200
     return c
 
 

@@ -22,7 +22,6 @@ from tests.integracao.perfil_aux import RAIZ
 pytestmark = pytest.mark.integracao
 
 HOJE = tempo.hoje_local(RelogioFalso(INICIO))
-AVISO = "Fonte complementar — não fundamenta diagnóstico"
 
 
 @pytest.fixture
@@ -50,7 +49,7 @@ def semeado_sem_006(banco, tmp_path, monkeypatch):
 
 def _cliente(banco, usuario="ana") -> ClienteWeb:
     c = ClienteWeb(app_de_teste(banco.url_app))
-    assert c.entrar(usuario).status_code == 303
+    assert c.entrar(usuario).status_code == 200
     return c
 
 
@@ -72,8 +71,8 @@ def test_ca008_02_cada_item_so_no_feed_do_seu_papel(semeado):
     assert all(i["papel"] == "oficial" and i["ato_oficial"] is None for i in _itens(governo))
     assert all(i["papel"] == "complementar" and i["ato_oficial"] in ("encontrado", "buscando") for i in _itens(mercado))
     assert all(i["efeito"] is None for i in _itens(mercado))  # efeito só no Governo
-    html = c.get("/feed?aba=mercado").text
-    assert html.count(AVISO) >= len(mercado["principais"])  # aviso em cada cartão (e no topo)
+    # o aviso "Fonte complementar — não fundamenta diagnóstico" em cada cartão é da tela React (a Jinja2 saiu)
+    assert c.get("/feed?aba=mercado").headers["location"] == "/app/feed?aba=mercado"
 
 
 def test_ato_oficial_encontrado_pelo_vinculo(semeado):
@@ -136,8 +135,6 @@ def test_ca008_14_efeito_do_aprovado_e_filtro_por_efeito(semeado_sem_006):
     for efeito in set(aprovados.values()):
         filtrado = _itens(c.get(f"/api/feed?aba=governo&efeito={efeito}").json())
         assert filtrado and {i["item_id"] for i in filtrado} <= {k for k, v in aprovados.items() if v == efeito}
-    html = c.get("/feed?aba=governo&efeito=a_avaliar").text
-    assert "Efeito (diagnóstico aprovado):" in html and "A avaliar" in html
     assert c.get("/api/feed?aba=mercado&efeito=negativo").status_code == 422
 
 
@@ -160,9 +157,7 @@ def test_ca008_22_filtro_por_fonte_e_relevancia_nos_dois_feeds(semeado):
                     assert all(i["relevancia"] == nivel for i in _itens(r.json()))
     assert c.get("/api/feed?aba=governo&fonte=nao-existe").status_code == 422
     assert c.get("/api/feed?aba=governo&relevancia=urgente").status_code == 422
-    tela = c.get(f"/feed?aba=governo&fonte={fontes['governo'][0]}&relevancia=alta")
-    assert tela.status_code == 200 and 'name="fonte"' in tela.text and 'name="efeito"' in tela.text
-    assert 'name="efeito"' not in c.get("/feed?aba=mercado").text
+    assert c.get("/api/feed?aba=governo").json()["fontes"]  # as opções do filtro vêm na API (o React monta o campo)
 
 
 def test_ca008_15_proposicao_com_selo_situacao_e_evento(semeado):

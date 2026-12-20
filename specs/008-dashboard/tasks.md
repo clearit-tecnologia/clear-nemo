@@ -166,7 +166,8 @@ marcador `PRESUMIDO(fis-d008)` do código e o selo da tela.
   - **Código de outras specs:** a rota e o template da página do item são da 004 (só acréscimos: o contexto
     `origem_item` e um `include`); o middleware de segurança é da 010: quando a rota já define uma CSP, a
     padrão passa a ser somada (o navegador aplica as duas), em vez de sobrescrever a da rota.
-  - As sementes não arquivam documento: o teste de integração arquiva duas versões (PDF e HTML).
+  - As sementes não arquivam documento: o teste de integração arquiva duas versões (PDF e HTML). (Desde a T14, a
+    semente arquiva o original fictício dos itens oficiais; o teste arquiva mais um documento.)
 - **Depende de / bloqueio:** —
 
 ### T08 — Blocos que faltam no React: Zona Franca, linha do tempo, plano de ação, descartados, `/prioridades` e `/vigencias`
@@ -294,6 +295,19 @@ marcador `PRESUMIDO(fis-d008)` do código e o selo da tela.
   - CA008-07 e CA008-12 em e2e: o CA008-12 já está em `tests/e2e/test_dashboard_a11y.py`; o "Atualizado em" em
     e2e fica para a próxima entrega, com o Playwright (010-T12; Kaike, 17/12/2026). Pela API, todas as rotas da 008 conferem o aviso.
 
+### T14 — Visualizador do texto extraído e originais fictícios na semente (`PRESUMIDO(fis-d008-visualizador-texto)`)
+- **Entrega / CA:** 08 (D008-15, presumida em 20/12/2026, para validação do fiscal); ADR-92
+- **Testes:** `tests/integracao/test_item_texto.py`: texto do documento e do capítulo (LC 214: capítulo do
+  item-capítulo, documento do item-pai) → 200 só com texto puro; extração ou versão de outro item → 404; arquivo
+  ausente ou corrompido → 404 com log; sem `VER` → 403; sem sessão → 401; a semente cria documento + versão 1 de
+  cada item oficial fictício, extrai dele e o original responde 200.
+- **Implementação (20/12/2026):** `GET /api/itens/{id}/texto?extracao=|?versao=` (`dashboard/texto.py`; sem
+  parâmetro, o texto vigente do item, o mesmo da classificação); `GET /api/itens/{id}` ganha `url_documento`,
+  `texto_href` e `origem.versoes[].texto_href`; a semente (`demo/originais.py`, etapas 003, 004 e 008) arquiva o
+  original fictício (`text/plain`) com documento `https://demo.invalid/<fonte>/<slug>` e extração
+  `origem_texto='documento'`. Base já semeada antes disso só ganha os originais se a demo for recriada.
+- **Depende de / bloqueio:** — (tela do visualizador no React: front)
+
 ## Cobertura dos critérios de aceite
 
 | CA | Tarefas |
@@ -305,7 +319,7 @@ marcador `PRESUMIDO(fis-d008)` do código e o selo da tela.
 | CA008-05 | T05, T08 |
 | CA008-06 | T06, T08 |
 | CA008-07 | T13 |
-| CA008-08 | T07 |
+| CA008-08 | T07, T14 |
 | CA008-09 | T09 |
 | CA008-10 | T09 |
 | CA008-11 | T01 |

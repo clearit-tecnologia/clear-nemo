@@ -34,6 +34,7 @@ MODELOS: dict[str, type[BaseModel]] = {
     "feed_governo.json": esquemas.Feed,
     "tema_novidades.json": esquemas.NovidadesTema,
     "item.json": esquemas.DetalheItem,
+    "item_texto.json": esquemas.TextoItem,
     "descartados.json": esquemas.Descartados,
     "resumo_do_dia.json": esquemas.ResumoDia,
     "resumo_do_dia_leitura.json": esquemas.ResumoDia,
@@ -89,15 +90,13 @@ def test_fixture_valida_contra_o_modelo(nome):
     assert modelo.model_dump(mode="json", exclude_none=nome.startswith(("erro_", "entrada"))) == dados
 
 
-def test_limites_do_corpo_de_entrada_iguais_aos_do_formulario():
+def test_limites_do_corpo_de_entrada():
+    """O formulário `POST /entrar` saiu (ADR-100, 20/12/2026): os limites ficam só no corpo da API; o `destino`
+    aceito no corpo cobre o dobro do que `destino_seguro` deixa passar (o excesso vira o início da SPA)."""
     from painel.web.rotas import acesso
 
     limites = {nome: campo.metadata[0].max_length for nome, campo in esquemas.Entrar.model_fields.items()}
-    assert limites == {
-        "usuario": acesso.LIMITE_USUARIO,
-        "senha": acesso.LIMITE_SENHA,
-        "destino": acesso.LIMITE_DESTINO * 2,
-    }
+    assert limites == {"usuario": 200, "senha": 1024, "destino": acesso.LIMITE_DESTINO * 2}
     assert erros_api.ENTRAR_SPA == acesso.ENTRAR_SPA
 
 
@@ -150,7 +149,7 @@ def test_contrato_so_tem_a_api_e_erros_no_formato_do_painel():
     assert {"/api/sessao", "/api/sessao/entrada", "/api/sessao/sair",
             "/api/estado", "/api/dashboard", "/api/prioridades", "/api/vigencias", "/api/zona-franca",
             "/api/temas/{codigo}", "/api/pendencias/{tipo}", "/api/feed", "/api/itens/{item_id}",
-            "/api/relevancia/descartados", "/api/itens/{item_id}/reclassificar",
+            "/api/itens/{item_id}/texto", "/api/relevancia/descartados", "/api/itens/{item_id}/reclassificar",
             "/api/itens/{item_id}/confirmar-descarte", "/api/resumo-do-dia",
             # F2
             "/api/revisao", "/api/revisao/{diagnostico_id}", "/api/revisao/{diagnostico_id}/aprovar",
@@ -162,7 +161,15 @@ def test_contrato_so_tem_a_api_e_erros_no_formato_do_painel():
             "/api/alertas/marcar-lidos", "/api/chat/perguntas", "/api/chat/historico",
             # 007, lote 2
             "/api/chat/perguntas/fluxo", "/api/chat/perguntas/{pergunta_id}/cancelar",
-            "/api/chat/estado", "/api/chat/perguntas/{pergunta_id}"} == set(c["paths"])  # fmt: skip
+            "/api/chat/estado", "/api/chat/perguntas/{pergunta_id}",
+            # 003, referências
+            "/api/referencias", "/api/referencias/cargas", "/api/referencias/cargas/{carga_id}",
+            "/api/referencias/cargas/{carga_id}/decisao", "/api/referencias/pendencias",
+            "/api/referencias/tabelas/{tabela}",
+            # 003, perfil e mapa
+            "/api/perfil", "/api/perfil/versoes/{numero}", "/api/perfil/secoes/{secao}",
+            "/api/mapa", "/api/mapa/beneficios/{codigo}", "/api/mapa/beneficios/{codigo}/status",
+            "/api/mapa/sugestoes/{sugestao_id}/decisao"} == set(c["paths"])  # fmt: skip
     multipart = c["paths"]["/api/acoes/{acao_id}/evidencias"]["post"]["requestBody"]["content"]
     assert set(multipart) == {"multipart/form-data"}
     assert "HTTPValidationError" not in json.dumps(c)

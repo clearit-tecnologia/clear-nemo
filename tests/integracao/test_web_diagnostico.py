@@ -1,7 +1,10 @@
-"""Rota `GET /revisao/diagnosticos/{id}` (spec 005): detalhe da semente da demo, 404 e acesso exigido."""
+"""Pré-diagnóstico (spec 005) sobre a semente da demo: o detalhe pela API que o React usa (`GET /api/revisao/{id}`),
+404 e acesso exigido; o endereço antigo `GET /revisao/diagnosticos/{id}` só redireciona para `/app/revisao/{id}`
+(a tela Jinja2 saiu em 20/12/2026, ADR-100)."""
 
 from __future__ import annotations
 
+import json
 import uuid
 from datetime import date
 
@@ -36,7 +39,7 @@ def semeado(banco, tmp_path, monkeypatch):
 
 def _cliente(banco, usuario="ana") -> ClienteWeb:
     c = ClienteWeb(app_de_teste(banco.url_app))
-    assert c.entrar(usuario).status_code == 303
+    assert c.entrar(usuario).status_code == 200
     return c
 
 
@@ -44,32 +47,43 @@ def _cliente(banco, usuario="ana") -> ClienteWeb:
 def test_detalhe_da_nt_com_rn19_e_briefing(semeado, usuario):
     banco, ids = semeado
     nt = next(v for k, v in ids.items() if k.startswith("NT 2025.002"))
-    r = _cliente(banco, usuario).get(f"/revisao/diagnosticos/{nt}")
+    r = _cliente(banco, usuario).get(f"/api/revisao/{nt}")
     assert r.status_code == 200, r.text[:500]
-    html = r.text
-    assert "Pré-diagnóstico" in html and "NT 2025.002" in html
-    assert "Confirmar com o fornecedor do sistema fiscal" in html  # ação da RN19
-    assert "O campo cClassTrib passa a ser obrigatório em todos os itens da nota." in html  # fundamento
+    texto = json.dumps(r.json()["diag"], ensure_ascii=False)
+    assert r.json()["diag"]["item_titulo"].startswith("NT 2025.002")
+    assert "Confirmar com o fornecedor do sistema fiscal" in texto  # ação da RN19
+    assert "O campo cClassTrib passa a ser obrigatório em todos os itens da nota." in texto  # fundamento
 
 
-def test_todos_os_diagnosticos_da_demo_renderizam(semeado):
+def test_todos_os_diagnosticos_da_demo_no_detalhe(semeado):
     banco, ids = semeado
     c = _cliente(banco)
     assert len(ids) == 5
     for titulo, did in ids.items():
-        r = c.get(f"/revisao/diagnosticos/{did}")
+        r = c.get(f"/api/revisao/{did}")
         assert r.status_code == 200, (titulo, r.text[:300])
-        assert "{'" not in r.text and ">None<" not in r.text and "Undefined" not in r.text, titulo
-        assert "R$" not in r.text  # a resposta descartada (caso d) nunca aparece
+        assert "R$" not in json.dumps(r.json()["diag"], ensure_ascii=False), titulo  # a resposta descartada (caso d)
 
 
 @pytest.mark.parametrize("ident", [str(uuid.uuid4()), "nao-e-uuid"])
 def test_inexistente_404(semeado, ident):
     banco, _ = semeado
-    assert _cliente(banco).get(f"/revisao/diagnosticos/{ident}").status_code == 404
+    assert _cliente(banco).get(f"/api/revisao/{ident}").status_code == 404
+
+
+def test_endereco_antigo_redireciona_ao_react(semeado):
+    banco, ids = semeado
+    did = next(iter(ids.values()))
+    c = _cliente(banco, "leo")
+    r = c.get(f"/revisao/diagnosticos/{did}", params={"msg": "x"})
+    assert (r.status_code, r.headers["location"]) == (303, f"/app/revisao/{did}?msg=x")
+    assert c.get("/revisao/diagnosticos/nao-e-uuid").status_code == 404
 
 
 def test_sem_sessao_nao_mostra(semeado):
     banco, ids = semeado
-    r = ClienteWeb(app_de_teste(banco.url_app)).get(f"/revisao/diagnosticos/{next(iter(ids.values()))}")
-    assert r.status_code in (303, 401) and "Pré-diagnóstico ·" not in r.text
+    anonima = ClienteWeb(app_de_teste(banco.url_app))
+    did = next(iter(ids.values()))
+    r = anonima.get(f"/revisao/diagnosticos/{did}")
+    assert r.status_code == 303 and r.headers["location"].startswith("/app/entrar?destino=")
+    assert anonima.get(f"/api/revisao/{did}").status_code == 401

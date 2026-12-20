@@ -24,8 +24,8 @@ SENHA = "senha-de-teste-ficticia"
 HASH = senha.gerar(SENHA)
 CONTAS = f"ana:administradora:{HASH},leo:leitura:{HASH}"
 INICIO = datetime(2026, 12, 1, 13, 0, tzinfo=UTC)
-# Por padrão os testes sobem sem o build da SPA (o `GET /entrar` mostra o formulário Jinja, sem depender do build
-# versionado); os testes da SPA apontam `dir_app_react` para um build falso.
+# Por padrão os testes sobem sem o build da SPA (sem depender do build versionado; `/app/...` responde 503); os
+# testes da SPA apontam `dir_app_react` para um build falso.
 SEM_BUILD = Path(__file__).resolve().parent / "sem_build_spa"
 
 
@@ -70,16 +70,16 @@ class ClienteWeb(TestClient):
         assert token, "cliente sem sessão"
         return csrf.token_de_sessao(token)
 
-    def entrar(self, usuario: str = "ana", senha_: str = SENHA, *, destino: str = "/"):
-        # A pré-sessão vem da API (vale com ou sem o build da SPA, que faz o `GET /entrar` redirecionar); a entrada
-        # é pelo `POST /entrar` do formulário, mantido por compatibilidade.
+    def entrar(self, usuario: str = "ana", senha_: str = SENHA, *, destino: str = "/app"):
+        """Como a tela de entrada da SPA (a única desde 20/12/2026): pré-sessão pela API e `POST /api/sessao` com o
+        CSRF no cabeçalho. 200 = sessão aberta; 401/403/429 nas recusas."""
         self.get("/api/sessao/entrada")
         pre = self.cookies.get(nome_cookie_pre_sessao(self.https))
         assert pre, "GET /api/sessao/entrada não definiu o cookie de pré-sessão"
         return self.post(
-            "/entrar",
-            data={"usuario": usuario, "senha": senha_, "destino": destino, "csrf_token": csrf.token_de_pre_sessao(pre)},
-            headers={"Origin": URL_BASE},
+            "/api/sessao",
+            json={"usuario": usuario, "senha": senha_, "destino": destino},
+            headers={"Origin": str(self.base_url).rstrip("/"), csrf.CABECALHO: csrf.token_de_pre_sessao(pre)},
         )
 
     def enviar(self, url: str, data: dict | None = None, *, com_csrf: bool = True, origem: str | None = URL_BASE):
@@ -95,7 +95,7 @@ def cliente(banco_url: str, relogio: RelogioFalso | None = None, *, usuario: str
     c = ClienteWeb(app_de_teste(banco_url, relogio), **kw)
     if usuario:
         resposta = c.entrar(usuario)
-        assert resposta.status_code == 303, resposta.text
+        assert resposta.status_code == 200, resposta.text
     return c
 
 

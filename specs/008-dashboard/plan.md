@@ -186,6 +186,8 @@ resultado. Com 12 meses (D008-14), o banco da página inicial caiu de 1,46 s par
 
 **ADR-92 Página do item como destino único; original em sandbox** (mantido). Rota do original feita na T07: só
 PDF, texto e imagem abrem na aba; o resto vai como anexo com CSP `sandbox`, somada à CSP padrão do middleware.
+Acréscimo de 20/12/2026 (`PRESUMIDO(fis-d008-visualizador-texto)`, D008-15): visualizador do texto extraído
+(`GET /api/itens/{id}/texto`, só texto puro); o link principal do item passa a ser o documento.
 
 **ADR-93 Sem biblioteca de gráficos** (mantido). Linha do tempo como lista ordenada por seção.
 
@@ -217,6 +219,7 @@ abaixo de 40 rem; verificado por Playwright + axe nos dois temas.
 (OpenAPI versionado). Toda regra fica no Python; o React não calcula ordem, janela nem contagem. As telas Jinja2
 do dashboard saíram em 16/12/2026 (T12): `/`, `/prioridades`, `/vigencias`, `/zona-franca`, `/temas/{codigo}` e
 `/pendencias/{tipo}` redirecionam (303) para `/app`. O ADR-01 do plano 010 foi revisto pelo responsável (Kaike).
+20/12/2026: telas Jinja de feed, item, revisão, ações, alertas e entrar substituídas por redirecionamento ao React.
 
 **ADR-99 Regras em Python, sem funções SQL** (revisto). A demo pôs consultas e regras em Python, com "hoje"
 explícito e funções puras testáveis; a 009 reusa o serviço. Alternativa descartada: schema `dashboard` com
@@ -265,6 +268,7 @@ Um commit por tarefa, em pt-BR, com teste junto. Nada começa antes da aprovaç�
 | T05 | Linha do tempo + `/vigencias` | 05 | — |
 | T06 | Blocos Zona Franca, Plano de ação e Descartados | 03, 06 | — |
 | T07 | Rota do original arquivado em sandbox | 08 | — |
+| T14 | Visualizador do texto extraído (`GET /api/itens/{id}/texto`), links do documento no detalhe e originais fictícios na semente (`PRESUMIDO(fis-d008-visualizador-texto)`, D008-15) | 08 | T07 |
 | T08 | Blocos que faltam no React: Zona Franca, linha do tempo, plano de ação, descartados, `/prioridades` e `/vigencias` | 03, 05, 06 | T02, T05, T06 |
 | T09 | Acessibilidade e celular no React (Playwright + axe, 360/375 px, dois temas, teclado) | 09, 10, 13 | — |
 | T10 | Semeador de 12 meses + medição | 16 | — |

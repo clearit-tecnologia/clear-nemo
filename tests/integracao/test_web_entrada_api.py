@@ -1,6 +1,6 @@
 """Entrada e saída pela API, para a tela da SPA (`/app/entrar`): `GET /api/sessao/entrada`, `POST /api/sessao` e
-`POST /api/sessao/sair`, com a mesma regra do formulário (`acesso.autenticar`), e os redirecionamentos para a
-entrada da SPA."""
+`POST /api/sessao/sair`, com a regra única da entrada (`acesso.autenticar`), e os redirecionamentos para a
+entrada da SPA (a tela Jinja2 de entrada e o `POST /entrar` saíram em 20/12/2026, ADR-100)."""
 
 from __future__ import annotations
 
@@ -155,8 +155,6 @@ def test_bloqueio_429_apos_cinco_falhas(banco):
     assert c.token_sessao is None
     motivos = [a["depois"]["motivo"] for a in _auditoria(banco, "login_recusado")]
     assert motivos == ["senha_incorreta"] * 5 + ["bloqueado"]
-    # o bloqueio é o mesmo do formulário antigo (mesmo usuário + IP)
-    assert c.entrar("ana").status_code == 429
     relogio.avancar(timedelta(minutes=5))
     assert _entrar_api(c, "ana").status_code == 200
 
@@ -215,8 +213,7 @@ def test_recusas_csrf_em_excesso_param_de_auditar_na_janela(banco):
     assert [a["depois"]["motivo"] for a in _auditoria(banco, "login_recusado")][-1] == "csrf"
 
 
-@pytest.mark.parametrize("pela_api", [True, False])
-def test_entrar_com_sessao_ativa_encerra_a_anterior(banco, pela_api):
+def test_entrar_com_sessao_ativa_encerra_a_anterior(banco):
     c = ClienteWeb(app_de_teste(banco.url_app))
     assert _entrar_api(c).status_code == 200
     antigo = c.token_sessao
@@ -224,12 +221,8 @@ def test_entrar_com_sessao_ativa_encerra_a_anterior(banco, pela_api):
     # com sessão, `GET /api/sessao/entrada` não dá pré-sessão: ela vem de outra aba aberta antes da entrada
     c.cookies.set("painel_login", "pre-sessao-de-outra-aba")
     token_pre = csrf.token_de_pre_sessao("pre-sessao-de-outra-aba")
-    if pela_api:
-        r = _entrar_api(c, "leo", csrf=token_pre)
-    else:
-        dados = {"usuario": "leo", "senha": SENHA, "destino": "/", "csrf_token": token_pre}
-        r = c.post("/entrar", data=dados, headers={"Origin": URL_BASE})
-    assert r.status_code == (200 if pela_api else 303), r.text
+    r = _entrar_api(c, "leo", csrf=token_pre)
+    assert r.status_code == 200, r.text
     assert c.token_sessao and c.token_sessao != antigo
     assert c.get("/api/sessao").json()["nome"]  # a sessão nova vale
     velho = ClienteWeb(c.app)
@@ -318,35 +311,38 @@ def test_app_entrar_com_sessao_vai_para_o_destino_seguro(banco, tmp_path):
         assert r.status_code == 303 and r.headers["location"] == "/app", destino
 
 
-def test_app_entrar_sem_build_volta_para_a_tela_antiga(banco):
+def test_app_entrar_sem_build_responde_503_sem_laco(banco):
+    """Sem o build, `/app/entrar` responde 503 como o resto da SPA (a tela Jinja2 de entrada saiu: não há para onde
+    devolver, e `/entrar` só redireciona para cá)."""
     c = ClienteWeb(app_de_teste(banco.url_app))
     r = c.get("/app/entrar", params={"destino": "/mapa?a=1", "msg": "sessao_expirada"})
-    assert r.status_code == 303
-    url = urlsplit(r.headers["location"])
-    assert url.path == "/entrar"
-    assert parse_qs(url.query) == {"destino": ["/mapa?a=1"], "msg": ["sessao_expirada"]}
-    assert c.get(r.headers["location"]).status_code == 200  # formulário Jinja, sem laço
-    assert c.get("/app/entrar").headers["location"] == "/entrar"
+    assert r.status_code == 503 and "npm run build" in r.text
+    assert r.headers["cache-control"] == "no-store"
 
 
-def test_get_entrar_com_build_redireciona_para_a_spa(banco, tmp_path):
-    c = ClienteWeb(app_de_teste(banco.url_app, dir_app_react=_com_build(tmp_path)))
+@pytest.mark.parametrize("com_build", [True, False])
+def test_get_entrar_redireciona_para_a_spa_com_a_consulta(banco, tmp_path, com_build):
+    extra = {"dir_app_react": _com_build(tmp_path)} if com_build else {}
+    c = ClienteWeb(app_de_teste(banco.url_app, **extra))
     r = c.get("/entrar", params={"destino": "/mapa?a=1", "msg": "saiu"})
     assert r.status_code == 303 and r.headers["location"] == "/app/entrar?destino=%2Fmapa%3Fa%3D1&msg=saiu"
-    assert c.get("/entrar", params={"destino": "//evil.example"}).headers["location"] == "/app/entrar"
-    assert c.get("/entrar", params={"msg": "<script>"}).headers["location"] == "/app/entrar"
+    assert c.get("/entrar").headers["location"] == "/app/entrar"
     assert "painel_login" not in r.headers.get("set-cookie", "")
+    # o destino externo é saneado pela entrada da SPA (`/api/sessao/entrada` e `POST /api/sessao`), não aqui
+    assert c.get("/entrar", params={"destino": "//evil.example"}).headers["location"] == (
+        "/app/entrar?destino=%2F%2Fevil.example"
+    )
 
 
-def test_post_entrar_antigo_continua_com_build(banco, tmp_path):
+def test_post_entrar_antigo_saiu(banco, tmp_path):
     c = ClienteWeb(app_de_teste(banco.url_app, dir_app_react=_com_build(tmp_path)))
-    token = _entrada(c)["csrf"]  # mesmo cookie de pré-sessão do formulário
+    token = _entrada(c)["csrf"]
     r = c.post(
         "/entrar",
         data={"usuario": "ana", "senha": SENHA, "destino": "/mapa", "csrf_token": token},
         headers={"Origin": URL_BASE},
     )
-    assert r.status_code == 303 and r.headers["location"] == "/mapa" and c.token_sessao
+    assert r.status_code == 405 and c.token_sessao is None and _sessoes(banco) == []
 
 
 def test_sem_sessao_redireciona_para_a_entrada_da_spa(banco, tmp_path):

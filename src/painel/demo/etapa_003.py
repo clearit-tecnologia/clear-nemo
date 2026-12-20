@@ -2,7 +2,8 @@
 
 Base mínima de que a 004 depende (temas, exclusões e termos da trilha). Depois, para as telas da 003
 (`semear_telas_003`), dados **fictícios**:
-- um item oficial da Suframa (fonte do catálogo, captura `refiltragem`) com texto extraído sobre a Zona Franca;
+- um item oficial da Suframa (fonte do catálogo, captura `refiltragem`) com o original fictício arquivado
+  (`originais`) e o texto extraído dele, sobre a Zona Franca;
 - uma sugestão de status pendente (`mapa.registrar_sugestao`) que cita um trecho literal desse texto;
 - uma carga aprovada de `clientes_publicos` e uma de `fornecedores` (`dados/003_*.csv`, cópia das fixtures de
   `tests/fixtures/referencia/`; a imagem não leva `tests/`).
@@ -13,13 +14,12 @@ semente roda numa transação única. Validação, comparação e linhas usam o 
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any
 
 from psycopg.types.json import Jsonb
 
-from painel.demo import ContextoSemente, SementeDemoRecusada, etapa, id_demo
+from painel.demo import ContextoSemente, SementeDemoRecusada, etapa, id_demo, originais
 
 DADOS = Path(__file__).resolve().parent / "dados"
 FONTE_ITEM = "suframa-resolucoes-cas"
@@ -97,14 +97,10 @@ def _item_oficial(ctx: ContextoSemente) -> tuple[str, bool]:
         (item_id, fonte["id"], FONTE_ITEM, captura_id, "https://demo.invalid/003/item-zfm-ipi", TITULO_ITEM, agora,
          agora, Jsonb({"demo": True})),
     )  # fmt: skip
-    corpo = {"paginas": [{"n": 1, "texto": TEXTO_ITEM, "tabelas": []}]}
-    sha = ctx.armazenamento.salvar(con, json.dumps(corpo, ensure_ascii=False).encode(), tipo_mime="application/json")
-    con.execute(
-        """INSERT INTO classificacao.extracao (item_id, origem_texto, metodo, extrator_versao, resultado,
-             texto_sha256, paginas, caracteres)
-           VALUES (%s, 'metadados_item', 'texto', 'semente-demo-1', 'sucesso', %s, 1, %s)""",
-        (item_id, sha, len(TEXTO_ITEM)),
-    )
+    # original fictício arquivado (documento + versão 1) e o texto extraído dele (fis-d008-visualizador-texto)
+    originais.gravar_original(ctx, item_id=item_id, fonte_codigo=FONTE_ITEM, slug="item-zfm-ipi", texto=TEXTO_ITEM,
+                              captura_id=captura_id, capturado_em=agora)  # fmt: skip
+    originais.gravar_extracao(ctx, item_id, TEXTO_ITEM)
     return item_id, True
 
 

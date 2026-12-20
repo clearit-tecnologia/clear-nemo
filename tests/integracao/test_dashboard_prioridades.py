@@ -120,7 +120,7 @@ def test_ca008_21_ordem_da_006_e_selo_do_substituto(com_substituicoes):
 def test_selo_no_dashboard_e_lista_completa(com_substituicoes):
     banco, substituto, _comum = com_substituicoes
     c = ClienteWeb(app_de_teste(banco.url_app))
-    assert c.entrar("ana").status_code == 303
+    assert c.entrar("ana").status_code == 200
     bloco = c.get("/api/dashboard").json()["prioridades"]["linhas"]
     marcadas = [ln for ln in bloco if ln["substitui_anterior"]]
     assert [ln["href"] for ln in marcadas] == [f"/revisao/{substituto}"]

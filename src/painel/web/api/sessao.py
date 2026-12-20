@@ -1,7 +1,7 @@
 """`GET /api/sessao` (quem está no painel, permissões e token CSRF) e `GET /api/estado` (última atualização e saúde
 da coleta). Reaproveita a sessão do `exige` e as consultas do Dashboard (008).
 
-Entrada e saída da SPA (`/app/entrar`), com a mesma regra do formulário (`painel.web.rotas.acesso.autenticar`):
+Entrada e saída da SPA (`/app/entrar`), com a regra única da entrada (`painel.web.rotas.acesso.autenticar`):
 
 - `GET /api/sessao/entrada` e `POST /api/sessao` são as únicas rotas públicas da API (antes do login não há
   sessão para o `exige`). O CSRF é o de pré-sessão (cookie `painel_login`), só pelo cabeçalho `X-CSRF-Token`, e o

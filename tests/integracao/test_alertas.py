@@ -20,7 +20,7 @@ from painel.nucleo import eventos
 from painel.nucleo.arquivos import Armazenamento
 from painel.nucleo.eventos import esquemas
 from painel.nucleo.ia.privacidade import GuardaPrivacidade
-from tests.apoio.web import ClienteWeb, app_de_teste
+from tests.apoio.web import URL_BASE, ClienteWeb, app_de_teste
 from tests.integracao.perfil_aux import RAIZ
 
 pytestmark = pytest.mark.integracao
@@ -229,19 +229,24 @@ def test_privacidade_nenhum_corpo_com_cnpj_ou_razao_social(semeado):
 
 def _cliente(banco, usuario="ana") -> ClienteWeb:
     c = ClienteWeb(app_de_teste(banco.url_app))
-    assert c.entrar(usuario).status_code == 303
+    assert c.entrar(usuario).status_code == 200
     return c
 
 
+def _post(c: ClienteWeb, url: str, corpo: dict | None = None, *, csrf: bool = True):
+    cabecalhos = {"Origin": URL_BASE, **({"X-CSRF-Token": c.csrf_token} if csrf else {})}
+    return c.post(url, json=corpo, headers=cabecalhos)
+
+
 def test_web_lista_fiscal_e_leitura(semeado):
+    """Pela API que o React usa (a tela Jinja2 saiu em 20/12/2026, ADR-100)."""
     banco, _, _ = semeado
     c = _cliente(banco)
-    r = c.get("/alertas")
+    r = c.get("/api/alertas")
     assert r.status_code == 200, r.text[:500]
-    html = r.text
-    assert "Falha de coleta" in html and "Resumo semanal" in html
-    assert "Segurança: acesso bloqueado" not in html  # P10: a lista da equipe ClearAI não aparece
-    assert "{'" not in html and ">None<" not in html and "Undefined" not in html
+    rotulos = {a["tipo_rotulo"] for a in r.json()["alertas"]} | {x["tipo_rotulo"] for x in r.json()["resumos"]}
+    assert "Falha de coleta" in rotulos and "Resumo semanal" in rotulos
+    assert "Segurança: acesso bloqueado" not in r.text  # P10: a lista da equipe ClearAI não aparece
     with nbanco.conectar(banco.url_app, autocommit=True) as con:
         seg = con.execute("SELECT id FROM alertas.alerta WHERE lista = 'equipe_clearai' LIMIT 1").fetchone()["id"]
         fiscal = con.execute(
@@ -253,34 +258,55 @@ def test_web_lista_fiscal_e_leitura(semeado):
             " AND para_ator <> 'teste:ana' LIMIT 1"
         ).fetchone()
         total = consultas.listar(con, "teste:ana").total
-    assert c.get(f"/alertas/{seg}").status_code == 404
-    assert c.get(f"/alertas/{uuid.uuid4()}").status_code == 404
+    assert c.get(f"/api/alertas/{seg}").status_code == 404
+    assert c.get(f"/api/alertas/{uuid.uuid4()}").status_code == 404
     if alheio:
-        assert c.get(f"/alertas/{alheio['id']}").status_code == 404
-    d = c.get(f"/alertas/{fiscal}")
-    assert d.status_code == 200 and "Marcar como não lido" in d.text
+        assert c.get(f"/api/alertas/{alheio['id']}").status_code == 404
+    d = c.get(f"/api/alertas/{fiscal}")
+    assert d.status_code == 200 and d.json()["alerta"]["lido"] is True
     with nbanco.conectar(banco.url_app, autocommit=True) as con:
         assert consultas.listar(con, "teste:ana").nao_lidos == total - 1
         assert consultas.listar(con, "teste:leo").nao_lidos == total  # leitura é por pessoa
-    assert c.enviar(f"/alertas/{fiscal}/nao-lido", com_csrf=False).status_code == 403
-    r = c.enviar(f"/alertas/{fiscal}/nao-lido")
-    assert r.status_code == 303 and r.headers["location"].startswith("/alertas")
-    r = c.enviar("/alertas/marcar-lidos")
-    assert r.status_code == 303
+    assert _post(c, f"/api/alertas/{fiscal}/nao-lido", csrf=False).status_code == 403
+    r = _post(c, f"/api/alertas/{fiscal}/nao-lido")
+    assert r.status_code == 200 and r.json()["nao_lidos"] == total
+    r = _post(c, "/api/alertas/marcar-lidos", {})
+    assert r.status_code == 200 and r.json()["nao_lidos"] == 0
     with nbanco.conectar(banco.url_app, autocommit=True) as con:
         assert consultas.listar(con, "teste:ana").nao_lidos == 0
-    assert "Nenhum alerta não lido." in c.get("/alertas?estado=nao_lidos").text
+    assert c.get("/api/alertas?estado=nao_lidos").json()["alertas"] == []
 
 
 def test_web_resumo_mostra_previa(semeado):
     banco, _, _ = semeado
     with nbanco.conectar(banco.url_app, autocommit=True) as con:
         rid = con.execute("SELECT id FROM alertas.alerta WHERE tipo_alerta = 'resumo_semanal'").fetchone()["id"]
-    r = _cliente(banco, "leo").get(f"/alertas/{rid}")
-    assert r.status_code == 200 and "Prévia do e-mail" in r.text and "Novidades da semana" in r.text
+    r = _cliente(banco, "leo").get(f"/api/alertas/{rid}")
+    assert r.status_code == 200 and r.json()["alerta"]["previa"] is True
+    assert "Novidades da semana" in r.json()["corpo_html"]
+
+
+def test_enderecos_antigos_redirecionam_ao_react(semeado):
+    """ADR-100: `/alertas` e `/alertas/{id}` (links dos e-mails e do Teams) só levam ao React, exigindo sessão; os
+    formulários de leitura saíram (só a API)."""
+    banco, _, _ = semeado
+    c = _cliente(banco, "leo")
+    aid = str(uuid.uuid4())
+    casos = {
+        "/alertas": "/app/alertas",
+        "/alertas?estado=lidos&tipo=falha_coleta&pagina=2": "/app/alertas?estado=lidos&tipo=falha_coleta&pagina=2",
+        f"/alertas/{aid}": f"/app/alertas/{aid}",
+    }
+    for origem, destino in casos.items():
+        r = c.get(origem)
+        assert (r.status_code, r.headers["location"]) == (303, destino), origem
+    assert c.enviar("/alertas/marcar-lidos").status_code in (404, 405)
+    assert c.enviar(f"/alertas/{aid}/nao-lido").status_code in (404, 405)
 
 
 def test_sem_sessao_nao_mostra(semeado):
     banco, _, _ = semeado
-    r = ClienteWeb(app_de_teste(banco.url_app)).get("/alertas")
-    assert r.status_code in (303, 401) and "Falha de coleta" not in r.text
+    anonima = ClienteWeb(app_de_teste(banco.url_app))
+    r = anonima.get("/alertas")
+    assert r.status_code == 303 and r.headers["location"].startswith("/app/entrar?destino=")
+    assert anonima.get("/api/alertas").status_code == 401

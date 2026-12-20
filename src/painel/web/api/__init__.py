@@ -33,4 +33,7 @@ def criar_roteador() -> APIRouter:
     )
     for modulo in (sessao, dashboard, feed, resumo, revisao, acoes, alertas, chat):
         roteador.include_router(modulo.roteador)
+    roteador.include_router(__import__("painel.web.api.referencias", fromlist=["roteador"]).roteador)  # 003
+    roteador.include_router(__import__("painel.web.api.perfil", fromlist=["roteador"]).roteador)  # 003, perfil
+    roteador.include_router(__import__("painel.web.api.mapa", fromlist=["roteador"]).roteador)  # 003, mapa
     return roteador

@@ -31,7 +31,7 @@ def test_tramitacao_relevante_entra_com_o_andamento_literal(banco, servidor, tmp
     executor.executar(amb, "camara-proposicoes")
 
     c = ClienteWeb(app_de_teste(banco.url_app, RelogioFalso(ONZE_SP + timedelta(hours=2))))
-    assert c.entrar("leo").status_code == 303
+    assert c.entrar("leo").status_code == 200
     corpo = c.get("/api/resumo-do-dia").json()
     [f] = [f for f in corpo["frases"] if f["tipo"] == "tramitacao"]
     assert f["texto"] == (
@@ -46,5 +46,5 @@ def test_tramitacao_relevante_entra_com_o_andamento_literal(banco, servidor, tmp
     assert sum(1 for x in corpo["frases"] if x["tipo"] == "tramitacao") == 1
     # fora da janela (a captura é de antes da sessão anterior): some
     c2 = ClienteWeb(app_de_teste(banco.url_app, RelogioFalso(ONZE_SP + timedelta(days=2))))
-    assert c2.entrar("leo").status_code == 303
+    assert c2.entrar("leo").status_code == 200
     assert not any(x["tipo"] == "tramitacao" for x in c2.get("/api/resumo-do-dia").json()["frases"])

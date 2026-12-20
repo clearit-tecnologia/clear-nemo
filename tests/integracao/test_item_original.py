@@ -2,7 +2,8 @@
 
 Todo item leva a `/itens/{id}`; a página mostra a URL da fonte, o hash e a data de captura de cada versão e o
 diagnóstico. `GET /itens/{id}/versoes/{versao_id}/original` só serve versão do próprio item, com `nosniff`; HTML vai
-como anexo e com CSP `sandbox`; PDF abre na aba. A semente não arquiva documento: o teste arquiva duas versões.
+como anexo e com CSP `sandbox`; PDF abre na aba. A semente arquiva o original fictício (texto puro) dos itens oficiais
+(fis-d008-visualizador-texto); o teste arquiva mais um documento com duas versões, mais recentes que ele.
 """
 
 from __future__ import annotations
@@ -12,7 +13,7 @@ import pytest
 from painel import demo
 from painel.coleta import catalogo
 from painel.dashboard import origem
-from painel.demo import etapa_008
+from painel.demo import etapa_008, id_demo
 from painel.nucleo import banco as nbanco
 from painel.nucleo import tempo
 from painel.nucleo.arquivos import Armazenamento
@@ -25,6 +26,8 @@ pytestmark = pytest.mark.integracao
 HOJE = tempo.hoje_local(RelogioFalso(INICIO))
 ALTA = etapa_008.item_id(etapa_008.ID_ALTA)
 SEM_VIGENCIA = etapa_008.item_id(etapa_008.ID_SEM_VIGENCIA)
+MANCHETE = str(id_demo("004", "03-noticia-credito-presumido-zfm"))  # complementar: sem documento
+URL_T07 = f"https://demo.invalid/t07/{ALTA}"
 HTML = b"<html><body><script>alert('portal')</script>Resolu\xc3\xa7\xc3\xa3o CGIBS</body></html>"
 PDF = b"%PDF-1.4\n% documento fict\xc3\xadcio da T07\n%%EOF\n"
 
@@ -44,14 +47,14 @@ def arquivado(banco, tmp_path, monkeypatch):
         cap = con.execute("SELECT captura_id FROM coleta.item WHERE id = %s", (ALTA,)).fetchone()["captura_id"]
         doc = con.execute(
             "INSERT INTO coleta.documento (url, item_id) VALUES (%s, %s) RETURNING id",
-            (f"https://demo.invalid/t07/{ALTA}", ALTA),
+            (URL_T07, ALTA),
         ).fetchone()["id"]
         versoes = {}
         for numero, conteudo, tipo in ((1, PDF, "application/pdf"), (2, HTML, "text/html; charset=utf-8")):
             sha = arm.salvar(con, conteudo, tipo_mime=tipo, nome_original=f"resolucao-47-v{numero}")
             versoes[numero] = con.execute(
                 """INSERT INTO coleta.documento_versao (documento_id, numero, sha256, captura_id, capturado_em)
-                   VALUES (%s, %s, %s, %s, now() - make_interval(days => 3 - %s)) RETURNING id""",
+                   VALUES (%s, %s, %s, %s, now() + make_interval(days => %s)) RETURNING id""",
                 (doc, numero, sha, cap, numero),
             ).fetchone()["id"]
     return banco, versoes
@@ -59,7 +62,7 @@ def arquivado(banco, tmp_path, monkeypatch):
 
 def _cliente(banco, usuario: str = "leo") -> ClienteWeb:
     c = ClienteWeb(app_de_teste(banco.url_app))
-    assert c.entrar(usuario).status_code == 303
+    assert c.entrar(usuario).status_code == 200
     return c
 
 
@@ -67,30 +70,26 @@ def test_ca008_08_pagina_do_item_mostra_versoes_hash_captura_e_diagnostico(arqui
     banco, versoes = arquivado
     with nbanco.conectar(banco.url_app, autocommit=True) as con:
         o = origem.origem(con, ALTA)
-    assert [v.numero for v in o.versoes] == [2, 1]  # a mais recente primeiro
+    assert [(v.url, v.numero) for v in o.versoes][:2] == [(URL_T07, 2), (URL_T07, 1)]  # a mais recente primeiro
+    assert o.versoes[2].url.startswith("https://demo.invalid/cgibs-resolucoes/")  # o original fictício da semente
     assert o.versoes[0].href_original == f"/itens/{ALTA}/versoes/{versoes[2]}/original"
     assert not o.versoes[0].exibivel and o.versoes[1].exibivel
 
-    c = _cliente(banco)
-    html = c.get(f"/itens/{ALTA}").text
-    assert 'id="versoes"' in html and "Endereço na fonte" in html
-    for v in o.versoes:
-        assert v.sha256 in html and f'href="{v.href_original}"' in html
-    assert "Baixar o original arquivado" in html and "Abrir o original arquivado" in html
-    if o.diagnostico:
-        assert f'href="{o.diagnostico.href}"' in html
-    else:
-        assert "ainda não há diagnóstico para este item" in html
-
+    c = _cliente(banco)  # a página do item é a do React (a Jinja2 saiu em 20/12/2026, ADR-100): confere a API
+    assert c.get(f"/itens/{ALTA}").headers["location"] == f"/app/itens/{ALTA}"
     api = c.get(f"/api/itens/{ALTA}").json()["origem"]
-    assert [v["numero"] for v in api["versoes"]] == [2, 1]
+    assert [(v["sha256"], v["href_original"], v["exibivel"]) for v in api["versoes"]] == [
+        (v.sha256, v.href_original, v.exibivel) for v in o.versoes
+    ]
+    assert (api["diagnostico"] or {}).get("href") == (o.diagnostico.href if o.diagnostico else None)
+    assert [v["numero"] for v in api["versoes"]] == [2, 1, 1]
     assert api["versoes"][0]["sha256"] == o.versoes[0].sha256 and api["versoes"][0]["capturado_em"]
 
 
 def test_item_sem_documento_explica(arquivado):
     banco, _ = arquivado
-    html = _cliente(banco).get(f"/itens/{SEM_VIGENCIA}").text
-    assert "Sem documento arquivado" in html
+    d = _cliente(banco).get(f"/api/itens/{MANCHETE}").json()
+    assert d["origem"]["versoes"] == [] and d["url_documento"] is None  # o React mostra "Sem documento arquivado"
 
 
 def test_original_html_vai_como_anexo_com_sandbox_e_nosniff(arquivado):

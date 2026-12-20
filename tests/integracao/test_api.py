@@ -48,7 +48,7 @@ def semeado(banco, tmp_path, monkeypatch):
 def _cliente(banco, usuario: str | None = "ana", relogio: RelogioFalso | None = None) -> ClienteWeb:
     c = ClienteWeb(app_de_teste(banco.url_app, relogio or RelogioFalso(AGORA)))
     if usuario:
-        assert c.entrar(usuario).status_code == 303
+        assert c.entrar(usuario).status_code == 200
     return c
 
 

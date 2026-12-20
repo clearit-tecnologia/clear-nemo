@@ -339,6 +339,12 @@ Então o resumo mostra uma frase para cada um, sem valores em R$, e cada frase l
 
   **Decisão técnica de 16/12/2026, sem consulta ao fiscal (orientação do Kaike: só vai ao fiscal o que é necessariamente dele):** seguir a proposta. É o padrão do `painel dev semear` (T10) e a base da medição do CA008-16 (T11).
 
+- **D008-15** `[PRESUMIDA]` `PRESUMIDO(fis-d008-visualizador-texto)` Como a fiscal lê o documento do item sem sair do painel, se o original de portal (HTML) só baixa como anexo (ADR-92)? Decisão de 20/12/2026, aprovada pelo usuário, para validação do fiscal:
+  - o visualizador (`/app/itens/{id}/texto`, sobre `GET /api/itens/{id}/texto`) mostra **só o texto extraído**, como texto puro, página a página, com método de extração, versão do documento (número, hash curto, captura) e o link do original; nada do HTML do portal roda na origem do painel;
+  - o original HTML continua baixando como anexo com CSP `sandbox` (CA008-08, ADR-92); PDF e texto puro continuam abrindo na aba;
+  - na página do item, o link principal passa a ser o **documento** (`url_documento`, versão mais recente); o endereço onde o item foi visto vira "Página da fonte" (`item.url_fonte`);
+  - a semente da demo arquiva um original fictício (texto puro) de cada item oficial fictício, para o visualizador e o "Abrir o original" funcionarem na demonstração; notícias e proposições continuam sem documento.
+
 ## 9. Atualização de 08/12, 09/12 e 15/12/2026
 
 Alinha a spec às respostas de 30/11/2026, registradas no adendo de 01/12 do plano 008, e ao código da demo

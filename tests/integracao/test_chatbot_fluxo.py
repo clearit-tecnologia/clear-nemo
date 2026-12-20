@@ -110,7 +110,7 @@ def _app(semeado):
 
 def _cliente(semeado, usuario="ana", app=None) -> ClienteWeb:
     c = ClienteWeb(app or _app(semeado))
-    assert c.entrar(usuario).status_code == 303
+    assert c.entrar(usuario).status_code == 200
     return c
 
 
@@ -357,9 +357,9 @@ def _entrar(base: str, usuario: str = "ana") -> tuple[httpx.Client, dict[str, st
     c = httpx.Client(base_url=base, follow_redirects=False, timeout=LIMITE_S, trust_env=False)
     c.get("/api/sessao/entrada")
     pre = c.cookies.get(nome_cookie_pre_sessao(False))
-    dados = {"usuario": usuario, "senha": SENHA, "destino": "/", "csrf_token": csrf.token_de_pre_sessao(pre)}
-    r = c.post("/entrar", headers={"Origin": URL_BASE}, data=dados)
-    assert r.status_code == 303
+    corpo = {"usuario": usuario, "senha": SENHA, "destino": "/app"}
+    r = c.post("/api/sessao", headers={"Origin": URL_BASE, csrf.CABECALHO: csrf.token_de_pre_sessao(pre)}, json=corpo)
+    assert r.status_code == 200
     return c, {"Origin": URL_BASE, "X-CSRF-Token": csrf.token_de_sessao(c.cookies.get(nome_cookie_sessao(False)))}
 
 

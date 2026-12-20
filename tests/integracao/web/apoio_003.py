@@ -15,7 +15,7 @@ def cliente_003(banco, tmp_path: Path, usuario: str | None = "ana") -> ClienteWe
     c = ClienteWeb(app)
     if usuario:
         resposta = c.entrar(usuario)
-        assert resposta.status_code == 303, resposta.text
+        assert resposta.status_code == 200, resposta.text
     return c
 
 

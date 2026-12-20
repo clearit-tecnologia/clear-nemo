@@ -1,4 +1,5 @@
-"""Filtro de relevância (004) na API: feed, detalhe do item, Descartados, reclassificação e confirmação de descarte.
+"""Filtro de relevância (004) na API: feed, detalhe do item, texto extraído do item (visualizador da 008),
+Descartados, reclassificação e confirmação de descarte.
 
 Mesmas consultas, serviço e regras das telas Jinja (`painel.web.rotas.feed`): ordem do feed por código, decisão com
 auditoria na mesma transação, `RECLASSIFICAR` conferido no servidor pelo `exige` (com CSRF no cabeçalho).
@@ -17,6 +18,7 @@ from painel.acesso.autorizacao import exige
 from painel.acesso.contexto import ContextoAcesso
 from painel.acesso.perfis import Permissao
 from painel.dashboard import origem
+from painel.dashboard import texto as dtexto
 from painel.nucleo import tempo
 from painel.relevancia import consultas, persistencia, servico
 from painel.web.api import esquemas
@@ -28,6 +30,7 @@ from painel.web.rotas import feed as telas
 roteador = APIRouter(tags=["relevância"])
 
 PAGINA_MAXIMA = 999_999
+LIMITE_BIGINT = 2**63 - 1  # ids bigserial (extração e versão do documento)
 _RESPOSTAS_DECISAO = {
     404: {"model": esquemas.Erro, "description": "Item inexistente"},
     409: {"model": esquemas.Erro, "description": "A avaliação mudou desde que foi aberta"},
@@ -40,7 +43,17 @@ def _detalhe(con: psycopg.Connection, item_id: str) -> esquemas.DetalheItem:
         raise HTTPException(404, "Item inexistente ou ainda sem avaliação de relevância.")
     campos = {nome: getattr(d, nome) for nome in d.__dataclass_fields__}
     # 008-T07 (CA008-08): versões arquivadas (hash, captura, original) e diagnóstico, os mesmos da página Jinja
-    return esquemas.DetalheItem.model_validate(SimpleNamespace(**campos, origem=origem.origem(con, item_id)))
+    o = origem.origem(con, item_id)
+    # fis-d008-visualizador-texto: o link principal é o documento (versão mais recente); a página da fonte continua
+    # em `item.url_fonte`; o texto vigente abre no visualizador da SPA
+    return esquemas.DetalheItem.model_validate(
+        SimpleNamespace(
+            **campos,
+            origem=o,
+            url_documento=o.versoes[0].url if o.versoes else None,
+            texto_href=origem.texto_href(item_id) if dtexto.tem_texto(con, item_id) else None,
+        )
+    )
 
 
 def _justificativa(valor: str, erros: dict[str, str]) -> str:
@@ -105,6 +118,39 @@ def item(
     con: Annotated[psycopg.Connection, Depends(conexao)],
 ) -> esquemas.DetalheItem:
     return _detalhe(con, telas._item_id(item_id))
+
+
+@roteador.get(
+    "/itens/{item_id}/texto",
+    response_model=esquemas.TextoItem,
+    responses={404: {"model": esquemas.Erro, "description": "Item, extração ou arquivo do texto inexistente"}},
+)
+def texto_item(
+    request: Request,
+    item_id: str,
+    ctx: Annotated[ContextoAcesso, Depends(exige(Permissao.VER))],
+    con: Annotated[psycopg.Connection, Depends(conexao)],
+    extracao: Annotated[int | None, Query(ge=1, le=LIMITE_BIGINT, description="Id da extração")] = None,
+    versao: Annotated[
+        int | None,
+        Query(ge=1, le=LIMITE_BIGINT, description="Id da versão do documento: a extração mais recente dela"),
+    ] = None,
+) -> esquemas.TextoItem:
+    """Texto extraído (só texto puro; PRESUMIDO fis-d008-visualizador-texto). Sem parâmetro: o texto vigente do item.
+    A extração (ou a versão) tem de ser do item, direto ou pelo capítulo; senão 404."""
+    item_id = telas._item_id(item_id)
+    if extracao is not None and versao is not None:
+        raise ErroValidacao({"geral": "Informe a extração ou a versão, não as duas."})
+    arm = request.app.state.armazenamento
+    if arm is None:
+        raise HTTPException(503, "Armazenamento de arquivos não configurado (PAINEL_ARQUIVOS_DIR).")
+    try:
+        t = dtexto.texto_do_item(con, arm, item_id, extracao_id=extracao, versao_id=versao)
+    except dtexto.TextoIndisponivel:
+        raise HTTPException(404, "O texto extraído não está disponível; avise a equipe ClearAI.") from None
+    if t is None:
+        raise HTTPException(404, "Item sem texto extraído para esta extração ou versão.")
+    return esquemas.TextoItem.model_validate(t)
 
 
 @roteador.get("/relevancia/descartados", response_model=esquemas.Descartados)
