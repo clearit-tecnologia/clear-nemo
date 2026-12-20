@@ -932,6 +932,31 @@ def _cmd_classificacao_reprocessar_capitulos(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_classificacao_reextrair_html(args: argparse.Namespace) -> int:
+    from painel.classificacao import tarefas
+    from painel.classificacao.extracao import documento
+    from painel.nucleo import banco, tempo
+
+    with banco.conectar(_url_banco()) as con:
+        resumo = tarefas.reextrair_documentos_html(
+            con,
+            ator=args.ator,
+            justificativa=args.justificativa,
+            agora=tempo.RelogioSistema().agora(),
+            fontes=args.fonte or None,
+            simular=args.simular,
+        )
+    for r in resumo:
+        situacao = "simulado" if args.simular else ("enfileirado" if r["trabalho_novo"] else "já na fila")
+        print(f"documento_versao {r['documento_versao_id']} ({situacao}): {r['titulo']} <{r['url']}>")
+    print(
+        f"{len(resumo)} documento(s) HTML com extração anterior a {documento.VERSAO}"
+        + ("" if args.simular else f"; {sum(r['trabalho_novo'] for r in resumo)} trabalho(s) novo(s)")
+        + "."
+    )
+    return 0
+
+
 def _cmd_chatbot_revetorizar(args: argparse.Namespace) -> int:
     """Enfileira `chatbot.vetorizar` para os trechos sem vetor na geração atual (troca do modelo de embeddings).
     Idempotente: a chave inclui a geração."""
@@ -1059,6 +1084,16 @@ def construir_parser() -> argparse.ArgumentParser:
     rpc.add_argument("--ator", required=True)
     rpc.add_argument("--justificativa", required=True)
     rpc.set_defaults(func=_cmd_classificacao_reprocessar_capitulos)
+    rxh = cl.add_parser(
+        "reextrair-html",
+        help="refaz com o extrator atual o texto das páginas HTML extraídas por versão anterior "
+        "(só base do chatbot; idempotente; sem alertas)",
+    )
+    rxh.add_argument("--fonte", action="append", help="só os documentos desta fonte (pode repetir)")
+    rxh.add_argument("--simular", action="store_true", help="só lista o que seria reextraído")
+    rxh.add_argument("--ator", required=True)
+    rxh.add_argument("--justificativa", required=True)
+    rxh.set_defaults(func=_cmd_classificacao_reextrair_html)
 
     ref = sub.add_parser("referencia", help="tabelas de referência e semente (spec 003)").add_subparsers(
         dest="acao", required=True

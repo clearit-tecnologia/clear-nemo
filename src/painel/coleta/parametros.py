@@ -56,10 +56,36 @@ def _regex_valida(valor: str | None) -> str | None:
     return valor
 
 
+def _css_valido(valor: str | None) -> str | None:
+    if valor is not None:
+        import soupsieve
+
+        try:
+            soupsieve.compile(valor)
+        except soupsieve.SelectorSyntaxError as erro:
+            raise ValueError(f"seletor CSS inválido: {erro}") from None
+    return valor
+
+
+# Links que nunca são documentos no Plone do gov.br: barra de compartilhamento (Facebook, ..., "Copiar para área de
+# transferência"), tags (#category, .subject-noticia), paginação, menu de acessibilidade, trilha e aviso do portal.
+IGNORAR_LINKS_PADRAO = (
+    ".social-links, #viewlet-social-like, #category, .subject-noticia, .listingBar, .paginacao, "
+    ".govbr-skip-menu, #portal-breadcrumbs-wrapper, .portalMessage"
+)
+
+
 class ParametrosHtml(ParametrosComuns):
     seletor_conteudo: str = Field(min_length=1)
     seletor_links: str = "a[href]"
     filtro_link: str | None = None
+    # Links dentro destes elementos não viram candidatos (vazio = nenhum); padrão para o Plone do gov.br.
+    ignorar_links_em: str = IGNORAR_LINKS_PADRAO
+    # URLs que não viram candidatos; padrão: busca/tags do Plone (`@@search?SearchableText=...`).
+    excluir_link: str | None = r"/@@search(?:[/?]|$)"
+    # Conteúdo principal da página de ATO baixada (extração para o chatbot); None = ordem padrão do extrator
+    # (`classificacao.extracao.documento.SELETORES_DOCUMENTO`). Seletor ausente na página cai nessa ordem.
+    seletor_documento: str | None = None
     ruidos: list[str] = []
     regra_chave: str | None = None
     baixar_anexos: bool = True
@@ -70,7 +96,13 @@ class ParametrosHtml(ParametrosComuns):
     max_revalidacoes: int = Field(20, ge=0, description="anexos conhecidos reconsultados por execução")
     revalidar_apos_h: float = Field(24, gt=0)
 
-    _filtro = field_validator("filtro_link")(_regex_valida)
+    _filtro = field_validator("filtro_link", "excluir_link")(_regex_valida)
+    _css = field_validator("seletor_documento")(_css_valido)
+
+    @field_validator("ignorar_links_em")
+    @classmethod
+    def _ignorar(cls, v: str) -> str:
+        return _css_valido(v) if v.strip() else ""
 
     @field_validator("regra_chave")
     @classmethod

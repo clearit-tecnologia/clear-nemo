@@ -7,6 +7,13 @@
   que proíba um link descarta só o link, sem suspender a fonte.
 - Página mudou: links novos (filtrados) viram candidatos; fonte oficial arquiva o anexo (PDF/XML)
   ou, sem anexo, a própria página do link.
+- Links que não são documento ficam de fora (D001, homologação de 20/12/2026): o link para a própria página
+  (botão "Copiar para área de transferência" do gov.br), os que estão em `ignorar_links_em` (compartilhamento,
+  tags, paginação) e as URLs de `excluir_link` (busca/tags do Plone). A contagem da quebra silenciosa
+  (`total_candidatos`) continua sobre todos os links do mesmo site, para não quebrar o histórico.
+- Título do candidato: texto do link; rótulo genérico (botão de copiar/compartilhar/imprimir, "Saiba mais",
+  só número) cai no `title` do link e, se for página HTML baixada, no `<h1 class="documentFirstHeading">`/`<h1>`
+  ou no `<title>` dela; por fim, no nome do arquivo da URL.
 - Anexos já conhecidos são reconsultados (GET condicional quando o servidor oferece ETag ou
   Last-Modified; senão, uma vez por dia), no máximo `max_revalidacoes` por execução.
 """
@@ -33,6 +40,16 @@ from painel.coleta.http import falha_desafio, parece_desafio
 from painel.coleta.parametros import ParametrosHtml
 
 log = logging.getLogger(__name__)
+
+# Rótulos que não identificam o documento: botões de copiar/compartilhar/imprimir, chamadas genéricas, atalhos.
+_ROTULO_GENERICO = re.compile(
+    r"^(?:link para )?(?:copiar\b|compartilh|imprimir\b|enviar por e-?mail\b|voltar\b|ir para\b|pular para\b"
+    r"|filtrar\b|clique aqui\b|acesse aqui\b|leia mais\b|saiba mais\b|veja mais\b|ver mais\b|confira\b)"
+    r"|^(?:download|baixar|baixe aqui|abrir|acessar|aqui|link|pdf|arquivo|anexo)$",
+    re.IGNORECASE,
+)
+# Sufixo do <title> do gov.br: "Decretos — Superintendência da Zona Franca de Manaus - Suframa"
+_SUFIXO_TITULO = re.compile(r"\s+[—–|]\s+.*$")
 
 _TIPOS_ANEXO = ("application/pdf", "application/xml", "text/xml", "application/zip", "application/octet-stream")
 
@@ -61,8 +78,8 @@ class ColetorHtml:
             conteudo=Anexo(url=resp.url, conteudo=resp.conteudo, tipo_mime=resp.tipo_mime or "text/html"),
         )
         proprios = {h for h in (urlsplit(fonte.url).hostname, urlsplit(resp.url).hostname) if h}
-        links = self._links(conteudo, resp.url, p, proprios)
-        resultado.total_candidatos = len(links)
+        links, total = self._links(conteudo, resp.url, fonte.url, p, proprios)
+        resultado.total_candidatos = total
         anterior = ctx.anterior
         mudou = (
             resultado.hash_normalizado != anterior.hash_normalizado
@@ -80,9 +97,17 @@ class ColetorHtml:
 
     # ---- links e candidatos -----------------------------------------------------------------
 
-    def _links(self, conteudo, base: str, p: ParametrosHtml, proprios: set[str]) -> list[tuple[str, str]]:
+    def _links(
+        self, conteudo, base: str, url_fonte: str, p: ParametrosHtml, proprios: set[str]
+    ) -> tuple[list[tuple[str, str | None]], int]:
+        """(url, rótulo ou None se genérico) dos links que podem ser documento, e o total de links do mesmo site
+        (antes de tirar os que não são documento: base da quebra silenciosa, D001-16)."""
         filtro = re.compile(p.filtro_link, re.IGNORECASE) if p.filtro_link else None
-        vistos: dict[str, str] = {}
+        excluir = re.compile(p.excluir_link, re.IGNORECASE) if p.excluir_link else None
+        ignorados = set(map(id, conteudo.select(p.ignorar_links_em))) if p.ignorar_links_em else set()
+        propria = {_sem_barra(base), _sem_barra(url_fonte)}
+        vistos: dict[str, str | None] = {}
+        total: set[str] = set()
         for a in conteudo.select(p.seletor_links):
             href = (a.get("href") or "").strip()
             if not href or href.startswith(("mailto:", "javascript:", "tel:")):
@@ -94,17 +119,32 @@ class ColetorHtml:
                 continue
             if filtro and not filtro.search(url):
                 continue
-            titulo = " ".join(a.get_text(" ").split()) or a.get("title") or PurePosixPath(urlsplit(url).path).name
-            vistos.setdefault(url, titulo)
-        return list(vistos.items())
+            total.add(url)
+            if (
+                _sem_barra(url) in propria
+                or (excluir and excluir.search(url))
+                or (ignorados and any(id(el) in ignorados for el in (a, *a.parents)))
+            ):
+                continue
+            rotulo = _rotulo(" ".join(a.get_text(" ").split())) or _rotulo(" ".join((a.get("title") or "").split()))
+            if vistos.get(url) is None:
+                vistos[url] = rotulo
+        return list(vistos.items()), len(total)
 
     def _eh_anexo(self, url: str, p: ParametrosHtml) -> bool:
         return PurePosixPath(urlsplit(url).path.lower()).suffix in {e.lower() for e in p.extensoes_anexo}
 
     def _candidato(
-        self, fonte: FonteVigente, ctx: ContextoColeta, p: ParametrosHtml, url: str, titulo: str, proprios: set[str]
+        self,
+        fonte: FonteVigente,
+        ctx: ContextoColeta,
+        p: ParametrosHtml,
+        url: str,
+        rotulo: str | None,
+        proprios: set[str],
     ) -> Candidato | None:
-        chave = chaves.aplicar_regra(p.regra_chave, titulo) if p.regra_chave else None
+        titulo = rotulo or _nome_na_url(url)
+        chave = chaves.aplicar_regra(p.regra_chave, rotulo) if p.regra_chave and rotulo else None
         if fonte.papel == "complementar":
             return Candidato(url=url, titulo=titulo, natureza="manchete", chave_referida=chaves.chave_ato(titulo))
         anexo = None
@@ -116,11 +156,18 @@ class ColetorHtml:
             anexo = Anexo(
                 url=url, conteudo=r.conteudo, tipo_mime=r.tipo_mime, nome_original=nome, metadados=_validadores(r)
             )
-            if chave is None and p.regra_chave and not self._eh_anexo(url, p) and r.tipo_mime == "text/html":
+            if (
+                not self._eh_anexo(url, p)
+                and r.tipo_mime == "text/html"
+                and (rotulo is None or (chave is None and p.regra_chave))
+            ):
                 # página do ato: o título completo costuma estar no <h1>
-                h1 = normalizacao.html_para_soup(r.conteudo, r.cabecalhos.get("content-type")).find("h1")
-                if h1 is not None:
-                    chave = chaves.aplicar_regra(p.regra_chave, h1.get_text(" "))
+                soup = normalizacao.html_para_soup(r.conteudo, r.cabecalhos.get("content-type"))
+                h1 = _h1(soup)
+                if rotulo is None:
+                    titulo = h1 or _titulo_html(soup) or titulo
+                if chave is None and p.regra_chave and h1:
+                    chave = chaves.aplicar_regra(p.regra_chave, h1)
         return Candidato(url=url, titulo=titulo, natureza="documento", chave_canonica=chave, anexo=anexo)
 
     # ---- revalidação ------------------------------------------------------------------------
@@ -165,6 +212,36 @@ class ColetorHtml:
                     )
                 )
         return saida
+
+
+def _rotulo(texto: str) -> str | None:
+    """O texto, se identifica o documento; None se vazio, só número/pontuação ou rótulo genérico."""
+    if not texto or not any(c.isalpha() for c in texto) or _ROTULO_GENERICO.search(texto):
+        return None
+    return texto
+
+
+def _h1(soup) -> str | None:
+    """Título do ato na página: `h1.documentFirstHeading` (Plone do gov.br) ou o primeiro `<h1>` com texto útil."""
+    for h1 in (*soup.select("h1.documentFirstHeading"), *soup.find_all("h1")):
+        if texto := _rotulo(" ".join(h1.get_text(" ").split())):
+            return texto
+    return None
+
+
+def _titulo_html(soup) -> str | None:
+    if soup.title is None:
+        return None
+    return _rotulo(_SUFIXO_TITULO.sub("", " ".join(soup.title.get_text(" ").split())))
+
+
+def _nome_na_url(url: str) -> str:
+    caminho = urlsplit(url).path.rstrip("/")
+    return PurePosixPath(caminho).name or url
+
+
+def _sem_barra(url: str) -> str:
+    return urldefrag(url).url.rstrip("/")
 
 
 def _mesmo_site(url: str, proprios: set[str], p: ParametrosHtml) -> bool:

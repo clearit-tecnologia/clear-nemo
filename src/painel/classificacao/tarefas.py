@@ -184,6 +184,101 @@ def reprocessar_capitulos(
     return resumo
 
 
+# Última versão de cada documento HTML já extraído por uma versão ANTERIOR do extrator e ainda sem extração da atual.
+# Mesma regra de tipo de `_extrair_documento` (HTML = tipo com "html", extensão .htm/.html ou sem tipo; fora PDF/XML).
+SQL_HTML_A_REEXTRAIR = """
+SELECT DISTINCT ON (dv.documento_id) dv.id, d.item_id::text AS item_id, i.titulo, d.url, a.tipo_mime
+  FROM coleta.documento_versao dv
+  JOIN coleta.documento d ON d.id = dv.documento_id
+  JOIN coleta.item i ON i.id = d.item_id
+  JOIN nucleo.arquivo a ON a.sha256 = dv.sha256
+ WHERE (%(fontes)s::text[] IS NULL OR EXISTS (SELECT 1 FROM coleta.ocorrencia o
+                                              WHERE o.item_id = d.item_id AND o.fonte_codigo = ANY(%(fontes)s)))
+ ORDER BY dv.documento_id, dv.numero DESC"""
+
+
+def reextrair_documentos_html(
+    con: psycopg.Connection,
+    *,
+    ator: str,
+    justificativa: str,
+    agora,
+    fontes: list[str] | None = None,
+    simular: bool = False,
+) -> list[dict[str, Any]]:
+    """Refaz com o extrator atual (`extracao.documento.VERSAO`) o texto das páginas HTML já extraídas por versão
+    anterior (`painel classificacao reextrair-html`), só para a base do chatbot: sem classificação, item ou alerta.
+
+    Para a última versão de cada documento HTML cuja extração mais recente é de outra versão do extrator. Idempotente:
+    chave por versão do documento e do extrator; a extração é única por (versão do documento, extrator). Auditado.
+    O título do item não muda (`coleta.item` é imutável). `simular` só lista. Devolve, por documento:
+    documento_versao_id, item_id, titulo, url, trabalho_novo."""
+    from painel.nucleo import auditoria
+
+    if not justificativa or not justificativa.strip():
+        raise ValueError("Reextrair documentos HTML exige justificativa")
+    resumo: list[dict[str, Any]] = []
+    with con.transaction():
+        if fontes:
+            conhecidas = {r["fonte_codigo"] for r in con.execute(
+                "SELECT fonte_codigo FROM coleta.fonte_vigente WHERE fonte_codigo = ANY(%s)", (fontes,))}  # fmt: skip
+            if faltam := sorted(set(fontes) - conhecidas):
+                raise ValueError(f"Fonte(s) desconhecida(s): {', '.join(faltam)}")
+        for v in con.execute(SQL_HTML_A_REEXTRAIR, {"fontes": fontes or None}).fetchall():
+            if not _eh_html(v["tipo_mime"], v["url"]):
+                continue
+            ext = con.execute(
+                "SELECT extrator_versao FROM classificacao.extracao WHERE documento_versao_id = %s ORDER BY id DESC "
+                "LIMIT 1",
+                (v["id"],),
+            ).fetchone()
+            if ext is None or ext["extrator_versao"] == extr_doc.VERSAO:
+                continue
+            novo = None
+            if not simular:
+                novo = fila.enfileirar(
+                    con,
+                    fila="geral",
+                    tipo="classificacao.extrair",
+                    chave=f"extrair:rehtml:{v['id']}:{extr_doc.VERSAO}",
+                    payload={"item_id": v["item_id"], "documento_versao_id": v["id"], "so_indexar": True},
+                    prioridade=PRIORIDADE_GERAL,
+                    agora=agora,
+                    linha_de_base=True,
+                    timeout_s=_timeout_limites(LIMITES_PDF_PADRAO),
+                )
+            resumo.append(
+                {"documento_versao_id": v["id"], "item_id": v["item_id"], "titulo": v["titulo"], "url": v["url"],
+                 "trabalho_novo": novo is not None}
+            )  # fmt: skip
+        if not simular:
+            auditoria.registrar(
+                con,
+                ator=ator,
+                tipo_ator="pessoa",
+                entidade="classificacao.extracao",
+                entidade_id=",".join(fontes) if fontes else "*",
+                operacao="reextrair_html",
+                antes=None,
+                depois={"extrator_versao": extr_doc.VERSAO,
+                        "documentos": [r["documento_versao_id"] for r in resumo]},
+                justificativa=justificativa,
+                origem="cli",
+            )  # fmt: skip
+    log.info("documentos HTML reenfileirados para extração", extra={"documentos": len(resumo), "simular": simular,
+             "trabalhos_novos": sum(r["trabalho_novo"] for r in resumo)})  # fmt: skip
+    return resumo
+
+
+def _eh_html(tipo_mime: str | None, url: str) -> bool:
+    mime, url = (tipo_mime or "").lower(), url.lower()
+    if url.startswith("inlabs://") or (url.endswith(".xml") and "xml" in mime):
+        return False
+    if mime == "application/pdf" or url.endswith(".pdf"):
+        return False
+    return "html" in mime or url.endswith((".htm", ".html")) or not mime
+
+
 def _enfileirar(
     con,
     ctx,
@@ -315,7 +410,7 @@ def _extrair_documento(ctx, con, dv: dict[str, Any], com_tabelas: bool) -> Resul
             arm.caminho(dv["sha256"]), ctx.servicos.get("limites_pdf", LIMITES_PDF_PADRAO), com_tabelas=com_tabelas
         )
     if "html" in mime or url.endswith((".htm", ".html")) or not mime:
-        return extr_doc.extrair_html(arm.abrir(dv["sha256"]))
+        return extr_doc.extrair_html(arm.abrir(dv["sha256"]), seletor=dv.get("seletor_documento"))
     if mime.startswith("text/") or url.endswith(".csv"):
         return extr_doc.extrair_texto(arm.abrir(dv["sha256"]))
     return ResultadoExtracao("texto", extr_doc.VERSAO, (), "formato_nao_suportado", f"tipo {mime or 'desconhecido'}")
@@ -335,10 +430,14 @@ def tarefa_extrair(ctx: fila.ContextoTrabalho, t: fila.Trabalho):
             res = extr_doc.extrair_texto(ctx.servicos["armazenamento"].abrir(cap["texto_sha256"]))
             dv_id, origem = None, "capitulo"
         else:
+            # seletor_documento: parâmetro da versão VIGENTE da fonte que capturou (ajuste vale no reprocessamento)
             dv = con.execute(
-                """SELECT dv.id, dv.sha256, d.url, a.tipo_mime FROM coleta.documento_versao dv
-                   JOIN coleta.documento d ON d.id = dv.documento_id JOIN nucleo.arquivo a ON a.sha256 = dv.sha256
-                   WHERE dv.id = %s""",
+                """SELECT dv.id, dv.sha256, d.url, a.tipo_mime, fv.parametros->>'seletor_documento' AS seletor_documento
+                     FROM coleta.documento_versao dv
+                     JOIN coleta.documento d ON d.id = dv.documento_id JOIN nucleo.arquivo a ON a.sha256 = dv.sha256
+                     LEFT JOIN coleta.captura c ON c.id = dv.captura_id
+                     LEFT JOIN coleta.fonte_vigente fv ON fv.fonte_codigo = c.fonte_codigo
+                    WHERE dv.id = %s""",
                 (p["documento_versao_id"],),
             ).fetchone()
             com_tabelas = "nt-" in (item["chave_canonica"] or "") or "nota técnica" in item["titulo"].lower()
@@ -351,7 +450,7 @@ def tarefa_extrair(ctx: fila.ContextoTrabalho, t: fila.Trabalho):
 
     def gravar(con: psycopg.Connection) -> None:
         arm = ctx.servicos["armazenamento"]
-        if so_indexar and _capitulo_ja_extraido(con, p["capitulo_versao_id"]):
+        if so_indexar and p.get("capitulo_versao_id") and _capitulo_ja_extraido(con, p["capitulo_versao_id"]):
             return  # mesmo conteúdo já extraído por outro trabalho (corrida entre versões): não duplica trechos
         texto_sha = None
         if res.ok:
@@ -401,7 +500,7 @@ def tarefa_extrair(ctx: fila.ContextoTrabalho, t: fila.Trabalho):
                 origem=persistencia.ORIGEM_EVENTO,
             )
             if so_indexar:
-                return  # capítulo só para a base do chatbot: sem classificação (nem relevância, item ou alerta)
+                return  # só para a base do chatbot: sem classificação (nem relevância, item ou alerta)
             fila.enfileirar(
                 con,
                 fila="geral",
@@ -411,6 +510,12 @@ def tarefa_extrair(ctx: fila.ContextoTrabalho, t: fila.Trabalho):
                 prioridade=PRIORIDADE_GERAL,
                 agora=ctx.relogio.agora(),
                 linha_de_base=t.linha_de_base,
+            )
+        elif so_indexar and not p.get("capitulo_versao_id"):
+            # reprocessamento só para o chatbot: a falha fica registrada na extração, sem alerta nem pendência;
+            # o chatbot continua com a última extração com sucesso
+            log.warning(
+                "reextração sem texto", extra={"item_id": p["item_id"], "tipo_falha": res.tipo_falha, "dv": dv_id}
             )
         else:
             eventos.publicar(
