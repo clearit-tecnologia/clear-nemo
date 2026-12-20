@@ -47,7 +47,7 @@ _ABREV_LC = re.compile(r"(?<![\w])LC\s*(?:n[º°o]\.?\s*)?(?P<numero>\d{1,3})\s*
 
 _NT = re.compile(
     r"(?<![\w])(?i:nota\s+t[ée]cnica|NT)\s*(?i:n[º°o]\.?\s*)?(?P<ano>20\d{2})\s*[.\-/]\s*(?P<seq>\d{3})"
-    r"(?:\s*[-–—,]?\s*(?i:vers[ãa]o|v\.?)\s*(?P<versao>\d+(?:\.\d+)*))?"
+    r"(?:\s*[-–—,.]?\s*(?i:vers[ãa]o|v\.?)\s*(?P<versao>\d+(?:\.\d+)*))?"  # "2025.002.v.1.00" (portal NF-e)
 )
 
 

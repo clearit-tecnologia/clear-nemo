@@ -11,8 +11,6 @@ from __future__ import annotations
 
 import re
 
-from bs4 import BeautifulSoup
-
 from painel.coleta import normalizacao
 from painel.coleta.contrato import (
     Anexo,
@@ -92,7 +90,7 @@ class ColetorPlanalto:
     def coletar(self, fonte: FonteVigente, ctx: ContextoColeta) -> ResultadoColeta:
         p = ParametrosPlanalto.model_validate(fonte.parametros)
         resp = ctx.http.get(fonte.url)
-        soup = normalizacao.limpar_html(BeautifulSoup(resp.conteudo, "lxml"))
+        soup = normalizacao.limpar_html(normalizacao.html_para_soup(resp.conteudo, resp.cabecalhos.get("content-type")))
         alvo = soup.select_one(p.seletor_conteudo)
         if alvo is None:
             if parece_desafio(resp.conteudo):

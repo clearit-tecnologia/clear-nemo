@@ -143,3 +143,38 @@ def test_robots_proibe_gera_falha_e_evento_de_seguranca(banco, servidor, tmp_pat
     assert "/resolucoes" not in s.caminhos()
     tipos = {e["tipo"] for e in consulta(banco, "SELECT tipo FROM nucleo.evento")}
     assert tipos == {"coleta.falha", "seguranca.acesso_bloqueado"}
+
+
+def test_portal_nfe_utf8_sem_charset_gera_chave_de_nt(banco, servidor, tmp_path, monkeypatch):
+    """Homologação 20/12/2026: UTF-8 sem charset no cabeçalho nem no <meta> virava "TĂŠcnica" e chave sha256."""
+    import bs4.dammit
+
+    monkeypatch.setattr(bs4.dammit, "_chardet_dammit", lambda _s: "iso-8859-2")  # o palpite errado do portal
+    pagina = (
+        b"<html><head><title>Notas T\xc3\xa9cnicas</title></head><body><div id='conteudoDinamico'><ul>"
+        b"<li><a href='/arquivos/nt-2025-002-v140.pdf'>"
+        b"Nota T\xc3\xa9cnica 2025.002 v.1.40 - Publicada em 20/05/2026</a>"
+        b"<li><a href='/arquivos/nt-2025-002-v100.pdf'>"
+        b"Nota T\xc3\xa9cnica 2025.002.v.1.00 - Publicada em 28/03/2025</a>"
+        b"</ul></div></body></html>"
+    )
+    s = servidor()
+    s.definir("/robots.txt", "User-agent: *\nAllow: /\n")
+    s.definir("/notas", RespostaFalsa(200, pagina, {"Content-Type": "text/html"}))
+    for v in ("v140", "v100"):
+        s.definir(
+            f"/arquivos/nt-2025-002-{v}.pdf",
+            RespostaFalsa(200, f"%PDF-1.7 nt {v}".encode(), {"Content-Type": "application/pdf"}),
+        )
+    params = {
+        "seletor_conteudo": "#conteudoDinamico",
+        "filtro_link": r"\.pdf$",
+        "regra_chave": "nota_tecnica_nfe",
+        "minimo_caracteres": 50,
+    }
+    fonte(banco, "nfe-notas-tecnicas", "html", s.url("/notas"), parametros=params)
+    r = executor.executar(ambiente(banco, tmp_path), "nfe-notas-tecnicas")
+    assert (r.resultado, r.itens_novos) == ("sucesso", 2)
+    itens = consulta(banco, "SELECT chave_canonica, titulo FROM coleta.item ORDER BY 1")
+    assert [i["chave_canonica"] for i in itens] == ["nt-nfe:2025.002:v1.00", "nt-nfe:2025.002:v1.40"]
+    assert all("Técnica" in i["titulo"] for i in itens)

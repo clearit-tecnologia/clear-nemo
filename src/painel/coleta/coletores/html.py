@@ -19,8 +19,6 @@ from datetime import timedelta
 from pathlib import PurePosixPath
 from urllib.parse import urldefrag, urljoin, urlsplit
 
-from bs4 import BeautifulSoup
-
 from painel.coleta import chaves, normalizacao
 from painel.coleta.contrato import (
     Anexo,
@@ -47,7 +45,7 @@ class ColetorHtml:
     def coletar(self, fonte: FonteVigente, ctx: ContextoColeta) -> ResultadoColeta:
         p = ParametrosHtml.model_validate(fonte.parametros)
         resp = ctx.http.get(fonte.url)
-        soup = normalizacao.limpar_html(BeautifulSoup(resp.conteudo, "lxml"))
+        soup = normalizacao.limpar_html(normalizacao.html_para_soup(resp.conteudo, resp.cabecalhos.get("content-type")))
         conteudo = soup.select_one(p.seletor_conteudo)
         if conteudo is None:
             if parece_desafio(resp.conteudo):
@@ -120,7 +118,7 @@ class ColetorHtml:
             )
             if chave is None and p.regra_chave and not self._eh_anexo(url, p) and r.tipo_mime == "text/html":
                 # página do ato: o título completo costuma estar no <h1>
-                h1 = BeautifulSoup(r.conteudo, "lxml").find("h1")
+                h1 = normalizacao.html_para_soup(r.conteudo, r.cabecalhos.get("content-type")).find("h1")
                 if h1 is not None:
                     chave = chaves.aplicar_regra(p.regra_chave, h1.get_text(" "))
         return Candidato(url=url, titulo=titulo, natureza="documento", chave_canonica=chave, anexo=anexo)

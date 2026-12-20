@@ -58,3 +58,20 @@ def test_regra_desconhecida():
 
 def test_nota_tecnica_com_travessao_antes_da_versao():
     assert chaves.chave_nota_tecnica("Nota Técnica 2025.002 — v1.30", "nfe") == "nt-nfe:2025.002:v1.30"
+
+
+@pytest.mark.parametrize(
+    ("titulo", "esperada"),
+    [
+        ("Nota Técnica 2025.002.v.1.00 - Publicada em 28/03/2025", "nt-nfe:2025.002:v1.00"),
+        ("Nota Técnica 2025.002 v.1.40 - Publicada em 20/05/2026", "nt-nfe:2025.002:v1.40"),
+        ("Nota Técnica 2025.002 v.1.52 - Publicada em 01/12/2026", "nt-nfe:2025.002:v1.52"),
+    ],
+)
+def test_titulos_reais_do_portal_da_nfe(titulo, esperada):
+    import re
+
+    chave = chaves.aplicar_regra("nota_tecnica_nfe", titulo)
+    assert chave == esperada
+    assert re.search(r":v[0-9]+(\.[0-9]+)*$", chave)  # agrupamento da migração 0031
+    assert chaves.partes_nota_tecnica(titulo) == ("2025.002", esperada.rsplit(":v", 1)[1])

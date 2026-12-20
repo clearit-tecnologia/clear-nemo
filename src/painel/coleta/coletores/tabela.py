@@ -17,10 +17,8 @@ import zipfile
 from pathlib import PurePosixPath
 from urllib.parse import urljoin, urlsplit
 
-from bs4 import BeautifulSoup
-
 from painel.coleta.contrato import Anexo, Candidato, ContextoColeta, FalhaColeta, FonteVigente, ResultadoColeta
-from painel.coleta.normalizacao import hash_texto
+from painel.coleta.normalizacao import hash_texto, html_para_soup
 from painel.coleta.parametros import ParametrosTabela
 from painel.nucleo.arquivos import sha256
 
@@ -67,7 +65,8 @@ class ColetorTabela:
         url_arquivo = fonte.url
         if p.seletor_link_arquivo:
             pagina = ctx.http.get(fonte.url)
-            link = BeautifulSoup(pagina.conteudo, "lxml").select_one(p.seletor_link_arquivo)
+            soup = html_para_soup(pagina.conteudo, pagina.cabecalhos.get("content-type"))
+            link = soup.select_one(p.seletor_link_arquivo)
             if link is None or not link.get("href"):
                 raise FalhaColeta("seletor_ausente", f"link do arquivo ('{p.seletor_link_arquivo}') não encontrado")
             url_arquivo = urljoin(pagina.url, link["href"])

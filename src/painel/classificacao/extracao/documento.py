@@ -27,7 +27,7 @@ def _falha(metodo, tipo, detalhe: str) -> ResultadoExtracao:
 
 
 def extrair_html(conteudo: bytes, *, minimo_caracteres: int = 40) -> ResultadoExtracao:
-    soup = normalizacao.limpar_html(BeautifulSoup(conteudo, "lxml"))
+    soup = normalizacao.limpar_html(normalizacao.html_para_soup(conteudo))
     for seletor in SELETORES_DOCUMENTO:
         alvo = soup.select_one(seletor)
         if alvo is not None:
