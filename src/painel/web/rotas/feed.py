@@ -7,54 +7,23 @@ continuam válidos (favoritos, links de alerta e os `href` da API) e exigem sess
 - `GET /feed` → `/app/feed`; `GET /relevancia/descartados` → `/app/descartados`; `GET /itens/{id}` →
   `/app/itens/{id}` (id que não é UUID → 404), sempre com a mesma consulta.
 
-Ficam aqui a configuração da 004 (carregada na subida) e os auxiliares que a API reaproveita.
+A configuração da 004 e os auxiliares da decisão ficam na API (`painel.web.api.feed`, `painel.web.api.apoio`).
 """
 
 from __future__ import annotations
 
 from typing import Annotated
-from uuid import UUID
 
-import psycopg
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse
 
 from painel.acesso.autorizacao import exige
 from painel.acesso.contexto import ContextoAcesso
 from painel.acesso.perfis import Permissao
-from painel.relevancia import config as rconfig
-from painel.relevancia.config import PRESUMIDO_365
-from painel.web import presumidos
+from painel.web.api.apoio import item_id as _item_id
 from painel.web.rotas.app_react import para_o_app
 
 roteador = APIRouter()
-
-JUSTIFICATIVA_MIN, JUSTIFICATIVA_MAX = 10, 1000
-
-_CFG = rconfig.carregar()  # falha alta na subida se o arquivo estiver inválido (Princípio 5)
-# PRESUMIDO(fis-d004-12): faixa de 31 a 365 dias só sobe para média com alteração estrutural
-presumidos.registrar(PRESUMIDO_365, _CFG.presumidos[PRESUMIDO_365])
-
-
-def _cfg() -> rconfig.ConfigRelevancia:
-    return _CFG
-
-
-def _item_id(item_id: str) -> str:
-    try:
-        return str(UUID(item_id))
-    except ValueError:
-        raise HTTPException(404, "Item inexistente.") from None
-
-
-def _temas(con: psycopg.Connection) -> tuple[tuple[str, str], ...]:
-    from painel.referencia.perfil import LeitorPerfil, PerfilAusente
-
-    try:
-        p = LeitorPerfil().vigente(con)
-    except PerfilAusente:
-        return ()
-    return tuple((c, t.nome) for c, t in p.temas.items())
 
 
 @roteador.get("/feed", include_in_schema=False)

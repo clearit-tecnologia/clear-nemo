@@ -1,4 +1,4 @@
-"""Perfis e permissões (spec 010 §5.2; plano 010 §6). A `MATRIZ` é a fonte única: rotas, templates e
+"""Perfis e permissões (spec 010 §5.2; plano 010 §6). A `MATRIZ` é a fonte única: rotas, API e
 serviços perguntam `pode(perfil, permissao)`, nunca comparam o perfil diretamente."""
 
 from __future__ import annotations

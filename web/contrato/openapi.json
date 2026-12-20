@@ -912,6 +912,18 @@
             "description": "Diagnóstico: \"Diagnóstico aprovado por <usuária> em <dd/mm/aaaa>\"",
             "title": "Rotulo"
           },
+          "texto_href": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Texto arquivado (norma com extração): `/itens/{item}/texto?extracao={id}`; diagnóstico: null",
+            "title": "Texto Href"
+          },
           "titulo": {
             "title": "Titulo",
             "type": "string"
@@ -4175,6 +4187,17 @@
               }
             ],
             "title": "Rotulo"
+          },
+          "texto_href": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Texto Href"
           },
           "titulo": {
             "title": "Titulo",

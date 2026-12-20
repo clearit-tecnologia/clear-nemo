@@ -38,6 +38,14 @@ Referência: `referencia/requisitos-v1.0.md` (documento de requisitos v1.0). Esc
 
 ## 5. Requisitos funcionais detalhados
 
+> **20/12/2026: Perfil, Mapa, Referências e Auditoria migrados para React; Jinja2 removido do servidor** (ADR-100 do plano 008). As telas de §5.1 a §5.4 são as do React em `/app/perfil`, `/app/mapa` e
+> `/app/referencias` (envio em `/app/referencias/enviar`), sobre a API `/api/perfil`, `/api/mapa` e
+> `/api/referencias`; os endereços antigos (`/perfil`, `/mapa`, `/referencias/...`) só redirecionam (303), com a
+> mesma permissão. **PRESUMIDO(fis-d003-justificativa-10)** (decisão do usuário, 20/12/2026): na web, a
+> justificativa do Perfil (seção), do Mapa (status e decisão de sugestão) e da aprovação/recusa da carga tem no
+> mínimo 10 caracteres, como na 004 e na 006; a observação do envio da carga continua opcional, mas, se vier, segue
+> o mesmo mínimo. A CLI e os serviços da 003 seguem exigindo só justificativa não vazia (até 1000 caracteres).
+
 ### 5.1 Perfil Fiscal
 - Documento estruturado (YAML ou equivalente), com schema validado, versão e data.
 - Só administradoras editam; cada edição gera nova versão, auditada com autor, data, antes/depois

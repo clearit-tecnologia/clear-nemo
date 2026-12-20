@@ -136,7 +136,7 @@ function Formulario({ secao, pagina, aoRecarregar }: { secao: string; pagina: Pa
       const m = validarLista(termos, true);
       if (m) e.termos = m;
     }
-    const j = validarJustificativa(justificativa, 1);
+    const j = validarJustificativa(justificativa);
     if (j) e.justificativa = j;
     return e;
   }
@@ -390,7 +390,6 @@ function Formulario({ secao, pagina, aoRecarregar }: { secao: string; pagina: Pa
             valor={justificativa}
             aoMudar={setJustificativa}
             erro={erros.justificativa}
-            minimo={1}
             dica="Diga por que a seção mudou; fica no histórico de versões."
           />
           <div className="pagina__acoes">

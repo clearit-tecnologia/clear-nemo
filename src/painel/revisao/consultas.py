@@ -256,7 +256,7 @@ def _lado(x: dict[str, Any]) -> dict[str, Any]:
 
 
 def sugestao_tela(con: psycopg.Connection, abertas_na_ordem: list[dict[str, Any]]) -> dict[str, Any] | None:
-    """Contexto `sugestao_ia` de `acoes/_sugestao_ia.html` (None sem sugestão ou sem ações abertas)."""
+    """Sugestão da IA para o plano de ação, servida pela API (`/api/acoes`) (None sem sugestão ou sem ações abertas)."""
     s = sugestao.vigente(con)
     abertas = [x for x in abertas_na_ordem if x["posicao"] is not None]
     if s is None or not abertas:

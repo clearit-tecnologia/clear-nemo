@@ -60,6 +60,7 @@ class TrechoRecuperado:
     aprovado_por: str | None = None
     aprovado_em: datetime | None = None
     ha_versao_mais_nova_sem_texto: bool = False
+    extracao_id: int | None = None  # norma: extração de onde saiu o trecho (texto arquivado, `texto_href`)
 
 
 def lexemas(con: psycopg.Connection, texto: str, cfg: ConfigChatbot) -> list[str]:
@@ -96,7 +97,7 @@ SELECT b.id AS trecho_id, b.item_id, b.documento_versao_id, b.pagina, b.rotulo, 
        b.capturado_em, b.url, r.cobertura, v.similaridade, r.rank_texto, v.rank_vetor,
        1.0 / (%(rrf_k)s + r.rank_texto) + coalesce(1.0 / (%(rrf_k)s + v.rank_vetor), 0) AS rrf,
        b.origem, b.versao_numero, b.versao_sha256, b.documento_item_id, b.diagnostico_id, b.diagnostico_versao_id,
-       b.aprovado_por, b.aprovado_em, b.ha_versao_mais_nova_sem_texto
+       b.aprovado_por, b.aprovado_em, b.ha_versao_mais_nova_sem_texto, b.extracao_id
   FROM r JOIN chatbot.trecho_buscavel b ON b.id = r.id
   LEFT JOIN v ON v.id = r.id
  ORDER BY rrf DESC, r.rank_texto
@@ -108,7 +109,7 @@ SELECT b.id AS trecho_id, b.item_id, b.documento_versao_id, b.pagina, b.rotulo, 
        b.capturado_em, b.url, 0.0::real AS cobertura, 1 - (vv.embedding <=> %(qv)s::vector) AS similaridade,
        NULL::bigint AS rank_texto, NULL::bigint AS rank_vetor, 0.0 AS rrf,
        b.origem, b.versao_numero, b.versao_sha256, b.documento_item_id, b.diagnostico_id, b.diagnostico_versao_id,
-       b.aprovado_por, b.aprovado_em, b.ha_versao_mais_nova_sem_texto
+       b.aprovado_por, b.aprovado_em, b.ha_versao_mais_nova_sem_texto, b.extracao_id
   FROM chatbot.vetor vv JOIN chatbot.trecho_buscavel b ON b.id = vv.trecho_id
  WHERE vv.geracao_id = %(g)s AND b.fatiador_versao = %(fatiador)s
    AND 1 - (vv.embedding <=> %(qv)s::vector) >= %(smin)s

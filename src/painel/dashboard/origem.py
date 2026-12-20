@@ -1,5 +1,5 @@
 """Origem de um item normativo (spec 008 CA008-08, ADR-92; T07): as versões arquivadas do documento (hash, data de
-captura e o link do original) e o diagnóstico vigente, para a página do item (`/itens/{id}`, Jinja e API).
+captura e o link do original) e o diagnóstico vigente, para a página do item (`/api/itens/{id}`, tela React).
 
 O original é servido por `GET /itens/{id}/versoes/{versao_id}/original` (rota em `web/rotas/original.py`): a versão
 tem de ser de um documento do item; tipos que o navegador executaria (HTML, SVG, XML…) vão como anexo com CSP

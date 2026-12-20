@@ -29,7 +29,7 @@ describe("Detalhe do item", () => {
     const abertura = h1.closest(".abertura") as HTMLElement;
     expect(within(abertura).getByText("Alta")).toBeTruthy();
     expect(within(abertura).getByText("Vigência em 30/11/2026 · prazo vencido")).toBeTruthy();
-    expect(within(abertura).getByRole("link", { name: /Abrir o texto original/ })).toBeTruthy();
+    expect(within(abertura).getByRole("link", { name: /Abrir o documento na fonte/ })).toBeTruthy();
     const cartao = screen.getByRole("article", { name: /Resolução CGIBS nº 38/ });
     expect(within(cartao).getByText("Por que você precisa ver")).toBeTruthy();
     expect(within(cartao).getByRole("link", { name: "Revisar diagnóstico" })).toBeTruthy();
@@ -53,6 +53,48 @@ describe("Detalhe do item", () => {
     expect(within(secao).getByText(/Aguardando revisão/)).toBeTruthy();
     const diag = within(secao).getByRole("link", { name: "Abrir o diagnóstico" });
     expect(diag.getAttribute("href")).toBe(`/app/revisao/${d.origem.diagnostico!.diagnostico_id}`);
+  });
+
+  it("D008-15: o link principal é o documento; url_fonte vira 'Página da fonte'; 'Ler o texto arquivado' abre o visualizador", async () => {
+    instalarApi();
+    renderApp(`/itens/${ID}`);
+    const h1 = await screen.findByRole("heading", { level: 1, name: /Resolução CGIBS nº 38/ });
+    const abertura = h1.closest(".abertura") as HTMLElement;
+    const d = fixture<DetalheItem>("item");
+    const doc = within(abertura).getByRole("link", { name: /Abrir o documento na fonte/ });
+    expect(doc.getAttribute("href")).toBe(d.url_documento);
+    expect(within(abertura).getByText("Página da fonte")).toBeTruthy();
+    const pagina = within(abertura).getByRole("link", { name: /Abrir a página da fonte/ });
+    expect(pagina.getAttribute("href")).toBe(d.item.url_fonte);
+    // O documento vem antes da página da fonte.
+    expect(doc.compareDocumentPosition(pagina) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(abertura).queryByText(/Abrir o texto original/)).toBeNull();
+    const ler = within(abertura).getByRole("link", { name: "Ler o texto arquivado" });
+    expect(ler.getAttribute("href")).toBe(`/app/itens/${ID}/texto`);
+    await userEvent.click(ler);
+    expect(await screen.findByRole("note", { name: "Sobre este texto" })).toBeTruthy();
+  });
+
+  it("sem url_documento nem texto: só 'Página da fonte', sem 'Ler o texto arquivado'", async () => {
+    const d = fixture<DetalheItem>("item");
+    instalarApi({ "GET /api/itens/:id": { corpo: { ...d, url_documento: null, texto_href: null } } });
+    renderApp(`/itens/${ID}`);
+    const h1 = await screen.findByRole("heading", { level: 1, name: /Resolução CGIBS nº 38/ });
+    const abertura = h1.closest(".abertura") as HTMLElement;
+    expect(within(abertura).queryByRole("link", { name: /Abrir o documento na fonte/ })).toBeNull();
+    expect(within(abertura).getByRole("link", { name: /Abrir a página da fonte/ }).getAttribute("href")).toBe(d.item.url_fonte);
+    expect(screen.queryByRole("link", { name: "Ler o texto arquivado" })).toBeNull();
+  });
+
+  it("Origem: 'Ler o texto' por versão quando há texto_href", async () => {
+    instalarApi();
+    renderApp(`/itens/${ID}`);
+    const lista = await screen.findByRole("list", { name: "Versões arquivadas do documento" });
+    const itens = within(lista).getAllByRole("listitem");
+    const ler = within(itens[0]!).getByRole("link", { name: "Ler o texto (versão 2)" });
+    expect(ler.getAttribute("href")).toBe(`/app/itens/${ID}/texto?versao=12`);
+    expect(within(itens[1]!).queryByRole("link", { name: /Ler o texto/ })).toBeNull();
+    expect(within(itens[1]!).getByRole("link", { name: "Abrir o original arquivado (versão 1)" })).toBeTruthy();
   });
 
   it("sem documento arquivado nem diagnóstico, a seção explica", async () => {

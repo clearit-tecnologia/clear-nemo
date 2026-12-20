@@ -16,6 +16,9 @@ from tests.apoio.web import URL_BASE, ClienteWeb, app_de_teste
 from tests.integracao.perfil_aux import conectar, consulta, criar_item, semear
 from tests.integracao.web.apoio_003 import negados
 
+# PRESUMIDO(fis-d003-justificativa-10): o mínimo de 10 caracteres da 004/006 vale também para a 003
+MSG_MINIMO = "A justificativa precisa de pelo menos 10 caracteres."
+
 IPI = "zfm_compra_revenda_ao_ipi"
 TRECHO = "Fica extinto o benefício de IPI na compra de equipamentos para revenda na Amazônia Ocidental"
 
@@ -113,7 +116,7 @@ def test_erros_do_corpo_do_status(banco, amb):
     ana, item = amb
     url = f"/api/mapa/beneficios/{IPI}/status"
     base = {
-        "justificativa": "teste",
+        "justificativa": "Teste de validação",
         "evidencia_item_id": str(item),
         "evidencia_trecho": "trecho que não existe no texto",
     }
@@ -133,6 +136,8 @@ def test_erros_do_corpo_do_status(banco, amb):
     assert r.status_code == 422 and set(r.json()["campos"]) == {"outro"}
     r = _post(ana, url, base | {"status": "extinto", "justificativa": " "})
     assert r.json()["campos"] == {"justificativa": "Informe a justificativa (obrigatória)."}
+    r = _post(ana, url, base | {"status": "extinto", "justificativa": "Norma 123"})  # fis-d003-justificativa-10
+    assert r.json()["campos"]["justificativa"] == MSG_MINIMO
     assert _post(ana, "/api/mapa/beneficios/nao_existe/status", base | {"status": "extinto"}).status_code == 404
     assert _status(banco) == "em_duvida"
 
@@ -144,10 +149,15 @@ def test_leitura_nao_altera_o_mapa(banco, amb, tmp_path):
     r = leo.get("/api/mapa")
     assert r.status_code == 200 and r.json()["pode_alterar"] is False and len(r.json()["sugestoes"]) == 1
     assert leo.get(f"/api/mapa/beneficios/{IPI}").json()["pode_alterar"] is False
-    dados = {"status": "extinto", "justificativa": "x", "evidencia_item_id": str(item), "evidencia_trecho": TRECHO}
+    dados = {
+        "status": "extinto",
+        "justificativa": "Motivo teste",
+        "evidencia_item_id": str(item),
+        "evidencia_trecho": TRECHO,
+    }
     r = _post(leo, f"/api/mapa/beneficios/{IPI}/status", dados)
     assert r.status_code == 403 and r.json()["erro"] == "perfil"
-    r = _post(leo, f"/api/mapa/sugestoes/{sid}/decisao", {"decisao": "aceitar", "justificativa": "x"})
+    r = _post(leo, f"/api/mapa/sugestoes/{sid}/decisao", {"decisao": "aceitar", "justificativa": "Motivo teste"})
     assert r.status_code == 403 and r.json()["erro"] == "perfil"
     assert _status(banco) == "em_duvida"
     assert {a["entidade_id"] for a in negados(banco, "leo")} == {
@@ -185,9 +195,11 @@ def test_recusar_sugestao_e_erros(banco, amb):
     url = f"/api/mapa/sugestoes/{sid}/decisao"
     r = _post(ana, url, {"decisao": "recusar", "justificativa": ""})
     assert r.status_code == 422 and r.json()["campos"] == {"justificativa": "Informe a justificativa (obrigatória)."}
-    r = _post(ana, url, {"decisao": "talvez", "justificativa": "x"})
+    r = _post(ana, url, {"decisao": "recusar", "justificativa": "Não serve"})  # PRESUMIDO(fis-d003-justificativa-10)
+    assert r.status_code == 422 and r.json()["campos"] == {"justificativa": MSG_MINIMO}
+    r = _post(ana, url, {"decisao": "talvez", "justificativa": "Motivo teste"})
     assert r.status_code == 422 and r.json()["campos"] == {"decisao": "Escolha aceitar ou recusar a sugestão."}
-    corpo = {"decisao": "recusar", "justificativa": "x"}
+    corpo = {"decisao": "recusar", "justificativa": "Motivo teste"}
     assert _post(ana, f"/api/mapa/sugestoes/{uuid.uuid4()}/decisao", corpo).status_code == 404
     assert _post(ana, "/api/mapa/sugestoes/nao-e-uuid/decisao", corpo).status_code == 404
     r = _post(ana, url, {"decisao": "recusar", "justificativa": "Trata de outro regime"})

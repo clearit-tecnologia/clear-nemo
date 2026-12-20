@@ -18,12 +18,9 @@ from fastapi.responses import RedirectResponse
 from painel.acesso.autorizacao import exige
 from painel.acesso.contexto import ContextoAcesso
 from painel.acesso.perfis import Permissao
-from painel.alertas import presumidos as presumidos_009
 from painel.web.rotas.app_react import para_o_app
 
 roteador = APIRouter()
-
-presumidos_009.registrar()  # PRESUMIDO(m365-teams), PRESUMIDO(m365-email), PRESUMIDO(m365-clearai), C4
 
 
 @roteador.get("/alertas", include_in_schema=False)

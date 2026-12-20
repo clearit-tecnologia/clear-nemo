@@ -148,7 +148,7 @@ Dias úteis da semana: 30/10, 03, 04, 05 e 06/11 (02/11 é feriado de Finados).
 T13 vão para 16 a 20/11 e a 003 é aceita pela CLI nesta semana (plano, ADR-32).
 
 ### T11 — Telas do Perfil
-- **Status:** ⏸ bloqueada pela fase A da 010; entregue pela CLI (ADR-32)
+- **Status:** ✅ 20/12/2026: Perfil, Mapa, Referências e Auditoria migrados para React; Jinja2 removido do servidor (ADR-100); antes, ⏸ bloqueada pela fase A da 010 e entregue pela CLI (ADR-32)
 - **Entregas:** visão do perfil, edição por seção (empresa, operações, temas, exclusões, trilha
   Zona Franca), histórico com diff antes/depois; tudo com `exige`, CSRF e `numero_base`.
 - **Testes:** integração — CA003-02 na web (sessão `leitura` → 403, nenhuma versão nova, auditoria),
@@ -157,7 +157,7 @@ T13 vão para 16 a 20/11 e a 003 é aceita pela CLI nesta semana (plano, ADR-32)
 - **Depende de:** T02; plano 010 T01 a T06.
 
 ### T12 — Telas do Mapa `[P]`
-- **Status:** ⏸ bloqueada pela fase A da 010; entregue pela CLI (ADR-32)
+- **Status:** ✅ 20/12/2026: Perfil, Mapa, Referências e Auditoria migrados para React; Jinja2 removido do servidor (ADR-100); antes, ⏸ bloqueada pela fase A da 010 e entregue pela CLI (ADR-32)
 - **Entregas:** lista, histórico por benefício, mudança de status com busca de item oficial como
   evidência, cadastro de substituto, fila de sugestões.
 - **Testes:** integração — CA003-05, 06, 07 e 17 pela tela.
@@ -165,7 +165,7 @@ T13 vão para 16 a 20/11 e a 003 é aceita pela CLI nesta semana (plano, ADR-32)
 - **Depende de:** T10; plano 010 T01 a T06.
 
 ### T13 — Telas das referências `[P]`
-- **Status:** ⏸ bloqueada pela fase A da 010; entregue pela CLI (ADR-32)
+- **Status:** ✅ 20/12/2026: Perfil, Mapa, Referências e Auditoria migrados para React; Jinja2 removido do servidor (ADR-100); antes, ⏸ bloqueada pela fase A da 010 e entregue pela CLI (ADR-32)
 - **Entregas:** upload, histórico e relatório das cargas, vigentes, pendências, resumo agregado e
   data da carga vigente; registro dos `Exportavel` (cargas com `VER`; clientes, fornecedores e
   pendências com `VER_REFERENCIA_INDIVIDUAL`).
@@ -223,3 +223,9 @@ T13 vão para 16 a 20/11 e a 003 é aceita pela CLI nesta semana (plano, ADR-32)
   confirmação obrigatória quando a queda passa de 50% (D003-01, D003-15). Vigente = mesclagem das aprovadas.
 - **T09** ganha cadastro de benefício por administradora (D003-06).
 - Telas (T11 a T13) continuam dependentes da 010; a 003 é aceita pela CLI (ADR-32).
+
+## Ajustes de 20/12/2026
+- 20/12/2026: Perfil, Mapa, Referências e Auditoria migrados para React; Jinja2 removido do servidor (ADR-100). Telas em `/app/perfil`, `/app/mapa`, `/app/referencias`; `/perfil`, `/mapa`, `/referencias/...`
+  e `/auditoria` só redirecionam (303). Testes de regra pela API (`tests/integracao/web/test_api_*.py`); os de
+  `test_perfil.py`, `test_mapa.py` e `test_referencias.py` viraram testes de redirecionamento.
+- PRESUMIDO(fis-d003-justificativa-10): justificativa com mínimo de 10 caracteres na API da 003 (CLI inalterada).

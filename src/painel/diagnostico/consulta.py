@@ -1,7 +1,7 @@
 """Leitura do diagnóstico para as telas (web 010/006) e a futura lista de revisão.
 
-`detalhe(con, diagnostico_id)` devolve o dict `diag` dos parciais `templates/diagnostico/*` (contrato combinado em
-30/11/2026). Datas vêm como `date`/`datetime` (o template formata dd/mm/aaaa em São Paulo), exceto os prazos do
+`detalhe(con, diagnostico_id)` devolve o dict `diag` que a API entrega ao React (`esquemas.Diagnostico`; contrato
+combinado em 30/11/2026). Datas vêm como `date`/`datetime` (a tela formata dd/mm/aaaa em São Paulo), exceto os prazos do
 briefing também vêm como `date` (None = "não informado na NT", D005-11).
 
 Na tela, `juridico.origem` usa `categoria | termo | ia`: a origem `regra` gravada no banco (CA005-20, nome da

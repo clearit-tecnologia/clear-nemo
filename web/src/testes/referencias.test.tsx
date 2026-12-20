@@ -97,6 +97,23 @@ describe("Enviar carga", () => {
     expect(chamadas.some((c) => c.metodo === "POST")).toBe(false);
   });
 
+  it("observação é opcional, mas se preenchida exige 10 caracteres (sem enviar)", async () => {
+    const { chamadas } = instalarApi(rotas003());
+    const { container } = renderApp("/referencias/enviar");
+    await carregado(container);
+    await userEvent.selectOptions(screen.getByLabelText("Tabela"), "fornecedores");
+    await userEvent.upload(screen.getByLabelText("Arquivo CSV"), csv());
+    const obs = screen.getByLabelText("Observação (opcional)");
+    expect(obs.getAttribute("aria-describedby")).toContain("-dica");
+    await userEvent.type(obs, "Dezembro");
+    await userEvent.click(screen.getByRole("button", { name: "Enviar para validação" }));
+    expect(await screen.findByText("A observação precisa de pelo menos 10 caracteres, ou deixe em branco.")).toBeTruthy();
+    expect(obs.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(obs);
+    expect(chamadas.some((c) => c.metodo === "POST")).toBe(false);
+    await semViolacoes(container);
+  });
+
   it("422 por campo e 413 do servidor vão ao campo do arquivo", async () => {
     let status = 422;
     instalarApi({
@@ -189,6 +206,19 @@ describe("Carga de referência", () => {
     const posts = chamadas.filter((c) => c.metodo === "POST");
     expect(posts.at(-1)!.cabecalhos["X-CSRF-Token"]).toBe("token-csrf-de-exemplo");
     expect(posts.at(-1)!.corpo).toEqual({ decisao: "aprovada", justificativa: "Base nova do ERP.", remover_ausentes: false, confirmar_queda: true });
+  });
+
+  it("decisão: justificativa com menos de 10 caracteres não envia", async () => {
+    const { chamadas } = instalarApi(rotas003());
+    const { container } = renderApp("/referencias/cargas/12");
+    await carregado(container);
+    const campo = screen.getByLabelText("Justificativa");
+    await userEvent.type(campo, "Errado.");
+    await userEvent.click(screen.getByRole("button", { name: "Recusar carga" }));
+    await waitFor(() => expect(campo.getAttribute("aria-invalid")).toBe("true"));
+    expect(screen.getByText("A justificativa precisa de pelo menos 10 caracteres.")).toBeTruthy();
+    expect(document.activeElement).toBe(campo);
+    expect(chamadas.some((c) => c.metodo === "POST")).toBe(false);
   });
 
   it("recusar envia a decisão; 409 pede para recarregar", async () => {

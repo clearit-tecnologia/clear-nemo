@@ -1,4 +1,8 @@
-"""Web, fase A da spec 010: entrada, sessão, CSRF, autorização, auditoria, cabeçalhos e páginas de erro."""
+"""Web, fase A da spec 010: entrada, sessão, CSRF, autorização, auditoria, cabeçalhos e páginas de erro.
+
+As telas Jinja2 saíram do servidor em 20/12/2026 (ADR-100): `GET /api/sessao` faz o papel de "requisição com sessão"
+(200 com sessão, 401 sem), os endereços antigos (`/mapa`, `/auditoria`) só redirecionam e a saída é
+`POST /api/sessao/sair`."""
 
 from __future__ import annotations
 
@@ -8,16 +12,16 @@ from typing import Annotated
 
 import psycopg
 import pytest
-from fastapi import Depends, Request
+from fastapi import Depends
 from fastapi.routing import APIRoute
 from starlette.routing import Mount
 
+from painel.acesso import csrf
 from painel.acesso.autorizacao import administradoras_da_sessao, exige
 from painel.acesso.contexto import ContextoAcesso
 from painel.acesso.perfis import Permissao
 from painel.nucleo.tempo import RelogioFalso
 from painel.web.banco import conexao
-from painel.web.render import contexto_comum
 from tests.apoio.web import (
     INICIO,
     IP_CLIENTE,
@@ -49,6 +53,22 @@ def _sessoes(banco) -> list[dict]:
     return consulta(banco, "SELECT * FROM acesso.sessao ORDER BY criada_em")
 
 
+def _com_sessao(c: ClienteWeb) -> bool:
+    """Requisição autenticada de uso real (renova a sessão): 200 com sessão válida, 401 sem."""
+    status = c.get("/api/sessao").status_code
+    assert status in (200, 401), status
+    return status == 200
+
+
+def _sair(c: ClienteWeb, *, com_csrf: bool = True, origem: str | None = URL_BASE, referer: str | None = None):
+    cabecalhos = {csrf.CABECALHO: c.csrf_token} if com_csrf else {}
+    if origem:
+        cabecalhos["Origin"] = origem
+    if referer:
+        cabecalhos["Referer"] = referer
+    return c.post("/api/sessao/sair", headers=cabecalhos)
+
+
 # ---- entrada ---------------------------------------------------------------------------------------------
 def test_entrada_com_sucesso_cria_sessao_e_audita(banco):
     relogio = RelogioFalso(INICIO)
@@ -66,13 +86,13 @@ def test_entrada_com_sucesso_cria_sessao_e_audita(banco):
     assert aud["ator"] == "ana" and aud["ator_id"] == "teste:ana" and aud["perfil"] == "administradora"
     assert aud["ip"] == IP_CLIENTE and aud["sessao_id"] == s["id"]
     assert aud["justificativa"] == "entrada pelo provedor teste"
-    assert c.get("/mapa").status_code == 200
+    assert _com_sessao(c)
 
 
 def test_cada_entrada_gera_token_novo(banco):
     c = cliente(banco.url_app)
     primeiro = c.token_sessao
-    c.enviar("/sair")
+    assert _sair(c).status_code == 200
     assert c.entrar("ana").status_code == 200
     assert c.token_sessao and c.token_sessao != primeiro
     assert len({bytes(s["token_sha256"]) for s in _sessoes(banco)}) == 2
@@ -114,30 +134,31 @@ def test_bloqueio_apos_cinco_falhas_por_cinco_minutos(banco):
 # ---- saída ---------------------------------------------------------------------------------------------
 def test_sair_encerra_a_sessao_e_audita(banco):
     c = cliente(banco.url_app)
-    resposta = c.enviar("/sair")
-    assert resposta.status_code == 303 and resposta.headers["location"] == "/app/entrar?msg=saiu"
+    resposta = _sair(c)
+    assert resposta.status_code == 200 and resposta.json() == {"entrar": "/app/entrar?msg=saiu"}
     [s] = _sessoes(banco)
     assert s["motivo_encerramento"] == "logout" and s["encerrada_em"] is not None
     [aud] = _auditoria(banco, "logout")
     assert aud["sessao_id"] == s["id"] and aud["ator"] == "ana"
-    assert c.get("/mapa").status_code == 303  # o cookie foi apagado e a sessão não vale mais
+    assert not _com_sessao(c)  # o cookie foi apagado e a sessão não vale mais
+    assert c.post("/sair").status_code == 404  # o `POST /sair` das telas Jinja2 saiu (20/12/2026)
 
 
 def test_post_sem_csrf_ou_de_outra_origem_da_403_e_audita(banco):
     c = cliente(banco.url_app)
-    assert c.enviar("/sair", com_csrf=False).status_code == 403
-    assert c.enviar("/sair", origem="http://evil.example").status_code == 403
-    assert c.enviar("/sair", origem=None).status_code == 403  # sem Origin nem Referer
+    assert _sair(c, com_csrf=False).status_code == 403
+    assert _sair(c, origem="http://evil.example").status_code == 403
+    assert _sair(c, origem=None).status_code == 403  # sem Origin nem Referer
     negados = _auditoria(banco, "acesso_negado")
-    assert [(a["entidade_id"], a["depois"]["motivo"]) for a in negados] == [("POST /sair", "csrf")] * 3
+    # o modelo da rota vem do roteador da API, sem o prefixo `/api` (como nas demais negações da API)
+    assert [(a["entidade_id"], a["depois"]["motivo"]) for a in negados] == [("POST /sessao/sair", "csrf")] * 3
     assert _sessoes(banco)[0]["encerrada_em"] is None
-    assert c.post("/sair", headers={"X-CSRF-Token": c.csrf_token, "Origin": "http://testserver"}).status_code == 303
+    assert _sair(c).status_code == 200
 
 
 def test_referer_do_painel_vale_sem_origin(banco):
     c = cliente(banco.url_app)
-    resposta = c.post("/sair", data={"csrf_token": c.csrf_token}, headers={"Referer": "http://testserver/mapa"})
-    assert resposta.status_code == 303
+    assert _sair(c, origem=None, referer="http://testserver/app/mapa").status_code == 200
 
 
 # ---- sessão ----------------------------------------------------------------------------------------------
@@ -147,14 +168,14 @@ def test_sem_sessao_redireciona_para_entrar_com_destino(banco):
     assert resposta.status_code == 303
     assert resposta.headers["location"] == "/app/entrar?destino=%2Fmapa%3Fa%3D1"
     assert consulta(banco, "SELECT count(*) AS n FROM nucleo.auditoria") == [{"n": 0}]  # anônimo não audita
-    assert c.post("/sair").headers["location"] == "/app/entrar"
+    assert c.get("/auditoria").headers["location"] == "/app/entrar?destino=%2Fauditoria"
 
 
 def test_sessao_expira_por_inatividade(banco):
     relogio = RelogioFalso(INICIO)
     c = cliente(banco.url_app, relogio)
     relogio.avancar(timedelta(minutes=29, seconds=59))
-    assert c.get("/mapa").status_code == 200
+    assert c.get("/mapa").headers["location"] == "/app/mapa"  # com sessão, o endereço antigo leva ao React
     relogio.avancar(timedelta(minutes=30))
     resposta = c.get("/mapa")
     assert resposta.status_code == 303
@@ -168,9 +189,9 @@ def test_sessao_expira_no_limite_de_8_horas_mesmo_em_uso(banco):
     c = cliente(banco.url_app, relogio)
     for _ in range(23):  # 23 × 20 min = 7 h 40 min
         relogio.avancar(timedelta(minutes=20))
-        assert c.get("/mapa").status_code == 200
+        assert _com_sessao(c)
     relogio.avancar(timedelta(minutes=20))
-    assert c.get("/mapa").status_code == 303
+    assert not _com_sessao(c)
     assert _sessoes(banco)[0]["motivo_encerramento"] == "expirada"
 
 
@@ -178,10 +199,10 @@ def test_ultimo_uso_atualizado_no_maximo_uma_vez_por_minuto(banco):
     relogio = RelogioFalso(INICIO)
     c = cliente(banco.url_app, relogio)
     relogio.avancar(timedelta(seconds=59))
-    c.get("/mapa")
+    _com_sessao(c)
     assert _sessoes(banco)[0]["ultimo_uso_em"] == INICIO
     relogio.avancar(timedelta(seconds=1))
-    c.get("/mapa")
+    _com_sessao(c)
     assert _sessoes(banco)[0]["ultimo_uso_em"] == INICIO + timedelta(minutes=1)
 
 
@@ -211,8 +232,9 @@ def test_token_adulterado_ou_inventado_nao_entra(banco):
     for falso in (c.token_sessao[:-2] + "xx", "inventado", "x" * 500):
         outro = ClienteWeb(c.app)
         outro.cookies.set("painel_sessao", falso)
-        assert outro.get("/mapa").status_code == 303
-    assert c.get("/mapa").status_code == 200
+        assert outro.get("/mapa").headers["location"].startswith("/app/entrar?destino=%2Fmapa")
+        assert not _com_sessao(outro)
+    assert _com_sessao(c)
 
 
 # ---- autorização -------------------------------------------------------------------------------------------
@@ -224,7 +246,8 @@ def test_leitura_nao_ve_auditoria_e_a_negacao_e_auditada(banco):
     [aud] = _auditoria(banco, "acesso_negado")
     assert aud["ator"] == "leo" and aud["perfil"] == "leitura" and aud["entidade_id"] == "GET /auditoria"
     assert aud["depois"] == {"metodo": "GET", "rota": "/auditoria", "permissao": "ver_auditoria", "motivo": "perfil"}
-    assert cliente(banco.url_app, usuario="ana").get("/auditoria").status_code == 200
+    permitido = cliente(banco.url_app, usuario="ana").get("/auditoria?pagina=2")
+    assert (permitido.status_code, permitido.headers["location"]) == (303, "/app/auditoria?pagina=2")
 
 
 def test_toda_rota_declara_permissao(banco):
@@ -242,7 +265,8 @@ def test_toda_rota_declara_permissao(banco):
         if {(m, caminho) for m in rota.methods} <= PUBLICAS_API:
             continue
         assert permissoes_da_rota(rota), f"{sorted(rota.methods)} {caminho} não declara permissão (exige)"
-    assert {"/", "/mapa", "/auditoria", "/sair", "/entrar", "/saude"} <= caminhos
+    assert {"/", "/mapa", "/auditoria", "/entrar", "/saude"} <= caminhos
+    assert "/sair" not in caminhos  # a saída é `POST /api/sessao/sair`
     assert {"/api/sessao", "/api/feed", "/api/resumo-do-dia"} <= caminhos
 
 
@@ -283,54 +307,7 @@ def test_servico_da_003_aceita_a_conexao_da_web(banco):
     assert leitura.get("/_teste/servico").json() == {"resultado": "negado"}
 
 
-# ---- render, cabeçalhos e erros ---------------------------------------------------------------------------
-def test_contexto_comum_entregue_aos_templates(banco):
-    app = app_de_teste(banco.url_app)
-
-    @app.get("/_teste/contexto")
-    def ver(request: Request, ctx: Annotated[ContextoAcesso, Depends(exige(Permissao.VER))]):
-        dados = contexto_comum(request)
-        return {
-            "chaves": sorted(dados),
-            "nav": [i.area for i in dados["nav"]],
-            "area_ativa": dados["area_ativa"],
-            "mensagens": [(m.nivel, m.texto) for m in dados["mensagens"]],
-            "tema": dados["tema"],
-            "rotulo_ambiente": dados["rotulo_ambiente"],
-            "atualizacao": sorted(dados["atualizacao"]),
-            "csrf_ok": dados["csrf_token"] == ctx.csrf_token,
-        }
-
-    leitura = ClienteWeb(app)
-    leitura.entrar("leo")
-    leitura.cookies.set("painel_tema", "escuro")
-    dados = leitura.get("/_teste/contexto", params=[("msg", "salvo"), ("msg", "<script>"), ("msg", "salvo")]).json()
-    assert dados["chaves"] == sorted(
-        [
-            "ctx",
-            "csrf_token",
-            "nav",
-            "area_ativa",
-            "titulo",
-            "atualizacao",
-            "mensagens",
-            "tema",
-            "ambiente",
-            "rotulo_ambiente",
-            "presumidos",
-        ]
-    )
-    assert "auditoria" not in dados["nav"] and dados["nav"][0] == "dashboard" and len(dados["nav"]) == 9
-    assert "chat" not in dados["nav"]  # o chatbot só existe no React (ADR-100); o menu React tem o item
-    assert dados["mensagens"] == [["sucesso", "Alterações salvas."]]
-    assert dados["tema"] == "escuro"
-    assert dados["rotulo_ambiente"] == "Ambiente de demonstração · dados fictícios"
-    assert dados["atualizacao"] == ["atualizado_em", "fontes_com_falha", "ha_fonte_com_falha"]
-    assert dados["csrf_ok"] is True
-    leitura.cookies.set("painel_tema", "roxo")
-    assert leitura.get("/_teste/contexto").json()["tema"] is None
-
-
+# ---- cabeçalhos e erros ---------------------------------------------------------------------------------
 def test_cabecalhos_de_seguranca(banco):
     c = cliente(banco.url_app)
     for caminho in ("/", "/entrar", "/nao-existe", "/saude"):
@@ -342,12 +319,8 @@ def test_cabecalhos_de_seguranca(banco):
         assert "strict-transport-security" not in h
 
 
-def test_paginas_em_construcao_e_saude(banco):
-    c = cliente(banco.url_app)
-    pagina = c.get("/auditoria")  # a 006 entregou /revisao; /auditoria (010) segue em construção
-    assert pagina.status_code == 200 and "text/html" in pagina.headers["content-type"]
-    assert "Auditoria" in pagina.text and "010" in pagina.text
-    assert ClienteWeb(c.app).get("/saude").json() == {"estado": "ok"}
+def test_saude_publica(banco):
+    assert ClienteWeb(app_de_teste(banco.url_app)).get("/saude").json() == {"estado": "ok"}
 
 
 def test_pagina_404_e_500(banco):
@@ -362,8 +335,11 @@ def test_pagina_404_e_500(banco):
     c.entrar("ana")
     nao_existe = c.get("/nao-existe")
     assert nao_existe.status_code == 404 and "text/html" in nao_existe.headers["content-type"]
+    assert "Página não encontrada" in nao_existe.text and 'href="/app"' in nao_existe.text  # HTML mínimo, sem template
+    assert "Carga inexistente." in c.get("/referencias/cargas/abc").text  # o motivo da rota vai escapado na página
     quebrou = c.get("/_teste/quebra")
     assert quebrou.status_code == 500 and "falha proposital" not in quebrou.text
+    assert "Código para o suporte" in quebrou.text and "text/html" in quebrou.headers["content-type"]
     assert quebrou.headers["content-security-policy"].startswith("default-src")
     assert quebrou.headers["cache-control"] == "no-store"
 
@@ -382,16 +358,17 @@ def test_limite_global_do_corpo(banco):  # auditoria de segurança: 64 KB, excet
     from painel.web.limite_corpo import MAX_CORPO, _excecao
 
     c = ClienteWeb(app_de_teste(banco.url_app))
-    grande = c.post("/sair", content=b"x" * (1024 * 1024), headers={"Content-Type": "application/octet-stream"})
+    grande = c.post("/entrar", content=b"x" * (1024 * 1024), headers={"Content-Type": "application/octet-stream"})
     assert grande.status_code == 413 and grande.headers["X-Content-Type-Options"] == "nosniff"
-    assert c.post("/sair", content=b"x" * (MAX_CORPO + 1)).status_code == 413
+    assert c.post("/entrar", content=b"x" * (MAX_CORPO + 1)).status_code == 413
 
     def pedacos():
         yield b"usuario=ana"
 
-    sem_tamanho = c.post("/sair", content=pedacos())  # Transfer-Encoding: chunked, sem Content-Length
+    sem_tamanho = c.post("/entrar", content=pedacos())  # Transfer-Encoding: chunked, sem Content-Length
     assert sem_tamanho.status_code == 411
-    assert c.post("/sair", data={"usuario": "ana", "senha": "x"}).status_code not in (411, 413)
-    assert _excecao("/referencias/cargas") and _excecao(f"/api/acoes/{uuid.uuid4()}/evidencias")
+    assert c.post("/entrar", data={"usuario": "ana", "senha": "x"}).status_code not in (411, 413)
+    assert _excecao("/api/referencias/cargas") and _excecao(f"/api/acoes/{uuid.uuid4()}/evidencias")
+    assert not _excecao("/referencias/cargas")  # o formulário Jinja2 de envio saiu (20/12/2026)
     assert not _excecao("/referencias/cargas/1/decisao") and not _excecao("/api/acoes/x/evidencias/y")
     assert not _excecao(f"/acoes/{uuid.uuid4()}/evidencias")  # o formulário Jinja2 saiu (ADR-100)

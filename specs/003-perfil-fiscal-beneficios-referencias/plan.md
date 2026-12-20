@@ -424,6 +424,11 @@ Testes de base (sem CA):
 
 ## 11. Ordem de implementação
 
+> **20/12/2026: Perfil, Mapa, Referências e Auditoria migrados para React; Jinja2 removido do servidor** (ADR-100 do plano 008). T11 a T13 entregues como telas React (`/app/perfil`, `/app/mapa`,
+> `/app/referencias`) sobre a API `/api/perfil`, `/api/mapa` e `/api/referencias`; as rotas do servidor só
+> redirecionam. PRESUMIDO(fis-d003-justificativa-10): justificativa com mínimo de 10 caracteres na API (CLI
+> inalterada).
+
 Um commit por tarefa, em pt-BR, com teste junto (ID `003-Tnn`). Nada começa antes da aprovação da spec 003 e deste plano. Dias úteis: 30/10, 03, 04, 05 e 06/11 (02/11 é feriado).
 
 | # | Tarefa | CA / entrega | Bloqueio |
@@ -489,6 +494,7 @@ Calendário proposto:
 | D002-11 | aberta (002) | Nova versão do perfil não reclassifica itens antigos | Evento `perfil.nova_versao` já publicado; a 002 enfileira o lote |
 | D004-03 | aberta (004) | Termos da trilha ZF da versão 0 incluem "crédito presumido" e "revenda presencial" só se o fiscal aprovar (D003-10) | Só o conteúdo do perfil |
 | D008-04 | aberta (008) | A 003 expõe todos os temas ativos; a 008 escolhe quais viram cartão | — |
+| fis-d003-justificativa-10 | PRESUMIDO (usuário, 20/12/2026) | Na web (API), justificativa da 003 com no mínimo 10 caracteres, como na 004 e na 006; observação do envio opcional, mas com o mesmo mínimo quando vier. CLI e serviços seguem só exigindo texto não vazio | Outro mínimo: só `JUSTIFICATIVA_MIN` em `painel.web.api.apoio` |
 | — | suposição | O CNPJ alfanumérico já pode aparecer nos CSVs | Se só vier numérico, nada muda (o validador aceita os dois) |
 | — | suposição | Em produção, as tabelas começam vazias e as fixtures só são carregadas em dev e homologação; resumo vazio = "sem dados de referência carregados" | Carregar fixtures em produção não é recomendado (dados fictícios chegariam à IA) |
 | — | suposição | Docker/Compose na VM (igual aos planos 001 e 010) | Unidade systemd roda `painel referencia semear` depois de migrar |

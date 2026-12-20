@@ -91,7 +91,7 @@ describe("Início = Resumo do dia", () => {
     await userEvent.click(within(segunda).getByText("Fonte e trechos"));
     expect(detalhes.open).toBe(true);
     expect(within(segunda).getByText("CGIBS — Resoluções")).toBeTruthy();
-    expect(within(segunda).getByRole("link", { name: /Abrir o texto original/ }).getAttribute("href")).toBe(
+    expect(within(segunda).getByRole("link", { name: /Abrir a página da fonte/ }).getAttribute("href")).toBe(
       "https://demo.invalid/004/d008-01-locacao-recolhimento-segregado",
     );
     const trecho = within(segunda).getByText("Esta Resolução entra em vigor em 10/12/2026.");

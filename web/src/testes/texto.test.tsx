@@ -1,0 +1,181 @@
+// Visualizador do texto extraído (PRESUMIDO fis-d008-visualizador-texto, spec 008 D008-15).
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import type { TextoItem } from "../api/modelos";
+import { destino } from "../util/rotas";
+import { fixture, instalarApi, renderApp, semViolacoes, textoDoSistema } from "./apoio";
+
+const ID = "ceacefe1-0d20-516c-adfd-ad386e85a6f2";
+const ROTA = `GET /api/itens/${ID}/texto`;
+
+function texto(mudar: Partial<TextoItem> = {}): TextoItem {
+  return { ...fixture<TextoItem>("item_texto"), ...mudar };
+}
+
+function paginas(n: number): TextoItem["paginas"] {
+  return Array.from({ length: n }, (_, i) => ({ n: i + 1, texto: `Art. ${i + 1}º Conteúdo da página ${i + 1}.\nParágrafo único.` }));
+}
+
+describe("Texto extraído do item", () => {
+  it("mostra título, fonte, versão, aviso com método e os links do documento e do original", async () => {
+    instalarApi();
+    const { container } = renderApp(`/itens/${ID}/texto`);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Resolução CGIBS nº 38/2026 — apuração assistida do IBS" }),
+    ).toBeTruthy();
+    expect(screen.getByText("CGIBS — Resoluções")).toBeTruthy();
+    const aviso = screen.getByRole("note", { name: "Sobre este texto" });
+    expect(
+      within(aviso).getByText("Texto extraído automaticamente do documento arquivado; o documento oficial é o original."),
+    ).toBeTruthy();
+    expect(within(aviso).getByText(/Método: texto puro/)).toBeTruthy();
+    expect(within(aviso).getByText("semente-demo-1")).toBeTruthy();
+    expect(screen.getByText("fb04dcb6970e")).toBeTruthy();
+    expect(screen.getByText("Versão do documento").nextElementSibling?.textContent).toBe("2");
+
+    const doc = screen.getByRole("link", { name: /Abrir o documento na fonte/ });
+    expect(doc.getAttribute("href")).toBe("https://demo.invalid/cgibs-resolucoes/15-apuracao-assistida");
+    expect(doc.getAttribute("rel")).toContain("noopener");
+    const original = screen.getByRole("link", { name: "Abrir ou baixar o original arquivado" });
+    expect(original.getAttribute("href")).toBe(`/itens/${ID}/versoes/12/original`); // download do servidor, fora da SPA
+    expect(screen.getByRole("link", { name: /Abrir a página da fonte/ }).getAttribute("href")).toBe(
+      "https://demo.invalid/004/15-apuracao-assistida",
+    );
+    expect(screen.getByRole("link", { name: "Voltar ao item" }).getAttribute("href")).toBe(`/app/itens/${ID}`);
+
+    // Uma página só: sem sumário, título "Texto extraído", quebras preservadas.
+    expect(screen.queryByRole("navigation", { name: /Ir para a página/ })).toBeNull();
+    const pagina = container.querySelector("#p1")!;
+    expect(within(pagina as HTMLElement).getByRole("heading", { level: 2, name: "Texto extraído" })).toBeTruthy();
+    expect(pagina.querySelector(".texto-extraido__corpo")!.textContent).toBe(fixture<TextoItem>("item_texto").paginas[0]!.texto);
+    await semViolacoes(container);
+  });
+
+  it("repassa ?versao= e ?extracao= à API (só dígitos)", async () => {
+    const { chamadas } = instalarApi();
+    const { unmount } = renderApp(`/itens/${ID}/texto?versao=12`);
+    await screen.findByRole("heading", { level: 1, name: /Resolução CGIBS/ });
+    expect(chamadas.some((c) => c.url === `/api/itens/${ID}/texto?versao=12`)).toBe(true);
+    unmount();
+    renderApp(`/itens/${ID}/texto?extracao=41`);
+    await screen.findByRole("heading", { level: 1, name: /Resolução CGIBS/ });
+    expect(chamadas.some((c) => c.url === `/api/itens/${ID}/texto?extracao=41`)).toBe(true);
+  });
+
+  it("texto com <script> e HTML aparece literal, nunca vira elemento", async () => {
+    const malicioso = '<script>alert("x")</script><img src=x onerror="alert(1)"><b>negrito</b> R$ 10,00';
+    instalarApi({ [ROTA]: { corpo: texto({ titulo: "<i>Título</i>", paginas: [{ n: 1, texto: malicioso }] }) } });
+    const { container } = renderApp(`/itens/${ID}/texto`);
+    expect(await screen.findByRole("heading", { level: 1, name: "<i>Título</i>" })).toBeTruthy();
+    const corpo = container.querySelector(".texto-extraido__corpo")!;
+    expect(corpo.textContent).toBe(malicioso);
+    expect(container.querySelector("script, img, b, i")).toBeNull();
+    // Texto da fonte fica em .trecho-fonte (RN10: o sistema não escreve "R$").
+    expect(textoDoSistema(container)).not.toContain("R$");
+  });
+
+  it("muitas páginas: âncora por página (#pN) e sumário com link para cada uma", async () => {
+    instalarApi({ [ROTA]: { corpo: texto({ paginas: paginas(6) }) } });
+    const { container } = renderApp(`/itens/${ID}/texto#p3`);
+    const nav = await screen.findByRole("navigation", { name: "Ir para a página (6)" });
+    const links = within(nav).getAllByRole("link");
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["#p1", "#p2", "#p3", "#p4", "#p5", "#p6"]);
+    for (let n = 1; n <= 6; n++) {
+      const s = container.querySelector(`#p${n}`) as HTMLElement;
+      expect(within(s).getByRole("heading", { level: 2, name: `Página ${n} de 6` })).toBeTruthy();
+      expect(s.textContent).toContain(`Conteúdo da página ${n}.`);
+    }
+    expect(screen.getAllByRole("link", { name: "Voltar à lista de páginas" })).toHaveLength(6);
+    await semViolacoes(container);
+  });
+
+  it("busca: realça as ocorrências (sem acento e sem caixa) e aponta as páginas", async () => {
+    instalarApi({
+      [ROTA]: {
+        corpo: texto({
+          paginas: [
+            { n: 1, texto: "A apuração do IBS." },
+            { n: 2, texto: "Sem nada aqui." },
+            { n: 3, texto: "APURACAO assistida; apuração final." },
+          ],
+        }),
+      },
+    });
+    const { container } = renderApp(`/itens/${ID}/texto`);
+    await userEvent.type(await screen.findByRole("searchbox", { name: "Buscar no texto" }), "apuração");
+    await waitFor(() => expect(screen.getByText("3 ocorrências em 2 páginas.")).toBeTruthy());
+    const marcas = Array.from(container.querySelectorAll(".texto-extraido__corpo mark")).map((m) => m.textContent);
+    expect(marcas).toEqual(["apuração", "APURACAO", "apuração"]);
+    // O texto continua igual: o realce não muda nem injeta HTML.
+    expect(container.querySelector("#p3 .texto-extraido__corpo")!.textContent).toBe("APURACAO assistida; apuração final.");
+    expect(within(screen.getByText(/Páginas com resultado/)).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([
+      "#p1",
+      "#p3",
+    ]);
+    await semViolacoes(container);
+
+    await userEvent.clear(screen.getByRole("searchbox", { name: "Buscar no texto" }));
+    await userEvent.type(screen.getByRole("searchbox", { name: "Buscar no texto" }), "<script>");
+    await waitFor(() => expect(screen.getByText("Nenhuma ocorrência.")).toBeTruthy());
+    expect(container.querySelector("mark")).toBeNull();
+  });
+
+  it("capítulo e texto dos metadados explicam a origem", async () => {
+    instalarApi({
+      [ROTA]: {
+        corpo: texto({ origem_texto: "capitulo", capitulo: { rotulo: "Capítulo II", titulo: "Do split payment" } }),
+      },
+    });
+    const { unmount } = renderApp(`/itens/${ID}/texto`);
+    expect(await screen.findByText("Capítulo II — Do split payment")).toBeTruthy();
+    expect(screen.getByText(/é um capítulo do texto compilado/)).toBeTruthy();
+    unmount();
+
+    instalarApi({
+      [ROTA]: { corpo: texto({ origem_texto: "metadados_item", versao: null, documento_url: null, metodo: "pdf_ocr" }) },
+    });
+    renderApp(`/itens/${ID}/texto`);
+    expect(await screen.findByText(/não tem documento arquivado/)).toBeTruthy();
+    expect(screen.getByText(/reconhecimento óptico \(OCR\)/)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Abrir o documento na fonte/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /original arquivado/ })).toBeNull();
+    // Sem documento, o link da página da fonte continua.
+    expect(screen.getByRole("link", { name: /Abrir a página da fonte/ })).toBeTruthy();
+  });
+
+  it("URL do documento que não é http(s) não vira link", async () => {
+    instalarApi({ [ROTA]: { corpo: texto({ documento_url: "javascript:alert(1)" }) } });
+    renderApp(`/itens/${ID}/texto`);
+    await screen.findByRole("heading", { level: 1, name: /Resolução CGIBS/ });
+    expect(screen.queryByRole("link", { name: /Abrir o documento na fonte/ })).toBeNull();
+  });
+
+  it("404: 'Este item não tem texto extraído' com volta ao item", async () => {
+    instalarApi({ [ROTA]: { status: 404, corpo: { erro: "nao_encontrado", mensagem: "Sem texto extraído." } } });
+    const { container } = renderApp(`/itens/${ID}/texto`);
+    expect(await screen.findByText("Este item não tem texto extraído")).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: "Voltar ao item" }).every((a) => a.getAttribute("href") === `/app/itens/${ID}`)).toBe(
+      true,
+    );
+    await semViolacoes(container);
+  });
+
+  it("503: avisa que o armazenamento não respondeu e permite tentar de novo", async () => {
+    const { chamadas } = instalarApi({
+      [ROTA]: { status: 503, corpo: { erro: "indisponivel", mensagem: "Armazenamento indisponível." } },
+    });
+    renderApp(`/itens/${ID}/texto`);
+    const alerta = await screen.findByRole("alert");
+    expect(within(alerta).getByText("Texto indisponível agora")).toBeTruthy();
+    const antes = chamadas.filter((c) => c.url.startsWith(`/api/itens/${ID}/texto`)).length;
+    await userEvent.click(within(alerta).getByRole("button", { name: "Tentar de novo" }));
+    await waitFor(() => expect(chamadas.filter((c) => c.url.startsWith(`/api/itens/${ID}/texto`)).length).toBe(antes + 1));
+  });
+
+  it("o href da API (/itens/{id}/texto?…) vira rota da SPA preservando query e âncora", () => {
+    expect(destino(`/itens/${ID}/texto`)).toEqual({ tipo: "spa", para: `/itens/${ID}/texto` });
+    expect(destino(`/itens/${ID}/texto?versao=12#p3`)).toEqual({ tipo: "spa", para: `/itens/${ID}/texto?versao=12#p3` });
+    expect(destino(`/itens/${ID}/texto/?extracao=41`)).toEqual({ tipo: "spa", para: `/itens/${ID}/texto?extracao=41` });
+  });
+});

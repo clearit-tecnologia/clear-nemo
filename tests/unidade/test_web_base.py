@@ -1,24 +1,22 @@
-"""Base web da spec 010 (fase A), sem banco: configuração, senha, provedor de teste, perfis, navegação, CSRF,
-limite de tentativas, filtros e CLI."""
+"""Base web da spec 010 (fase A), sem banco: configuração, senha, provedor de teste, perfis, CSRF, limite de
+tentativas e CLI."""
 
 from __future__ import annotations
 
-import uuid
-from datetime import UTC, date, datetime, timedelta
-from decimal import Decimal
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from painel.acesso import csrf, senha
 from painel.acesso import limite as limite_mod
-from painel.acesso.contexto import ContextoAcesso
 from painel.acesso.limite import LimiteRecusasCsrf, LimiteTentativas
 from painel.acesso.perfis import MATRIZ, Perfil, Permissao, pode
 from painel.acesso.provedores import LoginRecusado, criar_provedor
 from painel.acesso.provedores.teste import ProvedorTeste
 from painel.nucleo.config import ConfiguracaoInvalida
 from painel.nucleo.tempo import RelogioFalso
-from painel.web import navegacao, presumidos, render
+from painel.web import erros, presumidos
+from painel.web.api import apoio
 from painel.web.config import ConfigWeb
 from painel.web.rotas.acesso import destino_seguro
 
@@ -35,10 +33,6 @@ def _cfg(**kw) -> ConfigWeb:
     }
     valores.update(kw)
     return ConfigWeb(**valores)
-
-
-def _ctx(perfil: Perfil) -> ContextoAcesso:
-    return ContextoAcesso("ana", "teste:ana", "Ana", perfil, uuid.uuid4(), None, "t")
 
 
 # ---- configuração (trava de ambiente) -------------------------------------------------------------------
@@ -146,46 +140,12 @@ def test_provedor_de_teste_recusa_contas_invalidas_sem_mostrar_o_hash(texto):
     assert HASH.split("$")[-1] not in str(e.value)
 
 
-# ---- perfis e navegação -----------------------------------------------------------------------------------
+# ---- perfis e presumidos ----------------------------------------------------------------------------------
 def test_matriz_do_plano_010():
     adm, leit = MATRIZ[Perfil.ADMINISTRADORA], MATRIZ[Perfil.LEITURA]
     assert adm == frozenset(Permissao)
     assert leit == {Permissao.VER, Permissao.EXPORTAR, Permissao.USAR_CHATBOT}
     assert not pode(None, Permissao.VER) and not pode("root", Permissao.VER) and pode("leitura", Permissao.VER)
-
-
-def test_navegacao_filtrada_pelo_perfil():
-    assert navegacao.itens_para(None) == []
-    adm = [i.href for i in navegacao.itens_para(_ctx(Perfil.ADMINISTRADORA))]
-    leit = [i.href for i in navegacao.itens_para(_ctx(Perfil.LEITURA))]
-    assert adm == [
-        "/",
-        "/feed",
-        "/relevancia/descartados",
-        "/revisao",
-        "/acoes",
-        "/alertas",
-        "/perfil",
-        "/mapa",
-        "/referencias",
-        "/auditoria",
-    ]
-    assert leit == adm[:-1]
-
-
-@pytest.mark.parametrize(
-    ("caminho", "area"),
-    [
-        ("/", "dashboard"),
-        ("/mapa", "mapa"),
-        ("/mapa/x", "mapa"),
-        ("/mapas", None),
-        ("/relevancia/descartados/1", "descartados"),
-        ("/entrar", None),
-    ],
-)
-def test_area_ativa_pelo_caminho(caminho, area):
-    assert navegacao.area_do_caminho(caminho) == area
 
 
 def test_registro_de_presumidos():
@@ -312,30 +272,34 @@ def test_recusas_csrf_por_ip_na_janela():
     assert recusas.registrar("1.1.1.1") == 1  # janela nova
 
 
-# ---- filtros Jinja ------------------------------------------------------------------------------------------
-def test_filtros():
-    assert render._data_hora(datetime(2026, 12, 1, 18, 5, tzinfo=UTC)) == "01/12/2026 15:05"
-    assert render._data_hora(None) == "—"
-    assert render._data(date(2026, 12, 1)) == "01/12/2026"
-    assert render._data(datetime(2026, 12, 2, 1, 0, tzinfo=UTC)) == "01/12/2026"  # ainda dia 1 em São Paulo
-    assert render._numero_br(1234567) == "1.234.567"
-    assert render._numero_br(Decimal("1234.5")) == "1.234,5"
-    assert render._numero_br(0.1, 2) == "0,10"
-    assert render._numero_br(None) == "—"
-    assert render._cnpj("12345678000195") == "12.345.678/0001-95"
-    assert render._cnpj("12.ABC.345/01DE-35") == "12.ABC.345/01DE-35"
-    assert render._cnpj("123") == "123" and render._cnpj(None) == "—"
+# ---- justificativa da API e página de erro sem template ----------------------------------------------------
+@pytest.mark.parametrize(
+    ("valor", "obrigatoria", "erro"),
+    [
+        ("", True, "Informe a justificativa (obrigatória)."),
+        ("   ", True, "Informe a justificativa (obrigatória)."),
+        ("", False, None),  # opcional (observação do envio de carga): vazia passa
+        ("curta", False, "A justificativa precisa de pelo menos 10 caracteres."),  # se vier, o mesmo mínimo
+        ("curta", True, "A justificativa precisa de pelo menos 10 caracteres."),
+        (" 1234567890 ", True, None),
+        ("x" * 1001, True, "A justificativa tem 1001 caracteres; o limite é 1000."),
+    ],
+)
+def test_justificativa_da_api(valor, obrigatoria, erro):  # PRESUMIDO(fis-d003-justificativa-10)
+    erros_: dict[str, str] = {}
+    assert apoio.justificativa(valor, erros_, obrigatoria=obrigatoria) == valor.strip()
+    assert erros_.get("justificativa") == erro
+    assert apoio.JUSTIFICATIVA_MIN == 10
 
 
-def test_autoescape_e_globais(tmp_path):
-    (tmp_path / "_teste_minimo.html").write_text(
-        "{{ texto }}|{{ pode(Permissao.VER_AUDITORIA) }}|{{ url_estatico('css/painel.css') }}", encoding="utf-8"
-    )
-    templates = render.criar_templates(tmp_path)
-    t = templates.env.get_template("_teste_minimo.html")
-    assert t.render(texto="<b>", ctx=_ctx(Perfil.LEITURA)) == "&lt;b&gt;|False|/estatico/css/painel.css"
-    assert t.render(texto="", ctx=_ctx(Perfil.ADMINISTRADORA)).split("|")[1] == "True"
-    assert t.render(texto="", ctx=None).split("|")[1] == "False"
+def test_pagina_de_erro_estatica_escapa_o_texto():
+    r = erros.pagina_erro(404, "<script>alert(1)</script>")
+    corpo = r.body.decode()
+    assert r.status_code == 404 and r.media_type == "text/html"
+    assert "<script>" not in corpo and "&lt;script&gt;" in corpo and 'href="/app"' in corpo
+    assert '<html lang="pt-BR">' in corpo and "Página não encontrada" in corpo
+    assert "Código para o suporte: <code>abc123</code>" in erros.pagina_erro(500, id_requisicao="abc123").body.decode()
+    assert "O seu perfil não tem permissão" in erros.pagina_erro(403).body.decode()
 
 
 # ---- CLI ------------------------------------------------------------------------------------------------------

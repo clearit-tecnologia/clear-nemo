@@ -15,7 +15,7 @@ from painel.coleta import catalogo
 from painel.demo.etapa_006 import pdf_ficticio
 from painel.nucleo import banco as nbanco
 from painel.nucleo.arquivos import Armazenamento
-from painel.web.rotas.acoes import limite_corpo
+from painel.web.api.acoes import limite_corpo
 from tests.apoio.web import URL_BASE, ClienteWeb, cliente
 from tests.integracao.perfil_aux import RAIZ
 

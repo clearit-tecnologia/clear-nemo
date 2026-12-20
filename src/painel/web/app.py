@@ -27,7 +27,6 @@ from painel.web.api import chat as api_chat
 from painel.web.cabecalhos import CabecalhosSeguranca
 from painel.web.config import ConfigWeb
 from painel.web.limite_corpo import LimiteCorpo
-from painel.web.render import DIR_TEMPLATES, PREFIXO_ESTATICO, criar_templates
 from painel.web.rotas import acesso, areas, diagnostico, feed, mapa, perfil, referencias, saude
 from painel.web.rotas import acoes as rotas_acoes
 from painel.web.rotas import alertas as rotas_alertas
@@ -39,6 +38,7 @@ from painel.web.rotas import revisao as rotas_revisao
 
 DIR_ESTATICO = Path(__file__).parent / "estatico"
 DIR_APP_REACT = DIR_ESTATICO / "app"  # build do Vite (`web/`): `index.html` + `assets/` com hash
+PREFIXO_ESTATICO = "/estatico"  # só o build da SPA (`/estatico/app/...`); as telas Jinja2 saíram em 20/12/2026
 
 
 def criar_app(
@@ -46,7 +46,6 @@ def criar_app(
     relogio: Relogio | None = None,
     *,
     provedor: ProvedorLogin | None = None,
-    dir_templates: Path = DIR_TEMPLATES,
     armazenamento: Armazenamento | None = None,
     fonte: FonteReferencia | None = None,
     dir_app_react: Path = DIR_APP_REACT,
@@ -61,7 +60,6 @@ def criar_app(
     app.state.recusas_csrf = LimiteRecusasCsrf(app.state.relogio)
     app.state.inatividade = timedelta(minutes=cfg.sessao_inatividade_min)
     app.state.maxima = timedelta(hours=cfg.sessao_maxima_h)
-    app.state.templates = criar_templates(dir_templates)
     app.state.armazenamento = armazenamento or _armazenamento_do_ambiente()
     app.state.fonte = fonte or criar_fonte(ambiente=cfg.ambiente)
     app.state.dir_app_react = dir_app_react
@@ -89,7 +87,7 @@ def criar_app(
     app.include_router(rotas_chat.roteador)  # 007: `/chat` só redireciona para o React (ADR-100)
     app.include_router(rotas_alertas.roteador)  # 009: antes do roteador de áreas
     app.include_router(rotas_app_react.roteador)  # SPA em `/app`: antes do roteador de áreas
-    app.include_router(areas.criar_roteador())
+    app.include_router(areas.roteador)  # `/auditoria` → `/app/auditoria`
     return app
 
 

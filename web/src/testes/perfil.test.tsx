@@ -99,6 +99,20 @@ describe("Perfil Fiscal", () => {
     expect(chamadas.some((c) => c.metodo === "POST")).toBe(false);
   });
 
+  it("justificativa com menos de 10 caracteres não envia (mesma regra do resto do app)", async () => {
+    const { chamadas } = instalarApi(rotas003());
+    const { container } = renderApp("/perfil/editar/trilha_zona_franca");
+    await carregado(container);
+    const campo = screen.getByLabelText("Justificativa");
+    expect(screen.getByText(/Obrigatória, de 10 a 1\.000 caracteres\./)).toBeTruthy();
+    await userEvent.type(campo, "Curta.");
+    await userEvent.click(screen.getByRole("button", { name: "Salvar nova versão" }));
+    await waitFor(() => expect(campo.getAttribute("aria-invalid")).toBe("true"));
+    expect(document.activeElement).toBe(campo);
+    expect(screen.getByText("A justificativa precisa de pelo menos 10 caracteres.")).toBeTruthy();
+    expect(chamadas.some((c) => c.metodo === "POST")).toBe(false);
+  });
+
   it("422: leva o erro de cada campo do corpo ao campo da tela e foca o primeiro", async () => {
     instalarApi({
       ...rotas003(),
@@ -109,7 +123,7 @@ describe("Perfil Fiscal", () => {
     });
     const { container } = renderApp("/perfil/editar/temas");
     await carregado(container);
-    await userEvent.type(screen.getByLabelText("Justificativa"), "Ajuste.");
+    await userEvent.type(screen.getByLabelText("Justificativa"), "Ajuste dos temas.");
     await userEvent.click(screen.getByRole("button", { name: "Salvar nova versão" }));
     const icms = within(screen.getByRole("group", { name: /ICMS/ })).getByLabelText("Palavras-chave");
     await waitFor(() => expect(icms.getAttribute("aria-invalid")).toBe("true"));
@@ -174,7 +188,7 @@ describe("Perfil Fiscal", () => {
     await userEvent.click(screen.getByRole("button", { name: "Adicionar exclusão" }));
     const nova = screen.getByRole("group", { name: /Nova exclusão/ });
     await userEvent.type(within(nova).getByLabelText("Código"), "Com Espaço");
-    await userEvent.type(screen.getByLabelText("Justificativa"), "Teste.");
+    await userEvent.type(screen.getByLabelText("Justificativa"), "Teste de código.");
     await userEvent.click(screen.getByRole("button", { name: "Salvar nova versão" }));
     expect(await screen.findByText("Use só letras minúsculas, dígitos e _.")).toBeTruthy();
     expect(chamadas.some((c) => c.metodo === "POST")).toBe(false);

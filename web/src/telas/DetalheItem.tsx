@@ -176,7 +176,8 @@ function Historico({ d }: { d: Detalhe }) {
 }
 
 /** CA008-08 (008-T07): versões arquivadas (número, captura, hash e o original) e o diagnóstico vigente. O original
- *  é rota do servidor (link comum): HTML baixa como arquivo, com sandbox, e nunca roda dentro do painel. */
+ *  é rota do servidor (link comum): HTML baixa como arquivo, com sandbox, e nunca roda dentro do painel. "Ler o texto"
+ *  abre o texto extraído da versão no visualizador da SPA (PRESUMIDO fis-d008-visualizador-texto). */
 function Origem({ d }: { d: Detalhe }) {
   const { versoes, diagnostico } = d.origem;
   return (
@@ -191,6 +192,14 @@ function Origem({ d }: { d: Detalhe }) {
                 Hash (SHA-256): <code className="hash">{v.sha256}</code>
               </span>
               <span className="lista-resumo__meta">
+                {v.texto_href ? (
+                  <>
+                    <LinkPainel href={v.texto_href}>
+                      Ler o texto <span className="sr-only">(versão {v.numero})</span>
+                    </LinkPainel>
+                    {" · "}
+                  </>
+                ) : null}
                 <a href={v.href_original}>
                   {v.exibivel ? "Abrir o original arquivado " : "Baixar o original arquivado "}
                   <span className="sr-only">(versão {v.numero})</span>
@@ -238,7 +247,15 @@ function Abertura({ d, idTitulo }: { d: Detalhe | null; idTitulo: string }) {
           publicadoEm={i.publicado_em}
           capturadoEm={i.capturado_em}
           url={i.url_fonte}
+          urlDocumento={d?.url_documento}
         />
+      ) : null}
+      {d?.texto_href ? (
+        <p className="barra-acoes abertura__acoes">
+          <LinkPainel href={d.texto_href} className="botao botao--secundario">
+            Ler o texto arquivado
+          </LinkPainel>
+        </p>
       ) : null}
     </div>
   );

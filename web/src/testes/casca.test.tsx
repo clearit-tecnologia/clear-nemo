@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { navegador } from "../api/api";
 import { fixture, instalarApi, renderApp, semViolacoes } from "./apoio";
+import { rotas003 } from "./fixtures003";
 
 describe("casca do app", () => {
   it("mostra marca, usuário, perfil, faixa de demo, Sair com CSRF e navegação", async () => {
@@ -29,10 +30,17 @@ describe("casca do app", () => {
       ["Plano de ação", "/app/acoes"],
       ["Alertas", "/app/alertas"],
       ["Chatbot", "/app/chat"],
+      ["Auditoria", "/app/auditoria"],
+    ]) {
+      expect(within(nav).getByRole("link", { name: nome! }).getAttribute("href")).toBe(href);
+    }
+    // Perfil, Mapa e Referências ficam no grupo "Configuração fiscal" (fechado por padrão).
+    expect(within(nav).queryByRole("link", { name: "Perfil Fiscal" })).toBeNull();
+    await userEvent.click(within(nav).getByRole("button", { name: "Configuração fiscal" }));
+    for (const [nome, href] of [
       ["Perfil Fiscal", "/app/perfil"],
       ["Mapa de Benefícios", "/app/mapa"],
       ["Referências", "/app/referencias"],
-      ["Auditoria", "/app/auditoria"],
     ]) {
       expect(within(nav).getByRole("link", { name: nome! }).getAttribute("href")).toBe(href);
     }
@@ -60,8 +68,102 @@ describe("casca do app", () => {
     expect(screen.queryByRole("link", { name: "Chatbot" })).toBeNull();
     // Perfil, Mapa e Referências exigem só `ver`; Auditoria só com ver_auditoria.
     const nav = screen.getByRole("navigation", { name: "Principal" });
+    await userEvent.click(within(nav).getByRole("button", { name: "Configuração fiscal" }));
     for (const nome of ["Perfil Fiscal", "Mapa de Benefícios", "Referências"]) expect(within(nav).getByRole("link", { name: nome })).toBeTruthy();
     expect(within(nav).queryByRole("link", { name: "Auditoria" })).toBeNull();
+  });
+
+  describe("grupo Configuração fiscal (disclosure)", () => {
+    async function abrirCasca(rota = "/") {
+      instalarApi(rotas003());
+      const r = renderApp(rota);
+      const nav = await screen.findByRole("navigation", { name: "Principal" });
+      const botao = await within(nav).findByRole("button", { name: "Configuração fiscal" });
+      return { ...r, nav, botao };
+    }
+
+    it("botão com aria-expanded/aria-controls, sem role=menu; abre e fecha por clique", async () => {
+      const { nav, botao } = await abrirCasca();
+      const lista = document.getElementById(botao.getAttribute("aria-controls")!)!;
+      expect(lista.tagName).toBe("UL");
+      expect(botao.getAttribute("aria-expanded")).toBe("false");
+      expect(lista.hidden).toBe(true);
+      expect(nav.querySelector('[role="menu"], [role="menuitem"]')).toBeNull();
+      await userEvent.click(botao);
+      expect(botao.getAttribute("aria-expanded")).toBe("true");
+      expect(lista.hidden).toBe(false);
+      expect(within(lista).getAllByRole("link").map((l) => l.textContent)).toEqual(["Perfil Fiscal", "Mapa de Benefícios", "Referências"]);
+      await userEvent.click(botao);
+      expect(botao.getAttribute("aria-expanded")).toBe("false");
+      expect(lista.hidden).toBe(true);
+      // Auditoria continua item próprio, fora do grupo.
+      expect(within(nav).getByRole("link", { name: "Auditoria" }).closest("#" + lista.id)).toBeNull();
+    });
+
+    it("teclado: Enter e Espaço abrem, Tab percorre os links, Esc fecha e devolve o foco ao botão", async () => {
+      const { botao } = await abrirCasca();
+      botao.focus();
+      await userEvent.keyboard("{Enter}");
+      expect(botao.getAttribute("aria-expanded")).toBe("true");
+      await userEvent.keyboard("{Enter}");
+      expect(botao.getAttribute("aria-expanded")).toBe("false");
+      await userEvent.keyboard(" ");
+      expect(botao.getAttribute("aria-expanded")).toBe("true");
+      await userEvent.tab();
+      expect(document.activeElement).toBe(screen.getByRole("link", { name: "Perfil Fiscal" }));
+      await userEvent.tab();
+      expect(document.activeElement).toBe(screen.getByRole("link", { name: "Mapa de Benefícios" }));
+      await userEvent.keyboard("{Escape}");
+      expect(botao.getAttribute("aria-expanded")).toBe("false");
+      expect(document.activeElement).toBe(botao);
+    });
+
+    it("fecha ao clicar fora e quando o foco sai do grupo", async () => {
+      const { botao } = await abrirCasca();
+      await userEvent.click(botao);
+      await userEvent.click(screen.getByRole("banner"));
+      expect(botao.getAttribute("aria-expanded")).toBe("false");
+      botao.focus();
+      await userEvent.keyboard("{Enter}");
+      await userEvent.tab();
+      await userEvent.tab();
+      await userEvent.tab();
+      await userEvent.tab();
+      expect(document.activeElement).toBe(screen.getByRole("link", { name: "Auditoria" }));
+      expect(botao.getAttribute("aria-expanded")).toBe("false");
+    });
+
+    it("fecha ao navegar, marca o item com aria-current e destaca o botão do grupo (axe aberto e fechado)", async () => {
+      const { container, botao } = await abrirCasca();
+      expect(botao.classList.contains("navegacao__botao--ativo")).toBe(false);
+      await userEvent.click(botao);
+      await semViolacoes(container);
+      await userEvent.click(screen.getByRole("link", { name: "Mapa de Benefícios" }));
+      expect(await screen.findByRole("heading", { level: 1, name: "Mapa de Benefícios" })).toBeTruthy();
+      expect(botao.getAttribute("aria-expanded")).toBe("false");
+      expect(botao.classList.contains("navegacao__botao--ativo")).toBe(true);
+      expect(botao.hasAttribute("aria-current")).toBe(false);
+      await userEvent.click(botao);
+      expect(screen.getByRole("link", { name: "Mapa de Benefícios" }).getAttribute("aria-current")).toBe("page");
+      expect(screen.getByRole("link", { name: "Perfil Fiscal" }).hasAttribute("aria-current")).toBe(false);
+      await semViolacoes(screen.getByRole("navigation", { name: "Principal" }));
+    });
+
+    it("sub-rota (detalhe de um benefício) também destaca o grupo", async () => {
+      const { botao } = await abrirCasca("/mapa/beneficios/zfm_ipi");
+      expect(botao.classList.contains("navegacao__botao--ativo")).toBe(true);
+    });
+
+    it("permissões: sem `ver` o grupo não aparece; Auditoria só com ver_auditoria", async () => {
+      const s = { ...fixture<Record<string, unknown>>("sessao"), demo: false, perfil: "leitura", permissoes: [] };
+      instalarApi({ "GET /api/sessao": { corpo: s } });
+      renderApp("/");
+      await screen.findByText("Leitura");
+      const nav = screen.getByRole("navigation", { name: "Principal" });
+      expect(within(nav).queryByRole("button", { name: "Configuração fiscal" })).toBeNull();
+      expect(within(nav).queryByRole("link", { name: "Auditoria" })).toBeNull();
+      expect(within(nav).getByRole("link", { name: "Feed" })).toBeTruthy();
+    });
   });
 
   it("401 na sessão leva para a entrada", async () => {

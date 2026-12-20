@@ -1,9 +1,9 @@
 """Perfil Fiscal (003) na API: versão vigente, histórico, versão antiga e edição por seção.
 
-Mesmas regras das telas Jinja (`painel.web.rotas.perfil`): ler exige `VER`; editar, `EDITAR_PERFIL` com CSRF no
-cabeçalho. A edição é por seção (`temas`, `exclusoes`, `trilha_zona_franca`), nunca o documento inteiro: a rota monta o
-documento completo a partir da versão vigente mais a seção enviada e grava a versão N+1 pelo serviço da 003
-(`perfil.nova_versao`, concorrência otimista por `numero_base`). Empresa e operações são só leitura.
+Ler exige `VER`; editar, `EDITAR_PERFIL` com CSRF no cabeçalho. A edição é por seção (`temas`, `exclusoes`,
+`trilha_zona_franca`), nunca o documento inteiro: a rota monta o documento completo a partir da versão vigente mais a
+seção enviada e grava a versão N+1 pelo serviço da 003 (`perfil.nova_versao`, concorrência otimista por `numero_base`).
+Empresa e operações são só leitura.
 
 Erros do serviço (`PerfilInvalido`, com caminho `temas[3].palavras_chave: ...`) voltam em `campos` com o caminho do
 corpo enviado (`temas.<i>.palavras_chave`, `exclusoes.<i>.nome`, `termos`, `justificativa`; o resto em `geral`).
@@ -21,12 +21,12 @@ from painel.acesso.autorizacao import MENSAGEM_PERFIL, administradoras_da_sessao
 from painel.acesso.contexto import ContextoAcesso
 from painel.acesso.perfis import Permissao
 from painel.referencia import consultas_web, perfil
-from painel.referencia.acesso import LIMITE_JUSTIFICATIVA, AcessoNegado, TextoLivreRecusado
+from painel.referencia.acesso import AcessoNegado, TextoLivreRecusado
 from painel.web import presumidos
-from painel.web.api import esquemas, mensagens_003
+from painel.web.api import apoio as f
+from painel.web.api import esquemas, mensagens
 from painel.web.api.erros import ErroValidacao
 from painel.web.banco import conexao
-from painel.web.rotas import _formulario as f
 
 roteador = APIRouter(tags=["perfil fiscal"])
 
@@ -160,13 +160,9 @@ def _lista(valores: list[str], campo: str, campos: dict[str, str]) -> list[str]:
 
 
 def _justificativa(valor: str, campos: dict[str, str]) -> str:
-    """Mesma regra de `_formulario.justificativa`: obrigatória e até `LIMITE_JUSTIFICATIVA`."""
-    valor = valor.strip()
-    if not valor:
-        campos["justificativa"] = "Informe a justificativa (obrigatória)."
-    elif len(valor) > LIMITE_JUSTIFICATIVA:
-        campos["justificativa"] = f"A justificativa tem {len(valor)} caracteres; o limite é {LIMITE_JUSTIFICATIVA}."
-    return valor
+    """Obrigatória, entre `JUSTIFICATIVA_MIN` e `JUSTIFICATIVA_MAX` caracteres (`apoio.justificativa`;
+    PRESUMIDO(fis-d003-justificativa-10))."""
+    return f.justificativa(valor, campos)
 
 
 def _montar(
@@ -294,4 +290,4 @@ def editar(
         raise HTTPException(404, str(erro)) from None
     except AcessoNegado:
         raise HTTPException(403, MENSAGEM_PERFIL) from None
-    return esquemas.ResultadoPerfil(mensagem=mensagens_003.NOVA_VERSAO, perfil=montar_pagina(ctx, con))
+    return esquemas.ResultadoPerfil(mensagem=mensagens.NOVA_VERSAO, perfil=montar_pagina(ctx, con))

@@ -1,8 +1,8 @@
 """Plano de ação (006) na API: lista na ordem da regra com a Sugestão da IA, detalhe, andamento e evidências.
 
-Mesmas consultas e serviços das telas Jinja (`painel.web.rotas.acoes`). Ler exige `VER` (como as telas: a leitura
-acompanha o plano); mudar, `GERIR_ACOES` com CSRF no cabeçalho. O download da evidência continua na rota atual
-(`/acoes/{id}/evidencias/{ev}`): a API devolve o `href`.
+As telas Jinja2 saíram em 20/12/2026 (ADR-100); os presumidos da 006 sobre o plano, o filtro de estados e o
+`limite_corpo` ficam aqui. Ler exige `VER` (a leitura acompanha o plano); mudar, `GERIR_ACOES` com CSRF no
+cabeçalho. O download da evidência continua no servidor (`/acoes/{id}/evidencias/{ev}`): a API devolve o `href`.
 
 Upload (`multipart/form-data`): a rota não declara `File`/`Form` (o FastAPI leria o corpo antes do `exige`);
 `limite_corpo` roda antes de tudo (sem `Content-Length` → 411, acima de 26 MB → 413), depois o `exige` (que na API
@@ -35,16 +35,31 @@ from painel.revisao import (
     evidencias,
 )
 from painel.web import presumidos
+from painel.web.api import apoio as f
 from painel.web.api import esquemas
+from painel.web.api.apoio import autor_da_sessao
 from painel.web.api.erros import ErroValidacao as ErroValidacaoApi
+from painel.web.api.mensagens import MENSAGENS
 from painel.web.api.revisao import campos_do_servico, href_revisao, id_ou_404
 from painel.web.banco import conexao
-from painel.web.render import MENSAGENS
-from painel.web.rotas import _formulario as f
-from painel.web.rotas import acoes as telas
-from painel.web.rotas.revisao import autor_da_sessao
 
 roteador = APIRouter(tags=["plano de ação"])
+
+presumidos.registrar(
+    PRESUMIDO_ORDEM,
+    "Ordem de início: atrasadas, vencendo em até 2 dias, depois faixa de urgência e menor esforço primeiro.",
+)
+presumidos.registrar(PRESUMIDO_EVIDENCIA, "Tipos e tamanho das evidências (até 25 MB) e guarda de 5 anos.")
+presumidos.registrar(PRESUMIDO_ANTIVIRUS, "Sem antivírus na demo; a verificação de arquivos cabe à TI da ClearIT.")
+
+MAX_CORPO_EVIDENCIA = 26 * 1024 * 1024
+FILTRO_ESTADOS = (
+    ("abertas", "Abertas"),
+    ("a_fazer", "A fazer"),
+    ("em_andamento", "Em andamento"),
+    ("concluida", "Concluídas"),
+    ("cancelada", "Canceladas"),
+)
 
 MSG_NAO_ENCONTRADA = "Ação não encontrada."
 MSG_ARMAZENAMENTO = "Armazenamento de arquivos não configurado (PAINEL_ARQUIVOS_DIR)."
@@ -100,7 +115,7 @@ def montar_detalhe(request: Request, ctx: ContextoAcesso, con: psycopg.Connectio
 
 
 def _resultado(request: Request, ctx: ContextoAcesso, con: psycopg.Connection, aid: str, msg: str):
-    return esquemas.ResultadoAcao(mensagem=MENSAGENS[msg].texto, acao=montar_detalhe(request, ctx, con, aid))
+    return esquemas.ResultadoAcao(mensagem=MENSAGENS[msg], acao=montar_detalhe(request, ctx, con, aid))
 
 
 def _existe(request: Request, con: psycopg.Connection, acao_id: str) -> str:
@@ -108,6 +123,15 @@ def _existe(request: Request, con: psycopg.Connection, acao_id: str) -> str:
     if consultas.acao(con, aid, _hoje(request)) is None:
         raise HTTPException(404, MSG_NAO_ENCONTRADA)
     return aid
+
+
+def limite_corpo(request: Request) -> None:
+    """Antes de qualquer leitura do corpo (e antes do `exige`)."""
+    bruto = request.headers.get("content-length")
+    if bruto is None:
+        raise HTTPException(411, "Informe o tamanho do envio (Content-Length).")
+    if not bruto.isdigit() or int(bruto) > MAX_CORPO_EVIDENCIA:
+        raise HTTPException(413, "Arquivo grande demais.")
 
 
 # ---- leitura -----------------------------------------------------------------------------------------
@@ -133,7 +157,7 @@ def lista(
         acoes=[esquemas.LinhaAcao.model_validate(x) for x in filtradas],
         sugestao_ia=esquemas.SugestaoOrdem.model_validate(sugestao) if sugestao else None,
         acompanhantes=em_uso,
-        estados=[esquemas.Opcao(valor=v, rotulo=r) for v, r in telas.FILTRO_ESTADOS],
+        estados=[esquemas.Opcao(valor=v, rotulo=r) for v, r in FILTRO_ESTADOS],
         pode_gerir=ctx.pode(Permissao.GERIR_ACOES),
         hoje=hoje,
         presumidos=_presumidos(),
@@ -241,7 +265,7 @@ def _texto(form: FormData, nome: str) -> str | None:
         503: {"model": esquemas.Erro, "description": "Armazenamento de arquivos não configurado"},
     },
     openapi_extra=_CORPO_EVIDENCIA,
-    dependencies=[Depends(telas.limite_corpo)],  # resolvida antes dos parâmetros e do `exige`
+    dependencies=[Depends(limite_corpo)],  # resolvida antes dos parâmetros e do `exige`
 )
 def anexar(
     request: Request,

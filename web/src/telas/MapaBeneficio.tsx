@@ -139,7 +139,7 @@ function FormStatus({
     }
     if (trecho.length > L.evidencia_trecho) e.evidencia_trecho = `Use no máximo ${L.evidencia_trecho.toLocaleString("pt-BR")} caracteres.`;
     if (baseLegal.length > L.base_legal) e.base_legal = `Use no máximo ${L.base_legal.toLocaleString("pt-BR")} caracteres.`;
-    const j = validarJustificativa(justificativa, 1);
+    const j = validarJustificativa(justificativa);
     if (j) e.justificativa = j;
     return e;
   }
@@ -272,7 +272,6 @@ function FormStatus({
           valor={justificativa}
           aoMudar={setJustificativa}
           erro={erros.justificativa}
-          minimo={1}
           dica="Diga por que o status mudou; fica no histórico do benefício."
         />
         <button type="submit" className="botao botao--primario" disabled={enviando}>

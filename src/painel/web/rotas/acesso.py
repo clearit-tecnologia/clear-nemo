@@ -1,4 +1,4 @@
-"""Entrada e saída (`/entrar`, `/sair`) e a regra única da entrada.
+"""Entrada (`/entrar`) e a regra única da entrada e da saída.
 
 Na fase A a entrada é pelo provedor de teste (dev e demo), só pela tela da SPA (`/app/entrar`), que usa a API
 (`painel.web.api.sessao`): CSRF de pré-sessão (cookie `painel_login`) e conferência de `Origin`/`Referer`.
@@ -6,7 +6,8 @@ Na fase A a entrada é pelo provedor de teste (dev e demo), só pela tela da SPA
 A regra da entrada (origem, CSRF de pré-sessão, limite de tentativas, provedor, auditoria e sessão nova) fica em
 `autenticar`, usada pela API. A tela Jinja2 de entrada e o `POST /entrar` saíram em 20/12/2026 (ADR-100):
 `GET /entrar` só redireciona para `/app/entrar` com a mesma consulta (`destino`, `msg`), sem exigir sessão.
-`POST /sair` continua: é o botão "Sair" do layout das telas Jinja2 que ainda existem (mapa, perfil, referências).
+`POST /sair` saiu com as últimas telas Jinja2 (20/12/2026): a SPA sai por `POST /api/sessao/sair`, que usa
+`encerrar_sessao` e `apagar_sessao` daqui.
 """
 
 from __future__ import annotations
@@ -14,26 +15,22 @@ from __future__ import annotations
 import re
 import secrets
 from dataclasses import dataclass
-from typing import Annotated
 from urllib.parse import urlencode, urlsplit
 
 import psycopg
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse, Response
 
 from painel.acesso import auditoria_web, csrf, sessao
 from painel.acesso.autorizacao import (
     MENSAGEM_CSRF,
-    exige,
     ip_de,
     nome_cookie_pre_sessao,
     nome_cookie_sessao,
 )
 from painel.acesso.contexto import ContextoAcesso
 from painel.acesso.limite import MAX_RECUSAS_CSRF
-from painel.acesso.perfis import Permissao
 from painel.acesso.provedores import LoginRecusado
-from painel.web.banco import conexao
 
 roteador = APIRouter()
 
@@ -186,19 +183,7 @@ def entrar(request: Request) -> RedirectResponse:
     return RedirectResponse(ENTRAR_SPA + (f"?{consulta}" if consulta else ""), status_code=303)
 
 
-@roteador.post("/sair", include_in_schema=False)
-def sair(
-    request: Request,
-    ctx: Annotated[ContextoAcesso, Depends(exige(Permissao.VER))],
-    con: Annotated[psycopg.Connection, Depends(conexao)],
-) -> Response:
-    encerrar_sessao(request, con, ctx)
-    resposta = RedirectResponse(url_entrar(msg="saiu"), status_code=303)
-    apagar_sessao(resposta, request)
-    return resposta
-
-
 def encerrar_sessao(request: Request, con: psycopg.Connection, ctx: ContextoAcesso) -> None:
-    """Encerra a sessão (`logout`) e audita; usada pelo `POST /sair` e pela API."""
+    """Encerra a sessão (`logout`) e audita; usada pelo `POST /api/sessao/sair`."""
     if sessao.encerrar(con, ctx.sessao_id, "logout", relogio=request.app.state.relogio):
         auditoria_web.logout(con, ctx)

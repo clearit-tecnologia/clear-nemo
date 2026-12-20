@@ -35,6 +35,7 @@ import type {
   PaginaZonaFranca,
   Descartados,
   DetalheItem,
+  TextoItem,
   Estado,
   Feed,
   Aba,
@@ -219,6 +220,14 @@ export const api = {
     requisitar<Descartados>("GET", `/api/relevancia/descartados${pagina > 1 ? `?pagina=${pagina}` : ""}`, undefined, s),
   item: (id: string, s?: AbortSignal) =>
     requisitar<DetalheItem>("GET", `/api/itens/${encodeURIComponent(id)}`, undefined, s),
+  /** Texto extraído do item (PRESUMIDO fis-d008-visualizador-texto); `extracao`/`versao` só com dígitos. */
+  textoItem: (id: string, p: { extracao?: string | null; versao?: string | null } = {}, s?: AbortSignal) => {
+    const q = new URLSearchParams();
+    if (p.extracao && /^\d+$/.test(p.extracao)) q.set("extracao", p.extracao);
+    else if (p.versao && /^\d+$/.test(p.versao)) q.set("versao", p.versao);
+    const busca = q.toString();
+    return requisitar<TextoItem>("GET", `/api/itens/${encodeURIComponent(id)}/texto${busca ? `?${busca}` : ""}`, undefined, s);
+  },
   reclassificar: (id: string, corpo: Reclassificar) =>
     requisitar<ResultadoDecisao>("POST", `/api/itens/${encodeURIComponent(id)}/reclassificar`, corpo),
   confirmarDescarte: (id: string, corpo: ConfirmarDescarte) =>

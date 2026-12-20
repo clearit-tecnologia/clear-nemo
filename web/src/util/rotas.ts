@@ -8,6 +8,8 @@ export type Destino = { tipo: "spa"; para: string } | { tipo: "pagina"; href: st
 
 const ROTAS_SPA: ReadonlyArray<[RegExp, (m: RegExpExecArray) => string]> = [
   [/^\/itens\/([^/]+)\/?$/, (m) => `/itens/${m[1]}`],
+  // Visualizador do texto extraído; a query (?extracao= | ?versao=) e a âncora (#p3) seguem junto
+  [/^\/itens\/([^/]+)\/texto\/?$/, (m) => `/itens/${m[1]}/texto`],
   [/^\/feed\/?$/, () => "/feed"],
   [/^\/relevancia\/descartados\/?$/, () => "/descartados"],
   [/^\/revisao\/?$/, () => "/revisao"],

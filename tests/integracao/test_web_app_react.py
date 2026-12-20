@@ -10,6 +10,7 @@ from starlette.staticfiles import StaticFiles
 from starlette.testclient import TestClient
 
 from painel.acesso.perfis import Permissao
+from painel.web.app import DIR_ESTATICO
 from painel.web.cabecalhos import CACHE_IMUTAVEL, CSP, CabecalhosSeguranca
 from tests.apoio.web import ClienteWeb, app_de_teste, cliente, permissoes_da_rota, rotas_com_caminho
 
@@ -63,10 +64,14 @@ def test_rotas_do_app_declaram_permissao(banco):
         assert permissoes_da_rota(rotas[caminho]) == [Permissao.VER]
 
 
-def test_link_para_a_nova_interface_no_layout(banco):
-    resposta = cliente(banco.url_app).get("/mapa")  # layout das telas Jinja2 que ainda existem
-    assert resposta.status_code == 200
-    assert 'href="/app">Experimentar a nova interface</a>' in resposta.text
+def test_sem_telas_jinja_no_servidor(banco):
+    """ADR-100 (20/12/2026): o servidor não renderiza mais telas; os endereços antigos levam ao React."""
+    c = cliente(banco.url_app)
+    for antigo, novo in (("/mapa", "/app/mapa"), ("/perfil", "/app/perfil"), ("/referencias", "/app/referencias")):
+        r = c.get(antigo)
+        assert (r.status_code, r.headers["location"]) == (303, novo)
+    assert not hasattr(c.app.state, "templates")
+    assert not (DIR_ESTATICO / "css").exists() and not (DIR_ESTATICO / "js").exists()
 
 
 def _estaticos(raiz) -> TestClient:

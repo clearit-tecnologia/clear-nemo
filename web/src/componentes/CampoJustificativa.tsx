@@ -4,8 +4,8 @@ export const JUSTIFICATIVA_MIN = 10;
 export const JUSTIFICATIVA_MAX = 1000;
 
 /**
- * Mesma regra da API (10 a 1.000 caracteres), com mensagens em pt-BR. `minimo` = 1 para as rotas da 003
- * (Perfil, Mapa e Referências), que exigem só a justificativa preenchida.
+ * Mesma regra da API (10 a 1.000 caracteres), com mensagens em pt-BR. Vale para todas as telas, inclusive
+ * Perfil, Mapa e Referências (decisão de 20/12/2026).
  */
 export function validarJustificativa(valor: string, minimo = JUSTIFICATIVA_MIN): string | null {
   const t = valor.trim();

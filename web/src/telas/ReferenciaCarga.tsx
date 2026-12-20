@@ -192,7 +192,7 @@ function FormDecisao({
     ev.preventDefault();
     setConflito("");
     const e: Record<string, string> = {};
-    const j = validarJustificativa(justificativa, 1);
+    const j = validarJustificativa(justificativa);
     if (j) e.justificativa = j;
     // D003-15: aprovar removendo os ausentes exige a confirmação. A queda acima do limite o servidor confere
     // (o cálculo é dele) e devolve 422 em `confirmar_queda`, mostrado nesta mesma caixa.
@@ -262,7 +262,6 @@ function FormDecisao({
           valor={justificativa}
           aoMudar={setJustificativa}
           erro={erros.justificativa}
-          minimo={1}
           dica="Diga por que a carga foi aprovada ou recusada."
         />
         <div className="pagina__acoes">

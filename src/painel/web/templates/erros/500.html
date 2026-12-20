@@ -1,5 +1,0 @@
-{%- extends "erros/_erro.html" -%}
-{%- block titulo_erro %}Não foi possível concluir a solicitação{% endblock -%}
-{%- block codigo %}Erro 500{% endblock -%}
-{%- block texto_padrao %}Ocorreu um erro inesperado no painel. Nenhuma alteração parcial foi exibida como concluída.{% endblock -%}
-{%- block orientacao %}<p>Tente novamente em alguns instantes. Se o problema continuar, avise a equipe responsável pelo painel{% if id_requisicao is defined and id_requisicao %} informando o código abaixo{% endif %}.</p>{% endblock -%}

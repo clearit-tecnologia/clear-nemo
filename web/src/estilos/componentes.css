@@ -1930,3 +1930,210 @@ code.hash { overflow-wrap: anywhere; word-break: break-all; font-size: 0.85em; }
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------- Visualizador do texto extraído (PRESUMIDO fis-d008-visualizador-texto) ---------- */
+.abertura__acoes {
+  margin: var(--espaco-4) 0 0;
+}
+
+.texto-extraido__aviso {
+  padding: var(--espaco-4) var(--espaco-5);
+  border-radius: var(--raio-cartao-p);
+  margin: 0 0 var(--espaco-5);
+}
+
+.texto-extraido__aviso p {
+  margin: 0 0 var(--espaco-2);
+}
+
+.texto-extraido__aviso p:last-child {
+  margin-bottom: 0;
+}
+
+.texto-extraido__metodo {
+  font-size: var(--texto-p);
+}
+
+.texto-extraido__busca {
+  margin: var(--espaco-5) 0;
+}
+
+.texto-extraido__busca label {
+  display: block;
+  font-weight: 500;
+  margin-bottom: var(--espaco-2);
+}
+
+.texto-extraido__busca input[type="search"] {
+  font: inherit;
+  color: var(--cor-texto);
+  background: var(--cor-fundo);
+  border: 1px solid var(--cor-borda-controle);
+  border-radius: var(--raio-controle);
+  padding: var(--espaco-2) var(--espaco-3);
+  min-height: 2.5rem;
+  width: 100%;
+  max-width: 28rem;
+}
+
+.texto-extraido__busca .nota {
+  margin: var(--espaco-2) 0 0;
+}
+
+.texto-extraido__sumario ol {
+  list-style: none;
+  margin: 0 0 var(--espaco-5);
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-2);
+}
+
+.texto-extraido__sumario a {
+  display: inline-block;
+  min-width: 2.5rem;
+  min-height: 2rem;
+  padding: var(--espaco-1) var(--espaco-2);
+  text-align: center;
+  border: 1px solid var(--cor-linha);
+  border-radius: var(--raio-controle);
+  font-variant-numeric: tabular-nums;
+}
+
+.texto-extraido__pagina {
+  scroll-margin-top: var(--espaco-5);
+  padding: var(--espaco-5) 0;
+  border-top: 1px solid var(--cor-linha);
+}
+
+.texto-extraido__titulo-pagina {
+  font-size: var(--texto-g);
+  color: var(--cor-texto-suave);
+  margin: 0 0 var(--espaco-4);
+}
+
+/* Boa leitura: ~70 caracteres por linha, corpo maior, entrelinha folgada; quebras do original preservadas. */
+.texto-extraido__corpo {
+  max-width: 70ch;
+  font-size: var(--texto-g);
+  line-height: 1.7;
+  color: var(--cor-texto);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.texto-extraido__corpo mark {
+  color: var(--cor-aviso-texto);
+  background: var(--cor-aviso-fundo);
+  outline: 1px solid var(--cor-aviso-texto);
+  border-radius: 2px;
+}
+
+.texto-extraido__topo {
+  font-size: var(--texto-p);
+  margin: var(--espaco-4) 0 0;
+}
+
+@media print {
+  .texto-extraido__busca,
+  .texto-extraido__sumario,
+  .texto-extraido__topo {
+    display: none;
+  }
+}
+
+/* ---------- Navegação: grupo "Configuração fiscal" (disclosure; decisão de 20/12/2026) ---------- */
+.navegacao__grupo {
+  position: relative;
+}
+
+.navegacao__botao {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espaco-1);
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.navegacao__botao--ativo {
+  border-bottom-color: var(--cor-primario-fundo);
+}
+
+.navegacao__seta {
+  flex: none;
+  transition: transform var(--transicao);
+}
+
+.navegacao__botao[aria-expanded="true"] .navegacao__seta {
+  transform: rotate(180deg);
+}
+
+.navegacao__sublista {
+  list-style: none;
+  margin: 0;
+  padding: var(--espaco-2) 0;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 20;
+  min-width: 14rem;
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-linha);
+  border-radius: var(--raio-controle);
+  box-shadow: var(--sombra-cartao-elevada);
+}
+
+.navegacao__sublista[hidden] {
+  display: none;
+}
+
+.navegacao__sublink {
+  display: block;
+  padding: var(--espaco-2) var(--espaco-4);
+  border-left: 3px solid transparent;
+  color: var(--cor-texto);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.navegacao__sublink:hover {
+  color: var(--cor-link);
+  background: var(--cor-fundo-suave);
+}
+
+.navegacao__sublink[aria-current="page"] {
+  border-left-color: var(--cor-primario-fundo);
+  font-weight: 700;
+}
+
+@media (max-width: 40rem) {
+  /* Em tela estreita o grupo vira lista expansível dentro do fluxo, ocupando a linha inteira. */
+  .navegacao__grupo--aberto {
+    flex-basis: 100%;
+  }
+
+  .navegacao__sublista {
+    position: static;
+    min-width: 0;
+    padding: 0 0 var(--espaco-2);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: none;
+  }
+
+  .navegacao__sublink {
+    padding: var(--espaco-2) var(--espaco-3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navegacao__seta {
+    transition: none;
+  }
+}

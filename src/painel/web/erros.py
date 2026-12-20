@@ -1,29 +1,28 @@
 """Páginas de erro em pt-BR (403, 404 e 500) e redirecionamento de quem está sem sessão.
 
-Sem sessão, as telas redirecionam para a entrada da SPA (`/app/entrar?destino=...`). Em `/api/*` as respostas são
-JSON (`painel.web.api.erros`): sem sessão é 401 com a URL de entrada, e não 303.
+Sem sessão, os endereços do servidor redirecionam para a entrada da SPA (`/app/entrar?destino=...`). Em `/api/*` as
+respostas são JSON (`painel.web.api.erros`): sem sessão é 401 com a URL de entrada, e não 303.
 
-Os tratadores rodam depois que a conexão da requisição já foi fechada; para mostrar o menu e a última
-atualização a quem tem sessão, abrem uma conexão própria, curta.
+Fora de `/api`, 403, 404 e 500 respondem uma página HTML mínima, gerada aqui (sem template: as telas Jinja2 saíram do
+servidor em 20/12/2026, ADR-100), com o status correto, o texto escapado e um link para o Nemo (`/app`). Ela não
+consulta o banco nem mostra dado da sessão; os outros status respondem texto simples.
 """
 
 from __future__ import annotations
 
+import html
 import logging
 import uuid
 from http import HTTPStatus
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import PlainTextResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from painel.acesso import sessao
-from painel.acesso.autorizacao import SemSessao, ip_de, nome_cookie_sessao
-from painel.nucleo import banco
+from painel.acesso.autorizacao import SemSessao, nome_cookie_sessao
 from painel.web.api import erros as erros_api
 from painel.web.cabecalhos import cabecalhos_seguranca
-from painel.web.render import _renderizar
 from painel.web.rotas import acesso
 
 log = logging.getLogger(__name__)
@@ -36,29 +35,33 @@ TEXTOS_SIMPLES = {
 }
 
 
-def _pagina(request: Request, status: int, mensagem: str | None, **extra) -> Response:
-    """Renderiza `erros/<status>.html` com uma conexão própria (menu e última atualização de quem tem sessão)."""
-    cfg = request.app.state.cfg
-    token = request.cookies.get(nome_cookie_sessao(cfg.https))
-    if not token and not getattr(request.state, "ctx", None):
-        request.state.ctx = None
-        return _renderizar(
-            request, f"erros/{status}.html", {"mensagem": mensagem, **extra}, status=status, consultar_banco=False
-        )
-    with banco.conectar(cfg.banco_url.get_secret_value(), autocommit=True) as con:
-        request.state.con = con
-        try:
-            if not getattr(request.state, "ctx", None):
-                request.state.ctx = sessao.carregar(
-                    con,
-                    token,
-                    ip=ip_de(request),
-                    relogio=request.app.state.relogio,
-                    inatividade=request.app.state.inatividade,
-                )
-            return _renderizar(request, f"erros/{status}.html", {"mensagem": mensagem, **extra}, status=status)
-        finally:
-            request.state.con = None
+TITULOS_PAGINA = {
+    403: ("Acesso negado", "O seu perfil não tem permissão para ver esta página."),
+    404: ("Página não encontrada", "O endereço não existe ou o conteúdo não está mais disponível."),
+    500: ("Erro interno", "Não foi possível concluir a requisição."),
+}
+
+_MODELO_PAGINA = """<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{titulo} · Nemo</title></head>
+<body>
+<main>
+<h1>{titulo}</h1>
+<p>{mensagem}</p>{extra}
+<p><a href="/app">Voltar ao Nemo</a></p>
+</main>
+</body>
+</html>
+"""
+
+
+def pagina_erro(status: int, mensagem: str | None = None, *, id_requisicao: str | None = None) -> HTMLResponse:
+    """Página HTML mínima e estática (sem template, sem banco); todo texto variável é escapado."""
+    titulo, padrao = TITULOS_PAGINA[status]
+    extra = f"\n<p>Código para o suporte: <code>{html.escape(id_requisicao)}</code></p>" if id_requisicao else ""
+    corpo = _MODELO_PAGINA.format(titulo=html.escape(titulo), mensagem=html.escape(mensagem or padrao), extra=extra)
+    return HTMLResponse(corpo, status_code=status)
 
 
 def _sem_sessao(request: Request, exc: SemSessao) -> Response:
@@ -84,7 +87,7 @@ def _http(request: Request, exc: StarletteHTTPException) -> Response:
     if exc.status_code in (403, 404):
         padrao = HTTPStatus(exc.status_code).phrase
         mensagem = exc.detail if isinstance(exc.detail, str) and exc.detail != padrao else None
-        return _pagina(request, exc.status_code, mensagem)
+        return pagina_erro(exc.status_code, mensagem)
     texto = TEXTOS_SIMPLES.get(exc.status_code, "Não foi possível atender a requisição.")
     return PlainTextResponse(texto, status_code=exc.status_code, headers=getattr(exc, "headers", None))
 
@@ -115,13 +118,7 @@ def _interno(request: Request, exc: Exception) -> Response:
         )
         resposta.headers.update(cabecalhos_seguranca(https=cfg.https, estatico=False))
         return resposta
-    try:
-        resposta = _renderizar(
-            request, "erros/500.html", {"id_requisicao": id_requisicao}, status=500, consultar_banco=False
-        )
-    except Exception:
-        log.exception("falha ao renderizar a página de erro 500", extra={"id_requisicao": id_requisicao})
-        resposta = PlainTextResponse(f"Erro interno. Código para o suporte: {id_requisicao}", status_code=500)
+    resposta = pagina_erro(500, id_requisicao=id_requisicao)
     resposta.headers.update(cabecalhos_seguranca(https=cfg.https, estatico=False))
     return resposta
 

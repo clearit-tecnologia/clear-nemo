@@ -286,6 +286,7 @@ def _citacao(n: int, t: TrechoRecuperado) -> dict[str, Any]:
         "versao_numero": t.versao_numero,
         "versao_hash": t.versao_sha256[: persistencia.HASH_CURTO] if t.versao_sha256 else None,
         "versao_href": persistencia.href_versao(t.documento_item_id, t.documento_versao_id),
+        "texto_href": None if diagnostico else persistencia.href_texto(t.item_id, t.extracao_id),
         "vigente": True,  # só a versão vigente é buscável (D007-21; visão `chatbot.trecho_buscavel`)
         "capturado_em": t.capturado_em,
         "pagina": t.pagina,

@@ -50,6 +50,11 @@ Referência: `referencia/requisitos-v1.0.md` (documento de requisitos v1.0). Esc
 - Toda afirmação traz citação `[n]` ligada a `{fonte, item, versão, data de captura, trecho}`.
 - Diagnóstico aprovado citado aparece como "Diagnóstico aprovado por <usuária> em <data>",
   distinto da norma.
+- PRESUMIDO(fis-d007-texto-href), aguardando validação do fiscal: além do original arquivado (`versao_href`), a
+  citação de norma com extração traz `texto_href` = `/itens/{item}/texto?extracao={id}` — o texto arquivado do
+  trecho no visualizador da 008 (CA008-08; o original HTML baixa como anexo, então a usuária precisa de "Ler o
+  texto"). O item é o do trecho (capítulo da LC 214 → item-capítulo). Diagnóstico: `null`. Campo aditivo no
+  contrato (respostas ao vivo, fluxo e histórico; migração 0033).
 - **Validação pós-resposta**: cada citação deve apontar para trecho recuperado; resposta sem
   citação válida é substituída por "Não encontrei base nas fontes coletadas para responder."
 - Sem trecho recuperado acima do limiar de similaridade → responde que não sabe, sem chamar o LLM.

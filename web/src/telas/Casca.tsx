@@ -6,7 +6,11 @@ import { Logo } from "../componentes/Logo";
 import { usarSessao, pode } from "../util/sessao";
 import { definirTema, temaEfetivo, type Tema } from "../util/tema";
 
-const NAVEGACAO: ReadonlyArray<{ rotulo: string; para: string; permissao?: string }> = [
+type ItemNavegacao = { rotulo: string; para: string; permissao?: string };
+type GrupoNavegacao = { grupo: string; id: string; itens: ReadonlyArray<ItemNavegacao> };
+type EntradaNavegacao = ItemNavegacao | GrupoNavegacao;
+
+const NAVEGACAO: ReadonlyArray<EntradaNavegacao> = [
   { rotulo: "Início", para: "/" },
   { rotulo: "Painel", para: "/painel" },
   { rotulo: "Feed", para: "/feed" },
@@ -15,11 +19,100 @@ const NAVEGACAO: ReadonlyArray<{ rotulo: string; para: string; permissao?: strin
   { rotulo: "Plano de ação", para: "/acoes" },
   { rotulo: "Alertas", para: "/alertas" },
   { rotulo: "Chatbot", para: "/chat", permissao: "usar_chatbot" },
-  { rotulo: "Perfil Fiscal", para: "/perfil", permissao: "ver" },
-  { rotulo: "Mapa de Benefícios", para: "/mapa", permissao: "ver" },
-  { rotulo: "Referências", para: "/referencias", permissao: "ver" },
+  {
+    grupo: "Configuração fiscal",
+    id: "nav-configuracao-fiscal",
+    itens: [
+      { rotulo: "Perfil Fiscal", para: "/perfil", permissao: "ver" },
+      { rotulo: "Mapa de Benefícios", para: "/mapa", permissao: "ver" },
+      { rotulo: "Referências", para: "/referencias", permissao: "ver" },
+    ],
+  },
   { rotulo: "Auditoria", para: "/auditoria", permissao: "ver_auditoria" },
 ];
+
+function ehGrupo(e: EntradaNavegacao): e is GrupoNavegacao {
+  return "grupo" in e;
+}
+
+/** Mesma regra de ativo do NavLink (sem `end`): a rota ou qualquer sub-rota. */
+function rotaDentro(pathname: string, para: string): boolean {
+  return pathname === para || pathname.startsWith(`${para}/`);
+}
+
+/** Seta do botão do grupo; gira quando aberto. Herda currentColor. */
+function IconeSeta() {
+  return (
+    <svg className="navegacao__seta" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+      <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/**
+ * Grupo da navegação no padrão disclosure (WAI-ARIA APG "Disclosure Navigation"): botão com aria-expanded e
+ * aria-controls que mostra/esconde uma lista comum de links (sem role=menu, Tab percorre os links). Esc fecha e
+ * devolve o foco ao botão; fecha ao clicar fora, quando o foco sai do grupo e ao trocar de rota. O botão fica
+ * destacado quando a rota atual é de um dos itens.
+ */
+function GrupoNav({ grupo, itens }: { grupo: GrupoNavegacao; itens: ReadonlyArray<ItemNavegacao> }) {
+  const local = useLocation();
+  const [aberto, setAberto] = useState(false);
+  const raiz = useRef<HTMLLIElement>(null);
+  const botao = useRef<HTMLButtonElement>(null);
+  const ativo = itens.some((i) => rotaDentro(local.pathname, i.para));
+
+  useEffect(() => {
+    setAberto(false);
+  }, [local.pathname, local.search]);
+
+  useEffect(() => {
+    if (!aberto) return;
+    function fora(ev: MouseEvent) {
+      if (raiz.current && !raiz.current.contains(ev.target as Node)) setAberto(false);
+    }
+    document.addEventListener("mousedown", fora);
+    return () => document.removeEventListener("mousedown", fora);
+  }, [aberto]);
+
+  return (
+    <li
+      ref={raiz}
+      className={`navegacao__grupo${aberto ? " navegacao__grupo--aberto" : ""}`}
+      onKeyDown={(ev) => {
+        if (ev.key === "Escape" && aberto) {
+          ev.preventDefault();
+          setAberto(false);
+          botao.current?.focus();
+        }
+      }}
+      onBlur={(ev) => {
+        if (aberto && ev.relatedTarget && !ev.currentTarget.contains(ev.relatedTarget as Node)) setAberto(false);
+      }}
+    >
+      <button
+        ref={botao}
+        type="button"
+        className={`navegacao__link navegacao__botao${ativo ? " navegacao__botao--ativo" : ""}`}
+        aria-expanded={aberto}
+        aria-controls={grupo.id}
+        onClick={() => setAberto((a) => !a)}
+      >
+        {grupo.grupo}
+        <IconeSeta />
+      </button>
+      <ul id={grupo.id} className="navegacao__sublista" hidden={!aberto}>
+        {itens.map((n) => (
+          <li key={n.para}>
+            <NavLink to={n.para} className="navegacao__sublink" onClick={() => setAberto(false)}>
+              {n.rotulo}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </li>
+  );
+}
 
 const ROTULO_PERFIL: Record<string, string> = { administradora: "Administradora", leitura: "Leitura" };
 
@@ -124,13 +217,20 @@ export function Casca() {
       <nav className="navegacao" aria-label="Principal">
         <div className="navegacao__interno">
           <ul className="navegacao__lista">
-            {NAVEGACAO.filter((n) => !n.permissao || pode(sessao, n.permissao)).map((n) => (
-              <li key={n.para}>
-                <NavLink to={n.para} end={n.para === "/"} className="navegacao__link">
-                  {n.rotulo}
-                </NavLink>
-              </li>
-            ))}
+            {NAVEGACAO.map((n) => {
+              const visivel = (i: ItemNavegacao) => !i.permissao || pode(sessao, i.permissao);
+              if (ehGrupo(n)) {
+                const itens = n.itens.filter(visivel);
+                return itens.length ? <GrupoNav key={n.id} grupo={n} itens={itens} /> : null;
+              }
+              return visivel(n) ? (
+                <li key={n.para}>
+                  <NavLink to={n.para} end={n.para === "/"} className="navegacao__link">
+                    {n.rotulo}
+                  </NavLink>
+                </li>
+              ) : null;
+            })}
           </ul>
         </div>
       </nav>

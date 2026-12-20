@@ -80,6 +80,18 @@ describe("Mapa de Benefícios", () => {
     await semViolacoes(container);
   });
 
+  it("sugestão: justificativa com menos de 10 caracteres não envia", async () => {
+    const { chamadas } = instalarApi(rotas003());
+    const { container } = renderApp("/mapa");
+    await carregado(container);
+    const campo = screen.getByLabelText("Justificativa");
+    await userEvent.type(campo, "Não vale.");
+    await userEvent.click(screen.getByRole("button", { name: "Recusar a sugestão para zfm_ipi" }));
+    await waitFor(() => expect(campo.getAttribute("aria-invalid")).toBe("true"));
+    expect(screen.getByText("A justificativa precisa de pelo menos 10 caracteres.")).toBeTruthy();
+    expect(chamadas.some((c) => c.metodo === "POST")).toBe(false);
+  });
+
   it("409: sugestão já decidida pede para recarregar o Mapa", async () => {
     const { chamadas } = instalarApi({
       ...rotas003(),
@@ -159,6 +171,23 @@ describe("Benefício do Mapa", () => {
       base_legal: "DL 288/1967",
       substituido_por: null,
     });
+  });
+
+  it("status: justificativa com menos de 10 caracteres não envia", async () => {
+    const { chamadas } = instalarApi({
+      ...rotas003(),
+      "GET /api/mapa/beneficios/zfm_ipi": { corpo: beneficio({ beneficio: { ...beneficio().beneficio, status: "mantido", status_rotulo: "Mantido" } }) },
+    });
+    const { container } = renderApp("/mapa/beneficios/zfm_ipi");
+    await carregado(container);
+    await userEvent.selectOptions(screen.getByLabelText("Novo status"), "em_duvida");
+    const campo = screen.getByLabelText("Justificativa");
+    await userEvent.type(campo, "Reabrir.");
+    await userEvent.click(screen.getByRole("button", { name: "Salvar status" }));
+    await waitFor(() => expect(campo.getAttribute("aria-invalid")).toBe("true"));
+    expect(screen.getByText("A justificativa precisa de pelo menos 10 caracteres.")).toBeTruthy();
+    expect(document.activeElement).toBe(campo);
+    expect(chamadas.some((c) => c.metodo === "POST")).toBe(false);
   });
 
   it("voltar a “Em dúvida” só exige justificativa; 422 do trecho vai ao campo", async () => {

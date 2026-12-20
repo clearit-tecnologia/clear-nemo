@@ -16,6 +16,7 @@ export type Feed = E["Feed"];
 export type ItemFeed = E["ItemFeed"];
 export type SugestaoIA = E["SugestaoIA"];
 export type DetalheItem = E["DetalheItem"];
+export type TextoItem = E["TextoItem"];
 export type Motivo = E["Motivo"];
 export type Sinalizacao = E["Sinalizacao"];
 export type Reclassificar = E["Reclassificar"];

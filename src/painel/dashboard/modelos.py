@@ -1,4 +1,4 @@
-"""Modelos do Dashboard: o contrato com `templates/dashboard/*.html` (os nomes dos campos são os do template)."""
+"""Modelos do Dashboard: o contrato com a API (`/api/dashboard`, `painel.web.api.esquemas`), que o React exibe."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ class LinhaPrioridade:
     titulo: str
     href: str
     prazo: date | None
-    tipo_prazo: str | None  # vigencia | producao | prazo_acao (rótulo no template)
+    tipo_prazo: str | None  # vigencia | producao | prazo_acao (rótulo na tela React)
     dias_ate_prazo: int | None
     atrasada: bool
     relevancia: str | None  # alta | media | baixa (ação: a do diagnóstico)

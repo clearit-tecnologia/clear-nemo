@@ -1288,6 +1288,11 @@ export interface components {
              * @description Diagnóstico: "Diagnóstico aprovado por <usuária> em <dd/mm/aaaa>"
              */
             rotulo: string | null;
+            /**
+             * Texto Href
+             * @description Texto arquivado (norma com extração): `/itens/{item}/texto?extracao={id}`; diagnóstico: null
+             */
+            texto_href?: string | null;
             /** Titulo */
             titulo: string;
             /** Trecho */
@@ -2527,6 +2532,8 @@ export interface components {
             pagina: number | null;
             /** Rotulo */
             rotulo: string | null;
+            /** Texto Href */
+            texto_href?: string | null;
             /** Titulo */
             titulo: string;
             /** Versao Hash */

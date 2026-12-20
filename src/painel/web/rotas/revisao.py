@@ -10,7 +10,7 @@ antigos continuam válidos e exigem sessão e a mesma permissão de antes, sempr
 - `GET /revisao/{id}/gerar-acoes` → `/app/revisao/{id}/gerar-acoes` (`GERIR_ACOES`).
 
 Os caminhos usam `{diagnostico_id:uuid}`: `/revisao/diagnosticos/{id}` (`rotas.diagnostico`) não é capturado.
-Ficam aqui os auxiliares que a API reaproveita (autor da sessão, acompanhantes, estados e esforços).
+Presumidos, estados, esforços e acompanhantes ficam na API (`painel.web.api.revisao`).
 """
 
 from __future__ import annotations
@@ -24,43 +24,9 @@ from fastapi.responses import RedirectResponse
 from painel.acesso.autorizacao import exige
 from painel.acesso.contexto import ContextoAcesso
 from painel.acesso.perfis import Permissao
-from painel.referencia.acesso import administradoras
-from painel.revisao import PRESUMIDO_ACOMPANHANTE, PRESUMIDO_APROVACAO, Autor
-from painel.web import presumidos
 from painel.web.rotas.app_react import para_o_app
 
 roteador = APIRouter()
-
-presumidos.registrar(PRESUMIDO_APROVACAO, "Uma administradora aprova o diagnóstico; sem dupla aprovação.")
-presumidos.registrar(
-    PRESUMIDO_ACOMPANHANTE,
-    "Executor de qualquer área; acompanhante fiscal obrigatório, escolhido entre as administradoras.",
-)
-
-ESTADOS = (
-    ("aguardando_revisao", "Aguardando revisão"),
-    ("aprovado", "Aprovado"),
-    ("ajustado", "Ajustado"),
-    ("descartado", "Descartado"),
-)
-ESFORCOS = [
-    {"valor": "baixo", "rotulo": "Baixo"},
-    {"valor": "medio", "rotulo": "Médio"},
-    {"valor": "alto", "rotulo": "Alto"},
-]
-
-
-def autor_da_sessao(ctx: ContextoAcesso) -> Autor:
-    return Autor(ator=ctx.ator, ator_id=ctx.ator_id, perfil=str(ctx.perfil), ip=ctx.ip, sessao_id=ctx.sessao_id)
-
-
-def acompanhantes(ctx: ContextoAcesso) -> frozenset[str]:
-    """PRESUMIDO(fis-d006-01): administradoras da lista `PAINEL_ADMINISTRADORAS` + a própria sessão, se ela é
-    administradora pelo perfil (o login de teste e o SSO não dependem da lista)."""
-    lista = set(administradoras())
-    if ctx.pode(Permissao.REVISAR_DIAGNOSTICO):
-        lista.add(ctx.ator.strip().casefold())
-    return frozenset(lista)
 
 
 @roteador.get("/revisao", include_in_schema=False)

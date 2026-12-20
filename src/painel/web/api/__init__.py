@@ -1,14 +1,15 @@
-"""API JSON do painel (`/api/*`) para a SPA em `/app`, convivendo com as telas Jinja.
+"""API JSON do painel (`/api/*`) para a SPA em `/app` (a única interface desde 20/12/2026, ADR-100).
 
 - Contrato: `esquemas` (pydantic), exportado por `painel web exportar-contrato` para `web/contrato/openapi.json`. O
   app em produção não expõe `/docs` nem `/openapi.json`.
-- Autorização: a mesma sessão e o mesmo `exige(Permissao.X)` das telas (CSRF pelo cabeçalho `X-CSRF-Token`).
+- Autorização: a sessão e o `exige(Permissao.X)` de todo o servidor (CSRF pelo cabeçalho `X-CSRF-Token`).
   Exceção: a entrada (`GET /api/sessao/entrada` e `POST /api/sessao`), pública, com CSRF de pré-sessão.
 - Erros em JSON pt-BR (`erros`): 401 sem sessão (com a URL de entrada), 403 `perfil`/`csrf`, 404, 409, 413, 422,
   500 e 503.
-- Cada área reaproveita os serviços e consultas que as telas já usam; nada de regra duplicada aqui.
-- F2: revisão (006), plano de ação (006), alertas (009) e chatbot (007). Os `href` devolvidos apontam para as telas
-  atuais (`/revisao/...`, `/acoes/...`, `/alertas/...`); a SPA mapeia para `/app/...` quando tiver a tela.
+- Cada área reaproveita os serviços e consultas do domínio; nada de regra duplicada aqui.
+- F2: revisão (006), plano de ação (006), alertas (009) e chatbot (007). Os `href` devolvidos apontam para os endereços
+  do servidor (`/revisao/...`, `/acoes/...`, `/alertas/...`), que redirecionam ao React; a SPA os mapeia para
+  `/app/...` (`web/src/util/rotas.ts`).
 """
 
 from __future__ import annotations

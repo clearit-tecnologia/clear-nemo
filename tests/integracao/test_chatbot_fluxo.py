@@ -172,6 +172,15 @@ def test_ca07_recebida_primeiro_e_texto_em_partes(semeado):
     assert [f["i"] for f in frases] == list(range(len(frases)))
     assert fim["resultado"] == "respondida" and fim["pergunta_id"] == recebida["pergunta_id"]
     assert [{"texto": f["texto"], "citacoes": f["citacoes"]} for f in frases] == fim["resposta"]["frases"]
+    # citações de norma no evento `documentos` e na resposta final trazem o texto arquivado (fis-d007-texto-href)
+    docs = next(d for _i, n, d in ev if n == "documentos")["citacoes"]
+    assert docs == fim["resposta"]["citacoes"] and any(x["origem"] == "norma" for x in docs)
+    for x in docs:
+        if x["origem"] == "norma":
+            assert x["texto_href"].startswith(x["item_href"] + "/texto?extracao=")
+            assert c.get("/api" + x["texto_href"]).status_code == 200
+        else:
+            assert x["texto_href"] is None
     reg = _registro(semeado, recebida["pergunta_id"])
     assert reg["resultado"] == "respondida" and reg["fila_posicao_inicial"] == 0
     assert reg["recebida_ms"] < 2000  # CA007-07: confirmação em até 2 s

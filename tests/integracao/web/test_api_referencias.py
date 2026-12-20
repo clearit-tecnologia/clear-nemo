@@ -20,6 +20,9 @@ from tests.apoio.gerar_cnpj import cnpj_numerico
 from tests.apoio.web import URL_BASE, ClienteWeb, app_de_teste, permissoes_da_rota, rotas_com_caminho
 from tests.integracao.perfil_aux import consulta, semear
 
+# PRESUMIDO(fis-d003-justificativa-10): o mínimo de 10 caracteres da 004/006 vale também para a 003
+MSG_MINIMO = "A justificativa precisa de pelo menos 10 caracteres."
+
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "referencia"
 JUSTIFICATIVA = "Conferido com a planilha do fiscal"
 
@@ -165,6 +168,8 @@ def test_upload_proposta_e_aprovacao(banco, ana):  # CA003-08
 
 def test_recusa(banco, ana):
     carga_id = _carga_id(_upload(ana, "fornecedores", _fixture("fornecedores.csv")))
+    curta = _decidir(ana, carga_id, "recusada", justificativa="Não serve")  # 9 caracteres
+    assert curta.status_code == 422 and curta.json()["campos"] == {"justificativa": MSG_MINIMO}
     r = _decidir(ana, carga_id, "recusada")
     assert r.status_code == 200 and r.json()["mensagem"] == "Carga recusada; a tabela vigente não mudou."
     assert _vigentes(banco, "fornecedor_vigente") == 0
@@ -188,7 +193,11 @@ def test_upload_rejeitado_validacoes_e_404(banco, ana):  # CA003-09
     assert r.status_code == 422 and r.json()["campos"] == {"arquivo": "Escolha o arquivo CSV."}
     r = _upload(ana, "fornecedores", _fixture("fornecedores.csv"), justificativa="x" * 1001)
     assert r.status_code == 422 and "o limite é 1000" in r.json()["campos"]["justificativa"]
+    # PRESUMIDO(fis-d003-justificativa-10): a observação do envio é opcional, mas, se vier, tem o mínimo de 10
+    r = _upload(ana, "fornecedores", _fixture("fornecedores.csv"), justificativa="Curta")
+    assert r.status_code == 422 and r.json()["campos"] == {"justificativa": MSG_MINIMO}
     assert _cargas(banco) == antes
+    assert _carga_id(_upload(ana, "fornecedores", _fixture("fornecedores.csv"), justificativa="   "))  # vazia passa
 
     assert ana.get("/api/referencias/cargas/999").status_code == 404
     assert ana.get("/api/referencias/cargas/abc").json()["mensagem"] == "Carga inexistente."
@@ -330,7 +339,13 @@ def test_leitura_nao_ve_cnpj_nem_razao_social(banco, ana, leo):  # privacidade (
     rejeitada = _carga_id(_upload(ana, "clientes_publicos", _fixture("clientes_publicos.dv_errado.csv")))
     assert ana.get(f"/api/referencias/cargas/{rejeitada}").json()["erros_linha"]  # a administradora vê
     proibidos = _identificadores([*arquivos, ("clientes_publicos", "clientes_publicos.validos.csv")])
-    for caminho in ["/api/referencias", *(f"/api/referencias/cargas/{i}" for i in [*ids, rejeitada])]:
+    caminhos = [
+        "/api/referencias",
+        "/api/mapa",
+        "/api/perfil",
+        *(f"/api/referencias/cargas/{i}" for i in [*ids, rejeitada]),
+    ]
+    for caminho in caminhos:
         resposta = leo.get(caminho)
         assert resposta.status_code == 200, caminho
         texto = json.dumps(resposta.json(), ensure_ascii=False)

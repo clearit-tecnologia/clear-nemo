@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { api, ErroApi } from "../api/api";
 import type { PainelReferencias } from "../api/modelos";
 import { descritoPor, ErroCampo, ErrosGerais, usarFocoNoErro } from "../componentes/Campo";
-import { JUSTIFICATIVA_MAX } from "../componentes/CampoJustificativa";
+import { JUSTIFICATIVA_MAX, JUSTIFICATIVA_MIN } from "../componentes/CampoJustificativa";
 import { Carregando, EstadoErro } from "../componentes/Estados";
 import { destino } from "../util/rotas";
 import { usarTituloDocumento } from "../util/titulo";
@@ -59,7 +59,11 @@ function Formulario({ r }: { r: PainelReferencias }) {
     else if (!arquivo.name.toLowerCase().endsWith(".csv")) e.arquivo = "Envie um arquivo .csv.";
     else if (arquivo.size === 0) e.arquivo = "O arquivo está vazio.";
     else if (arquivo.size > r.max_mb * 1024 * 1024) e.arquivo = limite;
-    if (observacao.trim().length > JUSTIFICATIVA_MAX)
+    const obs = observacao.trim();
+    // Opcional; se preenchida, segue a mesma regra das justificativas (10 a 1.000 caracteres).
+    if (obs && obs.length < JUSTIFICATIVA_MIN)
+      e.justificativa = `A observação precisa de pelo menos ${JUSTIFICATIVA_MIN} caracteres, ou deixe em branco.`;
+    else if (obs.length > JUSTIFICATIVA_MAX)
       e.justificativa = `A observação pode ter no máximo ${JUSTIFICATIVA_MAX.toLocaleString("pt-BR")} caracteres.`;
     return e;
   }
@@ -141,6 +145,9 @@ function Formulario({ r }: { r: PainelReferencias }) {
         </div>
         <div className="campo">
           <label htmlFor={`${b}-observacao`}>Observação (opcional)</label>
+          <p className="campo__dica" id={`${b}-observacao-dica`}>
+            Se preencher, use de {JUSTIFICATIVA_MIN} a {JUSTIFICATIVA_MAX.toLocaleString("pt-BR")} caracteres.
+          </p>
           <textarea
             id={`${b}-observacao`}
             rows={3}
@@ -148,7 +155,7 @@ function Formulario({ r }: { r: PainelReferencias }) {
             value={observacao}
             onChange={(e) => setObservacao(e.target.value)}
             aria-invalid={erros.justificativa ? true : undefined}
-            aria-describedby={descritoPor(`${b}-observacao`, erros.justificativa)}
+            aria-describedby={descritoPor(`${b}-observacao`, erros.justificativa, true)}
           />
           <ErroCampo id={`${b}-observacao`} erro={erros.justificativa} />
         </div>

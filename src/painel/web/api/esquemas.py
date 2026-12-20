@@ -1312,6 +1312,10 @@ class CitacaoChat(Modelo):
     versao_numero: int | None = Field(description="Número da versão do documento (só norma com documento)")
     versao_hash: str | None = Field(description="12 primeiros caracteres do SHA-256 da versão")
     versao_href: str | None = Field(description="Original arquivado: `/itens/{item}/versoes/{versao}/original`")
+    texto_href: str | None = Field(
+        default=None,
+        description="Texto arquivado (norma com extração): `/itens/{item}/texto?extracao={id}`; diagnóstico: null",
+    )
     vigente: bool = Field(description="Sempre true: só a versão vigente é citada (D007-21)")
     capturado_em: datetime | None = Field(description="Norma: captura da versão; diagnóstico: data da aprovação")
     pagina: int | None
@@ -1479,6 +1483,7 @@ class FonteHistoricoChat(Modelo):
     versao_numero: int | None
     versao_hash: str | None
     versao_href: str | None
+    texto_href: str | None = None
     capturado_em: datetime | None
     pagina: int | None
     citado: bool

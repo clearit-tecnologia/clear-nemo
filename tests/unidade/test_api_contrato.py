@@ -126,6 +126,9 @@ def test_fixtures_da_f2():
     assert all((c["origem"] == "diagnostico") == (c["rotulo"] is not None) for c in citacoes)
     hrefs_versao = [c["versao_href"] for c in citacoes if c["versao_href"]]
     assert hrefs_versao and all(h.startswith("/itens/") and h.endswith("/original") for h in hrefs_versao)
+    # PRESUMIDO(fis-d007-texto-href): norma com extração → texto arquivado no visualizador; diagnóstico → null
+    assert all((c["texto_href"] is None) == (c["origem"] == "diagnostico") for c in citacoes)
+    assert all(c["texto_href"].startswith(c["item_href"] + "/texto?extracao=") for c in citacoes if c["texto_href"])
     historico = ler("chat_historico.json")
     assert historico["escopo"] == "proprio" and all("trecho" not in f for x in historico["linhas"] for f in x["fontes"])
     hrefs = [a["href"] for a in ler("acoes.json")["acoes"]] + [a["href"] for a in ler("alertas.json")["alertas"]]

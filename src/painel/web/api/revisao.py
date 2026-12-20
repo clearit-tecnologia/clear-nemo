@@ -1,9 +1,10 @@
 """Revisão do pré-diagnóstico (006) na API: fila, detalhe, aprovar/descartar, ajustar e geração do plano de ação.
 
-Mesmas consultas e serviços das telas Jinja (`painel.web.rotas.revisao`): decisão, ajuste e geração conferem a
-administradora fora de transação e gravam auditoria + evento na mesma transação. Ler exige `VER`; decidir,
-`REVISAR_DIAGNOSTICO`; gerar o plano, `GERIR_ACOES` (com CSRF no cabeçalho). Os `href` apontam para as telas atuais.
-Mudou desde que abriu (`numero_base`) ou já decidido → 409; validação → 422 com `campos`.
+As telas Jinja2 saíram em 20/12/2026 (ADR-100); os presumidos da 005 e da 006, os estados, os esforços e os
+acompanhantes ficam aqui. Decisão, ajuste e geração conferem a administradora fora de transação e gravam auditoria +
+evento na mesma transação. Ler exige `VER`; decidir, `REVISAR_DIAGNOSTICO`; gerar o plano, `GERIR_ACOES` (com CSRF no
+cabeçalho). Os `href` apontam para as telas atuais. Mudou desde que abriu (`numero_base`) ou já decidido → 409;
+validação → 422 com `campos`.
 """
 
 from __future__ import annotations
@@ -18,11 +19,13 @@ from painel.acesso.autorizacao import MENSAGEM_PERFIL, administradoras_da_sessao
 from painel.acesso.contexto import ContextoAcesso
 from painel.acesso.perfis import Permissao
 from painel.diagnostico import consulta as dconsulta
+from painel.diagnostico.regras import juridico, prioridade
 from painel.nucleo import tempo
-from painel.referencia.acesso import AcessoNegado
+from painel.referencia.acesso import AcessoNegado, administradoras
 from painel.revisao import (
     AREAS,
     PRESUMIDO_ACOMPANHANTE,
+    PRESUMIDO_APROVACAO,
     Conflito,
     ErroValidacao,
     NaoEncontrado,
@@ -31,14 +34,38 @@ from painel.revisao import (
     geracao,
 )
 from painel.web import presumidos
+from painel.web.api import apoio as f
 from painel.web.api import esquemas
+from painel.web.api.apoio import autor_da_sessao
 from painel.web.api.erros import ErroValidacao as ErroValidacaoApi
+from painel.web.api.mensagens import MENSAGENS
 from painel.web.banco import conexao
-from painel.web.render import MENSAGENS
-from painel.web.rotas import _formulario as f
-from painel.web.rotas import revisao as telas
 
 roteador = APIRouter(tags=["revisão"])
+
+# PRESUMIDO(fis-d005-03), PRESUMIDO(fis-d005-15), PRESUMIDO(dir-d005-06): pré-diagnóstico (005), mostrado na revisão
+presumidos.registrar(
+    prioridade.PRESUMIDO_ID, "Cortes de urgência e matriz urgência × esforço aguardam validação do fiscal."
+)
+presumidos.registrar(juridico.PRESUMIDO_ID, "Lista de termos que levam ao jurídico aguarda validação do fiscal.")
+presumidos.registrar(juridico.DESTINO_PRESUMIDO_ID, "Quem é o jurídico (interno ou escritório) cabe à ClearIT.")
+presumidos.registrar(PRESUMIDO_APROVACAO, "Uma administradora aprova o diagnóstico; sem dupla aprovação.")
+presumidos.registrar(
+    PRESUMIDO_ACOMPANHANTE,
+    "Executor de qualquer área; acompanhante fiscal obrigatório, escolhido entre as administradoras.",
+)
+
+ESTADOS = (
+    ("aguardando_revisao", "Aguardando revisão"),
+    ("aprovado", "Aprovado"),
+    ("ajustado", "Ajustado"),
+    ("descartado", "Descartado"),
+)
+ESFORCOS = [
+    {"valor": "baixo", "rotulo": "Baixo"},
+    {"valor": "medio", "rotulo": "Médio"},
+    {"valor": "alto", "rotulo": "Alto"},
+]
 
 MSG_NAO_ENCONTRADO = "Pré-diagnóstico não encontrado."
 MSG_PLANO_GERADO = "O plano de ação deste diagnóstico já foi gerado; acompanhe-o em Ações."
@@ -91,6 +118,15 @@ def _hoje(request: Request):
     return tempo.hoje_local(request.app.state.relogio)
 
 
+def acompanhantes(ctx: ContextoAcesso) -> frozenset[str]:
+    """PRESUMIDO(fis-d006-01): administradoras da lista `PAINEL_ADMINISTRADORAS` + a própria sessão, se ela é
+    administradora pelo perfil (o login de teste e o SSO não dependem da lista)."""
+    lista = set(administradoras())
+    if ctx.pode(Permissao.REVISAR_DIAGNOSTICO):
+        lista.add(ctx.ator.strip().casefold())
+    return frozenset(lista)
+
+
 def href_revisao(diagnostico_id: str) -> str:
     return f"/revisao/{diagnostico_id}"
 
@@ -133,7 +169,7 @@ def fila(
     linhas = consultas.fila(con, estado=estado, relevancia=relevancia, hoje=_hoje(request))
     return esquemas.ListaRevisao(
         diagnosticos=[esquemas.LinhaRevisao.model_validate({**x, "href": href_revisao(x["id"])}) for x in linhas],
-        estados=[esquemas.Opcao(valor=v, rotulo=r) for v, r in telas.ESTADOS],
+        estados=[esquemas.Opcao(valor=v, rotulo=r) for v, r in ESTADOS],
     )
 
 
@@ -162,7 +198,7 @@ def _decidir(request: Request, ctx: ContextoAcesso, con: psycopg.Connection, dia
             diagnostico_id=did,
             decisao=qual,
             justificativa=corpo.justificativa,
-            autor=telas.autor_da_sessao(ctx),
+            autor=autor_da_sessao(ctx),
             agora=request.app.state.relogio.agora(),
             administradoras=administradoras_da_sessao(ctx, Permissao.REVISAR_DIAGNOSTICO),
             numero_base=corpo.numero_base,
@@ -174,7 +210,7 @@ def _decidir(request: Request, ctx: ContextoAcesso, con: psycopg.Connection, dia
     except AcessoNegado:
         raise HTTPException(403, MENSAGEM_PERFIL) from None
     msg = "diagnostico_aprovado" if qual == "aprovado" else "diagnostico_descartado"
-    return esquemas.ResultadoRevisao(mensagem=MENSAGENS[msg].texto, revisao=montar_detalhe(request, ctx, con, did))
+    return esquemas.ResultadoRevisao(mensagem=MENSAGENS[msg], revisao=montar_detalhe(request, ctx, con, did))
 
 
 @roteador.post(
@@ -230,7 +266,7 @@ def ajustar(
             como_afeta=textos["como_afeta"] or None,
             como_contornar=textos["como_contornar"] or None,
             justificativa=corpo.justificativa,
-            autor=telas.autor_da_sessao(ctx),
+            autor=autor_da_sessao(ctx),
             agora=request.app.state.relogio.agora(),
             administradoras=administradoras_da_sessao(ctx, Permissao.REVISAR_DIAGNOSTICO),
         )
@@ -241,7 +277,7 @@ def ajustar(
     except AcessoNegado:
         raise HTTPException(403, MENSAGEM_PERFIL) from None
     return esquemas.ResultadoRevisao(
-        mensagem=MENSAGENS["diagnostico_ajustado"].texto, revisao=montar_detalhe(request, ctx, con, did)
+        mensagem=MENSAGENS["diagnostico_ajustado"], revisao=montar_detalhe(request, ctx, con, did)
     )
 
 
@@ -274,9 +310,9 @@ def proposta(
         diagnostico_id=did,
         item_titulo=d["item_titulo"],
         linhas=[esquemas.LinhaProposta.model_validate(x) for x in linhas],
-        acompanhantes=[esquemas.Opcao(valor=a, rotulo=a) for a in sorted(telas.acompanhantes(ctx))],
+        acompanhantes=[esquemas.Opcao(valor=a, rotulo=a) for a in sorted(acompanhantes(ctx))],
         areas=[esquemas.Opcao(valor=a, rotulo=consultas.ROTULO_AREA.get(a, a)) for a in AREAS],
-        esforcos=[esquemas.Opcao.model_validate(e) for e in telas.ESFORCOS],
+        esforcos=[esquemas.Opcao.model_validate(e) for e in ESFORCOS],
         presumidos=[esquemas.Presumido.model_validate(presumidos.PRESUMIDOS[PRESUMIDO_ACOMPANHANTE])],
     )
 
@@ -319,10 +355,10 @@ def gerar(
             diagnostico_id=did,
             enviadas=enviadas,
             justificativa=corpo.justificativa,
-            autor=telas.autor_da_sessao(ctx),
+            autor=autor_da_sessao(ctx),
             agora=relogio.agora(),
             hoje=tempo.hoje_local(relogio),
-            acompanhantes=telas.acompanhantes(ctx),
+            acompanhantes=acompanhantes(ctx),
             administradoras=administradoras_da_sessao(ctx, Permissao.GERIR_ACOES),
         )
     except ErroValidacao as erro:
@@ -333,6 +369,4 @@ def gerar(
         raise HTTPException(404, MSG_NAO_ENCONTRADO) from None
     except AcessoNegado:
         raise HTTPException(403, MENSAGEM_PERFIL) from None
-    return esquemas.ResultadoGeracao(
-        mensagem=MENSAGENS["acoes_criadas"].texto, acao_ids=[str(i) for i in ids], href="/acoes"
-    )
+    return esquemas.ResultadoGeracao(mensagem=MENSAGENS["acoes_criadas"], acao_ids=[str(i) for i in ids], href="/acoes")

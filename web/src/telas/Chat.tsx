@@ -64,7 +64,11 @@ function textoMascaras(m: MascarasPergunta | null | undefined): string {
 type FonteComum = Pick<
   CitacaoChat,
   "origem" | "fonte_nome" | "titulo" | "item_href" | "versao_numero" | "versao_hash" | "versao_href" | "capturado_em" | "pagina" | "rotulo"
-> & { vigente?: boolean };
+> & {
+  vigente?: boolean;
+  /** Visualizador do texto extraído (`/itens/{id}/texto?versao=…`). Opcional: o back ainda pode não mandar. */
+  texto_href?: string | null;
+};
 
 /** Título e dados da fonte: versão, hash curto e original arquivado (norma) ou rótulo da aprovação (diagnóstico). */
 function DadosFonte({ f, n }: { f: FonteComum; n: number }) {
@@ -101,6 +105,14 @@ function DadosFonte({ f, n }: { f: FonteComum; n: number }) {
               {" · "}
               <LinkPainel href={f.versao_href}>
                 Abrir o original arquivado <span className="sr-only">da fonte {n}</span>
+              </LinkPainel>
+            </>
+          ) : null}
+          {f.texto_href ? (
+            <>
+              {" · "}
+              <LinkPainel href={f.texto_href}>
+                Ler o texto <span className="sr-only">da fonte {n}</span>
               </LinkPainel>
             </>
           ) : null}

@@ -20,6 +20,7 @@ import { Painel } from "./telas/Painel";
 import { PrioridadesPagina } from "./telas/PrioridadesPagina";
 import { Pendencia } from "./telas/Pendencia";
 import { TemaNovidades } from "./telas/TemaNovidades";
+import { TextoExtraido } from "./telas/TextoExtraido";
 import { Vigencias } from "./telas/Vigencias";
 import { ZonaFrancaPagina } from "./telas/ZonaFrancaPagina";
 import { EmConstrucao } from "./telas/EmConstrucao";
@@ -85,6 +86,8 @@ function AreaLogada() {
           <Route path="zona-franca" element={<ZonaFrancaPagina />} />
           <Route path="descartados" element={<Descartados />} />
           <Route path="itens/:id" element={<DetalheItem />} />
+          {/* ?extracao= e ?versao= são lidos pela tela (useSearchParams) e repassados à API */}
+          <Route path="itens/:id/texto" element={<TextoExtraido />} />
           <Route path="revisao" element={<Revisao />} />
           <Route path="revisao/:id" element={<RevisaoDetalhe />} />
           <Route path="revisao/:id/gerar-acoes" element={<GerarAcoes />} />

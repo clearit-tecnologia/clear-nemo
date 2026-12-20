@@ -220,6 +220,9 @@ abaixo de 40 rem; verificado por Playwright + axe nos dois temas.
 do dashboard saíram em 16/12/2026 (T12): `/`, `/prioridades`, `/vigencias`, `/zona-franca`, `/temas/{codigo}` e
 `/pendencias/{tipo}` redirecionam (303) para `/app`. O ADR-01 do plano 010 foi revisto pelo responsável (Kaike).
 20/12/2026: telas Jinja de feed, item, revisão, ações, alertas e entrar substituídas por redirecionamento ao React.
+20/12/2026: Perfil, Mapa, Referências e Auditoria migrados para React; Jinja2 removido do servidor: `/perfil`, `/mapa`, `/referencias/...` e `/auditoria` redirecionam (303) para `/app`;
+`render`, `navegacao`, `templates/`, os estáticos antigos e o `POST /sair` saíram (403/404/500 fora de `/api` viram uma
+página HTML mínima gerada em Python). O `jinja2` continua como dependência só para o corpo dos e-mails da 009.
 
 **ADR-99 Regras em Python, sem funções SQL** (revisto). A demo pôs consultas e regras em Python, com "hoje"
 explícito e funções puras testáveis; a 009 reusa o serviço. Alternativa descartada: schema `dashboard` com

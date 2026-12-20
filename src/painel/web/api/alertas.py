@@ -1,8 +1,8 @@
 """Alertas (009) na API: caixa da lista `fiscal`, detalhe e estado de leitura por pessoa.
 
-Mesmas consultas das telas Jinja (`painel.web.rotas.alertas`): abrir o alerta pelo detalhe marca como lido (como a
-tela); alerta da equipe ClearAI ou inexistente → 404. O estado de leitura é da própria pessoa, então `VER` basta
-(com CSRF no cabeçalho nos POSTs), como nas telas.
+Abrir o alerta pelo detalhe marca como lido; alerta da equipe ClearAI ou inexistente → 404. O estado de leitura é
+da própria pessoa, então `VER` basta (com CSRF no cabeçalho nos POSTs). Os presumidos da 009 são registrados aqui
+(as telas Jinja2 saíram em 20/12/2026, ADR-100).
 
 O corpo do e-mail vem em `corpo_blocos` (texto puro, para o front exibir sem injetar HTML) e em `corpo_html`, só para
 a prévia fiel (ver a descrição do campo em `esquemas.DetalheAlerta`).
@@ -23,12 +23,13 @@ from painel.alertas import presumidos as presumidos_009
 from painel.web import presumidos
 from painel.web.api import esquemas
 from painel.web.api.erros import ErroValidacao
+from painel.web.api.mensagens import MENSAGENS
 from painel.web.api.revisao import id_ou_404
 from painel.web.banco import conexao
-from painel.web.render import MENSAGENS
-from painel.web.rotas import alertas as telas  # noqa: F401  # registra os presumidos da 009 (como a tela)
 
 roteador = APIRouter(tags=["alertas"])
+
+presumidos_009.registrar()  # PRESUMIDO(m365-teams), PRESUMIDO(m365-email), PRESUMIDO(m365-clearai), C4
 
 PAGINA_MAXIMA = 999_999
 MSG_NAO_ENCONTRADO = "Alerta não encontrado."
@@ -107,9 +108,7 @@ def nao_lido(
     aid = id_ou_404(alerta_id, MSG_NAO_ENCONTRADO)
     if not consultas.marcar(con, aid, ctx.ator_id, lido=False):
         raise HTTPException(404, MSG_NAO_ENCONTRADO)
-    return esquemas.ResultadoMarcacao(
-        mensagem=MENSAGENS["alerta_nao_lido"].texto, marcados=1, nao_lidos=_nao_lidos(con, ctx)
-    )
+    return esquemas.ResultadoMarcacao(mensagem=MENSAGENS["alerta_nao_lido"], marcados=1, nao_lidos=_nao_lidos(con, ctx))
 
 
 @roteador.post("/alertas/marcar-lidos", response_model=esquemas.ResultadoMarcacao)
@@ -131,5 +130,5 @@ def marcar_lidos(
             raise ErroValidacao({"filtros.tipo": "Tipo de alerta inexistente."})
         marcados = consultas.marcar_todos_lidos(con, ctx.ator_id, tipo=tipo)
     return esquemas.ResultadoMarcacao(
-        mensagem=MENSAGENS["alertas_lidos"].texto, marcados=marcados, nao_lidos=_nao_lidos(con, ctx)
+        mensagem=MENSAGENS["alertas_lidos"], marcados=marcados, nao_lidos=_nao_lidos(con, ctx)
     )

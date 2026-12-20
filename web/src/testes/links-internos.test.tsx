@@ -31,6 +31,8 @@ const TELAS = [
   "/pendencias/vigencia_nao_identificada",
   "/temas/locacao",
   "/itens/fb92a4f2-1130-4341-8dd4-1ac506c2b06b",
+  "/itens/fb92a4f2-1130-4341-8dd4-1ac506c2b06b/texto",
+  "/itens/fb92a4f2-1130-4341-8dd4-1ac506c2b06b/texto?versao=12",
   "/revisao",
   "/revisao/705d8dad-084e-4f2f-89c7-3d1d857958c0",
   "/acoes",

@@ -89,6 +89,37 @@ describe("Chatbot", () => {
     expect(within(respostas).queryByText(/Mascarado na sua pergunta/)).toBeNull();
   });
 
+  it("citação com texto_href traz 'Ler o texto' (rota da SPA); sem o campo, não traz e não quebra", async () => {
+    const r = fixture<ResultadoPergunta>("chat_resposta");
+    const pergunta = async () => {
+      renderApp("/chat");
+      await userEvent.type(await screen.findByLabelText("Sua pergunta"), "O split payment do IBS começa quando?");
+      await userEvent.click(screen.getByRole("button", { name: "Perguntar" }));
+      return screen.findByRole("region", { name: "Respostas" });
+    };
+    instalarApi({ "POST /api/chat/perguntas/fluxo": () => respostaSse(fluxoDe(r)) });
+    let respostas = await pergunta();
+    const ler = await within(respostas).findByRole("link", { name: "Ler o texto da fonte 1" });
+    expect(ler.getAttribute("href")).toBe("/app/itens/253623de-fbdf-5282-a6d2-281bd147096c/texto?extracao=300");
+    document.body.innerHTML = "";
+
+    const semCampo = {
+      ...r,
+      resposta: {
+        ...r.resposta,
+        citacoes: r.resposta.citacoes.map((c) => {
+          const { texto_href: _fora, ...resto } = c as typeof c & { texto_href?: string | null };
+          return resto;
+        }),
+      },
+    };
+    instalarApi({ "POST /api/chat/perguntas/fluxo": () => respostaSse(fluxoDe(semCampo as ResultadoPergunta)) });
+    respostas = await pergunta();
+    await within(respostas).findByRole("link", { name: "Fonte 1" });
+    expect(within(respostas).queryByRole("link", { name: /Ler o texto/ })).toBeNull();
+    expect(within(respostas).getByText(/Resolução CGIBS nº 41\/2026/)).toBeTruthy();
+  });
+
   it("sem sinais de mercado, mesmo se a API antiga ainda mandasse `sinais`", async () => {
     const r = fixture<ResultadoPergunta>("chat_resposta");
     const antigo = { ...r, resposta: { ...r.resposta, sinais: [{ titulo: "Manchete de mercado", fonte_nome: "Jornal", url: "https://x.example" }] } };

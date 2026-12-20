@@ -2,7 +2,7 @@
 
 Público: equipe ClearAI e administradoras do painel (área fiscal).
 Horários exibidos no fuso de São Paulo; o banco guarda tudo em UTC.
-Até as telas (spec 010) existirem, tudo é feito pela CLI (ADR-32). Nos exemplos, `painel ...` equivale a
+Tudo pode ser feito pela CLI (ADR-32) ou pelo painel (seção 8). Nos exemplos, `painel ...` equivale a
 `docker compose run --rm admin ...` na VM, ou a `uv run painel ...` em desenvolvimento. O serviço `admin` só
 existe para esses comandos (perfil `admin` do Compose: não sobe com `docker compose up`).
 
@@ -226,3 +226,22 @@ painel eventos listar --tipo perfil.nova_versao
 
 Perfil, Mapa, cargas e aprovações são imutáveis no banco. Corrigir algo significa criar uma nova
 versão, carga ou decisão, sempre com autor e justificativa.
+
+## 8. Pelo painel (web)
+
+Desde 20/12/2026 as telas são as do React (ADR-100); os endereços antigos (`/perfil`, `/mapa`, `/referencias/...`)
+ainda funcionam e redirecionam para estes:
+
+| Tela | Endereço | Quem |
+| --- | --- | --- |
+| Perfil Fiscal e histórico de versões | `/app/perfil`, `/app/perfil/versoes/<n>` | todos |
+| Editar uma seção do Perfil (temas, exclusões, trilha Zona Franca) | `/app/perfil/editar/<secao>` | administradora |
+| Mapa de Benefícios e sugestões da IA | `/app/mapa`, `/app/mapa/beneficios/<codigo>` | todos (mudar: administradora) |
+| Situação das tabelas, resumo agregado e histórico de cargas | `/app/referencias` | todos (sem linhas para `leitura`) |
+| Enviar uma carga (proposta) | `/app/referencias/enviar` | administradora |
+| Relatório e decisão da carga | `/app/referencias/cargas/<id>` | todos (decidir: administradora) |
+| Pendências e registros vigentes | `/app/referencias/pendencias`, `/app/referencias/tabelas/<tabela>` | administradora |
+
+Na web, a justificativa tem no mínimo 10 caracteres (PRESUMIDO fis-d003-justificativa-10); a observação do envio
+da carga é opcional, mas, se preenchida, segue o mesmo mínimo. A CLI continua aceitando qualquer justificativa não
+vazia.

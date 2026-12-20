@@ -2,7 +2,7 @@
 
 O que depende de validação do fiscal segue com um valor presumido, marcado no código como
 `PRESUMIDO(<id>)` e, na tela, com o selo "Presumido · aguardando validação fiscal". Cada módulo registra
-os seus com `registrar`; o `render` entrega o registro inteiro aos templates (variável `presumidos`).
+os seus com `registrar`; a API entrega à tela os presumidos de cada resposta (campo `presumidos`).
 """
 
 from __future__ import annotations

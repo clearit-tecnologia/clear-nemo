@@ -210,7 +210,7 @@ function FormSugestao({
     ev.preventDefault();
     setConflito("");
     const e: Record<string, string> = {};
-    const j = validarJustificativa(justificativa, 1);
+    const j = validarJustificativa(justificativa);
     if (j) e.justificativa = j;
     if (substituicao && decisao.current === "aceitar" && !substituto) e.substituido_por = "Escolha o benefício substituto para aceitar.";
     setErros(e);
@@ -273,7 +273,6 @@ function FormSugestao({
         valor={justificativa}
         aoMudar={setJustificativa}
         erro={erros.justificativa}
-        minimo={1}
         linhas={2}
         dica="A evidência é o trecho citado pela IA."
       />

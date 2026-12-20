@@ -1,7 +1,7 @@
 """Tabelas de referência (003) na API: situação, resumo agregado para a IA, cargas de CSV (proposta, comparação e
 decisão), pendências e registros vigentes.
 
-Mesmos serviços das telas Jinja (`painel.referencia.cargas`, `consultas_web`, `resumo`); mesmas permissões: ler exige
+Serviços da 003 (`painel.referencia.cargas`, `consultas_web`, `resumo`). Permissões: ler exige
 `VER`; enviar e decidir carga, `UPLOAD_REFERENCIA` (CSRF no cabeçalho). Privacidade (Princípio 4; D003-14): `leitura`
 vê só agregados; CNPJ, razão social (registros vigentes) e erros por linha só com `VER_REFERENCIA_INDIVIDUAL`.
 
@@ -24,13 +24,13 @@ from painel.acesso.autorizacao import MENSAGEM_PERFIL, administradoras_da_sessao
 from painel.acesso.contexto import ContextoAcesso
 from painel.acesso.perfis import Permissao
 from painel.referencia import cargas, consultas_web, csv_contrato, resumo
-from painel.referencia.acesso import LIMITE_JUSTIFICATIVA, AcessoNegado, TextoLivreRecusado
+from painel.referencia.acesso import AcessoNegado, TextoLivreRecusado
 from painel.referencia.fontes import FonteIndisponivel
 from painel.web import presumidos
+from painel.web.api import apoio as f
 from painel.web.api import esquemas
 from painel.web.api.erros import ErroValidacao as ErroValidacaoApi
 from painel.web.banco import conexao
-from painel.web.rotas import _formulario as f
 
 log = logging.getLogger(__name__)
 roteador = APIRouter(tags=["referências"])
@@ -48,7 +48,7 @@ presumidos.registrar(
     "Resumo para a IA por esfera, UF e regime, com contagens menores que 3 suprimidas; aguarda validação fiscal.",
 )
 
-# Rótulos das macros Jinja (`componentes/referencia.html`, `referencias/tabela.html`), agora na resposta da API.
+# Rótulos que as telas Jinja2 (removidas em 20/12/2026) tinham nas macros, agora na resposta da API.
 ROTULOS_TABELA = {"clientes_publicos": "Clientes públicos", "fornecedores": "Fornecedores"}
 CABECALHOS_TABELA = {
     "clientes_publicos": "cnpj,razao_social,esfera,uf,municipio",
@@ -80,7 +80,7 @@ ROTULOS_REGIME = {
     "DESCONHECIDO": "Desconhecido",
 }
 
-# Mensagens de sucesso (as mesmas de `render.MENSAGENS` das telas).
+# Mensagens de sucesso e de erro das cargas.
 MSG_CARGA_RECEBIDA = "Carga recebida como proposta; ela só passa a valer depois de aprovada."
 MSG_CARGA_REJEITADA = "Carga rejeitada na validação; corrija o arquivo e envie de novo."
 MSG_CARGA_APROVADA = "Carga aprovada; a tabela vigente foi atualizada."
@@ -182,13 +182,9 @@ def montar_detalhe(ctx: ContextoAcesso, con: psycopg.Connection, carga_id: int) 
 
 
 def _justificativa(valor: str | None, campos: dict[str, str], *, obrigatoria: bool) -> str:
-    """A mesma regra de `_formulario.justificativa` das telas (obrigatória e limite de tamanho)."""
-    texto = (valor or "").strip()
-    if obrigatoria and not texto:
-        campos["justificativa"] = "Informe a justificativa (obrigatória)."
-    elif len(texto) > LIMITE_JUSTIFICATIVA:
-        campos["justificativa"] = f"A justificativa tem {len(texto)} caracteres; o limite é {LIMITE_JUSTIFICATIVA}."
-    return texto
+    """Entre `JUSTIFICATIVA_MIN` e `JUSTIFICATIVA_MAX` caracteres (`apoio.justificativa`;
+    PRESUMIDO(fis-d003-justificativa-10)); a observação do envio é opcional, mas, se vier, segue o mesmo mínimo."""
+    return f.justificativa(valor, campos, obrigatoria=obrigatoria)
 
 
 # ---- leitura agregada --------------------------------------------------------------------------------

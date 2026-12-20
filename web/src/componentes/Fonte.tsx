@@ -7,13 +7,19 @@ type Props = {
   papel?: string | null;
   publicadoEm?: string | null;
   capturadoEm?: string | null;
+  /** Página da fonte onde o item foi visto (`url_fonte`): rótulo "Página da fonte". */
   url?: string | null;
+  /** Documento na fonte (`url_documento`, versão mais recente): vira o link principal quando existe. */
+  urlDocumento?: string | null;
 };
 
-/** "Aqui está a fonte": órgão, papel, publicação, captura e o link do original. */
-export function Fonte({ nome, orgao, papel, publicadoEm, capturadoEm, url: bruta }: Props) {
+/** "Aqui está a fonte": órgão, papel, publicação, captura, o documento na fonte e a página onde o item foi visto. */
+export function Fonte({ nome, orgao, papel, publicadoEm, capturadoEm, url: bruta, urlDocumento }: Props) {
   // Só site externo http(s): caminho interno ou outro esquema não vira link comum fora do roteador.
-  const url = urlExterna(bruta, true);
+  const documento = urlExterna(urlDocumento, true);
+  const pagina = urlExterna(bruta, true);
+  // Quando a página e o documento são o mesmo endereço, basta o link do documento.
+  const url = pagina && pagina !== documento ? pagina : null;
   return (
     <dl className="fonte">
       <div>
@@ -40,12 +46,22 @@ export function Fonte({ nome, orgao, papel, publicadoEm, capturadoEm, url: bruta
           </dd>
         </div>
       ) : null}
+      {documento ? (
+        <div>
+          <dt>Documento</dt>
+          <dd>
+            <a href={documento} rel="noopener noreferrer" className="link-externo">
+              Abrir o documento na fonte<span className="sr-only"> (site da fonte)</span>
+            </a>
+          </dd>
+        </div>
+      ) : null}
       {url ? (
         <div>
-          <dt>Original</dt>
+          <dt>Página da fonte</dt>
           <dd>
             <a href={url} rel="noopener noreferrer" className="link-externo">
-              Abrir o texto original<span className="sr-only"> (site da fonte)</span>
+              Abrir a página da fonte<span className="sr-only"> (onde o item foi visto)</span>
             </a>
           </dd>
         </div>

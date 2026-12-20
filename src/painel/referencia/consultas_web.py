@@ -78,7 +78,7 @@ def sugestoes_pendentes(con: psycopg.Connection) -> list[dict[str, Any]]:
     """Sugestões da IA ainda sem decisão (`referencia.sugestao_pendente`), com o título do item citado.
 
     `item_href` é `/itens/<id>` só quando o item tem avaliação em `relevancia.vigente` (a tela do item dá 404
-    sem ela); senão None, e o template mostra o título sem link.
+    sem ela); senão None, e a tela mostra o título sem link.
     """
     return con.execute(
         """SELECT s.id, s.beneficio_codigo, s.status_sugerido, s.trecho, s.item_id, s.criado_em,

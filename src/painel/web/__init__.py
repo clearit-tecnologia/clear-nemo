@@ -1,1 +1,2 @@
-"""Base web do painel (spec 010, fase A): FastAPI + Jinja2 renderizado no servidor (plano 010 §1)."""
+"""Base web do painel (spec 010, fase A): FastAPI com a API JSON (`/api`) e a SPA React (`/app`); as telas Jinja2
+saíram do servidor em 20/12/2026 (ADR-100)."""

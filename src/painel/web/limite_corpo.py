@@ -3,9 +3,9 @@
 - `Content-Length` acima de `MAX_CORPO` (64 KB) ou inválido → 413.
 - POST sem `Content-Length` (ex.: `Transfer-Encoding: chunked`) → 411.
 - Em `/api/*` a recusa vem em JSON pt-BR (`painel.web.api.erros`).
-- Exceções com limite próprio, aplicado na rota: `POST /referencias/cargas` (`limite_upload`),
-  `POST /api/referencias/cargas` (`api.referencias.limite_corpo`) e `POST /api/acoes/{id}/evidencias`
-  (`limite_corpo`; o formulário `POST /acoes/{id}/evidencias` saiu em 20/12/2026).
+- Exceções com limite próprio, aplicado na rota: `POST /api/referencias/cargas` (`api.referencias.limite_corpo`) e
+  `POST /api/acoes/{id}/evidencias` (`api.acoes.limite_corpo`). Os formulários `POST /referencias/cargas` e
+  `POST /acoes/{id}/evidencias` saíram com as telas Jinja2 (20/12/2026).
 """
 
 from __future__ import annotations
@@ -22,7 +22,6 @@ log = logging.getLogger(__name__)
 
 MAX_CORPO = 64 * 1024
 EXCECOES = (
-    re.compile(r"/referencias/cargas"),
     re.compile(r"/api/referencias/cargas"),
     re.compile(r"/api/acoes/[^/]+/evidencias"),
 )

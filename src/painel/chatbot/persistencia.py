@@ -123,6 +123,14 @@ def href_versao(documento_item_id: Any, documento_versao_id: int | None) -> str 
     return f"/itens/{documento_item_id}/versoes/{documento_versao_id}/original"
 
 
+def href_texto(item_id: Any, extracao_id: int | None) -> str | None:
+    """Texto arquivado do trecho (`/itens/{item}/texto?extracao={id}`, spec 008 CA008-08): o item é o do trecho
+    (capítulo da LC 214 → item-capítulo), aceito pela posse do visualizador. Diagnóstico não tem extração."""
+    if item_id is None or extracao_id is None:
+        return None
+    return f"/itens/{item_id}/texto?extracao={extracao_id}"
+
+
 def rotulo_diagnostico(aprovado_por: str | None, aprovado_em: Any) -> str:
     """Rótulo "Diagnóstico aprovado por <usuária> em <data>" (spec 007 §5.2), distinto da norma."""
     quando = f" em {tempo.para_local(aprovado_em):%d/%m/%Y}" if aprovado_em else ""
@@ -148,6 +156,7 @@ def _fonte(f: dict[str, Any]) -> dict[str, Any]:
         "versao_numero": f["versao_numero"],
         "versao_hash": f["versao_sha256"][:HASH_CURTO] if f["versao_sha256"] else None,
         "versao_href": href_versao(f["documento_item_id"], f["documento_versao_id"]),
+        "texto_href": href_texto(f["item_id"], f["extracao_id"]) if not diagnostico else None,
         "capturado_em": f["capturado_em"],
         "pagina": f["pagina"],
         "citado": f["citado"],

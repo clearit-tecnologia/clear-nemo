@@ -1,8 +1,8 @@
 """Mapa de Benefícios (003) na API: Mapa vigente, detalhe do benefício, mudança de status e decisão das sugestões.
 
-Mesmas regras das telas Jinja (`painel.web.rotas.mapa`): ler exige `VER`; mudar, `ALTERAR_MAPA` com CSRF no
-cabeçalho. As regras (evidência oficial, trecho literal, substituto, ciclo) ficam no serviço da 003
-(`referencia.mapa`); a rota só confere o corpo e leva a mensagem do serviço ao campo (`campos`).
+Ler exige `VER`; mudar, `ALTERAR_MAPA` com CSRF no cabeçalho. As regras (evidência oficial, trecho literal, substituto,
+ciclo) ficam no serviço da 003 (`referencia.mapa`); a rota só confere o corpo e leva a mensagem do serviço ao campo
+(`campos`).
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from painel.acesso.perfis import Permissao
 from painel.referencia import consultas_web, mapa
 from painel.referencia.acesso import LIMITE_JUSTIFICATIVA, AcessoNegado, TextoLivreRecusado
 from painel.web import presumidos
-from painel.web.api import esquemas, mensagens_003
+from painel.web.api import apoio, esquemas, mensagens
 from painel.web.api.erros import ErroValidacao
 from painel.web.banco import conexao
 
@@ -179,12 +179,9 @@ def _texto(valor: str | None) -> str | None:
 
 
 def _justificativa(valor: str, campos: dict[str, str]) -> str:
-    valor = valor.strip()
-    if not valor:
-        campos["justificativa"] = "Informe a justificativa (obrigatória)."
-    elif len(valor) > LIMITE_JUSTIFICATIVA:
-        campos["justificativa"] = f"A justificativa tem {len(valor)} caracteres; o limite é {LIMITE_JUSTIFICATIVA}."
-    return valor
+    """Obrigatória, entre `JUSTIFICATIVA_MIN` e `JUSTIFICATIVA_MAX` caracteres (`apoio.justificativa`;
+    PRESUMIDO(fis-d003-justificativa-10))."""
+    return apoio.justificativa(valor, campos)
 
 
 def _evidencia(item: str | None, trecho: str | None, campos: dict[str, str]) -> tuple[UUID | None, str | None]:
@@ -262,9 +259,7 @@ def mudar_status(
         raise HTTPException(404, str(erro)) from None
     except AcessoNegado:
         raise HTTPException(403, MENSAGEM_PERFIL) from None
-    return esquemas.ResultadoBeneficio(
-        mensagem=mensagens_003.STATUS_ALTERADO, beneficio=montar_beneficio(ctx, con, codigo)
-    )
+    return esquemas.ResultadoBeneficio(mensagem=mensagens.STATUS_ALTERADO, beneficio=montar_beneficio(ctx, con, codigo))
 
 
 @roteador.post(
@@ -315,5 +310,5 @@ def decidir_sugestao(
         raise HTTPException(404, str(erro)) from None
     except AcessoNegado:
         raise HTTPException(403, MENSAGEM_PERFIL) from None
-    mensagem = mensagens_003.SUGESTAO_ACEITA if decisao == "aceitar" else mensagens_003.SUGESTAO_RECUSADA
+    mensagem = mensagens.SUGESTAO_ACEITA if decisao == "aceitar" else mensagens.SUGESTAO_RECUSADA
     return esquemas.ResultadoMapa(mensagem=mensagem, mapa=montar_mapa(ctx, con))

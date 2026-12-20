@@ -1,4 +1,4 @@
-"""Leitura dos alertas para a tela `/alertas` (contrato: `web/templates/alertas/*.html`) e o estado de leitura.
+"""Leitura dos alertas para a API (`/api/alertas`, tela React `/app/alertas`) e o estado de leitura.
 
 Só a lista `fiscal` aparece no painel (P10): os alertas da equipe ClearAI nunca são lidos por estas funções.
 Leitura por pessoa (`ator_id` da sessão); ausência de linha em `alertas.leitura` = não lido.

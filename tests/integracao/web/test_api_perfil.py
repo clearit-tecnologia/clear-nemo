@@ -14,6 +14,9 @@ from tests.apoio.web import URL_BASE, ClienteWeb, app_de_teste
 from tests.integracao.perfil_aux import consulta, documento_v0, semear
 from tests.integracao.web.apoio_003 import negados
 
+# PRESUMIDO(fis-d003-justificativa-10): o mínimo de 10 caracteres da 004/006 vale também para a 003
+MSG_MINIMO = "A justificativa precisa de pelo menos 10 caracteres."
+
 
 def _cliente(banco, tmp_path: Path, usuario: str = "ana") -> ClienteWeb:
     app = app_de_teste(banco.url_app)
@@ -73,7 +76,7 @@ def test_ver_perfil_e_versoes(banco, ana):
     assert v0.json()["numero"] == 0 and "temas" in v0.json()["secoes_alteradas"]  # v0: tudo novo
     assert ana.get("/api/perfil/versoes/9").json()["erro"] == "nao_encontrado"
     assert ana.get("/api/perfil/versoes/abc").status_code == 404
-    corpo = {"numero_base": 0, "justificativa": "x", "termos": ["a"]}
+    corpo = {"numero_base": 0, "justificativa": "Motivo teste", "termos": ["a"]}
     assert _post(ana, "/api/perfil/secoes/empresa", corpo).status_code == 404  # empresa e operações: só leitura
 
 
@@ -120,18 +123,26 @@ def test_justificativa_obrigatoria_e_limite(banco, ana):  # CA003-16
     corpo = {"numero_base": 0, "justificativa": "   ", "exclusoes": exclusoes}
     r = _post(ana, "/api/perfil/secoes/exclusoes", corpo)
     assert r.status_code == 422 and r.json()["campos"] == {"justificativa": "Informe a justificativa (obrigatória)."}
+    r = _post(ana, "/api/perfil/secoes/exclusoes", corpo | {"justificativa": " Ajuste 12 "})  # 9 sem os espaços
+    assert r.status_code == 422 and r.json()["campos"] == {"justificativa": MSG_MINIMO}  # fis-d003-justificativa-10
+    assert _post(ana, "/api/perfil/secoes/exclusoes", corpo | {"justificativa": "Ajuste 1234"}).status_code == 200
+    corpo = corpo | {"numero_base": 1}
     r = _post(ana, "/api/perfil/secoes/exclusoes", corpo | {"justificativa": "x" * 1001})
     assert r.status_code == 422 and "limite é 1000" in r.json()["campos"]["justificativa"]
     sem = {k: v for k, v in corpo.items() if k != "justificativa"}
     assert _post(ana, "/api/perfil/secoes/exclusoes", sem).json()["campos"] == {"justificativa": "Campo obrigatório."}
-    assert [v["numero"] for v in _versoes(banco)] == [0]
+    assert [v["numero"] for v in _versoes(banco)] == [0, 1]
 
 
 def test_remover_e_acrescentar_exclusao(banco, ana):
     doc = documento_v0()
     nova = {"codigo": "seguros_demo", "nome": "Seguros (demo)", "palavras_chave": ["apólice de seguro", "sinistro"]}
     exclusoes = [*_exclusoes(doc)[1:], nova]
-    r = _post(ana, "/api/perfil/secoes/exclusoes", {"numero_base": 0, "justificativa": "Troca", "exclusoes": exclusoes})
+    r = _post(
+        ana,
+        "/api/perfil/secoes/exclusoes",
+        {"numero_base": 0, "justificativa": "Troca de exclusão", "exclusoes": exclusoes},
+    )
     assert r.status_code == 200, r.text
     codigos = [x["codigo"] for x in _versoes(banco)[1]["conteudo"]["exclusoes"]]
     assert doc["exclusoes"][0]["codigo"] not in codigos and codigos[-1] == "seguros_demo"
@@ -162,15 +173,15 @@ def test_temas_e_trilha(banco, ana):
 
     # tema sem palavra-chave: erro no campo do tema (índice do corpo)
     temas[0]["palavras_chave"] = [" "]
-    r = _post(ana, "/api/perfil/secoes/temas", {"numero_base": 1, "justificativa": "x", "temas": temas})
+    r = _post(ana, "/api/perfil/secoes/temas", {"numero_base": 1, "justificativa": "Motivo teste", "temas": temas})
     assert r.status_code == 422 and set(r.json()["campos"]) == {"temas.0.palavras_chave"}
     # tema omitido, inexistente ou seção trocada
-    r = _post(ana, "/api/perfil/secoes/temas", {"numero_base": 1, "justificativa": "x", "temas": temas[1:]})
+    r = _post(ana, "/api/perfil/secoes/temas", {"numero_base": 1, "justificativa": "Motivo teste", "temas": temas[1:]})
     assert r.status_code == 422 and "Envie todos os temas" in r.json()["campos"]["temas"]
     novo = [*_temas(doc), {"codigo": "novo_tema", "ativo": True, "palavras_chave": ["a"]}]
-    r = _post(ana, "/api/perfil/secoes/temas", {"numero_base": 1, "justificativa": "x", "temas": novo})
+    r = _post(ana, "/api/perfil/secoes/temas", {"numero_base": 1, "justificativa": "Motivo teste", "temas": novo})
     assert r.status_code == 422 and f"temas.{len(novo) - 1}.codigo" in r.json()["campos"]
-    r = _post(ana, "/api/perfil/secoes/temas", {"numero_base": 1, "justificativa": "x", "termos": ["a"]})
+    r = _post(ana, "/api/perfil/secoes/temas", {"numero_base": 1, "justificativa": "Motivo teste", "termos": ["a"]})
     assert r.status_code == 422 and set(r.json()["campos"]) == {"temas", "termos"}
 
     termos = [*doc["trilha_zona_franca"]["termos"], "área de livre comércio demo"]

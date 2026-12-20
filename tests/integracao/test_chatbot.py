@@ -112,6 +112,14 @@ def test_ca01_resposta_cita_o_ato_com_link_e_captura(semeado):
     assert "Resolução CGIBS nº 41/2026" in cit["titulo"] and cit["capturado_em"]
     assert "Disciplina o recolhimento na liquidação financeira (split payment)" in cit["trecho"]
     assert resp["frases"][0]["citacoes"] == [1] and resp["resultado"] == "respondida"
+    # PRESUMIDO(fis-d007-texto-href): "Ler o texto" — o texto arquivado da extração citada, no visualizador da 008
+    with _con(semeado) as con:
+        ext = con.execute("SELECT DISTINCT extracao_id FROM chatbot.trecho_buscavel WHERE item_id = %s",
+                          (_item("07-"),)).fetchall()  # fmt: skip
+    assert [cit["texto_href"]] == [f"/itens/{_item('07-')}/texto?extracao={e['extracao_id']}" for e in ext]
+    texto = c.get("/api" + cit["texto_href"])
+    assert texto.status_code == 200, texto.text
+    assert texto.json()["extracao_id"] == ext[0]["extracao_id"]
     assert _chamadas_ia(semeado) == antes + 1  # uma chamada registrada em ia_chamada
     u = _ultima(semeado, "Como funciona o split payment?")
     assert u["resultado"] == "respondida" and u["ia_chamada_id"] is not None and u["origem"] == "web"
@@ -276,6 +284,8 @@ def test_pergunta_gravada_por_id_so_para_a_dona(semeado):
     assert g.mascaras.cpf == 1 and CPF_FICTICIO not in r.text
     assert g.resposta.resultado == "respondida" and g.resposta.frases and g.resposta.citacoes
     assert all(c.trecho for c in g.resposta.citacoes)
+    assert all(c.texto_href and c.texto_href.startswith(c.item_href + "/texto?extracao=")
+               for c in g.resposta.citacoes if c.origem == "norma")  # fmt: skip
     assert r.json()["resposta"] == feita.json()["resposta"]  # a mesma resposta que a pergunta devolveu
     assert g.aviso_independente == feita.json()["aviso_independente"]
 
@@ -465,9 +475,18 @@ def test_ca16_versao_nao_vigente_nao_e_citada_e_ca01_versao_na_citacao(semeado):
         assert c["versao_numero"] == 1 and c["versao_hash"] == dv130["sha256"][:12]
         assert c["versao_href"] == f"/itens/{item130}/versoes/{dv130['id']}/original"
         assert c["capturado_em"] == dv130["capturado_em"]
+        ext130 = con.execute("SELECT DISTINCT extracao_id FROM chatbot.trecho_buscavel WHERE item_id = %s",
+                             (item130,)).fetchone()["extracao_id"]  # fmt: skip
+        assert c["texto_href"] == f"/itens/{item130}/texto?extracao={ext130}"
+        # histórico: o mesmo link, lido da visão `chatbot.historico_fonte` (0033)
+        h = persistencia.historico(con, escopo="proprio", ator_id="teste")
+        linha = next(x for x in h.linhas if x["id"] == mantida.pergunta_id)
+        assert {f["texto_href"] for f in linha["fontes"] if f["item_href"] == f"/itens/{item130}"} == {c["texto_href"]}
     # CA007-01: o link da versão abre o original arquivado
     original = _cliente(semeado).get(c["versao_href"])
     assert original.status_code == 200 and "versão 1" in original.text
+    texto = _cliente(semeado).get("/api" + c["texto_href"])
+    assert texto.status_code == 200 and texto.json()["extracao_id"] == ext130
 
 
 def test_versao_nova_sem_texto_nao_tira_a_anterior(semeado, caplog):
@@ -493,6 +512,21 @@ def test_versao_nova_sem_texto_nao_tira_a_anterior(semeado, caplog):
     assert "versão mais nova do documento ainda sem texto" in caplog.text
 
 
+def test_texto_href_de_item_so_com_metadados(semeado):
+    """Item sem documento (texto dos metadados): `texto_href` aponta a extração do item e abre no visualizador."""
+    _banco, arm = semeado
+    with _con(semeado) as con:
+        col = _Coleta(con, arm)
+        with con.transaction():
+            ato = col.item("Portaria Fictícia de Teste nº 77/2026")
+            ext = col.extrair(ato, "Art. 1 O cadastro fictício de teste dos armazéns gerais vale a partir de março.")
+        r = _responder(con, arm, "Como funciona o cadastro fictício de teste dos armazéns gerais?")
+        c = next(c for c in r.citacoes if c["item_href"] == f"/itens/{ato}")
+        assert c["versao_href"] is None and c["texto_href"] == f"/itens/{ato}/texto?extracao={ext}"
+    texto = _cliente(semeado).get("/api" + c["texto_href"])
+    assert texto.status_code == 200 and texto.json()["extracao_id"] == ext
+
+
 def test_capitulos_do_texto_compilado_seguem_vigentes_ate_mudar(semeado):
     """LC 214: só o capítulo alterado é extraído em cada versão. v2 altera A e B; v3 altera só B; v4 altera B de novo,
     mas a extração ainda não rodou."""
@@ -516,7 +550,7 @@ def test_capitulos_do_texto_compilado_seguem_vigentes_ate_mudar(semeado):
             item_a2 = col.item("Alteração — CAPÍTULO A (v2)", natureza="alteracao_capitulo")
             item_b2 = col.item("Alteração — CAPÍTULO B (v2)", natureza="alteracao_capitulo")
             item_b3 = col.item("Alteração — CAPÍTULO B (v3)", natureza="alteracao_capitulo")
-            col.extrair(item_a2, a2, capitulo=ca2)
+            ext_a2 = col.extrair(item_a2, a2, capitulo=ca2)
             col.extrair(item_b2, b2, capitulo=cb2)
             col.extrair(item_b3, b3, capitulo=cb3)
         a = _buscaveis(con, item_a2)
@@ -527,6 +561,13 @@ def test_capitulos_do_texto_compilado_seguem_vigentes_ate_mudar(semeado):
         r = _responder(con, arm, "Como é o crédito fictício de teste do capítulo alfa na revenda de equipamentos?")
         c = next(c for c in r.citacoes if c["item_href"] == f"/itens/{item_a2}")
         assert c["versao_numero"] == 3 and c["versao_href"] == f"/itens/{lc}/versoes/{dvs[2]['id']}/original"
+        # o texto é o do capítulo, pelo item-capítulo (dono do capítulo; o documento é do item-pai)
+        assert c["texto_href"] == f"/itens/{item_a2}/texto?extracao={ext_a2}"
+        texto = _cliente(semeado).get("/api" + c["texto_href"])
+        assert texto.status_code == 200 and texto.json()["extracao_id"] == ext_a2
+        h = persistencia.historico(con, escopo="proprio", ator_id="teste")
+        linha = next(x for x in h.linhas if x["id"] == r.pergunta_id)
+        assert {f["texto_href"] for f in linha["fontes"] if f["item_href"] == f"/itens/{item_a2}"} == {c["texto_href"]}
 
         # v4: B muda de novo e a extração ainda não rodou → fica o B da v3, com aviso; A continua, citado pela v4
         with con.transaction():
@@ -665,6 +706,7 @@ def test_ca05_so_diagnostico_aprovado_vigente_entra_na_busca(semeado_006):
         assert cit and cit[0]["origem"] == "diagnostico" and cit[0]["versao_numero"] is None
         assert cit[0]["rotulo"].startswith("Diagnóstico aprovado por ")
         assert cit[0]["fonte_nome"] == "Diagnóstico aprovado"
+        assert cit[0]["texto_href"] is None  # diagnóstico não tem texto arquivado
 
         # substituto aguardando revisão: o anterior continua na busca (PRESUMIDO fis-d007-07-substituicao)
         novo = _substituir(con, alvo["diagnostico_id"])
@@ -681,6 +723,7 @@ def test_ca05_so_diagnostico_aprovado_vigente_entra_na_busca(semeado_006):
         linha = next(x for x in h.linhas if x["id"] == antes.pergunta_id)
         fonte = next(f for f in linha["fontes"] if f["item_href"] == href)
         assert fonte["origem"] == "diagnostico" and fonte["rotulo"].startswith("Diagnóstico aprovado por ")
+        assert fonte["texto_href"] is None
 
 
 # ---- CA007-15: nome de cliente mascarado com o setor --------------------------------------------------------------
