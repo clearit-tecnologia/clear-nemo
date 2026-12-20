@@ -92,7 +92,18 @@ def falha_desafio(url: str, conteudo: bytes) -> FalhaColeta:
     )
 
 
-def user_agent(contato: str) -> str:
+FORMATOS_UA = ("padrao", "navegador_compativel")
+
+
+def user_agent(contato: str, formato: str = "padrao") -> str:
+    """User-agent identificado (D001-10). `navegador_compativel` só muda o FORMATO para o padrão
+    `Mozilla/5.0 (compatible; <robô>; +<contato>)` usado por robôs identificados, para portais cujo firewall recusa
+    qualquer cliente fora desse formato (ex.: Planalto, 20/12/2026). A identificação e o contato continuam no
+    cabeçalho, o robots.txt continua consultado pelo mesmo token; não há troca de IP, proxy nem navegador."""
+    if formato == "navegador_compativel":
+        return f"Mozilla/5.0 (compatible; {TOKEN_UA}/{painel.__version__}; +{contato})"
+    if formato != "padrao":
+        raise ValueError(f"formato de user-agent desconhecido: {formato}")
     return f"{TOKEN_UA}/{painel.__version__} (+{contato})"
 
 
@@ -155,8 +166,9 @@ class ClienteEducado:
         cache_robots: _CacheRobots = CACHE_ROBOTS,
         permitir_rede_local: bool = False,
         dominios_proibidos: frozenset[str] = DOMINIOS_PROIBIDOS,
+        formato_ua: str = "padrao",
     ) -> None:
-        self.ua = user_agent(contato)
+        self.ua = user_agent(contato, formato_ua)
         self._rede_local = permitir_rede_local  # só nos testes (servidor falso em 127.0.0.1)
         self._proibidos = frozenset(d.lower() for d in dominios_proibidos)
         self._url_banco = url_banco

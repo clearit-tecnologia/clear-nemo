@@ -36,6 +36,8 @@ class ParametrosComuns(BaseModel):
     silencio_suspenso_ate: date | None = None  # suspensão manual (ex.: defeso eleitoral)
     # Quebra silenciosa (D001-16): queda da lista abaixo desta fração do menor dos 3 últimos = falha
     queda_maxima: float = Field(0.5, ge=0, le=1)
+    # Formato do user-agent (painel.coleta.http.user_agent); a identificação e o contato não mudam.
+    formato_ua: Literal["padrao", "navegador_compativel"] = "padrao"
 
     @field_validator("publicacao_esperada")
     @classmethod

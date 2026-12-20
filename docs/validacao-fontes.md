@@ -18,6 +18,7 @@ Executada em 01/12/2026 14:53 UTC, pelo cliente educado.
 | `nfse-documentacao-tecnica` | https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica | abre | 489 caracteres no seletor, 0 links, 1 datas |
 | `dou-inlabs` | https://inlabs.in.gov.br/ | abre | HTTP 200, 5700 bytes |
 | `planalto-lc214` | https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm | falha (robots_indisponivel) | robots.txt de www.planalto.gov.br inacessível (rede) e sem cópia |
+| `planalto-lc214` (20/12/2026) | idem | abre com UA no formato `Mozilla/5.0 (compatible; …)` | firewall derruba UA fora do formato de navegador; robots.txt 404 (sem restrições); `formato_ua: navegador_compativel` só nesta fonte (PRESUMIDO ti-d001-planalto-ua) |
 | `suframa-noticias` | https://www.gov.br/suframa/pt-br/assuntos/noticias | lista itens datados | 14088 caracteres no seletor, 250 links, 32 datas |
 | `suframa-estudos` | https://www.gov.br/suframa/pt-br/centrais-de-conteudo/estudos | abre | 1589 caracteres no seletor, 32 links, 2 datas |
 | `suframa-resolucoes-cas` | https://www.gov.br/suframa/pt-br/composicao/cas/resolucoes-do-cas | abre | 668 caracteres no seletor, 8 links, 2 datas |

@@ -137,7 +137,12 @@ fontes:
     papel: oficial
     trilha: zona_franca
     frequencia: {diaria_apos: "07:00"}
-    parametros: {chave_documento: "lei-complementar:214/2025"}
+    ativa: true
+    validada_em: 2026-12-20   # robots.txt 404; página baixada (5,4 MB) com o formato compatível de UA
+    # 20/12/2026: o firewall do Planalto derruba clientes fora do formato "Mozilla/5.0 (compatible; ...)"; robots.txt
+    # responde 404 (sem restrições). PRESUMIDO(ti-d001-planalto-ua): só o formato muda, a identificação e o contato
+    # ficam no cabeçalho. Em teste; desativar se o Planalto pedir.
+    parametros: {chave_documento: "lei-complementar:214/2025", formato_ua: navegador_compativel}
 
   # Suframa e Sefaz-AM (D001-03, levantamento de 25/11/2026). Seletores a confirmar na validação (D001-02).
   # Defeso eleitoral (jul–out/2026): use `silencio_suspenso_ate` para não gerar aviso de silêncio.

@@ -111,6 +111,7 @@ def _executar(con, amb: Ambiente, codigo: str, disparo: str) -> ResultadoExecuca
         timeout_s=float(params.get("timeout_s", 30)),
         permitir_rede_local=amb.permitir_rede_local,
         tamanho_max_mb=float(params.get("tamanho_max_mb", 100)),
+        formato_ua=str(params.get("formato_ua", "padrao")),
     )
     falha: FalhaColeta | None = None
     resultado = None
