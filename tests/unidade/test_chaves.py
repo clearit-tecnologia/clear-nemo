@@ -15,6 +15,13 @@ CASOS = [
     ("LEI COMPLEMENTAR Nº 227, DE 8 DE JANEIRO DE 2026", "lei-complementar:227/2026"),
     ("Alterações da LC 214/2025 na Zona Franca", "lei-complementar:214/2025"),
     ("Decreto nº 12.345, de 1º de julho de 2026", "decreto:12345/2026"),
+    # títulos do site do CGIBS (20/12/2026): "N" sem º, órgão sem barra e órgão com hífen
+    ("RESOLUÇÃO CGIBS N 12, DE 17 DE JULHO DE 2026 - Diretrizes", "resolucao-cgibs:12/2026"),
+    ("ATO CONJUNTO RFB CGIBS Nº 1, DE 22 DE DEZEMBRO DE 2025", "ato-conjunto-rfb-cgibs:1/2025"),
+    (
+        "ATO TÉCNICO CONJUNTO RFB/SUFIS/CGIBS/DIRETORIA-EXECUTIVA Nº 13, DE 30 DE NOVEMBRO DE 2026",
+        "ato-tecnico-conjunto-rfb-sufis-cgibs-diretoria-executiva:13/2026",
+    ),
 ]
 
 NAO_PODEM_CASAR = [
@@ -23,6 +30,8 @@ NAO_PODEM_CASAR = [
     "CGIBS publica resolução sobre o cadastro",  # sem número
     "Resolução nº 5/2026",  # sem órgão: não dá para saber de quem é
     "Resolução CGIBS nº 5",  # sem ano
+    "RESOLUÇÃO DO CGIBS Nº 5, DE 1 DE MARÇO DE 2026",  # preposição não é órgão
+    "Resolucao CGIBS n 24 2026",  # nome de arquivo: sem "de <data>" nem "/ano"
 ]
 
 
@@ -41,6 +50,12 @@ def test_orgaos_e_anos_diferentes_nao_casam():
     assert a != chaves.chave_ato("Resolução CGSN nº 5/2026")
     assert a != chaves.chave_ato("Resolução CGIBS nº 5/2025")
     assert a != chaves.chave_ato("Resolução CGIBS nº 6/2026")
+
+
+def test_orgao_com_e_sem_barra_dao_a_mesma_chave():
+    assert chaves.chave_ato("ATO CONJUNTO RFB CGIBS Nº 4, DE 30 DE JULHO DE 2026") == chaves.chave_ato(
+        "Ato Conjunto RFB/CGIBS nº 4/2026"
+    )
 
 
 def test_nota_tecnica_inclui_versao_e_portal():

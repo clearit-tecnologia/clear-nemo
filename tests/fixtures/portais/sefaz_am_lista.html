@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<!-- Recorte reduzido da estrutura da lista de notícias do portal da Sefaz-AM (Next.js), arquivada na homologação de
+     20/12/2026. Classes encurtadas, imagens removidas; títulos e resumos fictícios, sem dados pessoais. -->
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>Notícias - SEFAZ</title></head>
+<body>
+<ul class="sr-only">
+  <li class="pt-2"><a href="#main">Ir para o Conteúdo <span>1</span></a></li>
+  <li class="pt-2"><a href="#search">Ir para a Busca <span>2</span></a></li>
+  <li class="pt-2"><a href="#footer">Ir para o Rodapé <span>4</span></a></li>
+</ul>
+<header>
+  <div class="flex items-center">
+    <a href="https://www.amazonas.am.gov.br/"><img alt="" src="/logo-governo.svg"></a>
+    <div class="ml-auto hidden md_2:flex"><a href="/acessibilidade"><img alt="" src="/a11y.svg"></a><a href="/mapa-do-site"><img alt="" src="/mapa.svg"></a></div>
+    <a href="https://falabr.cgu.gov.br/v2/?uf=AM">Ouvidoria</a>
+    <a href="https://digital.sefaz.am.gov.br/">SEFAZ Digital</a>
+    <a href="/fale-conosco">Fale Conosco</a>
+    <a href="/outros-logins">Outros Logins</a>
+  </div>
+  <div class="flex"><a href="/"><span class="font-bold">SEFAZ</span></a></div>
+  <nav id="nav"><ul class="flex grow flex-col divide-y">
+    <li><a href="/">Página Inicial</a></li>
+    <li><a href="/mapa-do-site">Mapa do Site</a></li>
+    <li><a href="/arquivos/CARTA DE SERVIÇOS SEFAZ.pdf">Carta de Serviços</a></li>
+    <li><a href="/agenda">Agenda do Secretário</a></li>
+    <li><a href="/acessibilidade">Acessibilidade Digital</a></li>
+  </ul></nav>
+</header>
+<main id="main" class="flex min-h-[45vh] w-full grow flex-col items-center">
+  <div class="mb-8 w-11.5/12 max-w-[1140px]">
+    <div class="mb-8 px-2"><div class="flex flex-wrap items-center gap-2 py-2">
+      <a href="/">Página Inicial</a> <span>/</span> <span class="flex items-center gap-2"><a href="/noticias?page=0">Notícias</a></span>
+    </div></div>
+    <h1 class="text-3xl font-bold">Notícias</h1>
+    <ul class="flex flex-col gap-6">
+      <li><article class="flex w-fit flex-col gap-3 rounded-2xl sm:flex-row sm:gap-6">
+        <div class="relative aspect-video"><img alt="" src="/imagens/1.webp" width="320" height="320"></div>
+        <div class="flex h-auto w-full max-w-none flex-col gap-2 sm:max-w-xl">
+          <a class="text-lg font-medium text-blue-800" href="/noticias/90003">Sefaz-AM divulga calendário de adaptação à Reforma Tributária </a>
+          <p class="text-base text-gray-600">A Secretaria de Estado da Fazenda do Amazonas publicou o calendário de adaptação dos sistemas ao IBS...</p>
+          <time class="mt-auto text-sm text-gray-500" datetime="17/12/2026" title="17/12/2026">17/12/2026</time>
+        </div>
+      </article></li>
+      <li><article class="flex w-fit flex-col gap-3 rounded-2xl sm:flex-row sm:gap-6">
+        <div class="relative aspect-video"><img alt="" src="/imagens/2.webp" width="320" height="320"></div>
+        <div class="flex h-auto w-full max-w-none flex-col gap-2 sm:max-w-xl">
+          <a class="text-lg font-medium text-blue-800" href="/noticias/90002">Nota Fiscal Amazonense sorteia prêmios na próxima semana</a>
+          <p class="text-base text-gray-600">O sorteio mensal do programa acontece na sede da secretaria, com transmissão pela internet...</p>
+          <time class="mt-auto text-sm text-gray-500" datetime="04/12/2026" title="04/12/2026">04/12/2026</time>
+        </div>
+      </article></li>
+      <li><article class="flex w-fit flex-col gap-3 rounded-2xl sm:flex-row sm:gap-6">
+        <div class="relative aspect-video"><img alt="" src="/imagens/3.webp" width="320" height="320"></div>
+        <div class="flex h-auto w-full max-w-none flex-col gap-2 sm:max-w-xl">
+          <a class="text-lg font-medium text-blue-800" href="/noticias/90001">Conselho de Recursos Fiscais realiza seminário sobre contencioso</a>
+          <p class="text-base text-gray-600">O evento reuniu servidores e advogados tributaristas para debater o contencioso administrativo...</p>
+          <time class="mt-auto text-sm text-gray-500" datetime="28/11/2026" title="28/11/2026">28/11/2026</time>
+        </div>
+      </article></li>
+    </ul>
+  </div>
+</main>
+<footer id="footer" class="relative flex w-full flex-col items-center">
+  <div class="flex gap-3"><a href="https://www.instagram.com/sefazamazonas/">Siga-nos no Instagram</a><a href="https://www.facebook.com/sefazamazonas">Curta-nos no Facebook</a></div>
+  <div class="flex flex-col gap-6 sm:grid sm:grid-cols-2 lg:grid-cols-4">
+    <div class="flex flex-col gap-1"><a href="/submenu/52317">Chamadas Públicas</a></div>
+    <div class="flex flex-col gap-1"><a href="https://sefaz.am.gov.br/arquivos/CARTA%20DE%20SERVI%C3%87OS%20SEFAZ.pdf">Carta de Serviços</a></div>
+    <div class="flex flex-col gap-1"><a href="/submenu/2022">Institucional</a></div>
+    <div class="flex flex-col gap-1"><a href="/submenu/9">Administrativa</a></div>
+    <div class="flex flex-col gap-1"><a href="/submenu/1173">Tributária</a></div>
+  </div>
+  <a href="/mapa-do-site">Mapa do Site</a>
+  <a href="mailto:ouvidoria@exemplo.invalid">ouvidoria@exemplo.invalid</a>
+</footer>
+<a href="#top">Ir para o topo</a>
+</body>
+</html>

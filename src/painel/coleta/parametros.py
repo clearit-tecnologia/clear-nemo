@@ -83,6 +83,23 @@ class ParametrosHtml(ParametrosComuns):
     ignorar_links_em: str = IGNORAR_LINKS_PADRAO
     # URLs que não viram candidatos; padrão: busca/tags do Plone (`@@search?SearchableText=...`).
     excluir_link: str | None = r"/@@search(?:[/?]|$)"
+    # Lista de permissão: só URLs (absolutas) que casam viram candidatos (None = todas). Aplicada depois da contagem
+    # da quebra silenciosa, como `excluir_link`; `filtro_link` é anterior à contagem e muda o histórico.
+    incluir_link: str | None = None
+    # Data de publicação na lista: elemento do item do link (o ancestral mais próximo do link com exatamente um
+    # elemento que casa e sem link de outro documento); lê `datetime`/`content`/`title` e o texto
+    # (dd/mm/aaaa [hh:mm|hhhmm] ou ISO 8601). Sem data na lista, a página HTML do ato baixada é consultada.
+    seletor_data: str | None = None
+    # Item da lista (ex.: ".panel" do acordeão do CGIBS): com ele, data (`seletor_data`) e título valem por item;
+    # link fora de qualquer item segue as regras sem item.
+    seletor_item: str | None = None
+    # Título do item (dentro de `seletor_item`, ex.: ".panel-title"): vira o título e a base da `regra_chave` do 1º
+    # documento do item; os demais documentos do item ficam "título — texto do link", sem chave de ato.
+    seletor_titulo: str | None = None
+    # Elementos cujo texto sai do rótulo do link e do título do item (ex.: "small" com "(.pdf 481,30 KBytes)").
+    ignorar_no_rotulo: str | None = None
+    # Fuso das datas sem fuso (lista ou página do ato); data sem hora = meia-noite neste fuso.
+    fuso_data: str = "America/Manaus"
     # Conteúdo principal da página de ATO baixada (extração para o chatbot); None = ordem padrão do extrator
     # (`classificacao.extracao.documento.SELETORES_DOCUMENTO`). Seletor ausente na página cai nessa ordem.
     seletor_documento: str | None = None
@@ -96,8 +113,21 @@ class ParametrosHtml(ParametrosComuns):
     max_revalidacoes: int = Field(20, ge=0, description="anexos conhecidos reconsultados por execução")
     revalidar_apos_h: float = Field(24, gt=0)
 
-    _filtro = field_validator("filtro_link", "excluir_link")(_regex_valida)
-    _css = field_validator("seletor_documento")(_css_valido)
+    _filtro = field_validator("filtro_link", "excluir_link", "incluir_link")(_regex_valida)
+    _css = field_validator("seletor_documento", "seletor_data", "seletor_item", "seletor_titulo", "ignorar_no_rotulo")(
+        _css_valido
+    )
+
+    @field_validator("fuso_data")
+    @classmethod
+    def _fuso(cls, v: str) -> str:
+        from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+        try:
+            ZoneInfo(v)
+        except (ZoneInfoNotFoundError, ValueError):
+            raise ValueError(f"fuso desconhecido: {v!r} (use um nome IANA, ex.: America/Manaus)") from None
+        return v
 
     @field_validator("ignorar_links_em")
     @classmethod

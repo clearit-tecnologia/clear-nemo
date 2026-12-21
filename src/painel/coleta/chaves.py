@@ -29,8 +29,12 @@ _TIPOS: list[tuple[str, str, bool]] = [
     (r"lei", "lei", False),
 ]
 
-_ORGAO = r"(?P<orgao>[A-Z]{2,}[A-Z0-9]*(?:\s*/\s*[A-Z]{2,}[A-Z0-9]*)*)"
-_NUMERO = r"(?i:n[º°o]\.?|n\.?\s*º|n[úu]mero)\s*(?P<numero>\d{1,3}(?:\.\d{3})*|\d+)"
+# Órgão em maiúsculas: "RFB/CGIBS", "RFB CGIBS" (CGIBS publica sem a barra), "RFB/SUFIS/CGIBS/DIRETORIA-EXECUTIVA";
+# preposições e o "E" não são órgão ("RESOLUÇÃO DO CGIBS" continua sem chave).
+_SIGLA = r"(?!(?:D[AEO]S?|E)\b)[A-Z]{2,}[A-Z0-9]*(?:-[A-Z]{2,}[A-Z0-9]*)*"
+_ORGAO = rf"(?P<orgao>{_SIGLA}(?:(?:\s*/\s*|\s+){_SIGLA})*)"
+# "nº", "n°", "no", "n.º", "número" e "N 12" (sem o símbolo, como em "RESOLUÇÃO CGIBS N 12, DE ...")
+_NUMERO = r"(?i:n[º°o]\.?|n\.?\s*º|n[úu]mero|n\.?(?=\s*\d))\s*(?P<numero>\d{1,3}(?:\.\d{3})*|\d+)"
 _ANO = (
     r"(?:\s*/\s*(?P<ano1>(?:19|20)\d{2})\b"
     rf"|,?\s*(?i:de)\s+\d{{1,2}}[º°]?\s+(?i:de)\s+(?i:{_MESES})\s+(?i:de)\s+(?P<ano2>(?:19|20)\d{{2}})"
@@ -56,7 +60,7 @@ def _sem_acento_maiusculo(texto: str) -> str:
 
 
 def _slug_orgao(orgao: str) -> str:
-    return re.sub(r"\s*/\s*", "-", _sem_acento_maiusculo(orgao)).lower()
+    return re.sub(r"\s*/\s*|\s+", "-", _sem_acento_maiusculo(orgao)).lower()
 
 
 def chave_ato(texto: str) -> str | None:

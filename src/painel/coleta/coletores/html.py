@@ -14,6 +14,17 @@
 - Título do candidato: texto do link; rótulo genérico (botão de copiar/compartilhar/imprimir, "Saiba mais",
   só número) cai no `title` do link e, se for página HTML baixada, no `<h1 class="documentFirstHeading">`/`<h1>`
   ou no `<title>` dela; por fim, no nome do arquivo da URL.
+- `incluir_link` (lista de permissão, regex sobre a URL absoluta) restringe os candidatos ao padrão de URL do
+  documento (ex.: `/noticias/<número>` na Sefaz-AM), sem mudar a contagem da quebra silenciosa.
+- Data de publicação (`publicado_em`): 1) na lista, pelo `seletor_data` dentro do item do link (o ancestral mais
+  próximo com exatamente uma data e sem link de outro documento; ambíguo = sem data); 2) senão, na página HTML do
+  ato baixada: metadados `article:published_time`/`datePublished`, `.documentPublished` ou "Publicado em
+  dd/mm/aaaa hhhmm" do Plone.
+  Datas sem fuso valem no `fuso_data` da fonte (padrão America/Manaus); só data = meia-noite nesse fuso. A captura
+  recebe a data mais recente da lista (como no coletor `rss`).
+- Item explícito (`seletor_item`, ex.: `.panel` do CGIBS): data e título valem por item. `seletor_titulo` vira o
+  título e a base da `regra_chave` do 1º documento do item; os demais documentos do item (anexos do ato) ficam
+  "título — texto do link", sem chave de ato. `ignorar_no_rotulo` tira do rótulo textos como "(.pdf 481,30 KBytes)".
 - Anexos já conhecidos são reconsultados (GET condicional quando o servidor oferece ETag ou
   Last-Modified; senão, uma vez por dia), no máximo `max_revalidacoes` por execução.
 """
@@ -22,9 +33,11 @@ from __future__ import annotations
 
 import logging
 import re
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import PurePosixPath
+from typing import NamedTuple
 from urllib.parse import urldefrag, urljoin, urlsplit
+from zoneinfo import ZoneInfo
 
 from painel.coleta import chaves, normalizacao
 from painel.coleta.contrato import (
@@ -51,7 +64,29 @@ _ROTULO_GENERICO = re.compile(
 # Sufixo do <title> do gov.br: "Decretos — Superintendência da Zona Franca de Manaus - Suframa"
 _SUFIXO_TITULO = re.compile(r"\s+[—–|]\s+.*$")
 
+# "17/12/2026", "26/06/2020 16h16", "26/06/2020 às 16:16"
+_DATA_BR = re.compile(
+    r"\b(\d{1,2})/(\d{1,2})/(\d{4})(?:\s*(?:,|-|às|as)?\s*(\d{1,2})\s*(?:h|:)\s*(\d{2})?)?", re.IGNORECASE
+)
+_DATA_ISO = re.compile(r"^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$")
+_PUBLICADO_EM = re.compile(r"publicad[oa] em\s*:?\s*", re.IGNORECASE)
+# Data de publicação na página do ato (ordem de preferência): metadados e o "Publicado em" do Plone do gov.br.
+_META_DATA = (
+    'meta[property="article:published_time"]',
+    'meta[itemprop="datePublished"]',
+    'meta[name="DC.date.issued"]',
+    'meta[name="dcterms.issued"]',
+)
+_ELEMENTOS_DATA = (".documentPublished", ".documentByLine")
+
 _TIPOS_ANEXO = ("application/pdf", "application/xml", "text/xml", "application/zip", "application/octet-stream")
+
+
+class _Link(NamedTuple):
+    url: str
+    rotulo: str | None  # None = rótulo genérico (cai no <h1>/<title> da página ou no nome do arquivo)
+    data: datetime | None = None
+    gera_chave: bool = True  # False: documento secundário do item (anexo do ato), sem chave de ato
 
 
 class ColetorHtml:
@@ -85,28 +120,35 @@ class ColetorHtml:
             resultado.hash_normalizado != anterior.hash_normalizado
             or resultado.versao_normalizacao != anterior.versao_normalizacao
         )
+        resultado.publicado_em = max((lk.data for lk in links if lk.data), default=None)
         if mudou:
-            for url, titulo in links:
-                if url in anterior.urls_conhecidas:
+            for link in links:
+                if link.url in anterior.urls_conhecidas:
                     continue
-                candidato = self._candidato(fonte, ctx, p, url, titulo, proprios)
+                candidato = self._candidato(fonte, ctx, p, link, proprios)
                 if candidato is not None:
                     resultado.candidatos.append(candidato)
-        resultado.revalidacoes = self._revalidar(ctx, p, {u for u, _ in links}, proprios)
+        resultado.revalidacoes = self._revalidar(ctx, p, {lk.url for lk in links}, proprios)
         return resultado
 
     # ---- links e candidatos -----------------------------------------------------------------
 
     def _links(
         self, conteudo, base: str, url_fonte: str, p: ParametrosHtml, proprios: set[str]
-    ) -> tuple[list[tuple[str, str | None]], int]:
-        """(url, rótulo ou None se genérico) dos links que podem ser documento, e o total de links do mesmo site
-        (antes de tirar os que não são documento: base da quebra silenciosa, D001-16)."""
+    ) -> tuple[list[_Link], int]:
+        """Links que podem ser documento (rótulo, data na lista, se o rótulo gera chave) e o total de links do mesmo
+        site (antes de tirar os que não são documento: base da quebra silenciosa, D001-16)."""
         filtro = re.compile(p.filtro_link, re.IGNORECASE) if p.filtro_link else None
         excluir = re.compile(p.excluir_link, re.IGNORECASE) if p.excluir_link else None
+        incluir = re.compile(p.incluir_link, re.IGNORECASE) if p.incluir_link else None
+        fuso = ZoneInfo(p.fuso_data)
         ignorados = set(map(id, conteudo.select(p.ignorar_links_em))) if p.ignorar_links_em else set()
+        itens = set(map(id, conteudo.select(p.seletor_item))) if p.seletor_item else set()
+        item_de: dict[str, object] = {}  # URL → item da lista (seletor_item) do seu primeiro <a>
         propria = {_sem_barra(base), _sem_barra(url_fonte)}
         vistos: dict[str, str | None] = {}
+        ancoras: dict[int, str] = {}  # id(<a>) → URL, só dos links que podem ser documento
+        por_url: dict[str, list] = {}  # URL → seus <a> (título e imagem do mesmo item, p.ex.)
         total: set[str] = set()
         for a in conteudo.select(p.seletor_links):
             href = (a.get("href") or "").strip()
@@ -123,13 +165,49 @@ class ColetorHtml:
             if (
                 _sem_barra(url) in propria
                 or (excluir and excluir.search(url))
+                or (incluir and not incluir.search(url))
                 or (ignorados and any(id(el) in ignorados for el in (a, *a.parents)))
             ):
                 continue
-            rotulo = _rotulo(" ".join(a.get_text(" ").split())) or _rotulo(" ".join((a.get("title") or "").split()))
+            rotulo = _rotulo(_texto(a, p.ignorar_no_rotulo)) or _rotulo(" ".join((a.get("title") or "").split()))
             if vistos.get(url) is None:
                 vistos[url] = rotulo
-        return list(vistos.items()), len(total)
+            ancoras[id(a)] = url
+            por_url.setdefault(url, []).append(a)
+            if itens and url not in item_de:
+                item = next((el for el in a.parents if id(el) in itens), None)
+                if item is not None:
+                    item_de[url] = item
+        datas: dict[str, datetime | None] = {}
+        if p.seletor_data:
+            for url, elementos in por_url.items():
+                if url in item_de:  # item explícito: a data dele vale para todos os seus documentos
+                    datas[url] = next(
+                        (d for el in item_de[url].select(p.seletor_data) if (d := _data_do_elemento(el, fuso))), None
+                    )
+                    continue
+                datas[url] = next(
+                    (d for a in elementos if (d := _data_no_item(a, url, conteudo, p.seletor_data, fuso, ancoras))),
+                    None,
+                )
+        # Título por item (seletor_titulo): o 1º documento do item é o ato (título e chave do item); os demais (ex.:
+        # ZIP das notas técnicas no mesmo painel) levam "título do item — texto do link" e não geram chave de ato.
+        principal: dict[int, str] = {}
+        links = []
+        for url, rotulo in vistos.items():
+            item = item_de.get(url)
+            titulo_item = None
+            if item is not None and p.seletor_titulo:
+                el = item.select_one(p.seletor_titulo)
+                titulo_item = _rotulo(_texto(el, p.ignorar_no_rotulo)) if el is not None else None
+            if titulo_item is None:
+                links.append(_Link(url, rotulo, datas.get(url)))
+            elif principal.setdefault(id(item), url) == url:
+                links.append(_Link(url, titulo_item, datas.get(url)))
+            else:
+                complemento = rotulo or _nome_na_url(url)
+                links.append(_Link(url, f"{titulo_item} — {complemento}", datas.get(url), gera_chave=False))
+        return links, len(total)
 
     def _eh_anexo(self, url: str, p: ParametrosHtml) -> bool:
         return PurePosixPath(urlsplit(url).path.lower()).suffix in {e.lower() for e in p.extensoes_anexo}
@@ -139,14 +217,17 @@ class ColetorHtml:
         fonte: FonteVigente,
         ctx: ContextoColeta,
         p: ParametrosHtml,
-        url: str,
-        rotulo: str | None,
+        link: _Link,
         proprios: set[str],
     ) -> Candidato | None:
+        url, rotulo, data = link.url, link.rotulo, link.data
         titulo = rotulo or _nome_na_url(url)
-        chave = chaves.aplicar_regra(p.regra_chave, rotulo) if p.regra_chave and rotulo else None
+        regra = p.regra_chave if link.gera_chave else None
+        chave = chaves.aplicar_regra(regra, rotulo) if regra and rotulo else None
         if fonte.papel == "complementar":
-            return Candidato(url=url, titulo=titulo, natureza="manchete", chave_referida=chaves.chave_ato(titulo))
+            return Candidato(
+                url=url, titulo=titulo, natureza="manchete", chave_referida=chaves.chave_ato(titulo), publicado_em=data
+            )
         anexo = None
         if p.baixar_anexos:
             r = _get_link(ctx, url, proprios)
@@ -159,16 +240,20 @@ class ColetorHtml:
             if (
                 not self._eh_anexo(url, p)
                 and r.tipo_mime == "text/html"
-                and (rotulo is None or (chave is None and p.regra_chave))
+                and (rotulo is None or (chave is None and regra) or data is None)
             ):
-                # página do ato: o título completo costuma estar no <h1>
+                # página do ato: o título completo costuma estar no <h1>; a data, no "Publicado em" ou nos metadados
                 soup = normalizacao.html_para_soup(r.conteudo, r.cabecalhos.get("content-type"))
                 h1 = _h1(soup)
                 if rotulo is None:
                     titulo = h1 or _titulo_html(soup) or titulo
-                if chave is None and p.regra_chave and h1:
-                    chave = chaves.aplicar_regra(p.regra_chave, h1)
-        return Candidato(url=url, titulo=titulo, natureza="documento", chave_canonica=chave, anexo=anexo)
+                if chave is None and regra and h1:
+                    chave = chaves.aplicar_regra(regra, h1)
+                if data is None:
+                    data = _data_na_pagina(soup, ZoneInfo(p.fuso_data))
+        return Candidato(
+            url=url, titulo=titulo, natureza="documento", chave_canonica=chave, anexo=anexo, publicado_em=data
+        )
 
     # ---- revalidação ------------------------------------------------------------------------
 
@@ -233,6 +318,76 @@ def _titulo_html(soup) -> str | None:
     if soup.title is None:
         return None
     return _rotulo(_SUFIXO_TITULO.sub("", " ".join(soup.title.get_text(" ").split())))
+
+
+def ler_data(texto: str | None, fuso: ZoneInfo) -> datetime | None:
+    """Data de publicação em `texto`: ISO 8601 (com ou sem fuso) ou dd/mm/aaaa [hh:mm | hhhmm]; sem fuso = `fuso`;
+    só data = meia-noite em `fuso`. None se não houver data válida."""
+    texto = " ".join((texto or "").split())
+    if not texto:
+        return None
+    try:
+        if _DATA_ISO.match(texto):
+            d = datetime.fromisoformat(texto.replace("Z", "+00:00"))
+            return d if d.tzinfo else d.replace(tzinfo=fuso)
+        m = _DATA_BR.search(texto)
+        if m is None:
+            return None
+        dia, mes, ano, hora, minuto = m.groups()
+        return datetime(int(ano), int(mes), int(dia), int(hora or 0), int(minuto or 0), tzinfo=fuso)
+    except ValueError:  # 31/02, 25h etc.
+        return None
+
+
+def _texto(el, ignorar: str | None) -> str:
+    """Texto do elemento, sem o de descendentes que casam com `ignorar` (ex.: "<small>(.pdf 481,30 KBytes)</small>"),
+    e sem alterar a árvore."""
+    if not ignorar:
+        return " ".join(el.get_text(" ").split())
+    fora = set(map(id, el.select(ignorar)))
+    partes = [t for t in el.find_all(string=True) if not any(id(pai) in fora for pai in t.parents)]
+    return " ".join(" ".join(partes).split())
+
+
+def _data_do_elemento(el, fuso: ZoneInfo) -> datetime | None:
+    for valor in (el.get("datetime"), el.get("content"), el.get("title")):
+        if d := ler_data(valor, fuso):
+            return d
+    texto = " ".join(el.get_text(" ").split())
+    if m := _PUBLICADO_EM.search(texto):  # "Publicado em 26/06/2020 16h16 Atualizado em ..."
+        texto = texto[m.end() :]
+    return ler_data(texto, fuso)
+
+
+def _data_no_item(a, url: str, conteudo, seletor: str, fuso: ZoneInfo, ancoras: dict[int, str]) -> datetime | None:
+    """Data do item da lista que contém o link `a` (para `url`): sobe pelos ancestrais (sem passar de `conteudo`) até
+    o primeiro com algum elemento de `seletor`. Sem data se, antes disso, o ancestral já engloba o link de outro
+    documento (item sem data não herda a do vizinho) ou se houver mais de uma data (chegou à lista inteira)."""
+    for el in (a, *a.parents):
+        if el is not a and any(ancoras.get(id(x), url) != url for x in el.find_all("a", href=True)):
+            return None
+        achados = el.select(seletor)
+        if achados:
+            return _data_do_elemento(achados[0], fuso) if len(achados) == 1 else None
+        if el is conteudo:
+            break
+    return None
+
+
+def _data_na_pagina(soup, fuso: ZoneInfo) -> datetime | None:
+    """Data de publicação na página do ato: metadados (`article:published_time` etc.) e, no Plone do gov.br,
+    `.documentPublished` / "Publicado em" de `.documentByLine`."""
+    for seletor in _META_DATA:
+        for el in soup.select(seletor):
+            if d := ler_data(el.get("content"), fuso):
+                return d
+    for seletor in _ELEMENTOS_DATA:
+        for el in soup.select(seletor):
+            if seletor == ".documentByLine" and not _PUBLICADO_EM.search(el.get_text(" ")):
+                continue  # só "Atualizado em": não é a publicação
+            if d := _data_do_elemento(el, fuso):
+                return d
+    return None
 
 
 def _nome_na_url(url: str) -> str:

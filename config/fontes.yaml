@@ -54,45 +54,86 @@ fontes:
     parametros: {seletor_conteudo: "#content", baixar_anexos: false, publicacao_esperada: 30d}
 
   # ---- CGIBS (uma fonte por subpágina) ----------------------------------------------------------
+  # Validação de 20/12/2026 (docs/validacao-fontes.md): robots.txt "Allow: /", termos de uso sem restrição a robôs,
+  # TLS válido. Portal Matriz (PROCERGS), sem <main>: os atos ficam em acordeões (`.panel`) dentro de `.artigo__texto`,
+  # um painel por ato, com o PDF em /upload/arquivos/ e a linha "Publicada e disponibilizada no site do CGIBS em
+  # dd/mm/aaaa". Lista estática, sem paginação.
   - codigo: cgibs-resolucoes
     nome: "CGIBS — Resoluções"
     url: https://cgibs.gov.br/resolucoes
     tipo: html
     papel: oficial
     frequencia: {intervalo: 6h}
-    parametros: {seletor_conteudo: "main", regra_chave: ato}
+    ativa: true
+    validada_em: 2026-12-20   # 24 resoluções na lista, só atos, todas com data; 21/12: título e chave do `.panel-title`
+    parametros:
+      seletor_conteudo: ".artigo__texto"
+      filtro_link: "/upload/arquivos/"
+      seletor_item: ".panel"
+      seletor_titulo: ".panel-title"
+      ignorar_no_rotulo: "small"
+      seletor_data: '.panel-body p:-soup-contains("Publicad")'
+      regra_chave: ato
 
+  # 20/12/2026: o texto do link é o nome do arquivo ("20260730 16h30 ATO CONJUNTO RFB CGIBS NA%C2%BA 4 ..."), sem
+  # chave canônica (duplicaria os atos vindos do DOU). 21/12/2026: título, chave e data por painel (`seletor_item`,
+  # `seletor_titulo: ".panel-title"`); na fixture reduzida, 5 de 5 atos com título oficial, chave e data.
   - codigo: cgibs-atos-conjuntos
     nome: "CGIBS — Atos Conjuntos"
     url: https://cgibs.gov.br/atos-conjuntos
     tipo: html
     papel: oficial
     frequencia: {intervalo: 6h}
-    parametros: {seletor_conteudo: "main", regra_chave: ato}
+    ativa: true
+    validada_em: 2026-12-21   # título/chave/data por painel; validado sobre o HTML capturado em 20/12 (sem nova coleta)
+    parametros:
+      seletor_conteudo: ".artigo__texto"
+      filtro_link: "/upload/arquivos/"
+      seletor_item: ".panel"
+      seletor_titulo: ".panel-title"
+      ignorar_no_rotulo: "small"
+      seletor_data: '.panel-body p:-soup-contains("Publicad")'
+      regra_chave: ato
 
+  # Mesmo caso dos atos conjuntos (20/12: 0 de 19 com chave). 21/12/2026: título, chave e data por painel. O ZIP das
+  # notas técnicas no mesmo painel ("Acesse as NTS do Ato Técnico Conjunto 13 ...") entra como documento próprio,
+  # "<título do ato> — <texto do link>", com a data do painel e sem chave de ato (não se funde com o PDF do ato).
   - codigo: cgibs-atos-tecnicos-conjuntos
     nome: "CGIBS — Atos Técnicos Conjuntos"
     url: https://cgibs.gov.br/atos-tecnicos-conjuntos
     tipo: html
     papel: oficial
     frequencia: {intervalo: 6h}
-    parametros: {seletor_conteudo: "main", regra_chave: ato}
+    ativa: true
+    validada_em: 2026-12-21   # título/chave/data por painel; validado sobre o HTML capturado em 20/12 (sem nova coleta)
+    parametros:
+      seletor_conteudo: ".artigo__texto"
+      filtro_link: "/upload/arquivos/"
+      seletor_item: ".panel"
+      seletor_titulo: ".panel-title"
+      ignorar_no_rotulo: "small"
+      seletor_data: '.panel-body p:-soup-contains("Publicad")'
+      regra_chave: ato
 
+  # Inativa (20/12/2026): a lista é carregada por JavaScript a partir de
+  # /_service/conteudo/pagedlistfilho?id=149&conteudopai=149&templatename=... (GET simples responde HTTP 400; a
+  # página traz `.artigo__texto` vazio). Sem navegador headless (P8) e sem POST no coletor html.
   - codigo: cgibs-comunicados
     nome: "CGIBS — Comunicados Oficiais"
     url: https://cgibs.gov.br/comunicados-oficiais
     tipo: html
     papel: oficial
     frequencia: {intervalo: 6h}
-    parametros: {seletor_conteudo: "main", regra_chave: ato}
+    parametros: {seletor_conteudo: ".artigo__texto", regra_chave: ato}
 
+  # Inativa (20/12/2026): mesma página de cards por JavaScript dos comunicados (serviço pagedlistfilho, id=156).
   - codigo: cgibs-documentos-tecnicos
     nome: "CGIBS — Documentos Técnicos"
     url: https://cgibs.gov.br/documentos-tecnicos
     tipo: html
     papel: oficial
     frequencia: {intervalo: 6h}
-    parametros: {seletor_conteudo: "main"}
+    parametros: {seletor_conteudo: ".artigo__texto"}
 
   # ---- Documentos fiscais eletrônicos -----------------------------------------------------------
   - codigo: nfe-notas-tecnicas
@@ -155,7 +196,16 @@ fontes:
     frequencia: {intervalo: 6h}
     ativa: true
     validada_em: 2026-12-01   # T32: validação real em 01/12 (docs/validacao-fontes.md)
-    parametros: {seletor_conteudo: "#content", baixar_anexos: false, regra_chave: ato, publicacao_esperada: 3d}
+    # 20/12/2026 (homologação): só a notícia `/assuntos/noticias/<slug>` (fora tags, busca, paginação ?b_start e a
+    # própria lista); data do `<span class="data">` do item (só a data). gov.br exibe horário de Brasília.
+    parametros:
+      seletor_conteudo: "#content"
+      baixar_anexos: false
+      regra_chave: ato
+      publicacao_esperada: 3d
+      incluir_link: '^https://www\.gov\.br/suframa/pt-br/assuntos/noticias/[^/?#]+/?$'
+      seletor_data: ".data"
+      fuso_data: America/Sao_Paulo
 
   - codigo: suframa-estudos
     nome: "Suframa — Estudos socioeconômicos (notas técnicas da COGEA)"
@@ -166,7 +216,12 @@ fontes:
     frequencia: {intervalo: 6h}
     ativa: true
     validada_em: 2026-12-01   # T32: validação real em 01/12 (docs/validacao-fontes.md)
-    parametros: {seletor_conteudo: "#content"}
+    # 20/12/2026: só página do ato sob a lista ou anexo (PDF/XML/ZIP) do site da Suframa; data na página do ato
+    # ("Publicado em" do Plone, horário de Brasília).
+    parametros:
+      seletor_conteudo: "#content"
+      incluir_link: '^https://www\.gov\.br/suframa/pt-br/(?:centrais-de-conteudo/estudos/[^?#]+|[^?#]+\.(?:pdf|xml|zip)(?:/(?:view|@@download/file))?)$'
+      fuso_data: America/Sao_Paulo
 
   - codigo: suframa-resolucoes-cas
     nome: "Suframa — Resoluções do CAS"
@@ -179,7 +234,13 @@ fontes:
     frequencia: {intervalo: 6h}
     ativa: true
     validada_em: 2026-12-01   # T32: validação real em 01/12 (docs/validacao-fontes.md)
-    parametros: {seletor_conteudo: "#content", regra_chave: ato}
+    # 20/12/2026: só página do ato sob a lista ou anexo (PDF/XML/ZIP) do site da Suframa; data na página do ato
+    # ("Publicado em" do Plone, horário de Brasília).
+    parametros:
+      seletor_conteudo: "#content"
+      regra_chave: ato
+      incluir_link: '^https://www\.gov\.br/suframa/pt-br/(?:composicao/cas/resolucoes-do-cas/[^?#]+|[^?#]+\.(?:pdf|xml|zip)(?:/(?:view|@@download/file))?)$'
+      fuso_data: America/Sao_Paulo
 
   - codigo: suframa-decretos
     nome: "Suframa — Legislação: decretos"
@@ -190,7 +251,13 @@ fontes:
     frequencia: {intervalo: 6h}
     ativa: true
     validada_em: 2026-12-01   # T32: validação real em 01/12 (docs/validacao-fontes.md)
-    parametros: {seletor_conteudo: "#content", regra_chave: ato}
+    # 20/12/2026: só página do ato sob a lista ou anexo (PDF/XML/ZIP) do site da Suframa; data na página do ato
+    # ("Publicado em" do Plone, horário de Brasília).
+    parametros:
+      seletor_conteudo: "#content"
+      regra_chave: ato
+      incluir_link: '^https://www\.gov\.br/suframa/pt-br/(?:acesso-a-informacao/legislacao/decretos/[^?#]+|[^?#]+\.(?:pdf|xml|zip)(?:/(?:view|@@download/file))?)$'
+      fuso_data: America/Sao_Paulo
 
   - codigo: suframa-leis
     nome: "Suframa — Legislação: leis"
@@ -201,7 +268,13 @@ fontes:
     frequencia: {intervalo: 6h}
     ativa: true
     validada_em: 2026-12-01   # T32: validação real em 01/12 (docs/validacao-fontes.md)
-    parametros: {seletor_conteudo: "#content", regra_chave: ato}
+    # 20/12/2026: só página do ato sob a lista ou anexo (PDF/XML/ZIP) do site da Suframa; data na página do ato
+    # ("Publicado em" do Plone, horário de Brasília).
+    parametros:
+      seletor_conteudo: "#content"
+      regra_chave: ato
+      incluir_link: '^https://www\.gov\.br/suframa/pt-br/(?:acesso-a-informacao/legislacao/leis/[^?#]+|[^?#]+\.(?:pdf|xml|zip)(?:/(?:view|@@download/file))?)$'
+      fuso_data: America/Sao_Paulo
 
   - codigo: sefaz-am-silt-ultimas
     nome: "Sefaz-AM — SILT: últimas normas publicadas"
@@ -231,7 +304,15 @@ fontes:
     frequencia: {intervalo: 6h}
     ativa: true
     validada_em: 2026-12-01   # T32: validação real em 01/12 (docs/validacao-fontes.md)
-    parametros: {seletor_conteudo: "body", baixar_anexos: false}
+    # 20/12/2026 (homologação): o `body` traz menu, rodapé e atalhos (Fale Conosco, Mapa do Site, /submenu/...); só
+    # `/noticias/<número>` entra. O seletor continua `body` para não mudar o histórico da quebra silenciosa.
+    # Data: `<time datetime="dd/mm/aaaa">` do card da notícia, meia-noite de Manaus.
+    parametros:
+      seletor_conteudo: "body"
+      baixar_anexos: false
+      incluir_link: '^https://www\.sefaz\.am\.gov\.br/noticias/\d+/?$'
+      seletor_data: "time"
+      fuso_data: America/Manaus
 
   # Portal DF-e SVRS (tabelas de CST e cClassTrib): fora do catálogo; a resposta da D001-12 não está
   # no arquivo da spec (só o identificador foi restaurado).
