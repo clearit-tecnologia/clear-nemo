@@ -1,0 +1,41 @@
+%% 02 — Coleta de fontes
+flowchart TD
+  catalogo["config/fontes.yaml<br/>painel fontes sincronizar"] --> fv[("coleta.fonte_versao<br/>visão fonte_vigente")]
+  fv --> agendador["agendador.tique · 30 s<br/>ativas, vencidas, sem suspensão"]
+  manual["painel coletar FONTE"] --> executor
+  agendador --> executor["executor.executar<br/>lock consultivo por fonte"]
+  executor --> suspensa{"Suspensão aberta?"}
+  suspensa -->|"sim"| recusa["FonteSuspensa<br/>nada é requisitado"]
+  suspensa -->|"não"| coletor["Coletor por tipo<br/>html · rss · api_legislativo (ativos)<br/>inlabs · planalto_capitulos · calculadora_versao · tabela (sem fonte ativa)"]
+
+  subgraph http["ClienteEducado (coleta/http.py)"]
+    destino["Destino: só http(s), sem in.gov.br,<br/>sem IP interno (SSRF)"]
+    robots["robots.txt · cache 24 h<br/>cópia em coleta.robots_copia"]
+    ritmo["Ritmo por domínio · 2 s<br/>coleta.dominio_ritmo"]
+    req["GET com UA PainelTributarioClearIT<br/>novas tentativas 2/4/8 s em rede, 5xx, 429"]
+    destino --> robots --> ritmo --> req
+  end
+
+  coletor --> destino
+  req --> fontes["Portais públicos"]
+  req --> resultado{"Resultado"}
+
+  resultado -->|"FalhaColeta"| falha["gravar_falha<br/>coleta.captura resultado=falha<br/>evento coleta.falha"]
+  falha --> bloqueio{"Bloqueio?"}
+  bloqueio -->|"sim"| susp["coleta.suspensao<br/>evento seguranca.acesso_bloqueado"]
+  susp -.->|"painel fontes retomar"| fv
+
+  resultado -->|"ok"| quebra{"Lista caiu muito?<br/>quebra silenciosa"}
+  quebra -->|"sim"| falha
+  quebra -->|"não"| grava["gravar_sucesso · 1 transação"]
+
+  subgraph tx["Persistência (coleta/persistencia.py)"]
+    dedup["Deduplicação<br/>ocorrência única por fonte + URL<br/>item oficial por chave_canonica ou hash"]
+    arquivo["Armazenamento.salvar<br/>sha256/ab/cd/HASH, 0444<br/>nucleo.arquivo"]
+    versao["documento_versao nova<br/>só se o SHA-256 mudou"]
+    captura["coleta.captura<br/>sucesso ou sem_mudanca, linha_de_base"]
+    dedup --> arquivo --> versao --> captura
+  end
+
+  grava --> dedup
+  captura --> outbox[("nucleo.evento (outbox)<br/>coleta.item_criado · ocorrencia_adicionada<br/>documento_nova_versao · tabela_nova_versao<br/>capitulo_alterado · tramitacao · vinculo_criado<br/>linha_de_base_concluida · fonte_normalizada")]

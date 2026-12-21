@@ -9,10 +9,11 @@ ordem:
   vence_em_breve_dias: 2
   faixas_urgencia_dias: [30, 90]
 
-# D006-03: a 006 só classifica; quem avisa é a 009. `escalar` = atrasada há mais de N dias úteis.
+# D006-03: a 006 só classifica; quem avisa é a 009. `escalar` = atrasada há mais de N dias úteis
+# (calendário nacional: fins de semana e feriados não contam).
 prazos:
   lembrete_dias: 3
-  escalar_apos_dias_uteis: 2
+  escalar_apos_dias_uteis: 5
 
 # D006-12: prazo sugerido da ação "Submeter ao jurídico" (dias úteis), ou N dias úteis antes da vigência se vier antes.
 juridico:

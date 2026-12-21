@@ -1,0 +1,21 @@
+%% 04 — Base de conhecimento do chatbot
+flowchart TD
+  ev1(["classificacao.texto_extraido"]) --> cons["consumidor chatbot<br/>chatbot/consumidor.py"]
+  ev2(["revisao.decidida"]) --> cons
+  cons -->|"papel oficial"| tx["chatbot.indexar_extracao · fila geral"]
+  cons -->|"complementar"| ign["ignorado (Princípio 1)"]
+  cons -->|"aprovado ou ajustado"| td["chatbot.indexar_diagnostico · fila geral"]
+  cons -->|"descartado"| ign
+  cli["painel chatbot revetorizar"] --> tv["chatbot.vetorizar · fila geral"]
+
+  tx -->|"páginas do JSON da extração"| fat["Fatiador · config/chatbot.yaml<br/>alvo 320 · máx 480 · sobreposição 48<br/>cortes Art. · CAPÍTULO · Seção · §"]
+  td -->|"como_afeta + o_que_fazer<br/>com CPF/CNPJ e nomes mascarados"| fat
+  fat --> trecho[("chatbot.trecho<br/>tsv gerado · índice GIN<br/>gatilho: norma só de item oficial")]
+  trecho --> emb{"Embedder<br/>PAINEL_EMBED_ADAPTADOR"}
+  tv --> emb
+  emb -->|"fixo (dev/demo): hash de lexemas"| vetor[("chatbot.vetor<br/>vector(1024) · HNSW cosseno")]
+  emb -.->|"local: POST /v1/embeddings (pendente)"| vetor
+  emb -->|"nenhum: sem vetor"| semvetor["busca só textual"]
+  trecho --> visao[["chatbot.trecho_buscavel (0031)<br/>só oficial · só versão vigente<br/>diagnóstico aprovado e não substituído"]]
+  vetor --> busca["busca.py (ver 05)"]
+  visao --> busca

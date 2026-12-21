@@ -1,0 +1,13 @@
+%% 06 — Estado atual: ligado hoje × pendente
+flowchart LR
+  subgraph real["Banco painel_coleta (dev, coleta real de 01/12)"]
+    c1["Coleta: 552 itens"] -.->|"sem trabalhador"| c2["Extrações: 0"]
+    c2 -.-> c3["Trechos do chatbot: 0"]
+  end
+  subgraph demo["Banco painel_demo_8001 (demo, porta 8000)"]
+    d1["18 itens fictícios"] --> d2["17 trechos buscáveis"]
+    d2 --> d3["17 vetores fixo<br/>hash de lexemas"]
+    d3 --> d4["Chatbot: gerador extrativo"]
+  end
+  classDef parado stroke-dasharray: 5 5,stroke:#888,color:#555;
+  class c2,c3 parado

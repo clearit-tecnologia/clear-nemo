@@ -1,7 +1,7 @@
 """Prazos das ações em dias úteis (D006-03, D006-12). Funções puras; "hoje" é sempre a data de São Paulo.
 
 `situacao_prazo` classifica cada ação aberta para a tela e para a 009 (que é quem avisa):
-- `atrasada`: prazo já passou; `escalar`: atrasada há mais de 2 dias úteis (vai à outra administradora);
+- `atrasada`: prazo já passou; `escalar`: atrasada há mais de 5 dias úteis (vai à outra administradora);
 - `vence_hoje`; `lembrete_d3`: vence em até 3 dias corridos (lembrete D-3, RF36); `no_prazo`: o resto.
 Ação encerrada (concluída ou cancelada) não tem situação de prazo (None).
 Os dias úteis seguem `nucleo.calendario` (fins de semana e feriados nacionais).
@@ -45,7 +45,7 @@ def _campo(acao: Any, nome: str) -> Any:
 
 
 def situacao_prazo(
-    acao: Any, hoje: date, *, lembrete_dias: int = 3, escalar_apos_dias_uteis: int = 2
+    acao: Any, hoje: date, *, lembrete_dias: int = 3, escalar_apos_dias_uteis: int = 5
 ) -> Situacao | None:
     """`acao`: dict ou objeto com `prazo` (date) e `status`."""
     if _campo(acao, "status") not in ABERTOS:

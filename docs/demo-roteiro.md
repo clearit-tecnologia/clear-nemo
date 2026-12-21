@@ -131,7 +131,7 @@ Roteiro:
 - **Mostrar:**
   - A ordem pela regra (`ordem-v2`): atrasadas primeiro, depois as que vencem em até 2 dias, depois por faixa de prazo e menor esforço.
   - Ao lado, a **Sugestão da IA** sobre a ordem. Ela diverge num par: a regra põe "Revisar o cadastro de produtos" (esforço baixo, +10 dias) antes de "Testar a emissão em homologação" (esforço alto, +12 dias); a IA sugere o contrário. As duas aparecem lado a lado.
-  - Ação RN19 atrasada há 3 dias úteis (situação "escalar").
+  - Ação RN19 atrasada há 6 dias úteis (situação "escalar").
   - Ação RN16 (jurídico) da locação, a fazer.
   - Ação concluída da Zona Franca com **evidência** (PDF fictício). Abrir para mostrar o download.
   - Ação cancelada (cláusulas), com a justificativa visível.
@@ -144,7 +144,7 @@ Roteiro:
 | Individual | "Resolução CAS/Suframa nº 912/2026 ..." (Zona Franca sai sempre individual) |
 | Agrupado da reavaliação | "1 item elevado para relevância alta na reavaliação diária" |
 | Continuação | "Pré-diagnóstico pronto para revisão", ligado ao alerta original, sem texto da IA |
-| Lembrete | "Ação atrasada há 3 dias úteis: ..." |
+| Lembrete | "Ação atrasada há 6 dias úteis: ..." |
 | Operacionais (fictícios) | Falha de coleta e "Segurança: acesso bloqueado pela fonte" |
 | Resumos | Resumo diário e semanal, com o selo "Prévia: ainda não enviado" |
 

@@ -1,0 +1,51 @@
+%% 01 — Visão geral: componentes e implantação
+flowchart LR
+  usuarias["Usuárias<br/>fiscal, administradora, leitura"]
+
+  subgraph vm["VM fiscal-prod-01 · 10.11.67.100"]
+    subgraph webp["Processo web · painel web executar · uvicorn 1 worker (fora do compose)"]
+      react["React (SPA) em /app<br/>build Vite em estatico/app"]
+      api["FastAPI /api/*<br/>+ telas Jinja2 legadas"]
+      chatsvc["ServicoChat<br/>fila em memória + thread geradora"]
+    end
+    subgraph comp["compose.yaml (mesma imagem, ENTRYPOINT painel)"]
+      migrar["migrar + semear<br/>execução única"]
+      coletor["coletor<br/>agendador, tique 30 s"]
+      trabalhador["trabalhador<br/>consumidor + filas geral e ia"]
+      vigia["vigia<br/>passada a cada 300 s"]
+      despachante["despachante<br/>motor, agenda, entregador"]
+    end
+    db[("PostgreSQL 16 + pgvector<br/>nucleo, coleta, classificacao, relevancia,<br/>diagnostico, revisao, alertas, chatbot")]
+    originais[("Originais por SHA-256<br/>/dados/originais")]
+    eml["Arquivo .eml<br/>volume avisos · só dev/demo"]
+  end
+
+  fontes["Fontes públicas<br/>gov.br, NF-e, Suframa, Sefaz-AM,<br/>RSS, Câmara, Senado"]
+  gateway["Gateway LiteLLM · GX10/DGX<br/>https://10.11.66.250/v1 · kaike-qwen3-8b<br/>(pendente: CA e chave)"]
+  llmlote["Servidor LLM do lote<br/>PAINEL_LLM_* · sem uso hoje<br/>(pendente)"]
+  embed["Serviço de embeddings<br/>PAINEL_EMBED_ADAPTADOR=local<br/>Qwen3-Embedding-0.6B (pendente)"]
+  m365["Teams e e-mail (Graph)<br/>(pendente, fase 2)"]
+
+  usuarias -->|"HTTP :8000"| react
+  react -->|"fetch JSON e SSE"| api
+  api --> chatsvc
+  api -->|"SQL"| db
+  chatsvc -->|"SQL"| db
+  chatsvc -.->|"PAINEL_CHAT_LLM_* · HTTPS"| gateway
+  chatsvc -.->|"PAINEL_EMBED_*"| embed
+
+  migrar -->|"migracoes/*.sql + semente"| db
+  coletor -->|"HTTPS · robots · UA"| fontes
+  coletor --> db
+  coletor --> originais
+  trabalhador --> db
+  trabalhador --> originais
+  trabalhador -.->|"PAINEL_LLM_*"| llmlote
+  trabalhador -.->|"PAINEL_EMBED_*"| embed
+  vigia -->|"batimentos, 24 h, filas"| db
+  despachante -->|"caixa_entrada"| db
+  despachante -->|"canal arquivo"| eml
+  despachante -.-> m365
+
+  classDef pendente stroke-dasharray: 5 5,stroke:#888,color:#555;
+  class gateway,llmlote,embed,m365 pendente

@@ -79,7 +79,8 @@ def test_esforco_desconhecido_falha_alto():
         (date(2026, 12, 4), "a_fazer", "lembrete_d3"),
         (date(2026, 12, 1), "em_andamento", "vence_hoje"),
         (date(2026, 11, 27), "a_fazer", "atrasada"),  # sexta → 2 dias úteis (seg, ter)
-        (date(2026, 11, 26), "a_fazer", "escalar"),  # quinta → 3 dias úteis
+        (date(2026, 11, 24), "a_fazer", "atrasada"),  # terça → exatamente 5 dias úteis
+        (date(2026, 11, 23), "a_fazer", "escalar"),  # segunda → 6 dias úteis
         (date(2026, 11, 1), "concluida", None),
     ],
 )
@@ -89,6 +90,7 @@ def test_situacao_prazo(prazo, status, esperado):
 
 def test_dias_uteis_e_feriado():
     assert prazos.dias_uteis_entre(date(2026, 11, 26), HOJE) == 3
+    assert prazos.dias_uteis_entre(date(2026, 11, 19), date(2026, 11, 23)) == 1  # 20/11 é feriado
     assert prazos.somar_dias_uteis(HOJE, -3) == date(2026, 11, 26)
     assert prazos.somar_dias_uteis(date(2026, 12, 24), 1) == date(2026, 12, 28)  # Natal no meio
 

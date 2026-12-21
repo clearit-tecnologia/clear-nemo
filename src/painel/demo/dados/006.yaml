@@ -58,7 +58,7 @@ acoes:
   - ref: rn19_atrasada
     item: "06-nt-2025-002-v140"
     origem: regra_rn19
-    prazo_dias_uteis: -3
+    prazo_dias_uteis: -6
     esforco: medio
     status: em_andamento
   - ref: e_baixo

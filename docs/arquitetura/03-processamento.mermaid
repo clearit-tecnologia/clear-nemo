@@ -1,0 +1,43 @@
+%% 03 — Processamento: do item coletado à relevância e ao diagnóstico
+flowchart TD
+  outbox[("nucleo.evento · outbox")] --> cons["Laço consumidor · 30 s<br/>registro em nucleo.evento_consumo"]
+  cons --> ccla["consumidor classificacao"]
+  cons --> crel["consumidor relevancia"]
+  cons --> cchat["consumidor chatbot<br/>ver 04-base-do-chatbot"]
+
+  ccla -->|"coleta.documento_nova_versao<br/>coleta.capitulo_alterado"| extrair["classificacao.extrair · geral<br/>PDF (camada de texto, OCR Tesseract),<br/>XML INLABS, HTML, texto"]
+  ccla -->|"coleta.item_criado sem documento<br/>coleta.tabela_nova_versao"| regras
+  ccla -->|"coleta.tabela_nova_versao<br/>com versão anterior"| dtab["classificacao.diff_tabela · geral"]
+
+  extrair -->|"sucesso"| ev_txt(["classificacao.texto_extraido"])
+  extrair -->|"falha"| ev_exf(["classificacao.extracao_falhou"])
+  extrair --> regras["classificacao.classificar_regras · geral<br/>config/classificacao.yaml + Perfil Fiscal"]
+  regras -->|"faltou atributo e item oficial"| cllm["classificacao.classificar_llm · ia<br/>LLM opcional · trecho literal exigido"]
+  regras -->|"regras bastaram"| ev_cc(["classificacao.concluida"])
+  cllm --> ev_cc
+  cllm -->|"esgotou tentativas"| ev_cp(["classificacao.pendente"])
+  regras -->|"NT de fonte do escopo"| dnt["classificacao.diff_nt · geral"]
+  cllm -->|"NT de fonte do escopo"| dnt
+  dnt --> ev_dnt(["classificacao.diff_nt_gerado<br/>ou diff_nt_falhou"])
+  dtab --> ev_dtab(["classificacao.diff_tabela_gerado"])
+  ev_txt -.-> cchat
+
+  ev_cc --> crel
+  ev_dnt --> crel
+  ev_dtab --> crel
+  crel --> avaliar["relevancia.avaliar · geral<br/>camada 1: regras, trilha Zona Franca, prazos"]
+  avaliar -->|"camada 1 decidiu ou reaproveita camada 2"| ev_ra(["relevancia.avaliada"])
+  avaliar -->|"camada 1 não decidiu"| cam2["relevancia.camada2 · ia<br/>LLM com resumo agregado"]
+  cam2 --> ev_ra
+  cam2 -->|"esgotou tentativas"| ev_rp(["relevancia.pendente"])
+
+  ev_ra -.->|"sem disparo automático"| diag["diagnostico.gerar · ia<br/>(pendente: hoje só a semente da demo)"]
+  diag -.-> ev_dg(["diagnostico.gerado"])
+  ev_dg -.-> revisao["Revisão 006 na web<br/>aprovar, ajustar, descartar"]
+  revisao --> ev_rd(["revisao.decidida"])
+  ev_rd -.-> cchat
+
+  outbox --> motor["despachante · motor de alertas 009<br/>consome todos os eventos<br/>(PAINEL_ALERTAS_ATIVO, padrão false)"]
+
+  classDef pendente stroke-dasharray: 5 5,stroke:#888,color:#555;
+  class diag,ev_dg pendente

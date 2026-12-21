@@ -1,0 +1,56 @@
+%% 04 — Base de conhecimento do chatbot
+erDiagram
+  COLETA_ITEM ||--o{ CLASSIFICACAO_EXTRACAO : "tem"
+  COLETA_DOCUMENTO_VERSAO ||--o{ CLASSIFICACAO_EXTRACAO : "texto de"
+  CLASSIFICACAO_EXTRACAO ||--o{ CHATBOT_TRECHO : "fatiada em"
+  DIAGNOSTICO_VERSAO ||--o{ CHATBOT_TRECHO : "fatiada em"
+  REVISAO_DECISAO }o--|| DIAGNOSTICO_VERSAO : "versao_decidida_id"
+  COLETA_ITEM ||--o{ CHATBOT_TRECHO : "item_id"
+  CHATBOT_TRECHO ||--o{ CHATBOT_VETOR : "embedding"
+  CHATBOT_GERACAO ||--o{ CHATBOT_VETOR : "geracao_id"
+
+  COLETA_ITEM {
+    uuid id PK
+    text papel "oficial ou complementar"
+    text chave_canonica
+  }
+  CLASSIFICACAO_EXTRACAO {
+    bigint id PK
+    uuid item_id FK
+    bigint documento_versao_id FK
+    text resultado "sucesso ou falha"
+    text texto_sha256 "JSON das paginas"
+  }
+  CHATBOT_TRECHO {
+    bigint id PK
+    text origem "norma ou diagnostico"
+    uuid item_id FK
+    bigint extracao_id FK
+    uuid diagnostico_versao_id FK
+    int ordem
+    text texto
+    int fatiador_versao
+    tsvector tsv "GIN"
+  }
+  CHATBOT_GERACAO {
+    bigint id PK
+    text modelo_embedding
+    text modelo_sha256
+    int dimensao "sempre 1024"
+    int fatiador_versao
+  }
+  CHATBOT_VETOR {
+    bigint trecho_id PK
+    bigint geracao_id PK
+    vector embedding "1024, HNSW cosseno"
+  }
+  DIAGNOSTICO_VERSAO {
+    uuid id PK
+    uuid diagnostico_id FK
+    jsonb conteudo
+  }
+  REVISAO_DECISAO {
+    uuid diagnostico_id FK
+    uuid versao_decidida_id FK
+    text decisao "aprovado, ajustado, descartado"
+  }

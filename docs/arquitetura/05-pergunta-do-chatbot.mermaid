@@ -1,0 +1,82 @@
+sequenceDiagram
+%% 05 — Uma pergunta ao chatbot (sequência)
+  autonumber
+  participant R as React /app/chat
+  participant W as API /api/chat (web)
+  participant P as chatbot/privacidade.py
+  participant A as Atendimento (fila em memória)
+  participant G as Thread geradora (resposta.processar)
+  participant B as chatbot/busca.py
+  participant DB as PostgreSQL
+  participant IA as ServicoIA + adaptador
+
+  R->>W: POST /api/chat/perguntas/fluxo (pergunta, CSRF)
+  W->>W: exige USAR_CHATBOT
+  W->>A: em_andamento(pessoa)?
+  alt já tem pergunta em andamento
+    W->>DB: grava recusada_em_andamento (só marcador, sem texto)
+    W-->>R: 429 pergunta_em_andamento
+  end
+  W->>W: valida tamanho (até 1000 caracteres, senão 422)
+  W->>P: catalogo + mascarar_pergunta
+  P->>DB: clientes públicos e fornecedores (consulta local)
+  P-->>W: texto mascarado [CNPJ] [CPF] [fornecedor] ...
+  W->>A: admitir(bilhete)
+  alt fila cheia (5 aguardando)
+    W->>DB: grava recusada_fila_cheia
+    W-->>R: 429 fila_cheia
+  end
+  W-->>R: SSE recebida (pergunta já mascarada)
+  A-->>R: SSE fila (posição, 0 = em geração)
+  A->>G: despacha (1 geração por vez)
+  G->>G: intencao.reconhecer: SVRS? cálculo?
+  opt pergunta sobre CST ou cClassTrib
+    G->>G: resultado tabela_svrs, link do portal, sem busca e sem IA
+  end
+  G->>B: buscar(texto mascarado)
+  B->>DB: lexemas via chatbot.painel_pt sem acento, tira ignorar_lexemas
+  B->>DB: candidatos em trecho_buscavel via tsv (GIN), cobertura mínima 0,5, até 30
+  B->>DB: cosseno na geração ativa (chatbot.vetor) só desses candidatos
+  B->>B: ordena por RRF k=60, máx 2 por documento, k_prompt 4
+  B-->>G: até 4 trechos
+  G-->>R: SSE documentos (citações)
+  alt nenhum trecho recuperado
+    G->>G: sem_base_limiar, IA não é chamada
+  else há trechos
+    G->>G: mascara nomes nos trechos de norma, prompt v2 com trecho n e nonce
+    G->>IA: executar_stream("chat_resposta")
+    Note over IA: Demo: gerador extrativo (fixo), frases copiadas dos trechos.<br/>Produção: gateway LiteLLM PAINEL_CHAT_LLM_* (pendente).
+    G-->>R: SSE gerando
+    loop cada frase completa do JSON em streaming
+      IA-->>G: pedaço
+      G->>G: validar_frase: citação em 1..k, sem R$, números presentes
+      G-->>R: SSE frase (já validada)
+    end
+    G->>G: validação da resposta completa
+    opt inválida depois de frases mostradas
+      G-->>R: SSE substituir (sem_base_modelo ou substituida_calculo)
+    end
+  end
+  IA->>DB: nucleo.ia_chamada
+  G->>DB: chatbot.pergunta + resposta + recuperado
+  G-->>R: SSE fim (resultado, resposta, pergunta_id)
+
+  alt cancelamento
+    R->>W: POST /api/chat/perguntas/{id}/cancelar (ou fecha a conexão = desconexao)
+    W->>A: cancelar(id, pessoa, por)
+    alt ainda na fila
+      A->>DB: grava cancelada, fase fila
+      A-->>R: SSE cancelada
+    else em busca ou geração
+      A->>G: Controle.cancelar fecha a conexão com o LLM
+      G->>DB: grava cancelada, fase busca ou geracao (sem o texto parcial)
+      G-->>R: SSE cancelada
+    else resposta já pronta
+      W-->>R: 409 ja_terminou
+    end
+  else erro
+    IA-->>G: indisponível, timeout, 429 ocupado ou HTTP de erro
+    G->>DB: grava resultado erro
+    G-->>R: SSE erro (ia_indisponivel ou ia_timeout)
+    Note over G,DB: Exceção interna: a pergunta é gravada como erro e o SSE erro sai com codigo interno.
+  end

@@ -128,7 +128,7 @@ Legenda: ✅ correto · ⚠️ parcialmente correto · ❌ aponta para outro req
 | 006 | RF32 | Ações a partir do aprovado | Idem | ✅ | RF32 |
 | 006 | RF36 | Lembrete D-3 | Plano de ação + lembretes D-3 | ✅ | RF36 |
 | 006 | RN15 | Nada vira ação sem aprovação | Alerta à diretoria e ações só após aprovação | ⚠️ | RN15 — falta a parte "alerta à diretoria" |
-| 006 | RN23 | Responsável único | Responsável único + **escalonamento após 2 dias úteis** | ⚠️ | RN23 — falta escalonamento |
+| 006 | RN23 | Responsável único | Responsável único + escalonamento após **2 dias úteis** | ⚠️ | Decisão do MVP: aviso após mais de 5 dias úteis completos; ver §5 e D006-03. O prazo diverge do requisito oficial e deve permanecer identificado como desvio de escopo |
 | 006 | RN24 | Conclusão com evidência | Idem | ✅ | RN24 |
 | 007 | RF33 | Chatbot RAG | Pareceres validados alimentam os próximos pareceres | ❌ | **Chatbot não existe no documento** |
 | 008 | — | IDs locais DSH-xx | Seção 9 + RNF04, RNF23, RNF24 | — | Usar seção 9, RNF04, RNF23, RNF24 |
@@ -234,8 +234,8 @@ cedo. A escolha é do produto e do fiscal.
 | D005-02 | Parcial: o documento prevê "API corporativa com retenção zero" (RNF11); falta confirmar o contrato |
 | D005-04 | Confiança < 0,6 → revisão humana obrigatória (RN14) |
 | D005-06 | Parcial: contorno com aditivo ou revisão de preço público vai obrigatoriamente ao jurídico (RN16); não diz quem é o jurídico |
-| D006-01 | Sim: ações têm responsável de fiscal, comercial, jurídico ou TI (seção 7); alerta alto vai ao responsável da área (RN21) |
-| D006-03 | Ação vencida é escalada ao gestor da área após 2 dias úteis (RN23) |
+| D006-01 | Oficialmente, ações têm responsável de fiscal, comercial, jurídico ou TI (seção 7); decisão do MVP restringe a alocação a Bianca ou Katiane, uma das administradoras do Fiscal |
+| D006-03 | Oficialmente, RN23 prevê escalonamento após 2 dias úteis; decisão do MVP implementa aviso após mais de 5 dias úteis completos, sem contar fins de semana e feriados, na caixa de entrada da aplicação. E-mail fica para fase posterior; sem responsável ativo, o aviso vai para ambas com "Alguém precisa pegar essa atividade". O prazo de 5 dias permanece como desvio do requisito oficial |
 | D009-03 | Parcial: alerta à diretoria só após aprovação (RN15); alerta ao fiscal pode sair antes do parecer |
 | D009-05 | 15 minutos (RF34) |
 | D010-02 | Parcial: o documento prevê 6 perfis, incluindo auditor só leitura (RNF07) |
