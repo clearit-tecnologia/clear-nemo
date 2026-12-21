@@ -99,7 +99,10 @@
       "pendencias_efeito": [],
       "ato_oficial": null,
       "ato_oficial_item_id": null,
-      "congresso": null
+      "congresso": null,
+      "manchete": "CGIBS cria apuração assistida do IBS; ajuste vai até o dia 20 do mês seguinte",
+      "impacto": "Muda a rotina de apuração da ClearIT: a apuração proposta precisa ser confirmada ou ajustada até o dia 20 do mês seguinte.",
+      "manchete_origem": "IA"
     },
     {
       "item_id": "e643200d-f4c0-57cb-912c-c5658f8b7780",
@@ -136,7 +139,10 @@
       "pendencias_efeito": [],
       "ato_oficial": null,
       "ato_oficial_item_id": null,
-      "congresso": null
+      "congresso": null,
+      "manchete": null,
+      "impacto": null,
+      "manchete_origem": null
     },
     {
       "item_id": "f62b1df4-e647-5230-9593-bfdaa7d2dbfb",
@@ -182,7 +188,10 @@
       "pendencias_efeito": [],
       "ato_oficial": null,
       "ato_oficial_item_id": null,
-      "congresso": null
+      "congresso": null,
+      "manchete": null,
+      "impacto": null,
+      "manchete_origem": null
     },
     {
       "item_id": "7654ec9a-d65b-5fbe-a229-98f783d850ae",
@@ -227,7 +236,10 @@
       "pendencias_efeito": [],
       "ato_oficial": null,
       "ato_oficial_item_id": null,
-      "congresso": null
+      "congresso": null,
+      "manchete": null,
+      "impacto": null,
+      "manchete_origem": null
     },
     {
       "item_id": "f086e66b-16eb-5206-b07e-d9909af844f7",
@@ -273,7 +285,10 @@
       "pendencias_efeito": [],
       "ato_oficial": null,
       "ato_oficial_item_id": null,
-      "congresso": null
+      "congresso": null,
+      "manchete": null,
+      "impacto": null,
+      "manchete_origem": null
     },
     {
       "item_id": "54fdfd26-4256-5895-8d6c-a42afde81748",
@@ -317,7 +332,10 @@
       "pendencias_efeito": [],
       "ato_oficial": null,
       "ato_oficial_item_id": null,
-      "congresso": null
+      "congresso": null,
+      "manchete": null,
+      "impacto": null,
+      "manchete_origem": null
     },
     {
       "item_id": "253623de-fbdf-5282-a6d2-281bd147096c",
@@ -356,7 +374,10 @@
       "pendencias_efeito": [],
       "ato_oficial": null,
       "ato_oficial_item_id": null,
-      "congresso": null
+      "congresso": null,
+      "manchete": null,
+      "impacto": null,
+      "manchete_origem": null
     },
     {
       "item_id": "9061eb8f-9f58-5388-9d37-1fd3aa63fee0",
@@ -391,7 +412,10 @@
       "pendencias_efeito": [],
       "ato_oficial": null,
       "ato_oficial_item_id": null,
-      "congresso": null
+      "congresso": null,
+      "manchete": null,
+      "impacto": null,
+      "manchete_origem": null
     },
     {
       "item_id": "80e356ec-6a5e-5dfd-a6da-2612e04ed586",
@@ -427,7 +451,10 @@
       "pendencias_efeito": [],
       "ato_oficial": null,
       "ato_oficial_item_id": null,
-      "congresso": null
+      "congresso": null,
+      "manchete": null,
+      "impacto": null,
+      "manchete_origem": null
     }
   ],
   "baixa": [
@@ -466,7 +493,10 @@
       "pendencias_efeito": [],
       "ato_oficial": null,
       "ato_oficial_item_id": null,
-      "congresso": null
+      "congresso": null,
+      "manchete": null,
+      "impacto": null,
+      "manchete_origem": null
     },
     {
       "item_id": "83bbbf16-86d5-58c1-8955-8dd92d68a543",
@@ -504,7 +534,10 @@
       "pendencias_efeito": [],
       "ato_oficial": null,
       "ato_oficial_item_id": null,
-      "congresso": null
+      "congresso": null,
+      "manchete": null,
+      "impacto": null,
+      "manchete_origem": null
     },
     {
       "item_id": "6673b6d2-49d1-5945-b8f3-364c0c90d52f",
@@ -538,7 +571,10 @@
       "pendencias_efeito": [],
       "ato_oficial": null,
       "ato_oficial_item_id": null,
-      "congresso": null
+      "congresso": null,
+      "manchete": null,
+      "impacto": null,
+      "manchete_origem": null
     }
   ],
   "contagens": {

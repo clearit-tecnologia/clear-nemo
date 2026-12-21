@@ -60,6 +60,8 @@ class ConfigRelevancia(_Modelo):
     termos_reforma_sensiveis_a_caixa: list[str] = []
     termos_zf_condicionais: list[str] = []
     termos_zf_territoriais: list[str] = Field(min_length=1)
+    termos_institucionais_trilha: list[str] = []  # PRESUMIDO(fis-d004-trilha-com-termo)
+    fontes_lei_da_reforma: list[str] = []
     tema_principal_caracteres: int = Field(ge=100)
     camada2_caracteres_texto: int = Field(ge=100)
     limites_dias: LimitesDias
@@ -90,6 +92,10 @@ class ConfigRelevancia(_Modelo):
     @cached_property
     def t_zf_territoriais(self) -> Termos:
         return Termos(self.termos_zf_territoriais)
+
+    @cached_property
+    def t_institucionais_trilha(self) -> Termos:
+        return Termos(self.termos_institucionais_trilha)
 
     def presumidos_da_faixa(self, dias: int | None) -> tuple[str, ...]:
         """Selo "Presumido" quando a regra presumida da D004-12 decide a faixa do item (91 a 365 dias)."""

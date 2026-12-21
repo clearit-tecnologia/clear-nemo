@@ -1,0 +1,130 @@
+{
+  "$defs": {
+    "AlteracaoIA": {
+      "additionalProperties": false,
+      "properties": {
+        "tipo": {
+          "enum": [
+            "aliquota",
+            "base",
+            "credito",
+            "leiaute",
+            "prazo"
+          ],
+          "title": "Tipo",
+          "type": "string"
+        },
+        "trecho": {
+          "maxLength": 300,
+          "title": "Trecho",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tipo",
+        "trecho"
+      ],
+      "title": "AlteracaoIA",
+      "type": "object"
+    },
+    "TemaRelevanciaIA": {
+      "additionalProperties": false,
+      "properties": {
+        "codigo": {
+          "maxLength": 60,
+          "title": "Codigo",
+          "type": "string"
+        },
+        "trecho": {
+          "maxLength": 300,
+          "title": "Trecho",
+          "type": "string"
+        }
+      },
+      "required": [
+        "codigo",
+        "trecho"
+      ],
+      "title": "TemaRelevanciaIA",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "alteracoes": {
+      "items": {
+        "$ref": "#/$defs/AlteracaoIA"
+      },
+      "title": "Alteracoes",
+      "type": "array"
+    },
+    "impacto": {
+      "anyOf": [
+        {
+          "maxLength": 400,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Impacto"
+    },
+    "justificativa": {
+      "maxLength": 600,
+      "minLength": 10,
+      "title": "Justificativa",
+      "type": "string"
+    },
+    "manchete": {
+      "anyOf": [
+        {
+          "maxLength": 160,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Manchete"
+    },
+    "relevancia": {
+      "enum": [
+        "alta",
+        "media",
+        "baixa",
+        "nao_se_aplica"
+      ],
+      "title": "Relevancia",
+      "type": "string"
+    },
+    "temas": {
+      "items": {
+        "$ref": "#/$defs/TemaRelevanciaIA"
+      },
+      "title": "Temas",
+      "type": "array"
+    },
+    "trechos": {
+      "items": {
+        "maxLength": 300,
+        "type": "string"
+      },
+      "maxItems": 4,
+      "minItems": 1,
+      "title": "Trechos",
+      "type": "array"
+    }
+  },
+  "required": [
+    "trechos",
+    "justificativa",
+    "relevancia",
+    "manchete",
+    "impacto",
+    "temas",
+    "alteracoes"
+  ],
+  "title": "SaidaRelevanciaV2",
+  "type": "object"
+}

@@ -13,14 +13,31 @@ tarefas:
     prioridade: 40
     complementares_llm: false  # D002-13: manchetes e proposições nunca vão ao LLM (regra destacada na spec)
   relevancia_camada2:          # plano 004 §7.6; D004-15: notícia só com título e resumo, ato com o início do texto
-    prompt: {nome: relevancia, versao: 1}
-    schema: {nome: relevancia, versao: 1}
+    # v2 + schema v2 (20/12/2026): na homologação a v1 marcou `baixa`, com justificativa genérica ("Trata de CBS"),
+    # notícias de adiamento do pagamento de CBS/IBS na importação e de alíquota da CBS aprovada. Agora: prazo,
+    # vigência, alíquota, recolhimento/apuração, obrigações acessórias e regras dos temas do Perfil contam como
+    # alta/média; evento, entrevista, institucional e impacto macro, baixa; a justificativa diz o fato concreto.
+    # O schema v2 cita os trechos e escreve a justificativa antes do nível e traz `manchete` e `impacto` do feed.
+    # PRESUMIDO(fis-d004-prompt-relevancia-v2): critérios de nível aguardam validação do fiscal.
+    # PRESUMIDO(fis-d004-manchete-ia): manchete (até 110 caracteres) e impacto pela IA, com números conferidos por
+    # código contra o título e os trechos citados.
+    prompt: {nome: relevancia, versao: 2}
+    schema: {nome: relevancia, versao: 2}
     max_tokens_entrada: 2500
     max_tokens_saida: 2500
     timeout_s: 180
     max_tentativas: 3
     prioridade: 30               # oficiais; linha de base sobe para 90 pela regra geral da fila
     prioridade_complementar: 35
+  relevancia_manchete:         # 20/12/2026: manchete e impacto dos itens que a camada 1 decide sozinha (alta/média)
+    # Só resume: nunca muda a relevância decidida por regra. PRESUMIDO(fis-d004-manchete-ia).
+    prompt: {nome: relevancia_manchete, versao: 1}
+    schema: {nome: relevancia_manchete, versao: 1}
+    max_tokens_entrada: 2000
+    max_tokens_saida: 1000
+    timeout_s: 120
+    max_tentativas: 2
+    prioridade: 70               # depois da camada 2 (30/35) e da Sugestão (60); linha de base sobe para 90
   relevancia_sugestao:         # D004-13: Sugestão da IA, só recomendação (nunca muda relevância nem ordem)
     prompt: {nome: relevancia_sugestao, versao: 1}
     schema: {nome: relevancia_sugestao, versao: 1}

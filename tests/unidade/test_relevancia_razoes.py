@@ -9,7 +9,7 @@ import pytest
 from painel.dashboard.modelos import LinhaPrioridade
 from painel.dashboard.servico import completar_razoes
 from painel.relevancia import razoes as r
-from painel.relevancia.consultas import ItemFeed, fonte_curta
+from painel.relevancia.consultas import ItemFeed, fonte_curta, texto_do_motivo
 from painel.revisao.consultas import razoes_fila
 
 HOJE = date(2026, 12, 1)
@@ -26,6 +26,11 @@ def _m(codigo, **kw):
         (_m("trilha_zona_franca", termo="Áreas de Livre Comércio"), "Trilha Zona Franca: cita Áreas de Livre Comércio"),
         (_m("trilha_zona_franca", detalhe="fonte:suframa-resolucoes-cas"), "Trilha Zona Franca: fonte da trilha"),
         (_m("trilha_zona_franca"), "Trilha Zona Franca"),
+        (
+            _m("trilha_zona_franca", detalhe="fonte:sefaz-am-noticias", termo="IBS"),
+            "Trilha Zona Franca: fonte da trilha (cita IBS)",
+        ),  # D004-18: fonte da trilha com termo
+        (_m("lei_da_reforma", detalhe="fonte:planalto-lc214"), "Lei da reforma (linha de base)"),
         (_m("reforco_zona_franca", termo="crédito presumido"), "Cita crédito presumido, termo da Zona Franca"),
         (_m("vigencia_proxima", data=DATA), "Vigência em 18 dias (19/12/2026)"),
         (_m("alteracao_vigencia_90d", data=DATA), "Alteração estrutural · vigência em 18 dias (19/12/2026)"),
@@ -187,3 +192,18 @@ def test_razoes_da_fila_de_revisao():
     ]
     assert razoes_fila({"destaque_contrato": True}, HOJE) == ["Cita contrato ou licitação"]
     assert razoes_fila({"vigencia_pendente": True}, HOJE) == ["Vigência ainda não identificada"]
+
+
+def test_lei_da_reforma_nao_vira_trilha_zona_franca():
+    """LC 214 compilada: a fonte é da trilha no catálogo (marca), mas a razão é ser a lei (20/12/2026)."""
+    saida = r.montar_razoes(
+        [_m("lei_da_reforma", detalhe="fonte:planalto-lc214")],
+        motivo_principal="lei_da_reforma",
+        marcas=["trilha_zona_franca"],
+    )
+    assert saida == ["Lei da reforma (linha de base)"]
+    assert texto_do_motivo("lei_da_reforma", "fonte:planalto-lc214") == "Lei da reforma (linha de base)"
+    assert r.montar_razoes([_m("camada2")], marcas=["trilha_zona_franca"], tributos=["CBS"]) == [
+        "Trata de CBS",
+        "Trilha Zona Franca",
+    ]

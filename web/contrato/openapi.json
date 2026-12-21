@@ -4874,9 +4874,46 @@
             ],
             "title": "Fonte Orgao"
           },
+          "impacto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "1 ou 2 frases da IA sobre o que muda para a ClearIT (mesmo rótulo da manchete)",
+            "title": "Impacto"
+          },
           "item_id": {
             "title": "Item Id",
             "type": "string"
+          },
+          "manchete": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Manchete do item (até 110 caracteres) escrita pela IA; números conferidos com o título e os trechos citados. Exibir com o rótulo \"Resumo gerado pela IA\"",
+            "title": "Manchete"
+          },
+          "manchete_origem": {
+            "anyOf": [
+              {
+                "const": "IA",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Sempre \"IA\" quando há manchete ou impacto; null quando não há",
+            "title": "Manchete Origem"
           },
           "marcas": {
             "items": {

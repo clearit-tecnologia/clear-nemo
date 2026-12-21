@@ -350,6 +350,24 @@ def _cmd_relevancia_reavaliar(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_relevancia_manchetes(args: argparse.Namespace) -> int:
+    """Enfileira manchete e impacto pela IA (fila `ia`) para itens `alta`/`media` sem manchete da classificação
+    vigente. Não muda relevância; o trabalhador processa a fila (PRESUMIDO(fis-d004-manchete-ia))."""
+    from painel.nucleo import banco, tempo
+    from painel.nucleo.ia.configuracao import carregar_tarefas
+    from painel.relevancia import consumidor
+    from painel.relevancia import manchete as rmanchete
+
+    agora = tempo.RelogioSistema().agora()
+    cfg_ia = carregar_tarefas().tarefa(rmanchete.TAREFA)
+    with banco.conectar(_url_banco()) as con, con.transaction():
+        n = consumidor.enfileirar_manchetes_pendentes(
+            con, agora=agora, cfg_ia=cfg_ia, limite=args.limite, chave_extra=f":{agora:%Y%m%dT%H%M%S}"
+        )
+    print(f"{n} trabalho(s) de manchete enfileirado(s) na fila `ia`.")
+    return 0
+
+
 def _cmd_demo_semear(args: argparse.Namespace) -> int:
     from painel import demo
     from painel.nucleo import banco, tempo
@@ -1195,6 +1213,9 @@ def construir_parser() -> argparse.ArgumentParser:
     rea = rel.add_parser("reavaliar", help="reavaliação diária das regras de prazo (só regras, idempotente)")
     rea.add_argument("--dia", help="aaaa-mm-dd (padrão: hoje em São Paulo)")
     rea.set_defaults(func=_cmd_relevancia_reavaliar)
+    man = rel.add_parser("manchetes", help="enfileira manchete e impacto pela IA dos itens alta/média sem manchete")
+    man.add_argument("--limite", type=int, help="no máximo N itens (padrão: todos)")
+    man.set_defaults(func=_cmd_relevancia_manchetes)
 
     ia = sub.add_parser("ia", help="servidor de IA").add_subparsers(dest="acao", required=True)
     ia.add_parser("verificar", help="saúde da IA do chatbot (modelo e embeddings); saída 1 se falhar").set_defaults(

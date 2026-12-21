@@ -2728,8 +2728,23 @@ export interface components {
             fonte_nome: string | null;
             /** Fonte Orgao */
             fonte_orgao: string | null;
+            /**
+             * Impacto
+             * @description 1 ou 2 frases da IA sobre o que muda para a ClearIT (mesmo rótulo da manchete)
+             */
+            impacto?: string | null;
             /** Item Id */
             item_id: string;
+            /**
+             * Manchete
+             * @description Manchete do item (até 110 caracteres) escrita pela IA; números conferidos com o título e os trechos citados. Exibir com o rótulo "Resumo gerado pela IA"
+             */
+            manchete?: string | null;
+            /**
+             * Manchete Origem
+             * @description Sempre "IA" quando há manchete ou impacto; null quando não há
+             */
+            manchete_origem?: "IA" | null;
             /** Marcas */
             marcas: string[];
             /** Motivo Codigo */

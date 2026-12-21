@@ -150,6 +150,17 @@ class ItemFeed(Modelo):
     )
     ato_oficial_item_id: str | None
     congresso: Congresso | None
+    manchete: str | None = Field(
+        default=None,
+        description="Manchete do item (até 110 caracteres) escrita pela IA; números conferidos com o título e os "
+        'trechos citados. Exibir com o rótulo "Resumo gerado pela IA"',
+    )
+    impacto: str | None = Field(
+        default=None, description="1 ou 2 frases da IA sobre o que muda para a ClearIT (mesmo rótulo da manchete)"
+    )
+    manchete_origem: Literal["IA"] | None = Field(
+        default=None, description='Sempre "IA" quando há manchete ou impacto; null quando não há'
+    )
 
 
 class Paginacao(Modelo):

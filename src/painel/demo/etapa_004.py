@@ -281,10 +281,13 @@ def _gravar_classificacao(ctx: ContextoSemente, it: ItemResolvido, papel: str, p
     )
 
 
-def _com_resposta(servico, ambiente: str, resposta: BaseModel) -> None:
+def _com_resposta(servico, ambiente: str, resposta: BaseModel, extra: dict[str, Any] | None = None) -> None:
+    import json
+
     from painel.nucleo.ia.adaptadores.fixo import AdaptadorFixo
 
-    servico.adaptador = AdaptadorFixo(ambiente=ambiente, respostas=[resposta.model_dump_json()])
+    bruto = json.dumps(resposta.model_dump(mode="json") | (extra or {}), ensure_ascii=False)
+    servico.adaptador = AdaptadorFixo(ambiente=ambiente, respostas=[bruto])
 
 
 def _avaliar(ctx: ContextoSemente, it: ItemResolvido, servico, perfil, cfg, resumo: str) -> None:
@@ -304,7 +307,9 @@ def _avaliar(ctx: ContextoSemente, it: ItemResolvido, servico, perfil, cfg, resu
     else:
         if it.y.camada2 is None:
             raise SementeDemoRecusada(f"item {it.y.id}: o item foi à camada 2, mas o YAML não traz `camada2`")
-        _com_resposta(servico, ctx.ambiente, it.y.camada2)
+        # O YAML traz a resposta no schema v1; com o v2 configurado (20/12/2026), a demo vai sem manchete (null).
+        extra = None if camada2.modelo_da_tarefa(servico) is SaidaRelevancia else {"manchete": None, "impacto": None}
+        _com_resposta(servico, ctx.ambiente, it.y.camada2, extra)
         r2 = camada2.executar(servico, e.para_camada2(r1.reforcos), perfil, cfg, resumo_referencia=resumo)
         base = avaliacao.base_camada2(e, r2, r1.reforcos, cfg)
     nova, _ = avaliacao.montar(

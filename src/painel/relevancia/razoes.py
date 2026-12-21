@@ -15,6 +15,7 @@ from typing import Any
 MAX_RAZOES = 3
 MAX_TRECHOS = 2
 MOTIVOS_DE_PRAZO = ("vigencia_proxima", "alteracao_vigencia_90d", "vigencia_365d")
+FRASE_LEI_DA_REFORMA = "Lei da reforma (linha de base)"  # texto compilado da LC 214 (`fontes_lei_da_reforma`)
 LIMITE_DIAS_DATA = 365  # data de referência sem motivo de prazo ainda vira razão se estiver neste horizonte
 _ROTULO_TRIBUTO = {"CBS": "CBS", "IBS": "IBS", "IS": "Imposto Seletivo", "transicao": "regras de transição"}
 
@@ -64,6 +65,8 @@ def frase_motivo(
 ) -> str | None:
     """Frase de um motivo gravado (`codigo`, `detalhe`, `termo`, `data`). `None`: o motivo não vira razão."""
     codigo, detalhe, termo = m.get("codigo"), m.get("detalhe"), m.get("termo")
+    if codigo == "lei_da_reforma":
+        return FRASE_LEI_DA_REFORMA
     if codigo == "trilha_zona_franca":
         if detalhe and str(detalhe).startswith("fonte:"):
             return "Trilha Zona Franca: fonte da trilha" + (f" (cita {termo})" if termo else "")
@@ -134,7 +137,9 @@ def montar_razoes(
         )
     if "sinal_buscar_ato" in marcas:
         add("Sinal de mercado: ainda sem ato oficial")
-    if "trilha_zona_franca" in marcas and not any(s.startswith("Trilha Zona Franca") for s in saida):
+    # A lei da reforma vem de fonte que o catálogo marca como da trilha, mas a razão dela é ser a lei (20/12/2026).
+    lei = any(m.get("codigo") == "lei_da_reforma" for m in motivos)
+    if "trilha_zona_franca" in marcas and not lei and not any(s.startswith("Trilha Zona Franca") for s in saida):
         add("Trilha Zona Franca")
     tem_prazo = any(m.get("codigo") in MOTIVOS_DE_PRAZO for m in motivos)
     if not tem_prazo and data_referencia is not None and dias is not None and 0 <= dias <= LIMITE_DIAS_DATA:

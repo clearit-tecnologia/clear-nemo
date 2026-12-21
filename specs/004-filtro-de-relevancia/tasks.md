@@ -149,6 +149,20 @@ Regras para todas as tarefas:
 - **Depende de:** T12; plano 002 T18.
 - **Bloqueio:** D004-06 (conjunto real do fiscal) e tamanho da VM (D002-16).
 
+### T14 — Trilha com termo, prompt v2 e manchete da IA (20/12/2026)
+- **Entregas:** camada 1 com `lei_da_reforma` e fonte da trilha exigindo termo
+  (`PRESUMIDO(fis-d004-trilha-com-termo)`); prompt e schema `relevancia` v2
+  (`PRESUMIDO(fis-d004-prompt-relevancia-v2)`); manchete e impacto da IA na camada 2 e no trabalho
+  `relevancia_manchete.gerar`, com validação de números, tabela `relevancia.manchete_ia` (0034), campos no
+  `ItemFeed` da API e comando `painel relevancia manchetes` (`PRESUMIDO(fis-d004-manchete-ia)`).
+- **Testes:** unidade — trilha sem termo não é `alta`, com ZFM/IBS é; nome do órgão não conta; salvaguarda;
+  LC 214 com motivo de lei da reforma; razões; contrato dos schemas v2 e `relevancia_manchete` v1; versão em
+  uso e prompts anteriores intactos; regras de segurança do prompt; validação de números da manchete.
+  Integração — persistência da manchete (camada 2 e lote) e leitura no feed da API.
+- **Pendente:** validação fiscal dos três presumidos; reprocessar as avaliações vigentes da homologação
+  (D004-16: não mudam sozinhas); comparar a v1 e a v2 com o modelo real nos itens da aba Mercado.
+- **Depende de:** T05, T06.
+
 ## Ordem sugerida (semana de 09 a 13/11, junto com a 005)
 
 1. T00 a T05: destravam o evento `relevancia.avaliada`, que a 005 consome.

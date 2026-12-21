@@ -37,10 +37,16 @@ Referência: `referencia/requisitos-v1.0.md` (documento de requisitos v1.0). Esc
 
 ### 5.1 Camada 1 — regras determinísticas
 Ordem de avaliação:
-1. **Trilha Zona Franca** — se o item vem de fonte `zona_franca` ou contém termos da trilha
-   (Suframa, Zona Franca de Manaus/ZFM, Amazônia Ocidental, Áreas de Livre Comércio/ALC, crédito
-   presumido, revenda presencial — lista editável no perfil), relevância **`alta`**, motivo
-   `trilha_zona_franca` + termo encontrado. **Nunca** é descartado pela lista de exclusão.
+0. **Lei da reforma** — item de fonte do texto compilado da lei da reforma (`fontes_lei_da_reforma`:
+   LC 214), relevância **`alta`**, motivo `lei_da_reforma` ("Lei da reforma (linha de base)"), e não
+   `trilha_zona_franca`, mesmo com a fonte marcada como da trilha no catálogo (D004-18).
+1. **Trilha Zona Franca** — se o item contém termos da trilha (Suframa, Zona Franca de Manaus/ZFM,
+   Amazônia Ocidental, Áreas de Livre Comércio/ALC, crédito presumido, revenda presencial — lista
+   editável no perfil), relevância **`alta`**, motivo `trilha_zona_franca` + termo encontrado. Item de
+   fonte `zona_franca` (Suframa, Sefaz-AM) só entra por esta regra se o tema principal (título,
+   ementa e início do texto) citar termo da trilha, termo condicional ou termo da reforma, sem contar o
+   nome do próprio órgão; sem nenhum deles, segue para as regras 2 a 4
+   (`PRESUMIDO(fis-d004-trilha-com-termo)`, D004-18). **Nunca** é descartado pela lista de exclusão.
 2. **Lista de exclusão** — se o tema principal do item está na lista de exclusão e o item não toca
    nenhum tema de interesse, relevância `nao_se_aplica`, motivo `exclusao:<tema>`.
 3. **Sem relação com a reforma** — sem nenhum termo de CBS/IBS/IS/reforma/LC 214 e sem tema do
@@ -54,7 +60,13 @@ Toda decisão da camada 1 guarda a regra aplicada e o termo que disparou.
   **resumo agregado** das tabelas de referência (Princípio 4).
 - Saída (validada por schema): `relevancia` (`alta` | `media` | `baixa` | `nao_se_aplica`),
   `justificativa`, `trechos` (lista com ao menos um trecho literal do item), `temas` e
-  `alteracoes` (§5.3).
+  `alteracoes` (§5.3). Desde o schema v2 (D004-19, D004-20), também `manchete` e `impacto`, e a
+  justificativa diz o fato concreto do item.
+- **Manchete da IA** (`PRESUMIDO(fis-d004-manchete-ia)`, D004-20): o feed mostra, antes de abrir o
+  item, uma manchete (até 110 caracteres) e o impacto para a ClearIT (1 ou 2 frases), rotulados
+  "Resumo gerado pela IA". Todo número dos dois campos precisa estar no título ou num trecho citado;
+  senão, o campo cai (null) e o motivo fica registrado. Itens que a camada 1 decide como `alta` ou
+  `media` ganham a manchete por um trabalho próprio da fila de IA, que não muda a relevância.
 - Trecho que não existe literalmente no texto → saída rejeitada.
 - Roda em fila assíncrona, um por vez, com timeout e nova tentativa. Falha persistente → item
   `relevancia_pendente` com alerta (não é descartado em silêncio).
@@ -116,10 +128,13 @@ Dado um item que menciona "Áreas de Livre Comércio" e "combustíveis",
 Quando for filtrado,
 Então a relevância é `alta` com motivo `trilha_zona_franca` e o termo encontrado.
 
-**CA004-02 — Fonte da trilha** (FLT-01)
-Dado um item vindo da fonte "Suframa — notas técnicas",
+**CA004-02 — Fonte da trilha** (FLT-01; redação de 20/12/2026, D004-18)
+Dado um item vindo da fonte "Suframa — notas técnicas" que cita, no título, na ementa ou no início do
+texto, termo da trilha (ex.: "Zona Franca de Manaus"), termo condicional ou termo da reforma (ex.: "IBS"),
 Quando for filtrado,
 Então a relevância é `alta` sem chamar o LLM.
+E um item da mesma fonte sem nenhum desses termos (ex.: notícia institucional que só cita a Suframa)
+segue as demais regras (exclusão, sem termos da reforma ou camada 2).
 
 **CA004-03 — Exclusão** (O2)
 Dado um item sobre "regime específico de combustíveis" sem tema de interesse,
@@ -299,3 +314,17 @@ Então vê as sinalizações, mas não tem as opções de confirmar ou reclassif
   **Resolução:** sim, seguir a proposta, com duas salvaguardas:
   - O casamento segue as mesmas regras da D001-15 (sem diferenciar maiúsculas e acentos, palavra inteira para siglas).
   - A exclusão não se aplica se o título ou a ementa também contiver termo da trilha Zona Franca. Nesse caso, o item segue para avaliação normal.
+
+- **D004-18** `PRESUMIDO(fis-d004-trilha-com-termo)` (decisão do usuário em 20/12/2026; aguarda validação fiscal) Item de fonte da trilha Zona Franca entra como `alta` sem ler o conteúdo?
+
+  **Contexto:** na homologação, 182 itens entraram como `alta` só pela fonte (Suframa, Sefaz-AM e o texto compilado da LC 214), inclusive "Suframa abriga ave símbolo do lavrado" e "Fale Conosco".
+  **Decisão:** não. A fonte da trilha só leva a `alta` quando o tema principal (título, ementa e início do texto, como nas outras regras) cita termo da trilha (Perfil e territoriais), termo condicional (crédito presumido, revenda presencial; com fonte da trilha eles contam, D004-03) ou termo da reforma (`termos_reforma`). Nesses itens, o nome do próprio órgão ("Suframa" e "Superintendência da Zona Franca de Manaus") não conta como termo, porque aparece em toda notícia dele; ele ainda vale para a salvaguarda da exclusão (D004-17). Sem termo, o item segue as regras 2 a 4. O texto compilado da LC 214 sai com o motivo próprio `lei_da_reforma` ("Lei da reforma (linha de base)"). Avaliações já gravadas não mudam sozinhas (D004-16).
+
+- **D004-19** `PRESUMIDO(fis-d004-prompt-relevancia-v2)` (20/12/2026; aguarda validação fiscal) Critérios da camada 2.
+
+  **Contexto:** na homologação, a v1 marcou como `baixa`, com justificativa genérica ("Trata de CBS"), notícias de adiamento do pagamento de CBS/IBS na importação e de aprovação da alíquota da CBS.
+  **Decisão:** prompt e schema `relevancia` v2 (as versões anteriores ficam intactas, com hash em `nucleo.ia_artefato`). Prazo, data de vigência, alíquota, mudança de recolhimento ou apuração (inclusive split payment), obrigações acessórias e documentos fiscais (NF-e, NFS-e, cClassTrib) e regras dos temas do Perfil contam como `alta` ou `media`; evento, entrevista, nota institucional e impacto macroeconômico, `baixa`. A justificativa diz o fato concreto do item. O schema v2 pede os trechos e a justificativa antes do nível.
+
+- **D004-20** `PRESUMIDO(fis-d004-manchete-ia)` (20/12/2026; aguarda validação fiscal) Manchete e impacto da IA no feed (§5.2).
+
+  **Decisão:** a camada 2 (schema v2) escreve a `manchete` (até 110 caracteres, factual) e o `impacto` (1 ou 2 frases para uma integradora de TI), gravados em `relevancia.manchete_ia` junto da avaliação. Itens `alta`/`media` decididos pela camada 1 ganham o trabalho `relevancia_manchete.gerar` (fila `ia`, prioridade 70), que só escreve os dois campos e nunca muda a relevância. Todo número precisa estar no título ou num trecho citado (mesma regra do chatbot); senão, o campo cai e o motivo é registrado. A API expõe `manchete`, `impacto` e `manchete_origem = "IA"`.

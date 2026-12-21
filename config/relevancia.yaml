@@ -1,7 +1,9 @@
 # Filtro de relevância em duas camadas (spec 004, plano 004 §7.6; decisões de 30/11/2026).
 # A versão deste arquivo + SHA-256 = `regras_versao` gravada em cada avaliação.
 # Mudança de regra = editar aqui (revisão por PR); avaliações antigas não mudam sozinhas (D004-16).
-versao: 1
+# v2 (20/12/2026): trilha Zona Franca por fonte exige termo no tema principal e a LC 214 sai como lei da reforma
+# (ver `fontes_lei_da_reforma` e `termos_institucionais_trilha` abaixo).
+versao: 2
 
 # Camada 1, regra 3: sem nenhum destes termos (palavra inteira, sem acento nem caixa), sem tributo e sem tema do
 # perfil na classificação, o item é `nao_se_aplica` (motivo `sem_termos_da_reforma`).
@@ -35,6 +37,25 @@ termos_zf_territoriais:
   - ALC
   - Amazônia Ocidental
   - Suframa
+
+# PRESUMIDO(fis-d004-trilha-com-termo) (decisão do usuário em 20/12/2026; aguarda validação fiscal): item de fonte da
+# trilha (`coleta.item.trilha = zona_franca`: Suframa, Sefaz-AM) só vira `alta` pela trilha se o tema principal
+# (título, ementa e início do texto, `tema_principal_caracteres`) citar termo da trilha (Perfil + territoriais),
+# termo condicional (crédito presumido, revenda presencial) ou termo da reforma (`termos_reforma`). Sem nenhum deles,
+# segue as demais regras (exclusão, sem termos da reforma, camada 2). Na homologação, 182 itens entravam como `alta`
+# sem ler o conteúdo ("Suframa abriga ave símbolo do lavrado", "Fale Conosco").
+# Nesses itens, o nome do próprio órgão não conta como termo: a Suframa é citada em toda notícia dela, e o nome por
+# extenso traz "Zona Franca de Manaus". Estes nomes são retirados do texto antes de procurar os termos da trilha (só
+# nos itens de fonte da trilha; em fonte geral, "Suframa" continua disparando a trilha). Eles ainda contam para a
+# salvaguarda da exclusão (cobertura antes de precisão, D004-01).
+termos_institucionais_trilha:
+  - Superintendência da Zona Franca de Manaus
+  - Suframa
+
+# Fontes da própria lei da reforma (texto compilado; linha de base): `alta` com o motivo `lei_da_reforma`, antes da
+# trilha Zona Franca (o catálogo marca a fonte como da trilha; o motivo não é a trilha). 20/12/2026.
+fontes_lei_da_reforma:
+  - planalto-lc214
 
 # D004-17: o "tema principal" da exclusão é o título, a ementa e o início do texto.
 tema_principal_caracteres: 1000

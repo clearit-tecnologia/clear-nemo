@@ -8,7 +8,11 @@ Validação (ADR-42), sempre contra o texto **enviado** (já mascarado, M2):
 - qualquer elemento de `trechos` fora do texto → a saída inteira é rejeitada (`saida_invalida`, nova tentativa);
 - tema fora do perfil ou com trecho não literal → só o tema cai (`descarte_ia`);
 - alteração sem trecho literal → só a alteração cai e não eleva (CA004-17);
-- `leiaute` já resolvido pelo diff (só sem gramática: `externo`/`fixo`) → descartado.
+- `leiaute` já resolvido pelo diff (só sem gramática: `externo`/`fixo`) → descartado;
+- schema v2 (20/12/2026): `manchete` e `impacto` validados por `manchete.validar` (números no título ou nos trechos
+  citados); campo inválido vira null, sem derrubar a avaliação.
+
+O modelo pydantic segue a versão de schema configurada para a tarefa (`MODELOS`): v1 continua legível.
 """
 
 from __future__ import annotations
@@ -18,13 +22,27 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 
 from painel.nucleo import texto as ntexto
+from painel.nucleo.config import ConfiguracaoInvalida
 from painel.nucleo.fila import FalhaTemporaria
+from painel.relevancia import manchete as rmanchete
 from painel.relevancia.config import ConfigRelevancia
-from painel.relevancia.ia_modelos import SaidaRelevancia
+from painel.relevancia.ia_modelos import SaidaRelevancia, SaidaRelevanciaV2
 from painel.relevancia.tipos import PerfilRelevancia, Relevancia
 
 log = logging.getLogger(__name__)
 TAREFA = "relevancia_camada2"
+MODELOS: dict[int, type[SaidaRelevancia] | type[SaidaRelevanciaV2]] = {1: SaidaRelevancia, 2: SaidaRelevanciaV2}
+
+
+def modelo_da_tarefa(servico) -> type[SaidaRelevancia] | type[SaidaRelevanciaV2]:
+    """Modelo da versão de schema configurada em `config/ia.yaml`; sem configuração legível, o mais novo."""
+    try:
+        versao = servico.tarefas.tarefa(TAREFA).schema_.versao
+    except (AttributeError, ConfiguracaoInvalida):  # serviço de teste sem `tarefas`
+        return MODELOS[max(MODELOS)]
+    if versao not in MODELOS:
+        raise ValueError(f"schema `relevancia` v{versao} sem modelo em camada2.MODELOS")
+    return MODELOS[versao]
 
 
 @dataclass(frozen=True)
@@ -63,6 +81,7 @@ class ResultadoCamada2:
     modelo: str | None = None
     adaptador: str | None = None
     texto_enviado: dict[str, str] = field(default_factory=dict)
+    manchete: rmanchete.Manchete | None = None  # schema v2; None no v1
 
     @property
     def estrutural(self) -> bool:
@@ -131,9 +150,10 @@ def especializar(codigos_temas: frozenset[str], leiaute_resolvido: bool) -> Call
 
 
 def validar(
-    saida: SaidaRelevancia,
+    saida: SaidaRelevancia | SaidaRelevanciaV2,
     texto_prova: str,
     *,
+    titulo: str = "",
     paginas: tuple[str, ...] = (),
     codigos_temas: frozenset[str],
     leiaute_resolvido: bool,
@@ -164,6 +184,11 @@ def validar(
             descartes.append(Descarte("alteracoes", alt.tipo, alt.trecho, "trecho_nao_encontrado"))  # CA004-17
         else:
             alteracoes.append((alt.tipo, alt.trecho, pagina(alt.trecho)))
+    resumo = (
+        rmanchete.validar(saida.manchete, saida.impacto, titulo=titulo, trechos=saida.trechos)
+        if isinstance(saida, SaidaRelevanciaV2)
+        else None
+    )
     return ResultadoCamada2(
         relevancia=saida.relevancia,
         justificativa=saida.justificativa.strip(),
@@ -172,6 +197,7 @@ def validar(
         alteracoes=tuple(alteracoes),
         descartes=tuple(descartes),
         ia_chamada_id=ia_chamada_id,
+        manchete=resumo,
     )
 
 
@@ -192,14 +218,16 @@ def executar(
         TAREFA,
         texto_norma=texto_norma(e, cfg),
         contexto=contexto(e, perfil, resumo_referencia),
-        Modelo=SaidaRelevancia,
+        Modelo=modelo_da_tarefa(servico),
         especializar=especializar(perfil.codigos_temas, e.leiaute_resolvido),
         tentativa=tentativa,
     )
-    prova = saida.texto_enviado.get("titulo", "") + "\n" + saida.texto_enviado.get("texto", "")
+    titulo = saida.texto_enviado.get("titulo", "")
+    prova = titulo + "\n" + saida.texto_enviado.get("texto", "")
     r = validar(
         saida.dados,
         prova,
+        titulo=titulo,
         paginas=e.paginas,
         codigos_temas=perfil.codigos_temas,
         leiaute_resolvido=e.leiaute_resolvido,

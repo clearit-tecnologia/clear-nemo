@@ -28,5 +28,5 @@ def test_configuracao_real_carrega():
     assert c.exigir_estrutural_365 is True
     assert c.avaliacao_conjunto.cobertura_minima_alta == 0.85
     assert c.avaliacao_conjunto.precisao_minima_relevante == 0.60
-    assert c.regras_versao.startswith("relevancia-1/")
+    assert c.regras_versao.startswith("relevancia-2/")  # v2: trilha com termo (20/12/2026)
     assert "emissao_simples_mei" in perfil().exclusoes

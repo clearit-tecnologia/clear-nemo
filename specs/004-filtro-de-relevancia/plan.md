@@ -521,3 +521,28 @@ Custo de CPU, com as hipóteses do plano 002 §12 (a medir na T18):
 ### Presumidos desta feature
 
 `fis-d004-06` (conjunto de avaliação) e `fis-d004-12` (regra dos 365 dias, com selo no feed).
+
+## Adendo (20/12/2026) — trilha com termo, prompt v2 e manchete da IA
+
+Decisões do usuário com dados reais da homologação (spec D004-18 a D004-20). Presumidos novos:
+`fis-d004-trilha-com-termo`, `fis-d004-prompt-relevancia-v2` e `fis-d004-manchete-ia`.
+
+- **Camada 1** (§7.4): nova regra 0 `lei_da_reforma` (fonte em `fontes_lei_da_reforma` → `alta`). Na regra 1, item
+  de fonte da trilha precisa de termo da trilha, condicional ou da reforma no tema principal (os mesmos
+  `tema_principal_caracteres` da exclusão), sem contar `termos_institucionais_trilha`; sem termo, pula a regra 1
+  por termo e segue para 2 a 4. Salvaguarda da exclusão: em fonte da trilha, qualquer termo da trilha no tema
+  principal (inclusive o nome do órgão). `config/relevancia.yaml` v2.
+- **Camada 2** (§7.1 a §7.3): prompt e schema `relevancia` v2 (`SaidaRelevanciaV2`: `trechos`, `justificativa`,
+  `relevancia`, `manchete`, `impacto`, `temas`, `alteracoes`). O modelo pydantic segue a versão configurada
+  (`camada2.MODELOS`). `manchete`/`impacto` validados por `manchete.validar` (números no título ou nos trechos
+  citados, `nucleo.texto.numeros_ausentes`; manchete até 110 caracteres); campo inválido vira null, sem nova
+  tentativa nem rejeição da avaliação.
+- **Manchete de itens da camada 1**: tarefa de IA `relevancia_manchete` (prompt e schema v1, `SaidaManchete`),
+  trabalho `relevancia_manchete.gerar` na fila `ia` (prioridade 70; fora de `relevancia.%` para não marcar "em
+  avaliação"), um por (item, classificação), enfileirado quando a camada 1 grava `alta`/`media`. Trecho fora do
+  texto → os dois campos caem. Itens antigos: `painel relevancia manchetes [--limite N]`.
+- **Dados** (migração `0034_relevancia_manchete.sql`): tabela imutável `relevancia.manchete_ia` (item, avaliação,
+  classificação, origem `camada2`|`lote`, campos, motivo de descarte, versões); `lei_da_reforma` aceito em
+  `relevancia.motivo.codigo`. A leitura (`consultas._complementos`) pega a manchete mais recente da classificação
+  da avaliação vigente.
+- **API**: `ItemFeed.manchete`, `ItemFeed.impacto` e `ItemFeed.manchete_origem` (`"IA"`), opcionais.

@@ -3,6 +3,7 @@
 - `normalizar_para_comparacao` e `contem_trecho`: o trecho citado (pelo LLM ou pelo fiscal) precisa
   existir no texto extraído, tolerando só diferenças de forma (caixa, espaços, quebras de linha,
   hífen de quebra de linha, aspas e travessões).
+- `numeros_ausentes`: todo número de um texto gerado precisa estar na base (título e trechos citados).
 - `datas_absolutas` e `data_no_trecho`: a data só vale se aparece literalmente no trecho (CA002-07).
 - `datas_relativas`: padrões FECHADOS calculados por código a partir da data de publicação
   (D002-07, Princípio 2). Qualquer outra expressão não é reconhecida e vai para a revisão humana.
@@ -50,6 +51,16 @@ def contem_trecho(texto: str, trecho: str, *, minimo_caracteres: int = 8) -> boo
     if len(alvo) < minimo_caracteres:
         return False
     return alvo in normalizar_para_comparacao(texto)
+
+
+# Número inteiro, não pedaço: "5" não passa só porque "2025" está na base (mesma regra do chatbot, plano 007 §7.4).
+_NUMERO = re.compile(r"\d+(?:[.,]\d+)*")
+
+
+def numeros_ausentes(texto: str, base: str) -> list[str]:
+    """Números de `texto` (datas, anos, percentuais, valores, artigos) que não aparecem inteiros em `base`."""
+    presentes = set(_NUMERO.findall(normalizar_para_comparacao(base)))
+    return [n for n in _NUMERO.findall(normalizar_para_comparacao(texto)) if n not in presentes]
 
 
 def pagina_do_trecho(paginas: Sequence[str], trecho: str) -> int | None:

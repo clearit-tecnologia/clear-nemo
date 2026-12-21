@@ -24,6 +24,7 @@ from typing import Any
 import psycopg
 
 from painel.relevancia import config as rconfig
+from painel.relevancia import manchete as rmanchete
 from painel.relevancia import razoes as rrazoes
 
 log = logging.getLogger(__name__)
@@ -40,6 +41,7 @@ _ORDEM_SQL = """
   f.data_referencia ASC NULLS LAST, f.publicado_em DESC NULLS LAST, f.item_id"""
 
 _TEXTO_MOTIVO = {
+    "lei_da_reforma": rrazoes.FRASE_LEI_DA_REFORMA,
     "trilha_zona_franca": "Trilha Zona Franca",
     "exclusao": "Fora do interesse (exclusão)",
     "sem_termos_da_reforma": "Sem termos da reforma tributária",
@@ -97,6 +99,10 @@ class ItemFeed:
     ato_oficial: str | None = None
     ato_oficial_item_id: str | None = None
     congresso: Congresso | None = None  # proposição da Câmara ou do Senado (CA008-15)
+    # Manchete e impacto escritos pela IA (PRESUMIDO(fis-d004-manchete-ia)); a tela rotula "Resumo gerado pela IA".
+    manchete: str | None = None
+    impacto: str | None = None
+    manchete_origem: str | None = None  # "IA" quando há manchete ou impacto
 
 
 @dataclass(frozen=True)
@@ -274,8 +280,8 @@ def _nomes_perfil(con: psycopg.Connection) -> tuple[dict[str, str], dict[str, st
 
 
 def _complementos(con: psycopg.Connection, linhas: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    """Motivos, trechos da IA, captura e diagnóstico de uma página inteira: uma consulta por fonte (`= ANY`),
-    sem N+1. Chave: `item_id` em texto."""
+    """Motivos, trechos da IA, captura, diagnóstico e manchete da IA de uma página inteira: uma consulta por fonte
+    (`= ANY`), sem N+1. Chave: `item_id` em texto."""
     if not linhas:
         return {}
     itens = [r["item_id"] for r in linhas]
@@ -337,6 +343,9 @@ def _complementos(con: psycopg.Connection, linhas: list[dict[str, Any]]) -> dict
         (itens,),
     ).fetchall():
         saida[str(t["item_id"])]["congresso"] = Congresso(t["situacao"], t["evento"], t["evento_em"])
+    for item_id, (titulo_ia, impacto) in rmanchete.vigentes(con, avaliacoes).items():
+        saida[item_id]["manchete"] = titulo_ia
+        saida[item_id]["impacto"] = impacto
     return saida
 
 
@@ -377,6 +386,9 @@ def _completar(
         ),
         ato_oficial_item_id=extra.get("ato_oficial_item_id") if item.papel == "complementar" else None,
         congresso=extra.get("congresso"),
+        manchete=extra.get("manchete"),
+        impacto=extra.get("impacto"),
+        manchete_origem=rmanchete.ORIGEM if extra.get("manchete") or extra.get("impacto") else None,
     )
 
 

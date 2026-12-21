@@ -54,7 +54,10 @@
         "pendencias_efeito": [],
         "ato_oficial": null,
         "ato_oficial_item_id": null,
-        "congresso": null
+        "congresso": null,
+        "manchete": null,
+        "impacto": null,
+        "manchete_origem": null
       },
       "versao_id": 101,
       "versao_numero": 2,
@@ -96,7 +99,10 @@
         "pendencias_efeito": [],
         "ato_oficial": null,
         "ato_oficial_item_id": null,
-        "congresso": null
+        "congresso": null,
+        "manchete": null,
+        "impacto": null,
+        "manchete_origem": null
       },
       "versao_id": null,
       "versao_numero": null,
