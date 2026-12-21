@@ -15,6 +15,10 @@ CASOS = [
     ("LEI COMPLEMENTAR Nº 227, DE 8 DE JANEIRO DE 2026", "lei-complementar:227/2026"),
     ("Alterações da LC 214/2025 na Zona Franca", "lei-complementar:214/2025"),
     ("Decreto nº 12.345, de 1º de julho de 2026", "decreto:12345/2026"),
+    # tipos das listas de legislação da Suframa (22/12/2026): o "Lei" de "Decreto-Lei" não é uma lei
+    ("Decreto-Lei nº 288/1967", "decreto-lei:288/1967"),
+    ("Regulamenta o Decreto-lei nº 288, de 28 de fevereiro de 1967", "decreto-lei:288/1967"),
+    ("Emenda Constitucional nº 83/2014", "emenda-constitucional:83/2014"),
     # títulos do site do CGIBS (20/12/2026): "N" sem º, órgão sem barra e órgão com hífen
     ("RESOLUÇÃO CGIBS N 12, DE 17 DE JULHO DE 2026 - Diretrizes", "resolucao-cgibs:12/2026"),
     ("ATO CONJUNTO RFB CGIBS Nº 1, DE 22 DE DEZEMBRO DE 2025", "ato-conjunto-rfb-cgibs:1/2025"),
@@ -32,6 +36,7 @@ NAO_PODEM_CASAR = [
     "Resolução CGIBS nº 5",  # sem ano
     "RESOLUÇÃO DO CGIBS Nº 5, DE 1 DE MARÇO DE 2026",  # preposição não é órgão
     "Resolucao CGIBS n 24 2026",  # nome de arquivo: sem "de <data>" nem "/ano"
+    "Proposta de Emenda Constitucional nº 45/2019",
 ]
 
 

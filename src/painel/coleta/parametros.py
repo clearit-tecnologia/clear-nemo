@@ -10,7 +10,7 @@ import re
 from datetime import date, timedelta
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 _DURACAO = re.compile(r"^\s*(\d+)\s*(min|h|d)\s*$")
 
@@ -75,6 +75,45 @@ IGNORAR_LINKS_PADRAO = (
 )
 
 
+# Campos de `modelo_titulo` e `modelo_chave` do coletor html (ver ParametrosHtml).
+CAMPOS_MODELO = frozenset({"tipo", "numero", "texto", "titulo", "ano"})
+
+
+def _modelos_validos(modelos: list[str]) -> list[str]:
+    import string
+
+    for modelo in modelos:
+        try:
+            campos = [c for _, c, espec, conv in string.Formatter().parse(modelo) if c is not None or espec or conv]
+        except ValueError as erro:
+            raise ValueError(f"modelo inválido {modelo!r}: {erro}") from None
+        desconhecidos = sorted({c or "<vazio>" for c in campos} - CAMPOS_MODELO)
+        if desconhecidos:
+            raise ValueError(
+                f"modelo {modelo!r} com campo desconhecido {desconhecidos} (use {', '.join(sorted(CAMPOS_MODELO))})"
+            )
+    return modelos
+
+
+class RegraTipoAto(BaseModel):
+    """Tipo do ato de um link (ex.: "Lei Complementar") quando `url` casa com a URL do link ou `texto` com o texto
+    do item (`seletor_item`; sem item, o do link). Regex, sem distinguir caixa."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    tipo: str = Field(min_length=1)
+    url: str | None = None
+    texto: str | None = None
+
+    _re = field_validator("url", "texto")(_regex_valida)
+
+    @model_validator(mode="after")
+    def _alguma(self) -> RegraTipoAto:
+        if self.url is None and self.texto is None:
+            raise ValueError("regra de tipo sem `url` nem `texto`")
+        return self
+
+
 class ParametrosHtml(ParametrosComuns):
     seletor_conteudo: str = Field(min_length=1)
     seletor_links: str = "a[href]"
@@ -98,6 +137,20 @@ class ParametrosHtml(ParametrosComuns):
     seletor_titulo: str | None = None
     # Elementos cujo texto sai do rótulo do link e do título do item (ex.: "small" com "(.pdf 481,30 KBytes)").
     ignorar_no_rotulo: str | None = None
+    # Título e chave montados por modelo (listas de legislação, ex.: Suframa: link "12.955" para o Planalto, data e
+    # descrição em outras células da linha). Campos: {tipo} (1ª regra de `tipos_ato` que casa), {numero} (1º número
+    # no texto do link, ex.: "214" de "LCP 214"), {texto} (texto do link), {titulo} (`seletor_titulo`
+    # do item), {ano} (`ano_na_url`, senão o ano da data do item). Vale o 1º modelo com todos os campos preenchidos;
+    # nenhum = título como sem modelo. Com `modelo_chave`, a `regra_chave` só vê o texto do modelo (nunca a descrição,
+    # que cita outros atos); sem modelo preenchido, sem chave da lista.
+    tipos_ato: list[RegraTipoAto] = []
+    modelo_titulo: list[str] = []
+    modelo_chave: list[str] = []
+    # Ano do ato no endereço do link (regex; vale o 1º grupo preenchido), ex.: "/_ato2023-2026/2026/" do Planalto.
+    ano_na_url: str | None = None
+    # URLs que viram candidato só com o que a lista diz (título, data, chave), sem nenhuma requisição: visualizador do
+    # DOU (domínio que bloqueia robôs) ou documento já monitorado por outra fonte (ex.: LC 214 no planalto-lc214).
+    nao_baixar_link: str | None = None
     # Fuso das datas sem fuso (lista ou página do ato); data sem hora = meia-noite neste fuso.
     fuso_data: str = "America/Manaus"
     # Conteúdo principal da página de ATO baixada (extração para o chatbot); None = ordem padrão do extrator
@@ -113,7 +166,10 @@ class ParametrosHtml(ParametrosComuns):
     max_revalidacoes: int = Field(20, ge=0, description="anexos conhecidos reconsultados por execução")
     revalidar_apos_h: float = Field(24, gt=0)
 
-    _filtro = field_validator("filtro_link", "excluir_link", "incluir_link")(_regex_valida)
+    _filtro = field_validator("filtro_link", "excluir_link", "incluir_link", "ano_na_url", "nao_baixar_link")(
+        _regex_valida
+    )
+    _modelos = field_validator("modelo_titulo", "modelo_chave")(_modelos_validos)
     _css = field_validator("seletor_documento", "seletor_data", "seletor_item", "seletor_titulo", "ignorar_no_rotulo")(
         _css_valido
     )

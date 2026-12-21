@@ -25,6 +25,13 @@
 - Item explícito (`seletor_item`, ex.: `.panel` do CGIBS): data e título valem por item. `seletor_titulo` vira o
   título e a base da `regra_chave` do 1º documento do item; os demais documentos do item (anexos do ato) ficam
   "título — texto do link", sem chave de ato. `ignorar_no_rotulo` tira do rótulo textos como "(.pdf 481,30 KBytes)".
+- Título e chave por modelo (`modelo_titulo`, `modelo_chave`; listas de legislação da Suframa, 22/12/2026): o link
+  só diz o número ("12.955") e aponta para o Planalto/DOU; o tipo vem de regras declaradas (`tipos_ato`, regex na URL
+  do link ou no texto do item), o ano de `ano_na_url` ou da data do item, a descrição de `seletor_titulo`. Ex.:
+  "Decreto nº 12.955 — Regulamenta a CBS ...", chave `decreto:12955/2026`. Tipo desconhecido = sem tipo inventado e
+  sem chave.
+- `nao_baixar_link`: candidato só com título/data/chave da lista, sem requisição (visualizador do DOU em in.gov.br,
+  domínio que bloqueia robôs; documento já monitorado por outra fonte, como a LC 214).
 - Anexos já conhecidos são reconsultados (GET condicional quando o servidor oferece ETag ou
   Last-Modified; senão, uma vez por dia), no máximo `max_revalidacoes` por execução.
 """
@@ -33,6 +40,7 @@ from __future__ import annotations
 
 import logging
 import re
+import string
 from datetime import datetime, timedelta
 from pathlib import PurePosixPath
 from typing import NamedTuple
@@ -87,6 +95,7 @@ class _Link(NamedTuple):
     rotulo: str | None  # None = rótulo genérico (cai no <h1>/<title> da página ou no nome do arquivo)
     data: datetime | None = None
     gera_chave: bool = True  # False: documento secundário do item (anexo do ato), sem chave de ato
+    texto_chave: str | None = None  # `modelo_chave` preenchido: única base da `regra_chave` vinda da lista
 
 
 class ColetorHtml:
@@ -147,6 +156,7 @@ class ColetorHtml:
         item_de: dict[str, object] = {}  # URL → item da lista (seletor_item) do seu primeiro <a>
         propria = {_sem_barra(base), _sem_barra(url_fonte)}
         vistos: dict[str, str | None] = {}
+        textos: dict[str, str] = {}  # URL → texto do 1º <a> (campo {texto}/{numero} dos modelos)
         ancoras: dict[int, str] = {}  # id(<a>) → URL, só dos links que podem ser documento
         por_url: dict[str, list] = {}  # URL → seus <a> (título e imagem do mesmo item, p.ex.)
         total: set[str] = set()
@@ -172,6 +182,7 @@ class ColetorHtml:
             rotulo = _rotulo(_texto(a, p.ignorar_no_rotulo)) or _rotulo(" ".join((a.get("title") or "").split()))
             if vistos.get(url) is None:
                 vistos[url] = rotulo
+            textos.setdefault(url, _texto(a, p.ignorar_no_rotulo))
             ancoras[id(a)] = url
             por_url.setdefault(url, []).append(a)
             if itens and url not in item_de:
@@ -193,6 +204,9 @@ class ColetorHtml:
         # Título por item (seletor_titulo): o 1º documento do item é o ato (título e chave do item); os demais (ex.:
         # ZIP das notas técnicas no mesmo painel) levam "título do item — texto do link" e não geram chave de ato.
         principal: dict[int, str] = {}
+        modelos = bool(p.modelo_titulo or p.modelo_chave)
+        regras_tipo = [(r.tipo, _regex(r.url), _regex(r.texto)) for r in p.tipos_ato]
+        ano_url = _regex(p.ano_na_url)
         links = []
         for url, rotulo in vistos.items():
             item = item_de.get(url)
@@ -200,10 +214,18 @@ class ColetorHtml:
             if item is not None and p.seletor_titulo:
                 el = item.select_one(p.seletor_titulo)
                 titulo_item = _rotulo(_texto(el, p.ignorar_no_rotulo)) if el is not None else None
+            montado = texto_chave = None
+            if modelos:
+                texto_tipo = _texto(item, p.ignorar_no_rotulo) if item is not None else textos.get(url, "")
+                campos = _campos(
+                    url, textos.get(url, ""), texto_tipo, titulo_item, datas.get(url), regras_tipo, ano_url, fuso
+                )
+                montado = _preencher(p.modelo_titulo, campos)
+                texto_chave = _preencher(p.modelo_chave, campos)
             if titulo_item is None:
-                links.append(_Link(url, rotulo, datas.get(url)))
+                links.append(_Link(url, montado or rotulo, datas.get(url), texto_chave=texto_chave))
             elif principal.setdefault(id(item), url) == url:
-                links.append(_Link(url, titulo_item, datas.get(url)))
+                links.append(_Link(url, montado or titulo_item, datas.get(url), texto_chave=texto_chave))
             else:
                 complemento = rotulo or _nome_na_url(url)
                 links.append(_Link(url, f"{titulo_item} — {complemento}", datas.get(url), gera_chave=False))
@@ -223,13 +245,14 @@ class ColetorHtml:
         url, rotulo, data = link.url, link.rotulo, link.data
         titulo = rotulo or _nome_na_url(url)
         regra = p.regra_chave if link.gera_chave else None
-        chave = chaves.aplicar_regra(regra, rotulo) if regra and rotulo else None
+        base_chave = link.texto_chave if p.modelo_chave else rotulo  # com modelo, nunca a descrição (cita outros atos)
+        chave = chaves.aplicar_regra(regra, base_chave) if regra and base_chave else None
         if fonte.papel == "complementar":
             return Candidato(
                 url=url, titulo=titulo, natureza="manchete", chave_referida=chaves.chave_ato(titulo), publicado_em=data
             )
         anexo = None
-        if p.baixar_anexos:
+        if p.baixar_anexos and not (p.nao_baixar_link and re.search(p.nao_baixar_link, url, re.IGNORECASE)):
             r = _get_link(ctx, url, proprios)
             if r is None:
                 return None
@@ -304,6 +327,52 @@ def _rotulo(texto: str) -> str | None:
     if not texto or not any(c.isalpha() for c in texto) or _ROTULO_GENERICO.search(texto):
         return None
     return texto
+
+
+def _regex(padrao: str | None) -> re.Pattern[str] | None:
+    return re.compile(padrao, re.IGNORECASE) if padrao else None
+
+
+_NUMERO_LINK = re.compile(r"\d{1,3}(?:\.\d{3})+|\d+")
+
+
+def _campos(
+    url: str,
+    texto: str,
+    texto_tipo: str,
+    titulo: str | None,
+    data: datetime | None,
+    regras_tipo: list[tuple[str, re.Pattern[str] | None, re.Pattern[str] | None]],
+    ano_url: re.Pattern[str] | None,
+    fuso: ZoneInfo,
+) -> dict[str, str | None]:
+    """Campos dos modelos de título/chave de um link (ver `ParametrosHtml.modelo_titulo`); ausente = None.
+    A regra de tipo por texto casa com `texto_tipo`: o texto do item inteiro (ex.: a linha "LC 227 14/01/2026 ...",
+    em que o "LC" fica fora do link) ou, sem item, o do link."""
+    tipo = next(
+        (
+            t
+            for t, re_url, re_texto in regras_tipo
+            if (re_url and re_url.search(url)) or (re_texto and re_texto.search(texto_tipo))
+        ),
+        None,
+    )
+    numero = m.group(0) if (m := _NUMERO_LINK.search(texto)) else None
+    ano = None
+    if ano_url and (m := ano_url.search(url)):
+        ano = next((g for g in m.groups() if g), None)
+    if ano is None and data is not None:
+        ano = str(data.astimezone(fuso).year)
+    return {"tipo": tipo, "numero": numero, "texto": texto or None, "titulo": titulo, "ano": ano}
+
+
+def _preencher(modelos: list[str], campos: dict[str, str | None]) -> str | None:
+    """O 1º modelo com todos os campos preenchidos; None se nenhum (não se inventa tipo, número nem ano)."""
+    for modelo in modelos:
+        nomes = [c for _, c, _, _ in string.Formatter().parse(modelo) if c]
+        if all(campos.get(n) for n in nomes):
+            return " ".join(modelo.format(**campos).split())
+    return None
 
 
 def _h1(soup) -> str | None:

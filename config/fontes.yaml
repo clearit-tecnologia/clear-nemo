@@ -251,13 +251,38 @@ fontes:
     frequencia: {intervalo: 6h}
     ativa: true
     validada_em: 2026-12-01   # T32: validação real em 01/12 (docs/validacao-fontes.md)
-    # 20/12/2026: só página do ato sob a lista ou anexo (PDF/XML/ZIP) do site da Suframa; data na página do ato
-    # ("Publicado em" do Plone, horário de Brasília).
+    # 22/12/2026: a lista é uma tabela (Número | Publicação | Descrição) cujos links vão para o Planalto e o DOU
+    # (in.gov.br), fora do gov.br: liberados em `dominios_permitidos` (antes: 0 itens). Título "<tipo> nº <número> —
+    # <descrição>", tipo pelo endereço do link (sem tipo conhecido: só a descrição), data da coluna Publicação
+    # (horário de Brasília), chave "<tipo> nº <número>/<ano>" (ano do endereço ou da publicação). Constituição
+    # inteira fica fora. in.gov.br bloqueia robôs (o DOU vem pelo INLABS): esses atos entram só com título, data e
+    # chave da tabela, sem requisição. PRESUMIDO(ti-d001-planalto-ua): o firewall do Planalto derruba UA fora do
+    # formato "Mozilla/5.0 (compatible; ...)"; identificação e contato ficam no cabeçalho.
+    # Mudança de parâmetros: refazer a linha de base antes da coleta (docs/validacao-fontes.md).
     parametros:
       seletor_conteudo: "#content"
       regra_chave: ato
-      incluir_link: '^https://www\.gov\.br/suframa/pt-br/(?:acesso-a-informacao/legislacao/decretos/[^?#]+|[^?#]+\.(?:pdf|xml|zip)(?:/(?:view|@@download/file))?)$'
+      dominios_permitidos: [planalto.gov.br, in.gov.br]
+      # Planalto por caminho (o host já vem de `dominios_permitidos`), sem a Constituição inteira.
+      incluir_link: '^https://www\.gov\.br/suframa/pt-br/(?:acesso-a-informacao/legislacao/decretos/[^?#]+|[^?#]+\.(?:pdf|xml|zip)(?:/(?:view|@@download/file))?)$|^https?://[^/]+/ccivil_03/(?!constituicao/constituicao\.htm$)[^?#]+\.html?$|^https?://pesquisa\.in\.gov\.br/imprensa/jsp/visualiza/index\.jsp\?|^https?://www\.in\.gov\.br/web/dou/-/[^/?#]+$'
+      nao_baixar_link: '^https?://(?:[^/]+\.)?in\.gov\.br/'
+      tipos_ato:
+        - {tipo: Lei Complementar, url: '/leis/lcp/lcp\d+\.htm|/web/dou/-/lei-complementar-n-'}
+        - {tipo: Lei Complementar, texto: '^LCP?\b'}  # texto da linha: "LC 227 14/01/2026 ..." ("LC" fora do link)
+        - {tipo: Emenda Constitucional, url: '/constituicao/emendas/emc/emc\d+\.htm|/web/dou/-/emenda-constitucional-n-'}
+        - {tipo: Decreto-Lei, url: '/decreto-lei/|/web/dou/-/decreto-lei-n-'}
+        - {tipo: Decreto não numerado, url: '/dnn/'}
+        - {tipo: Decreto, url: '/decreto/|/atos/decretos/|/web/dou/-/decreto-n-'}
+        - {tipo: Lei, url: '/leis?/|/web/dou/-/lei-n-'}
+        - {tipo: Decreto, url: '/imprensa/jsp/visualiza/'}  # lista de decretos: o link do DOU antigo não diz o tipo
+      modelo_titulo: ["{tipo} nº {numero} — {titulo}", "{tipo} — {titulo}", "{titulo}"]
+      modelo_chave: ["{tipo} nº {numero}/{ano}"]
+      ano_na_url: '/_ato\d{4}-\d{4}/(\d{4})/|/atos/decretos/(\d{4})/|-de-\d{1,2}-de-[a-zç]+-de-(\d{4})-\d+$'
+      seletor_item: "table.plain tr"
+      seletor_titulo: "td:nth-of-type(3)"
+      seletor_data: "td:nth-of-type(2)"
       fuso_data: America/Sao_Paulo
+      formato_ua: navegador_compativel
 
   - codigo: suframa-leis
     nome: "Suframa — Legislação: leis"
@@ -268,13 +293,38 @@ fontes:
     frequencia: {intervalo: 6h}
     ativa: true
     validada_em: 2026-12-01   # T32: validação real em 01/12 (docs/validacao-fontes.md)
-    # 20/12/2026: só página do ato sob a lista ou anexo (PDF/XML/ZIP) do site da Suframa; data na página do ato
-    # ("Publicado em" do Plone, horário de Brasília).
+    # 22/12/2026: a lista é uma tabela (Número | Publicação | Descrição) cujos links vão para o Planalto e o DOU
+    # (in.gov.br), fora do gov.br: liberados em `dominios_permitidos` (antes: 0 itens). Título "<tipo> nº <número> —
+    # <descrição>", tipo pelo endereço do link (sem tipo conhecido: só a descrição), data da coluna Publicação
+    # (horário de Brasília), chave "<tipo> nº <número>/<ano>" (ano do endereço ou da publicação). Constituição
+    # inteira fica fora. in.gov.br bloqueia robôs (o DOU vem pelo INLABS): esses atos entram só com título, data e
+    # chave da tabela, sem requisição. A LC 214 também não é baixada aqui (é da fonte planalto-lc214): a ocorrência
+    # entra no mesmo item, pela chave lei-complementar:214/2025. PRESUMIDO(ti-d001-planalto-ua): o firewall do
+    # Planalto derruba UA fora do formato "Mozilla/5.0 (compatible; ...)"; identificação e contato ficam no cabeçalho.
+    # Mudança de parâmetros: refazer a linha de base antes da coleta (docs/validacao-fontes.md).
     parametros:
       seletor_conteudo: "#content"
       regra_chave: ato
-      incluir_link: '^https://www\.gov\.br/suframa/pt-br/(?:acesso-a-informacao/legislacao/leis/[^?#]+|[^?#]+\.(?:pdf|xml|zip)(?:/(?:view|@@download/file))?)$'
+      dominios_permitidos: [planalto.gov.br, in.gov.br]
+      # Planalto por caminho (o host já vem de `dominios_permitidos`), sem a Constituição inteira.
+      incluir_link: '^https://www\.gov\.br/suframa/pt-br/(?:acesso-a-informacao/legislacao/leis/[^?#]+|[^?#]+\.(?:pdf|xml|zip)(?:/(?:view|@@download/file))?)$|^https?://[^/]+/ccivil_03/(?!constituicao/constituicao\.htm$)[^?#]+\.html?$|^https?://pesquisa\.in\.gov\.br/imprensa/jsp/visualiza/index\.jsp\?|^https?://www\.in\.gov\.br/web/dou/-/[^/?#]+$'
+      nao_baixar_link: '^https?://(?:[^/]+\.)?in\.gov\.br/|/ccivil_03/leis/lcp/lcp214\.htm$'
+      tipos_ato:
+        - {tipo: Lei Complementar, url: '/leis/lcp/lcp\d+\.htm|/web/dou/-/lei-complementar-n-'}
+        - {tipo: Lei Complementar, texto: '^LCP?\b'}  # texto da linha: "LC 227 14/01/2026 ..." ("LC" fora do link)
+        - {tipo: Emenda Constitucional, url: '/constituicao/emendas/emc/emc\d+\.htm|/web/dou/-/emenda-constitucional-n-'}
+        - {tipo: Decreto-Lei, url: '/decreto-lei/|/web/dou/-/decreto-lei-n-'}
+        - {tipo: Decreto não numerado, url: '/dnn/'}
+        - {tipo: Decreto, url: '/decreto/|/atos/decretos/|/web/dou/-/decreto-n-'}
+        - {tipo: Lei, url: '/leis?/|/web/dou/-/lei-n-'}
+      modelo_titulo: ["{tipo} nº {numero} — {titulo}", "{tipo} — {titulo}", "{titulo}"]
+      modelo_chave: ["{tipo} nº {numero}/{ano}"]
+      ano_na_url: '/_ato\d{4}-\d{4}/(\d{4})/|/atos/decretos/(\d{4})/|-de-\d{1,2}-de-[a-zç]+-de-(\d{4})-\d+$'
+      seletor_item: "table.plain tr"
+      seletor_titulo: "td:nth-of-type(3)"
+      seletor_data: "td:nth-of-type(2)"
       fuso_data: America/Sao_Paulo
+      formato_ua: navegador_compativel
 
   - codigo: sefaz-am-silt-ultimas
     nome: "Sefaz-AM — SILT: últimas normas publicadas"

@@ -25,8 +25,10 @@ _TIPOS: list[tuple[str, str, bool]] = [
     (r"comunicado", "comunicado", True),
     (r"portaria", "portaria", True),
     (r"lei\s+complementar", "lei-complementar", False),
+    (r"emenda\s+constitucional", "emenda-constitucional", False),
+    (r"decreto-lei", "decreto-lei", False),  # antes de "decreto" e "lei"
     (r"decreto", "decreto", False),
-    (r"lei", "lei", False),
+    (r"(?<!-)lei", "lei", False),  # "Decreto-Lei nº 288" não é a Lei nº 288
 ]
 
 # Órgão em maiúsculas: "RFB/CGIBS", "RFB CGIBS" (CGIBS publica sem a barra), "RFB/SUFIS/CGIBS/DIRETORIA-EXECUTIVA";
