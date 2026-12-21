@@ -789,6 +789,92 @@ h2.bloco__rotulo {
   text-decoration: underline;
 }
 
+/* Manchete da IA (D004-20): destaque do título; o título oficial do documento fica logo abaixo, menor. */
+.titulo-item__manchete {
+  display: block;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.titulo-item__oficial {
+  display: block;
+  margin-top: var(--espaco-1);
+  font-family: var(--fonte-texto);
+  font-size: var(--texto-p);
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--cor-texto-suave);
+}
+
+.abertura__titulo .titulo-item__oficial {
+  font-size: var(--texto-m);
+  margin-top: var(--espaco-2);
+}
+
+/* Bloco "Resumo gerado pela IA": selo lavanda (tokens da IA) + impacto em texto puro. */
+.resumo-ia {
+  margin: var(--espaco-3) 0 0;
+  padding: var(--espaco-3) var(--espaco-4);
+  border-left: 3px solid var(--cor-ia-marca);
+  border-radius: 0 var(--raio-controle) var(--raio-controle) 0;
+  background: var(--cor-ia-fundo);
+}
+
+.abertura .resumo-ia {
+  margin: 0 0 var(--espaco-4);
+}
+
+.resumo-ia__selos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaco-2);
+  margin: 0;
+}
+
+.etiqueta--ia {
+  color: var(--cor-ia-texto);
+  background: var(--cor-ia-fundo);
+  border-color: var(--cor-ia-marca);
+  font-weight: 600;
+}
+
+.etiqueta--ia .ponto-ia {
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-right: var(--espaco-1);
+}
+
+.resumo-ia__impacto {
+  margin-top: var(--espaco-2);
+}
+
+.resumo-ia__rotulo {
+  font-size: var(--texto-pp);
+  font-weight: 600;
+  color: var(--cor-ia-texto);
+  margin: 0 0 var(--espaco-1);
+}
+
+.resumo-ia__texto {
+  margin: 0;
+  font-size: var(--texto-m);
+  line-height: 1.5;
+  color: var(--cor-texto);
+}
+
+.cartao--compacta .resumo-ia {
+  padding: var(--espaco-2) var(--espaco-3);
+}
+
+.cartao--compacta .resumo-ia__texto {
+  font-size: var(--texto-p);
+}
+
+.cartao--compacta .titulo-item__oficial {
+  font-size: var(--texto-pp);
+}
+
 .cartao--compacta {
   padding: var(--espaco-4) var(--espaco-5) var(--espaco-3);
   border-radius: var(--raio-cartao-p);

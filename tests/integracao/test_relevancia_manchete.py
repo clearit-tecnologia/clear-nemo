@@ -264,3 +264,18 @@ def test_lote_com_trecho_inventado_registra_descarte(semeado):
     assert (m["manchete"], m["impacto"]) == (None, None)
     assert (m["manchete_descarte"], m["impacto_descarte"]) == ("trecho_nao_encontrado", "trecho_nao_encontrado")
     assert (item.manchete, item.impacto, item.manchete_origem) == (None, None, None)
+
+
+def test_valor_monetario_descartado_rn10():
+    from painel.relevancia import manchete as m
+
+    r = m.validar(
+        "Receita estima perda de R$ 65,46 bi se reforma for adiada",
+        "Perda de 65,46 bilhões para a União.",
+        titulo="Adiar a reforma tira R$ 65,46 bilhões da União",
+        trechos=["R$ 65,46 bilhões"],
+    )
+    assert r.manchete is None and r.descarte("manchete") == "valor_monetario"
+    assert r.impacto is None and r.descarte("impacto") == "valor_monetario"
+    ok = m.validar("Senado aprova CBS de 10,5% para 2027", None, titulo="CBS será de 10,5% em 2027", trechos=[])
+    assert ok.manchete is not None and not ok.descartes

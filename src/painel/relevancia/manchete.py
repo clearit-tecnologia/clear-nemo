@@ -18,6 +18,7 @@ de `MAX_MANCHETE` caracteres também cai. Nada é "consertado" (P2).
 from __future__ import annotations
 
 import logging
+import re
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -36,7 +37,10 @@ MAX_MANCHETE = 110
 RELEVANCIAS_COM_MANCHETE = ("alta", "media")
 
 Campo = Literal["manchete", "impacto"]
-MotivoDescarte = Literal["numero_ausente", "longa_demais", "trecho_nao_encontrado"]
+MotivoDescarte = Literal["numero_ausente", "longa_demais", "trecho_nao_encontrado", "valor_monetario"]
+
+# RN10: "R$" só dentro de citação literal da fonte; manchete e impacto são texto da IA (mesma regra do chatbot).
+_MONETARIO = re.compile(r"r\$|\breais\b|\d\s*(mil|milh[oõ]es|bilh[oõ]es|bi|mi)\b", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -57,7 +61,7 @@ def _limpo(valor: str | None) -> str | None:
 def validar(
     manchete: str | None, impacto: str | None, *, titulo: str, trechos: tuple[str, ...] | list[str]
 ) -> Manchete:
-    """Campo a campo: número ausente do título e dos trechos citados → null; manchete longa demais → null."""
+    """Campo a campo: número fora do título e dos trechos, valor monetário (RN10) ou manchete longa → null."""
     base = "\n".join([titulo, *trechos])
     saida: dict[str, str | None] = {"manchete": _limpo(manchete), "impacto": _limpo(impacto)}
     descartes: list[tuple[Campo, MotivoDescarte]] = []
@@ -68,6 +72,8 @@ def validar(
         motivo: MotivoDescarte | None = None
         if campo == "manchete" and len(valor) > MAX_MANCHETE:
             motivo = "longa_demais"
+        elif _MONETARIO.search(valor):
+            motivo = "valor_monetario"
         elif ntexto.numeros_ausentes(valor, base):
             motivo = "numero_ausente"
         if motivo is not None:

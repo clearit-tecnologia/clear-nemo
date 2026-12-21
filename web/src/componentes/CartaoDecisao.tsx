@@ -19,6 +19,58 @@ type Props = {
   idTitulo?: string;
 };
 
+/** Presumido da manchete/impacto da IA (spec 004, D004-20). */
+export const PRESUMIDO_MANCHETE = "fis-d004-manchete-ia";
+
+/** Manchete e impacto escritos pela IA (D004-20), já sem espaços sobrando; `null` quando a API não trouxe. */
+export function resumoIa(item: ItemFeed): { manchete: string | null; impacto: string | null } | null {
+  const manchete = item.manchete?.trim() || null;
+  const impacto = item.impacto?.trim() || null;
+  return manchete || impacto ? { manchete, impacto } : null;
+}
+
+/**
+ * Conteúdo do título do item: com manchete da IA, ela é o destaque e o título oficial vira linha secundária
+ * (o nome acessível fica "manchete. Documento oficial: título"); sem manchete, só o título oficial.
+ */
+export function TextoTitulo({ item }: { item: ItemFeed }) {
+  const manchete = resumoIa(item)?.manchete;
+  if (!manchete) return <span className="trecho-fonte">{item.titulo}</span>;
+  return (
+    <>
+      <span className="titulo-item__manchete">{manchete}</span>
+      <span className="sr-only">. Documento oficial:</span>{" "}
+      <span className="titulo-item__oficial trecho-fonte">{item.titulo}</span>
+    </>
+  );
+}
+
+/**
+ * Selo "Resumo gerado pela IA" e o impacto para a ClearIT. O presumido da manchete só aparece aqui quando o
+ * item ainda não mostra nenhum presumido no topo (uma referência basta).
+ */
+export function ResumoIa({ item, idSelo }: { item: ItemFeed; idSelo: string }) {
+  const r = resumoIa(item);
+  if (!r) return null;
+  return (
+    <div className="resumo-ia">
+      <p className="resumo-ia__selos">
+        <span className="etiqueta etiqueta--ia" id={idSelo}>
+          <span className="ponto-ia" aria-hidden="true" />
+          Resumo gerado pela IA
+        </span>
+        {item.presumidos.length ? null : <SeloPresumido id={PRESUMIDO_MANCHETE} />}
+      </p>
+      {r.impacto ? (
+        <div className="resumo-ia__impacto">
+          <p className="resumo-ia__rotulo">Impacto para a ClearIT</p>
+          <p className="resumo-ia__texto">{r.impacto}</p>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 /** Relevância, prazo, marcas e presumidos: topo do cartão no feed e da abertura no detalhe. */
 export function TopoItem({ item }: { item: ItemFeed }) {
   const prazo = textoPrazo(item.data_referencia, item.tipo_data, item.dias_ate_data);
@@ -140,15 +192,17 @@ function Contexto008({ item }: { item: ItemFeed }) {
 export function CartaoDecisao({ item, variante = "lista", nivelTitulo = 2, idTitulo: idExterno }: Props) {
   const detalhe = variante === "detalhe";
   const idProprio = useId();
+  const idSelo = useId();
   const idTitulo = idExterno ?? idProprio;
+  const comResumo = resumoIa(item) !== null;
   const razoes = item.razoes.length ? item.razoes : [item.motivo_texto];
   const [principal, ...outras] = razoes;
 
   const Titulo = nivelTitulo === 3 ? "h3" : "h2";
   const titulo = (
-    <Titulo className="cartao__titulo" id={idTitulo}>
-      <Link to={`/itens/${encodeURIComponent(item.item_id)}`}>
-        <span className="trecho-fonte">{item.titulo}</span>
+    <Titulo className={`cartao__titulo${item.manchete?.trim() ? " titulo-item titulo-item--manchete" : ""}`} id={idTitulo}>
+      <Link to={`/itens/${encodeURIComponent(item.item_id)}`} aria-describedby={comResumo ? idSelo : undefined}>
+        <TextoTitulo item={item} />
       </Link>
     </Titulo>
   );
@@ -159,6 +213,7 @@ export function CartaoDecisao({ item, variante = "lista", nivelTitulo = 2, idTit
         <>
           <TopoItem item={item} />
           {titulo}
+          <ResumoIa item={item} idSelo={idSelo} />
         </>
       )}
 

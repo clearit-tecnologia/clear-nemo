@@ -17,13 +17,77 @@ describe("Feed", () => {
     const c = within(primeiro!);
     expect(c.getByText("Alta")).toBeTruthy();
     expect(c.getByText("Vigência em 30/11/2026 · prazo vencido")).toBeTruthy();
-    expect(c.getByRole("heading", { name: "Resolução CGIBS nº 38/2026 — apuração assistida do IBS" })).toBeTruthy();
+    expect(
+      c.getByRole("heading", {
+        name: "CGIBS cria apuração assistida do IBS; ajuste vai até o dia 20 do mês seguinte. Documento oficial: Resolução CGIBS nº 38/2026 — apuração assistida do IBS",
+      }),
+    ).toBeTruthy();
     expect(c.getByText("Por que você precisa ver")).toBeTruthy();
     const principal = c.getByText("Prazo vencido em 30/11; rebaixar exige revisão");
     expect(principal.classList.contains("razao-principal")).toBe(true);
     expect(c.getByText("Trata de IBS")).toBeTruthy();
     expect(c.getByText(/CGIBS — Resoluções/)).toBeTruthy();
     expect(c.getByText("Esta Resolução entra em vigor em 30/11/2026.").classList.contains("trecho-fonte")).toBe(true);
+  });
+
+  it("com manchete da IA: manchete em destaque, título oficial secundário, impacto e selo de IA", async () => {
+    instalarApi();
+    renderApp("/feed");
+    const [primeiro] = await cartoesPrincipais();
+    const c = within(primeiro!);
+    const titulo = primeiro!.querySelector("h2")!;
+    const manchete = c.getByText("CGIBS cria apuração assistida do IBS; ajuste vai até o dia 20 do mês seguinte");
+    expect(manchete.classList.contains("titulo-item__manchete")).toBe(true);
+    const oficial = c.getByText("Resolução CGIBS nº 38/2026 — apuração assistida do IBS");
+    expect(oficial.classList.contains("titulo-item__oficial")).toBe(true);
+    expect(oficial.classList.contains("trecho-fonte")).toBe(true);
+    // A manchete vem antes do título oficial, os dois dentro do mesmo link do item.
+    expect(manchete.compareDocumentPosition(oficial) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const link = within(titulo).getByRole("link", {
+      name: "CGIBS cria apuração assistida do IBS; ajuste vai até o dia 20 do mês seguinte. Documento oficial: Resolução CGIBS nº 38/2026 — apuração assistida do IBS",
+    });
+    expect(link.getAttribute("href")).toBe("/app/itens/ceacefe1-0d20-516c-adfd-ad386e85a6f2");
+    expect(link.getAttribute("aria-describedby")).toBe(c.getByText("Resumo gerado pela IA").id);
+    expect(c.getByText("Impacto para a ClearIT")).toBeTruthy();
+    expect(c.getByText(/^Muda a rotina de apuração da ClearIT/)).toBeTruthy();
+    // O cartão não mostrava presumido: uma referência ao presumido da manchete.
+    expect(primeiro!.querySelectorAll('[data-presumido="fis-d004-manchete-ia"]').length).toBe(1);
+    // Relevância e razões continuam.
+    expect(c.getByText("Alta")).toBeTruthy();
+    expect(c.getByText("Prazo vencido em 30/11; rebaixar exige revisão")).toBeTruthy();
+  });
+
+  it("sem manchete o cartão fica como antes (título oficial em destaque, sem selo de IA)", async () => {
+    instalarApi();
+    renderApp("/feed");
+    const [, segundo] = await cartoesPrincipais();
+    const c = within(segundo!);
+    const f = fixture<Feed>("feed_governo");
+    expect(c.getByRole("heading", { name: f.principais[1]!.titulo })).toBeTruthy();
+    expect(c.queryByText("Resumo gerado pela IA")).toBeNull();
+    expect(c.queryByText("Impacto para a ClearIT")).toBeNull();
+    expect(segundo!.querySelector(".titulo-item__manchete")).toBeNull();
+  });
+
+  it("impacto sem manchete: título oficial em destaque e impacto rotulado; presumido não duplica", async () => {
+    const f = fixture<Feed>("feed_governo");
+    const b = f.principais[1]!;
+    f.principais[1] = {
+      ...b,
+      manchete: null,
+      impacto: "Contratos de locação passam a exigir recolhimento segregado.",
+      manchete_origem: "IA",
+      presumidos: ["fis-outro"],
+    };
+    instalarApi({ "GET /api/feed": { corpo: f } });
+    renderApp("/feed");
+    const [, segundo] = await cartoesPrincipais();
+    const c = within(segundo!);
+    expect(c.getByRole("heading", { name: b.titulo })).toBeTruthy();
+    expect(c.getByText("Resumo gerado pela IA")).toBeTruthy();
+    expect(c.getByText("Contratos de locação passam a exigir recolhimento segregado.")).toBeTruthy();
+    expect(segundo!.querySelectorAll(".etiqueta--presumido").length).toBe(1);
+    expect(segundo!.querySelector('[data-presumido="fis-d004-manchete-ia"]')).toBeNull();
   });
 
   it("'O que fazer' segue o estado do diagnóstico", async () => {
@@ -44,7 +108,7 @@ describe("Feed", () => {
     instalarApi();
     renderApp("/feed");
     const cartoes = await cartoesPrincipais();
-    expect(cartoes.map((a) => a.querySelector("h2")?.textContent)).toEqual(f.principais.map((i) => i.titulo));
+    expect(cartoes.map((a) => a.querySelector("h2 .trecho-fonte")?.textContent)).toEqual(f.principais.map((i) => i.titulo));
     const sug = cartoes[0]!.querySelector("details.sugestao-ia") as HTMLDetailsElement;
     expect(sug.open).toBe(false);
     expect(within(sug).getByText("Sugestão da IA")).toBeTruthy();

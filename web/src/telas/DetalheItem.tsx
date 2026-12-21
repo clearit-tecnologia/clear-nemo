@@ -2,7 +2,7 @@ import { useId } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../api/api";
 import type { DetalheItem as Detalhe } from "../api/modelos";
-import { CartaoDecisao, TopoItem } from "../componentes/CartaoDecisao";
+import { CartaoDecisao, ResumoIa, TextoTitulo, TopoItem, resumoIa } from "../componentes/CartaoDecisao";
 import { Fonte } from "../componentes/Fonte";
 import { LinkPainel } from "../componentes/LinkPainel";
 import { Citacao } from "../componentes/Citacao";
@@ -238,12 +238,20 @@ function Origem({ d }: { d: Detalhe }) {
 
 function Abertura({ d, idTitulo }: { d: Detalhe | null; idTitulo: string }) {
   const i = d?.item;
+  const idSelo = useId();
+  const comManchete = Boolean(i?.manchete?.trim());
   return (
     <div className="abertura abertura--item">
       {i ? <TopoItem item={i} /> : null}
-      <h1 className="titulo-pagina abertura__titulo" id={idTitulo} tabIndex={-1}>
-        {i ? <span className="trecho-fonte">{i.titulo}</span> : "Item"}
+      <h1
+        className={`titulo-pagina abertura__titulo${comManchete ? " titulo-item titulo-item--manchete" : ""}`}
+        id={idTitulo}
+        tabIndex={-1}
+        aria-describedby={i && resumoIa(i) ? idSelo : undefined}
+      >
+        {i ? <TextoTitulo item={i} /> : "Item"}
       </h1>
+      {i ? <ResumoIa item={i} idSelo={idSelo} /> : null}
       {i ? (
         <Fonte
           nome={i.fonte_nome}

@@ -215,7 +215,7 @@ TRECHO = "O recolhimento da CBS e do IBS na importação passa a ser exigido a p
         ),
         # número fora do título e do trecho: só o campo cai
         (
-            "CBS na importação adiada; economia de R$ 2 milhões",
+            "CBS na importação adiada por 2 meses",
             "Observe o 1º de março de 2027.",
             (None, "Observe o 1º de março de 2027."),
             (("manchete", "numero_ausente"),),

@@ -209,6 +209,31 @@ describe("Detalhe do item", () => {
     expect(screen.queryByRole("button", { name: "Reclassificar" })).toBeNull();
   });
 
+  it("com manchete da IA: a abertura destaca a manchete, o título oficial fica abaixo e o impacto é rotulado", async () => {
+    const d = fixture<DetalheItem>("item");
+    d.item = {
+      ...d.item,
+      manchete: "CGIBS cria apuração assistida do IBS; ajuste vai até o dia 20",
+      impacto: "Muda a rotina de apuração da ClearIT.",
+      manchete_origem: "IA",
+    };
+    instalarApi({ "GET /api/itens/:id": { corpo: d } });
+    const { container } = renderApp(`/itens/${ID}`);
+    const h1 = await screen.findByRole("heading", {
+      level: 1,
+      name: "CGIBS cria apuração assistida do IBS; ajuste vai até o dia 20. Documento oficial: Resolução CGIBS nº 38/2026 — apuração assistida do IBS",
+    });
+    const abertura = h1.closest(".abertura") as HTMLElement;
+    const selo = within(abertura).getByText("Resumo gerado pela IA");
+    expect(h1.getAttribute("aria-describedby")).toBe(selo.id);
+    expect(within(abertura).getByText("Impacto para a ClearIT")).toBeTruthy();
+    expect(within(abertura).getByText("Muda a rotina de apuração da ClearIT.")).toBeTruthy();
+    expect(within(abertura).getByText("Alta")).toBeTruthy();
+    expect(document.title).toContain("Resolução CGIBS nº 38/2026");
+    await screen.findByText("Ainda sem coleta concluída");
+    await semViolacoes(container);
+  });
+
   it("404 mostra 'Não encontrado'", async () => {
     instalarApi({ "GET /api/itens/:id": { status: 404, corpo: { erro: "nao_encontrado", mensagem: "Item não encontrado." } } });
     renderApp("/itens/inexistente");
