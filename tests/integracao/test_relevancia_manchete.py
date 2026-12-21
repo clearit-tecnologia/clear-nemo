@@ -279,3 +279,10 @@ def test_valor_monetario_descartado_rn10():
     assert r.impacto is None and r.descarte("impacto") == "valor_monetario"
     ok = m.validar("Senado aprova CBS de 10,5% para 2027", None, titulo="CBS será de 10,5% em 2027", trechos=[])
     assert ok.manchete is not None and not ok.descartes
+
+
+def test_texto_null_do_modelo_vira_ausencia():
+    from painel.relevancia import manchete as m
+
+    r = m.validar("null", " None ", titulo="Qualquer", trechos=[])
+    assert r.manchete is None and r.impacto is None and not r.descartes

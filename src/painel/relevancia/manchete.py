@@ -53,9 +53,13 @@ class Manchete:
         return next((m for c, m in self.descartes if c == campo), None)
 
 
+# O modelo às vezes devolve o texto "null" em vez do null do JSON (homolog3, 21/12/2026): é ausência, não manchete.
+_VAZIOS = frozenset({"null", "none", "n/a", "-"})
+
+
 def _limpo(valor: str | None) -> str | None:
     valor = " ".join(valor.split()) if valor else ""
-    return valor or None
+    return None if not valor or valor.lower() in _VAZIOS else valor
 
 
 def validar(
@@ -200,7 +204,7 @@ def vigentes(con: psycopg.Connection, avaliacoes: list) -> dict[str, tuple[str |
     if not avaliacoes:
         return {}
     return {
-        str(r["item_id"]): (r["manchete"], r["impacto"])
+        str(r["item_id"]): (_limpo(r["manchete"]), _limpo(r["impacto"]))  # registros já gravados com "null"
         for r in con.execute(
             """SELECT DISTINCT ON (m.item_id) m.item_id, m.manchete, m.impacto
                  FROM relevancia.avaliacao a
