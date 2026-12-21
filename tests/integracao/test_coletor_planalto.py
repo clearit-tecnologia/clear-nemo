@@ -1,12 +1,12 @@
-from painel.coleta import executor
-from painel.coleta.coletores.planalto_capitulos import segmentar
-from painel.coleta.normalizacao import texto_de_html
+from painel.coleta import executor, normalizacao
+from painel.coleta.coletores.planalto_capitulos import segmentar, texto_vigente
 from painel.coleta.parametros import ParametrosPlanalto
 from tests.integracao.coleta_aux import ambiente, consulta, fixture, fonte
 
 
 def test_segmentacao_por_caminho_livro_titulo_capitulo():
-    caps = segmentar(texto_de_html(fixture("planalto/lc214_v1.html")), ParametrosPlanalto())
+    soup = normalizacao.limpar_html(normalizacao.html_para_soup(fixture("planalto/lc214_v1.html")))
+    caps = segmentar(texto_vigente(soup.body), ParametrosPlanalto())
     assert [c.rotulo for c in caps] == [
         "LIVRO I > TÍTULO I > CAPÍTULO I",
         "LIVRO I > TÍTULO I > CAPÍTULO II",
