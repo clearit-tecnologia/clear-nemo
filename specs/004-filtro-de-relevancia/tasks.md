@@ -163,6 +163,18 @@ Regras para todas as tarefas:
   (D004-16: não mudam sozinhas); comparar a v1 e a v2 com o modelo real nos itens da aba Mercado.
 - **Depende de:** T05, T06.
 
+### T15 — Texto próprio da manchete e prompt `relevancia_manchete` v2 (21/12/2026)
+- **Entregas:** `manchete.texto_para_manchete` e `limite_texto`; `manchete.max_caracteres` em
+  `config/relevancia.yaml`; prompt e schema `relevancia_manchete` v2; `painel relevancia manchetes --refazer-vazias`
+  (D004-20, adendo).
+- **Testes:** unidade — sumário (inclusive entrada quebrada), números de página e cabeçalho repetido saem; ementa
+  primeiro e sem repetição; pontilhado de ato que altera outro não apaga conteúdo; limite em linha inteira; item sem
+  texto; teto pelos tokens; v1 intactos (SHA); regras do prompt v2. Integração — texto enviado pelo trabalho;
+  regeração das vazias de prompt anterior uma vez por versão, sem duplicar trabalho pendente nem alterar linhas.
+- **Pendente:** antes/depois com o modelo real no homolog3; rodar `--refazer-vazias` no homolog3; regra para
+  estudos antigos da Suframa que entram `alta` pela trilha só com termo territorial (proposta, não implementada).
+- **Depende de:** T14.
+
 ## Ordem sugerida (semana de 09 a 13/11, junto com a 005)
 
 1. T00 a T05: destravam o evento `relevancia.avaliada`, que a 005 consome.

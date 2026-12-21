@@ -1,0 +1,46 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "impacto": {
+      "anyOf": [
+        {
+          "maxLength": 400,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Impacto"
+    },
+    "manchete": {
+      "anyOf": [
+        {
+          "maxLength": 160,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Manchete"
+    },
+    "trechos": {
+      "items": {
+        "maxLength": 300,
+        "type": "string"
+      },
+      "maxItems": 3,
+      "minItems": 1,
+      "title": "Trechos",
+      "type": "array"
+    }
+  },
+  "required": [
+    "trechos",
+    "manchete",
+    "impacto"
+  ],
+  "title": "SaidaManchete",
+  "type": "object"
+}

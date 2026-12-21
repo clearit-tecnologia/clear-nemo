@@ -64,6 +64,13 @@ tema_principal_caracteres: 1000
 # início do texto extraído.
 camada2_caracteres_texto: 1000
 
+# D004-20, adendo de 21/12/2026: o trabalho da manchete (itens decididos pela camada 1) recebe o título, a ementa e o
+# texto limpo (sem linhas de sumário, números de página e cabeçalhos repetidos) até este limite. Com os 1000
+# caracteres da camada 2, atos longos chegavam só com o sumário e o modelo não achava o fato. O teto efetivo também
+# respeita `max_tokens_entrada` da tarefa `relevancia_manchete` em config/ia.yaml (2 caracteres por token).
+manchete:
+  max_caracteres: 6000
+
 # Regras de prazo (RN22, RN10). Contagem a partir da data da avaliação, em São Paulo (D004-04); só datas
 # futuras elevam (D004-10); nada rebaixa sozinho (D004-11).
 limites_dias:

@@ -30,6 +30,7 @@ TEXTO = "Altera a alíquota de referência do IBS. O crédito de IBS passa a ser
         ("relevancia", 1, SaidaRelevancia),
         ("relevancia", 2, SaidaRelevanciaV2),
         ("relevancia_manchete", 1, SaidaManchete),
+        ("relevancia_manchete", 2, SaidaManchete),
         ("relevancia_sugestao", 1, SaidaSugestao),
     ],
 )
@@ -45,6 +46,8 @@ INTACTOS = {
     "prompts/relevancia/v1.txt": "36b3155c8c44d2c70c1c53b92aacb9a4efdd3c57fa97229067aff4cd4b3850b1",
     "schemas/relevancia/v1.json": "d05f81d3873d469e913ef7223f647129e45d92e6a7c2e67dc72e59f73dbc741b",
     "prompts/relevancia_sugestao/v1.txt": "e1cbb2d6bdbbea2bca8eec682ec74cd264cf9465815ba1c98d715a1481feec25",
+    "prompts/relevancia_manchete/v1.txt": "8a6c506cd0fd0f9d26aa538968e51811bc8b05d1c89341cfedeab1fe77c8f8b4",
+    "schemas/relevancia_manchete/v1.json": "fe54272330ce41da923f92549bbd899cea103b5601bc79673888c6bd47a1f01f",
 }
 
 
@@ -59,14 +62,14 @@ def test_versoes_em_uso_e_modelo_da_tarefa():
     assert (t.prompt.nome, t.prompt.versao, t.schema_.nome, t.schema_.versao) == ("relevancia", 2, "relevancia", 2)
     m = tarefas.tarefa(manchete.TAREFA)
     assert (m.prompt.nome, m.prompt.versao, m.schema_.nome, m.schema_.versao) == (
-        "relevancia_manchete", 1, "relevancia_manchete", 1,
-    )  # fmt: skip
+        "relevancia_manchete", 2, "relevancia_manchete", 2,
+    )  # fmt: skip  # v2 em 21/12/2026 (texto próprio, título quando falta texto, null do JSON)
     assert m.prioridade > t.prioridade  # a manchete do lote nunca passa na frente da camada 2
     assert camada2.modelo_da_tarefa(SimpleNamespace(tarefas=tarefas)) is SaidaRelevanciaV2
     assert camada2.modelo_da_tarefa(object()) is SaidaRelevanciaV2  # serviço de teste sem `tarefas`
 
 
-@pytest.mark.parametrize("arquivo", ["relevancia/v2.txt", "relevancia_manchete/v1.txt"])
+@pytest.mark.parametrize("arquivo", ["relevancia/v2.txt", "relevancia_manchete/v1.txt", "relevancia_manchete/v2.txt"])
 def test_prompts_novos_mantem_as_regras_de_seguranca(arquivo):
     texto = (RECURSOS / "prompts" / arquivo).read_text(encoding="utf-8")
     for regra in (
@@ -80,6 +83,23 @@ def test_prompts_novos_mantem_as_regras_de_seguranca(arquivo):
         "até 110 caracteres",
     ):
         assert regra in texto, regra
+
+
+def test_prompt_manchete_v2_usa_titulo_sem_texto_e_null_do_json():
+    texto = (RECURSOS / "prompts" / "relevancia_manchete" / "v2.txt").read_text(encoding="utf-8")
+    for trecho in (
+        'Quando o texto for "(sem texto)", trabalhe só com o título',
+        "escreva a manchete a partir do título",
+        "Ato normativo",
+        "O QUE o ato faz",
+        "começa pela ementa",
+        "Ausência é o valor null do JSON, sem aspas",
+        'Nunca escreva a palavra "null"',
+    ):
+        assert trecho in texto, trecho
+    assert (RECURSOS / "schemas" / "relevancia_manchete" / "v2.json").read_bytes() == (
+        RECURSOS / "schemas" / "relevancia_manchete" / "v1.json"
+    ).read_bytes()  # mesmos campos; versão nova junto do prompt
 
 
 def test_prompt_v2_pede_fato_concreto_e_criterios_novos():
@@ -145,12 +165,15 @@ def test_entrada_da_d004_15():
     assert camada2.texto_norma(noticia, cfg()) == {"titulo": "Manchete", "texto": "Resumo RSS"}
 
 
-@pytest.mark.parametrize("nome", ["relevancia/v1", "relevancia/v2", "relevancia_sugestao/v1", "relevancia_manchete/v1"])
+@pytest.mark.parametrize(
+    "nome",
+    ["relevancia/v1", "relevancia/v2", "relevancia_sugestao/v1", "relevancia_manchete/v1", "relevancia_manchete/v2"],
+)
 def test_prompts_renderizam_com_as_variaveis_fornecidas(nome):
     e = camada2.EntradaCamada2("i", "oficial", "Título", paginas=(TEXTO,), tributos=("IBS",))
     if nome.startswith("relevancia/"):
         variaveis = camada2.texto_norma(e, cfg()) | camada2.contexto(e, perfil(), "Resumo agregado.")
-    elif nome == "relevancia_manchete/v1":
+    elif nome.startswith("relevancia_manchete/"):
         variaveis = {"titulo": "T", "texto": TEXTO, "perfil": "p", "relevancia": "alta", "motivos": "m"}
     else:
         variaveis = {"titulo": "T", "texto": TEXTO, "perfil": "p", "relevancia": "alta", "motivos": "m",

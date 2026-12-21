@@ -249,16 +249,21 @@ def enfileirar_manchete(
     cfg_ia=None,
     linha_de_base: bool = False,
     chave_extra: str = "",
+    versao_prompt: int | None = None,
 ) -> int | None:
-    """Um trabalho por (item, classificação); `chave_extra` permite pedir de novo (`painel relevancia manchetes`)."""
-    if rmanchete.tem_manchete(con, item_id, classificacao_id):
+    """Um trabalho por (item, classificação); `chave_extra` permite pedir de novo (`painel relevancia manchetes`).
+    `versao_prompt` (`--refazer-vazias`): tentativa do lote sem manchete feita com prompt anterior não impede."""
+    if rmanchete.tem_manchete(con, item_id, classificacao_id, versao_prompt=versao_prompt):
         return None
+    payload = {"item_id": str(item_id), "classificacao_id": str(classificacao_id)}
+    if versao_prompt is not None:
+        payload["versao_prompt"] = versao_prompt
     return fila.enfileirar(
         con,
         fila="ia",
         tipo=rmanchete.TIPO_TRABALHO,
         chave=f"manchete:{item_id}:{classificacao_id}{chave_extra}",
-        payload={"item_id": str(item_id), "classificacao_id": str(classificacao_id)},
+        payload=payload,
         prioridade=cfg_ia.prioridade if cfg_ia else 70,
         agora=agora,
         linha_de_base=linha_de_base,
@@ -268,30 +273,51 @@ def enfileirar_manchete(
 
 
 def enfileirar_manchetes_pendentes(
-    con: psycopg.Connection, *, agora, cfg_ia=None, limite: int | None = None, chave_extra: str = ""
+    con: psycopg.Connection,
+    *,
+    agora,
+    cfg_ia=None,
+    limite: int | None = None,
+    chave_extra: str = "",
+    refazer_vazias: bool = False,
 ) -> int:
     """Itens `alta`/`media` vigentes sem manchete da classificação vigente (ex.: decididos antes da 0034).
+    `refazer_vazias`: também os que só têm tentativa do lote sem manchete feita com prompt anterior à versão vigente
+    (`cfg_ia.prompt.versao`); uma vez por versão do prompt. Item com trabalho pendente fica de fora.
     Devolve quantos trabalhos foram criados."""
+    versao = None
+    if refazer_vazias:
+        if cfg_ia is None:
+            raise ValueError("refazer_vazias precisa da configuração da tarefa (versão vigente do prompt)")
+        versao = cfg_ia.prompt.versao
     linhas = con.execute(
-        """SELECT v.item_id::text AS item_id, v.classificacao_id::text AS classificacao_id, v.linha_de_base
-             FROM relevancia.vigente v
-            WHERE v.relevancia_final = ANY(%s)
-              AND NOT EXISTS (SELECT 1 FROM relevancia.manchete_ia m
-                               WHERE m.item_id = v.item_id AND m.classificacao_id = v.classificacao_id)
-              AND v.item_id::text NOT IN (SELECT t.payload->>'item_id' FROM nucleo.trabalho t
-                                           WHERE t.tipo = %s AND t.estado IN ('pendente', 'em_execucao')
-                                             AND t.payload ? 'item_id')
-            ORDER BY CASE v.relevancia_final WHEN 'alta' THEN 0 ELSE 1 END, v.criado_em DESC
-            LIMIT %s""",
-        (list(rmanchete.RELEVANCIAS_COM_MANCHETE), rmanchete.TIPO_TRABALHO, limite),
+        f"""SELECT v.item_id::text AS item_id, v.classificacao_id::text AS classificacao_id, v.linha_de_base
+              FROM relevancia.vigente v
+             WHERE v.relevancia_final = ANY(%(relevancias)s)
+               AND NOT EXISTS (SELECT 1 FROM relevancia.manchete_ia m
+                                WHERE m.item_id = v.item_id AND m.classificacao_id = v.classificacao_id
+                                  AND {rmanchete.SQL_REGISTRO_QUE_CONTA})
+               AND v.item_id::text NOT IN (SELECT t.payload->>'item_id' FROM nucleo.trabalho t
+                                            WHERE t.tipo = %(tipo)s AND t.estado IN ('pendente', 'em_execucao')
+                                              AND t.payload ? 'item_id')
+             ORDER BY CASE v.relevancia_final WHEN 'alta' THEN 0 ELSE 1 END, v.criado_em DESC
+             LIMIT %(limite)s""",
+        {"relevancias": list(rmanchete.RELEVANCIAS_COM_MANCHETE), "tipo": rmanchete.TIPO_TRABALHO, "limite": limite}
+        | rmanchete.parametros_registro(versao),
     ).fetchall()
     criados = 0
     for r in linhas:
         criados += enfileirar_manchete(
             con, item_id=r["item_id"], classificacao_id=r["classificacao_id"], agora=agora, cfg_ia=cfg_ia,
-            linha_de_base=r["linha_de_base"], chave_extra=chave_extra,
+            linha_de_base=r["linha_de_base"], chave_extra=chave_extra, versao_prompt=versao,
         ) is not None  # fmt: skip
     return criados
+
+
+def _cfg_tarefa(servico, tarefa: str):
+    """Configuração da tarefa no `ia.yaml` do serviço; None em serviço de teste sem `tarefas`."""
+    tarefas = getattr(servico, "tarefas", None)
+    return tarefas.tarefa(tarefa) if tarefas is not None else None
 
 
 @fila.tarefa(rmanchete.TIPO_TRABALHO, "ia")
@@ -302,6 +328,7 @@ def tarefa_manchete(ctx: fila.ContextoTrabalho, t: fila.Trabalho):
         raise fila.FalhaDefinitiva("erro_interno", "serviço de IA não configurado no trabalhador")
     p = t.payload
     cfg = _cfg(ctx)
+    versao = p.get("versao_prompt")  # `--refazer-vazias`
     with ctx.conectar() as con:
         perfil = _perfil(ctx, con)
         e = avaliacao.carregar_entrada(con, ctx.servicos["armazenamento"], p["item_id"])
@@ -312,15 +339,22 @@ def tarefa_manchete(ctx: fila.ContextoTrabalho, t: fila.Trabalho):
             or e.classificacao_id != p["classificacao_id"]
             or str(v["classificacao_id"]) != e.classificacao_id
             or v["relevancia_final"] not in rmanchete.RELEVANCIAS_COM_MANCHETE
-            or rmanchete.tem_manchete(con, e.item_id, e.classificacao_id)
+            or rmanchete.tem_manchete(con, e.item_id, e.classificacao_id, versao_prompt=versao)
         ):
             return None  # classificação mais nova, item rebaixado ou manchete já gravada
         motivos = ", ".join(m.rotulo for m in persistencia.motivos_de(con, v["id"]))
-    enviado = camada2.texto_norma(e.para_camada2(), cfg)
+    # Texto próprio (adendo de 21/12/2026): os 1000 caracteres da camada 2 eram só o sumário em atos longos.
+    entrada = e.para_camada2()
+    texto = rmanchete.texto_para_manchete(
+        titulo=entrada.titulo,
+        ementa=entrada.resumo,
+        paginas=entrada.paginas,
+        max_caracteres=rmanchete.limite_texto(cfg.manchete.max_caracteres, _cfg_tarefa(servico, rmanchete.TAREFA)),
+    )
     gerada = rmanchete.gerar(
         servico,
-        titulo=enviado["titulo"],
-        texto=enviado["texto"],
+        titulo=entrada.titulo,
+        texto=texto,
         perfil=perfil,
         relevancia=v["relevancia_final"],
         motivos=motivos,
@@ -328,7 +362,7 @@ def tarefa_manchete(ctx: fila.ContextoTrabalho, t: fila.Trabalho):
     )
 
     def gravar(con: psycopg.Connection) -> None:
-        if rmanchete.tem_manchete(con, e.item_id, e.classificacao_id):
+        if rmanchete.tem_manchete(con, e.item_id, e.classificacao_id, versao_prompt=versao):
             return
         rmanchete.gravar(
             con,

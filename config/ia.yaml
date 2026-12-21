@@ -31,9 +31,14 @@ tarefas:
     prioridade_complementar: 35
   relevancia_manchete:         # 20/12/2026: manchete e impacto dos itens que a camada 1 decide sozinha (alta/média)
     # Só resume: nunca muda a relevância decidida por regra. PRESUMIDO(fis-d004-manchete-ia).
-    prompt: {nome: relevancia_manchete, versao: 1}
-    schema: {nome: relevancia_manchete, versao: 1}
-    max_tokens_entrada: 2000
+    # v2 (21/12/2026): no homolog3 só 6 de 29 itens do lote tinham manchete; o texto era o da camada 2 (1000
+    # caracteres: em atos longos, só o sumário) e o modelo devolvia o texto "null". Agora o texto é próprio (ementa e
+    # texto limpo até `manchete.max_caracteres` de config/relevancia.yaml), sem texto a manchete sai do título, ato
+    # normativo diz o que faz e ausência é o null do JSON. Schema v2 = v1 (mesmos campos), versionado junto.
+    # Itens já gravados sem manchete: `painel relevancia manchetes --refazer-vazias`.
+    prompt: {nome: relevancia_manchete, versao: 2}
+    schema: {nome: relevancia_manchete, versao: 2}
+    max_tokens_entrada: 4500     # prompt + Perfil + até 6000 caracteres de texto; o texto não passa de 2 caract./token
     max_tokens_saida: 1000
     timeout_s: 120
     max_tentativas: 2

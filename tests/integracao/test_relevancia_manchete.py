@@ -236,7 +236,7 @@ def test_lote_grava_manchete_e_nao_muda_a_relevancia(semeado):
         assert (depois["id"], depois["relevancia_final"]) == (v["id"], v["relevancia_final"])  # nada mudou
         [m] = _manchetes(con, item_id)
         assert (m["origem"], m["manchete"], m["impacto"]) == ("lote", resposta["manchete"], resposta["impacto"])
-        assert (m["prompt_versao"], m["schema_versao"], m["adaptador"]) == (1, 1, "fixo")
+        assert (m["prompt_versao"], m["schema_versao"], m["adaptador"]) == (2, 2, "fixo")
         assert m["ia_chamada_id"] is not None
         # já tem manchete: não enfileira de novo, nem pelo comando
         with con.transaction():
@@ -245,6 +245,115 @@ def test_lote_grava_manchete_e_nao_muda_a_relevancia(semeado):
             ) is None  # fmt: skip
         item = consultas.itens_por_id(con, [item_id])[item_id]
     assert (item.manchete, item.impacto, item.manchete_origem) == (resposta["manchete"], resposta["impacto"], "IA")
+
+
+def _trabalhos_manchete(con, item_id: str) -> list[dict]:
+    return con.execute(
+        "SELECT * FROM nucleo.trabalho WHERE tipo = %s AND payload->>'item_id' = %s ORDER BY id",
+        (rmanchete.TIPO_TRABALHO, item_id),
+    ).fetchall()
+
+
+@pytest.mark.parametrize("vazia", [None, "null"])  # null do JSON ou o texto "null" gravado antes do b3824f3
+def test_refazer_vazias_de_prompt_anterior_uma_vez_por_versao(semeado, vazia):
+    """Adendo de 21/12/2026: `painel relevancia manchetes --refazer-vazias`. Sem apagar nem alterar linhas."""
+    banco, arm = semeado
+    cfg_ia = carregar_tarefas(RAIZ / "config" / "ia.yaml").tarefa(rmanchete.TAREFA)
+    assert cfg_ia.prompt.versao == 2
+    with _con(banco) as con:
+        v = _vigente_por_camada(con, "1")
+        item_id, classificacao_id = str(v["item_id"]), str(v["classificacao_id"])
+        enviado = _enviado(con, arm, item_id)
+        with con.transaction():  # tentativa antiga do lote (prompt v1) sem manchete
+            con.execute(
+                """INSERT INTO relevancia.manchete_ia (item_id, avaliacao_id, classificacao_id, origem, manchete,
+                     impacto, prompt_versao, schema_versao, adaptador)
+                   VALUES (%s, %s, %s, 'lote', %s, NULL, 1, 1, 'fixo')""",
+                (item_id, v["id"], classificacao_id, vazia),
+            )
+        antiga = _manchetes(con, item_id)
+        agora = RelogioSistema().agora()
+        with con.transaction():  # sem a opção, a tentativa antiga impede (comportamento de sempre)
+            consumidor.enfileirar_manchetes_pendentes(con, agora=agora, cfg_ia=cfg_ia, chave_extra=":a")
+        assert _trabalhos_manchete(con, item_id) == []
+        assert rmanchete.tem_manchete(con, item_id, classificacao_id)
+        assert not rmanchete.tem_manchete(con, item_id, classificacao_id, versao_prompt=2)
+        with con.transaction():
+            criados = consumidor.enfileirar_manchetes_pendentes(con, agora=agora, cfg_ia=cfg_ia, chave_extra=":b",
+                                                                refazer_vazias=True)  # fmt: skip
+            # de novo, com os trabalhos ainda pendentes: não duplica
+            assert consumidor.enfileirar_manchetes_pendentes(con, agora=agora, cfg_ia=cfg_ia, chave_extra=":c",
+                                                             refazer_vazias=True) == 0  # fmt: skip
+        [t] = _trabalhos_manchete(con, item_id)
+        assert t["payload"] == {"item_id": item_id, "classificacao_id": classificacao_id, "versao_prompt": 2}
+        na_fila = con.execute(
+            "SELECT count(*) AS n FROM nucleo.trabalho WHERE fila = 'ia' AND estado = 'pendente'"
+        ).fetchone()["n"]
+
+    resposta = {"trechos": [enviado["titulo"]], "manchete": "Receita e CGIBS regulam a emissão de notas fiscais",
+                "impacto": None}  # fmt: skip
+    assert criados >= 1
+    ctx = _ctx(banco, arm, [json.dumps(resposta, ensure_ascii=False)] * na_fila)  # outros itens da semente também
+    while (feito := fila.executar_um(ctx, "ia")) is not None:
+        assert feito.tipo == rmanchete.TIPO_TRABALHO
+    with _con(banco) as con:
+        linhas = _manchetes(con, item_id)
+        assert linhas[: len(antiga)] == antiga  # nada apagado nem alterado
+        nova = linhas[-1]
+        assert (nova["origem"], nova["manchete"], nova["prompt_versao"]) == ("lote", resposta["manchete"], 2)
+        item = consultas.itens_por_id(con, [item_id])[item_id]
+        assert item.manchete == resposta["manchete"]  # a leitura pega a mais recente
+        with con.transaction():  # já refeito nesta versão: nada novo
+            assert consumidor.enfileirar_manchetes_pendentes(
+                con, agora=RelogioSistema().agora(), cfg_ia=cfg_ia, chave_extra=":d", refazer_vazias=True
+            ) == 0  # fmt: skip
+        assert len(_trabalhos_manchete(con, item_id)) == 1
+
+
+def test_refazer_vazias_nao_repete_vazia_da_versao_vigente(semeado):
+    banco, _ = semeado
+    cfg_ia = carregar_tarefas(RAIZ / "config" / "ia.yaml").tarefa(rmanchete.TAREFA)
+    with _con(banco) as con:
+        v = _vigente_por_camada(con, "1")
+        item_id, classificacao_id = str(v["item_id"]), str(v["classificacao_id"])
+        for versao, origem in ((2, "lote"), (1, "camada2")):  # vazia v2 do lote e vazia de outra origem contam
+            rmanchete.gravar(con, item_id=item_id, avaliacao_id=str(v["id"]), classificacao_id=classificacao_id,
+                             origem=origem, m=rmanchete.Manchete(None, None), adaptador="fixo",
+                             prompt_versao=versao)  # fmt: skip
+            assert rmanchete.tem_manchete(con, item_id, classificacao_id, versao_prompt=cfg_ia.prompt.versao)
+        with con.transaction():
+            consumidor.enfileirar_manchetes_pendentes(
+                con, agora=RelogioSistema().agora(), cfg_ia=cfg_ia, refazer_vazias=True
+            )
+        assert _trabalhos_manchete(con, item_id) == []
+    with pytest.raises(ValueError):
+        consumidor.enfileirar_manchetes_pendentes(None, agora=None, refazer_vazias=True)  # type: ignore[arg-type]
+
+
+def test_lote_envia_texto_proprio_da_manchete(semeado):
+    """O texto enviado é o de `texto_para_manchete` (até `manchete.max_caracteres`), não os 1000 da camada 2."""
+    banco, arm = semeado
+    with _con(banco) as con:
+        v = _vigente_por_camada(con, "1")
+        item_id, classificacao_id = str(v["item_id"]), str(v["classificacao_id"])
+        e = avaliacao.carregar_entrada(con, arm, item_id).para_camada2()
+    esperado = rmanchete.texto_para_manchete(titulo=e.titulo, ementa=e.resumo, paginas=e.paginas, max_caracteres=6000)
+    ctx = _ctx(banco, arm, [json.dumps({"trechos": [e.titulo], "manchete": None, "impacto": None})])
+    real, enviados = ctx.servicos["ia"], []
+
+    class _Espiao:
+        tarefas = real.tarefas
+
+        def executar(self, tarefa, **kw):
+            enviados.append(kw["texto_norma"])
+            return real.executar(tarefa, **kw)
+
+    ctx.servicos["ia"] = _Espiao()
+    with _con(banco) as con, con.transaction():
+        consumidor.enfileirar_manchete(con, item_id=item_id, classificacao_id=classificacao_id,
+                                       agora=ctx.relogio.agora())  # fmt: skip
+    assert fila.executar_um(ctx, "ia").tipo == rmanchete.TIPO_TRABALHO
+    assert enviados == [{"titulo": e.titulo, "texto": esperado or "(sem texto)"}]
 
 
 def test_lote_com_trecho_inventado_registra_descarte(semeado):

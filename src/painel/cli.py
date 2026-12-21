@@ -352,7 +352,9 @@ def _cmd_relevancia_reavaliar(args: argparse.Namespace) -> int:
 
 def _cmd_relevancia_manchetes(args: argparse.Namespace) -> int:
     """Enfileira manchete e impacto pela IA (fila `ia`) para itens `alta`/`media` sem manchete da classificação
-    vigente. Não muda relevância; o trabalhador processa a fila (PRESUMIDO(fis-d004-manchete-ia))."""
+    vigente. Não muda relevância; o trabalhador processa a fila (PRESUMIDO(fis-d004-manchete-ia)).
+    `--refazer-vazias`: também os que só têm tentativa do lote sem manchete, feita com prompt anterior ao vigente
+    (uma vez por versão do prompt; nada é apagado: a linha nova passa a valer)."""
     from painel.nucleo import banco, tempo
     from painel.nucleo.ia.configuracao import carregar_tarefas
     from painel.relevancia import consumidor
@@ -362,9 +364,11 @@ def _cmd_relevancia_manchetes(args: argparse.Namespace) -> int:
     cfg_ia = carregar_tarefas().tarefa(rmanchete.TAREFA)
     with banco.conectar(_url_banco()) as con, con.transaction():
         n = consumidor.enfileirar_manchetes_pendentes(
-            con, agora=agora, cfg_ia=cfg_ia, limite=args.limite, chave_extra=f":{agora:%Y%m%dT%H%M%S}"
-        )
-    print(f"{n} trabalho(s) de manchete enfileirado(s) na fila `ia`.")
+            con, agora=agora, cfg_ia=cfg_ia, limite=args.limite, chave_extra=f":{agora:%Y%m%dT%H%M%S}",
+            refazer_vazias=args.refazer_vazias,
+        )  # fmt: skip
+    extra = f" (inclui vazias de prompt anterior à v{cfg_ia.prompt.versao})" if args.refazer_vazias else ""
+    print(f"{n} trabalho(s) de manchete enfileirado(s) na fila `ia`{extra}.")
     return 0
 
 
@@ -1215,6 +1219,11 @@ def construir_parser() -> argparse.ArgumentParser:
     rea.set_defaults(func=_cmd_relevancia_reavaliar)
     man = rel.add_parser("manchetes", help="enfileira manchete e impacto pela IA dos itens alta/média sem manchete")
     man.add_argument("--limite", type=int, help="no máximo N itens (padrão: todos)")
+    man.add_argument(
+        "--refazer-vazias",
+        action="store_true",
+        help="também refaz itens do lote sem manchete gerados com prompt anterior ao vigente (uma vez por versão)",
+    )
     man.set_defaults(func=_cmd_relevancia_manchetes)
 
     ia = sub.add_parser("ia", help="servidor de IA").add_subparsers(dest="acao", required=True)

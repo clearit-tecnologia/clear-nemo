@@ -13,6 +13,16 @@ Validação (a mesma regra de números do chatbot, plano 007 §7.4): todo númer
 estar no título do item ou num dos trechos citados (literais, já conferidos). Se não estiver, só aquele campo é
 descartado (null), com o motivo gravado em `relevancia.manchete_ia` e log WARNING (sem o conteúdo). Manchete acima
 de `MAX_MANCHETE` caracteres também cai. Nada é "consertado" (P2).
+
+Texto do lote (adendo de 21/12/2026): `texto_para_manchete` manda a ementa e o texto limpo (sem linhas de sumário,
+números de página e cabeçalhos repetidos) até `manchete.max_caracteres` de `config/relevancia.yaml`, limitado também
+por `max_tokens_entrada` da tarefa (`limite_texto`). Com os 1000 caracteres da camada 2, atos longos chegavam só com
+o sumário. Item sem texto vai só com o título (o prompt v2 escreve a manchete a partir dele quando basta).
+
+Regeração: a tabela é imutável e `tem_manchete` impede um segundo trabalho. Com `versao_prompt` (comando
+`painel relevancia manchetes --refazer-vazias`), registro do lote **sem manchete** gravado com prompt anterior à
+versão vigente não conta; cada versão do prompt refaz o item no máximo uma vez. Nada é apagado nem alterado: a linha
+nova entra e `vigentes` já lê a mais recente.
 """
 
 from __future__ import annotations
@@ -93,6 +103,75 @@ def sem_base(motivo: MotivoDescarte) -> Manchete:
 
 
 # ---- lote: itens decididos pela camada 1 ----------------------------------------------------------------------------
+
+# Linha de sumário: pontilhado (ou sublinhado) seguido do número da página ("CAPÍTULO I ........ 6").
+_SUMARIO = re.compile(r"(?:[.…_]\s?){4,}\s*\d{1,4}$")
+_SO_PONTILHADO = re.compile(r"^(?:[.…_]\s?)+$")
+_TITULO_SUMARIO = frozenset({"sumário", "sumario", "índice", "indice"})
+# Linha que é só número de página: "6", "- 6 -", "Página 6 de 40", "pág. 6/40".
+_NUMERO_PAGINA = re.compile(r"^[-–—\s]*(?:p[áa]g(?:ina)?\.?\s*)?\d{1,4}(?:\s*(?:de|/)\s*\d{1,4})?[-–—\s]*$", re.I)
+# Linhas repetidas (cabeçalho e rodapé de página, título repetido) só a partir deste tamanho: linha curta repetida
+# ("Seção I", "RESOLVE:") pode ser texto legítimo e custa pouco.
+_MINIMO_REPETIDA = 20
+_VAO_SUMARIO = 2
+_CARACTERES_POR_TOKEN = 2  # mesma conta do diagnóstico: cerca de metade da entrada para o texto
+
+
+def limite_texto(max_caracteres: int, cfg_ia=None) -> int:
+    """Teto do texto da manchete: `manchete.max_caracteres`, sem passar de 2 caracteres por token de
+    `max_tokens_entrada` da tarefa (o resto da entrada fica para o prompt e o Perfil)."""
+    if cfg_ia is None:
+        return max_caracteres
+    return min(max_caracteres, cfg_ia.max_tokens_entrada * _CARACTERES_POR_TOKEN)
+
+
+def _linhas_limpas(paginas: tuple[str, ...] | list[str], vistos: set[str]) -> list[str]:
+    todas = [linha.strip() for pagina in paginas for linha in pagina.splitlines() if linha.strip()]
+    sumario = [bool(_SUMARIO.search(linha)) for linha in todas]
+    linhas: list[str] = []
+    for i, linha in enumerate(todas):
+        # Entrada de sumário quebrada em duas linhas: a linha solta entre linhas de sumário (até 2 de distância de
+        # cada lado) é parte do sumário. Linha só de pontilhado (supressão em ato que altera outro) não conta aqui.
+        dentro = any(sumario[max(0, i - _VAO_SUMARIO) : i]) and any(sumario[i + 1 : i + 1 + _VAO_SUMARIO])
+        if sumario[i] or dentro or _SO_PONTILHADO.match(linha) or _NUMERO_PAGINA.match(linha):
+            continue
+        chave = ntexto.normalizar_para_comparacao(linha)
+        if chave.rstrip(":") in _TITULO_SUMARIO:
+            continue
+        if len(chave) >= _MINIMO_REPETIDA:
+            if chave in vistos:
+                continue
+            vistos.add(chave)
+        linhas.append(linha)
+    return linhas
+
+
+def _cortar(texto: str, limite: int) -> str:
+    if len(texto) <= limite:
+        return texto
+    corte = texto[:limite]
+    quebra = corte.rfind("\n")
+    if quebra >= limite * 0.8:  # termina numa linha inteira quando não perde muito
+        return corte[:quebra].rstrip()
+    espaco = corte.rfind(" ")
+    return (corte[:espaco] if espaco > 0 else corte).rstrip()
+
+
+def texto_para_manchete(
+    *, titulo: str, ementa: str = "", paginas: tuple[str, ...] | list[str] = (), max_caracteres: int
+) -> str:
+    """Texto do trabalho da manchete: ementa (se não estiver já no início do texto) e o texto extraído limpo, até
+    `max_caracteres`. Tira linhas de sumário (pontilhado + página), números de página e linhas repetidas (cabeçalho,
+    título de novo). O título vai à parte (variável `titulo` do prompt). Sem ementa e sem texto → "" (só o título)."""
+    vistos = {ntexto.normalizar_para_comparacao(titulo)}
+    corpo = "\n".join(_linhas_limpas(paginas, vistos))
+    ementa = " ".join(ementa.split())
+    partes = []
+    if ementa and not ntexto.contem_trecho(corpo[: max_caracteres // 2 + len(ementa)], ementa):
+        partes.append(ementa)
+    if corpo:
+        partes.append(corpo)
+    return _cortar("\n".join(partes), max_caracteres)
 
 
 @dataclass(frozen=True)
@@ -187,12 +266,29 @@ def gravar(
     return linha["id"]
 
 
-def tem_manchete(con: psycopg.Connection, item_id: str, classificacao_id: str) -> bool:
-    """Já há manchete (ou tentativa registrada) para a classificação vigente do item?"""
+# Registro que não impede nova tentativa com `versao_prompt`: do lote, sem manchete (null ou o texto "null" gravado
+# antes do commit b3824f3) e de prompt anterior. Parâmetros nomeados: %(versao)s (None = qualquer registro conta).
+SQL_REGISTRO_QUE_CONTA = """NOT (%(versao)s::int IS NOT NULL AND m.origem = 'lote'
+                 AND (m.manchete IS NULL OR lower(btrim(m.manchete)) = ANY(%(vazios)s))
+                 AND coalesce(m.prompt_versao, 0) < %(versao)s::int)"""
+
+
+def parametros_registro(versao_prompt: int | None) -> dict:
+    return {"versao": versao_prompt, "vazios": sorted(_VAZIOS)}
+
+
+def tem_manchete(
+    con: psycopg.Connection, item_id: str, classificacao_id: str, *, versao_prompt: int | None = None
+) -> bool:
+    """Já há manchete (ou tentativa registrada) para a classificação vigente do item?
+
+    Com `versao_prompt` (refazer as vazias), tentativa do lote sem manchete feita com prompt anterior não conta."""
     return (
         con.execute(
-            "SELECT 1 FROM relevancia.manchete_ia WHERE item_id = %s AND classificacao_id = %s LIMIT 1",
-            (item_id, str(classificacao_id)),
+            f"""SELECT 1 FROM relevancia.manchete_ia m
+                 WHERE m.item_id = %(item)s AND m.classificacao_id = %(classificacao)s AND {SQL_REGISTRO_QUE_CONTA}
+                 LIMIT 1""",
+            {"item": item_id, "classificacao": str(classificacao_id)} | parametros_registro(versao_prompt),
         ).fetchone()
         is not None
     )

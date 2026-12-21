@@ -47,6 +47,13 @@ class Feed(_Modelo):
     descartados_por_pagina: int = Field(ge=1, le=200)
 
 
+class ConfigManchete(_Modelo):
+    """Texto enviado ao trabalho `relevancia_manchete` (D004-20, adendo de 21/12/2026). O teto efetivo também respeita
+    `max_tokens_entrada` da tarefa em `config/ia.yaml` (`painel.relevancia.manchete.limite_texto`)."""
+
+    max_caracteres: int = Field(6000, ge=500, le=20000)
+
+
 class AvaliacaoConjunto(_Modelo):
     cobertura_minima_alta: float = Field(ge=0, le=1)
     precisao_minima_relevante: float = Field(ge=0, le=1)
@@ -64,6 +71,7 @@ class ConfigRelevancia(_Modelo):
     fontes_lei_da_reforma: list[str] = []
     tema_principal_caracteres: int = Field(ge=100)
     camada2_caracteres_texto: int = Field(ge=100)
+    manchete: ConfigManchete = ConfigManchete()
     limites_dias: LimitesDias
     exigir_estrutural_365: bool
     descartados_inclui_baixa: bool = False

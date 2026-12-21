@@ -546,3 +546,17 @@ Decisões do usuário com dados reais da homologação (spec D004-18 a D004-20).
   `relevancia.motivo.codigo`. A leitura (`consultas._complementos`) pega a manchete mais recente da classificação
   da avaliação vigente.
 - **API**: `ItemFeed.manchete`, `ItemFeed.impacto` e `ItemFeed.manchete_origem` (`"IA"`), opcionais.
+
+## Adendo (21/12/2026) — texto próprio da manchete e prompt v2
+
+- **Texto** (`manchete.texto_para_manchete`): título à parte; ementa primeiro (se não estiver já no início do
+  texto); texto extraído sem linhas de sumário (pontilhado + número de página, inclusive a entrada quebrada em duas
+  linhas), linhas só de pontilhado, números de página e linhas repetidas de 20 caracteres ou mais. Limite
+  `manchete.max_caracteres` (`config/relevancia.yaml`, 6000) e `limite_texto` (no máximo 2 caracteres por token de
+  `max_tokens_entrada`, que subiu para 4500). Sem heurística por fonte. A camada 2 segue com
+  `camada2_caracteres_texto` (1000).
+- **IA**: prompt e schema `relevancia_manchete` v2 em `config/ia.yaml` (v1 intactos, com SHA no teste).
+- **Regeração**: `tem_manchete(..., versao_prompt=N)` ignora registro `lote` sem manchete (null ou texto "null") de
+  prompt < N; `enfileirar_manchetes_pendentes(refazer_vazias=True)` usa a versão vigente e põe `versao_prompt` no
+  payload (a tarefa confere de novo antes de chamar o LLM e antes de gravar). Item com trabalho pendente fica de
+  fora. Comando: `painel relevancia manchetes --refazer-vazias [--limite N]`.
