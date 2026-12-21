@@ -1,4 +1,5 @@
-"""Formato do user-agent por fonte (20/12/2026): só o Planalto usa o formato compatível de navegador."""
+"""Formato do user-agent por fonte (20/12/2026): só as fontes que baixam do Planalto usam o formato compatível de
+navegador (planalto-lc214; desde 22/12/2026 também as listas de legislação da Suframa, que apontam para o Planalto)."""
 
 from pathlib import Path
 
@@ -37,4 +38,4 @@ def test_parametro_padrao_e_so_o_planalto_usa_o_compativel() -> None:
     assert ParametrosPlanalto().formato_ua == "padrao"
     cat, _ = catalogo.carregar(Path(__file__).resolve().parents[2] / "config" / "fontes.yaml")
     compat = [f.codigo for f in cat.fontes if (f.parametros or {}).get("formato_ua") == "navegador_compativel"]
-    assert compat == ["planalto-lc214"]
+    assert compat == ["planalto-lc214", "suframa-decretos", "suframa-leis"]
