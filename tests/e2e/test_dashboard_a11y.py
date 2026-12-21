@@ -298,7 +298,7 @@ def test_ca008_13_filtro_minhas_acoes_e_navegacao_no_celular_por_teclado(servido
     minhas.focus()
     page.keyboard.press("Enter")
     assert minhas.get_attribute("aria-pressed") == "true"
-    feed = page.get_by_role("navigation", name="Principal").get_by_role("link", name="Feed")
+    feed = page.get_by_role("navigation", name="Principal").get_by_role("link", name="Novidades")
     feed.focus()
     page.keyboard.press("Enter")
     page.wait_for_url("**/app/feed")

@@ -1,3 +1,5 @@
+import { CabecalhoPagina } from "../componentes/CabecalhoPagina";
+import { NOMES_TELA } from "../util/rotulos";
 import { Link } from "react-router-dom";
 import { api } from "../api/api";
 import { Carregando, EstadoErro } from "../componentes/Estados";
@@ -12,19 +14,18 @@ export const PRESUMIDO_RESUMO = "003-d009-ufs";
 
 /** `/referencias` (spec 003 §5.3, §5.4; Princípio 4; CA003-08, CA003-13): situação, resumo para a IA e cargas. */
 export function Referencias() {
-  usarTituloDocumento("Tabelas de referência");
+  usarTituloDocumento(NOMES_TELA.referencias);
   const { recurso, recarregar } = usarRecurso((s) => api.referencias(s), "referencias");
   const r = recurso.estado === "ok" ? recurso.dados : null;
 
   return (
     <div className="pagina">
-      <div className="pagina__cabeca">
-        <h1 className="titulo-pagina" tabIndex={-1}>
-          Tabelas de referência
-        </h1>
-        <p className="pagina__sub">Clientes públicos e fornecedores: o que a IA recebe e o histórico de cargas.</p>
-        {r && (r.pode_upload || r.pode_individual) ? (
-          <p className="pagina__acoes">
+      <CabecalhoPagina
+        titulo={NOMES_TELA.referencias}
+        sub="Clientes públicos e fornecedores: o que a IA recebe e o histórico de cargas."
+        acoes={
+          r && (r.pode_upload || r.pode_individual) ? (
+          <>
             {r.pode_upload ? (
               <Link className="botao botao--primario" to="/referencias/enviar">
                 Enviar carga (CSV)
@@ -35,9 +36,10 @@ export function Referencias() {
                 Pendências
               </Link>
             ) : null}
-          </p>
-        ) : null}
-      </div>
+          </>
+          ) : null
+        }
+      />
 
       {recurso.estado === "carregando" ? <Carregando texto="Carregando as referências…" /> : null}
       {recurso.estado === "erro" ? <EstadoErro erro={recurso.erro} aoTentarDeNovo={recarregar} /> : null}

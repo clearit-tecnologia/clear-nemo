@@ -1,3 +1,5 @@
+import { CabecalhoPagina } from "../componentes/CabecalhoPagina";
+import { NOMES_TELA } from "../util/rotulos";
 import { api } from "../api/api";
 import type { CartaoTema, Dashboard, FonteSaude, LinhaPrioridade, Relevancia, ResumoFeed } from "../api/modelos";
 import { DescartadosBloco, LinhaDoTempoVigencias, PlanoAcaoBloco, ZonaFrancaBloco } from "../componentes/BlocosPainel";
@@ -105,7 +107,7 @@ export function Prioridade({ l, i }: { l: LinhaPrioridade; i: number }) {
       <p className="cartao__topo">
         {rel ? <SeloRelevancia valor={rel} /> : null}
         <span className="etiqueta">{l.tipo_rotulo}</span>
-        {prazo ? <span className={`prazo prazo--${prazo.tom}`}>{prazo.texto}</span> : null}
+        {prazo ? <span className={`etiqueta etiqueta--prazo prazo prazo--${prazo.tom}`}>{prazo.texto}</span> : null}
         {l.atrasada && prazo?.tom !== "vencido" ? <span className="etiqueta etiqueta--alerta">Atrasada</span> : null}
         {l.substitui_anterior ? <span className="etiqueta etiqueta--destaque">substitui diagnóstico anterior</span> : null}
         {l.em_avaliacao ? <span className="etiqueta">Em avaliação</span> : null}
@@ -201,7 +203,7 @@ function Tema({ t }: { t: CartaoTema }) {
         </p>
       ) : null}
       <LinkPainel href={t.href_lista} className="link-discreto" aria-describedby={id}>
-        Ver no feed
+        Ver nas novidades
       </LinkPainel>
     </article>
   );
@@ -288,7 +290,7 @@ function ResumoDeFeed({ f }: { f: ResumoFeed }) {
         <p className="nota">Nada novo nesta aba.</p>
       )}
       <LinkPainel href={f.href} className="botao botao--secundario" aria-describedby={id}>
-        Abrir o feed
+        Abrir as novidades
       </LinkPainel>
     </article>
   );
@@ -394,14 +396,10 @@ export function Painel() {
 
   return (
     <div className="pagina pagina--larga">
-      <div className="abertura">
-        <h1 className="titulo-pagina abertura__titulo" tabIndex={-1}>
-          Painel
-        </h1>
-        <p className="pagina__sub">
-          {d ? `Situação de ${dataCurta(d.hoje)}: prazos, temas, feeds e coleta.` : "Prazos, temas, feeds e coleta."}
-        </p>
-      </div>
+      <CabecalhoPagina
+        titulo={NOMES_TELA.painel}
+        sub={d ? `Situação de ${dataCurta(d.hoje)}: prazos, temas, novidades e coleta.` : "Prazos, temas, novidades e coleta."}
+      />
 
       {recurso.estado === "carregando" ? <Carregando texto="Carregando o painel…" /> : null}
       {recurso.estado === "erro" ? <EstadoErro erro={recurso.erro} aoTentarDeNovo={recarregar} /> : null}
@@ -419,7 +417,7 @@ export function Painel() {
             </div>
             <div className="painel-colunas__lateral">
               <section className="secao" aria-labelledby="feeds-titulo">
-                <h2 id="feeds-titulo">Feeds</h2>
+                <h2 id="feeds-titulo">Novidades por origem</h2>
                 <div className="pilha-cartoes">
                   <ResumoDeFeed f={d.feed.governo} />
                   <ResumoDeFeed f={d.feed.mercado} />

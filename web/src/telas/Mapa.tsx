@@ -1,3 +1,5 @@
+import { CabecalhoPagina } from "../componentes/CabecalhoPagina";
+import { NOMES_TELA } from "../util/rotulos";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { api, ErroApi } from "../api/api";
 import type { OpcaoStatusBeneficio, PaginaMapa, ResultadoMapa, SugestaoMapa } from "../api/modelos";
@@ -7,7 +9,7 @@ import { Citacao } from "../componentes/Citacao";
 import { Carregando, EstadoErro, EstadoVazio } from "../componentes/Estados";
 import { LinkPainel } from "../componentes/LinkPainel";
 import { ListaPresumidos, SeloSePresumido } from "../componentes/Presumidos";
-import { SeloTom } from "../componentes/Selos";
+import { SeloIa, SeloTom } from "../componentes/Selos";
 import { dataHora } from "../util/formato";
 import { usarTituloDocumento } from "../util/titulo";
 import { usarRecurso } from "../util/usarRecurso";
@@ -39,21 +41,22 @@ export function Mapa() {
 
   return (
     <div className="pagina">
-      <div className="pagina__cabeca">
-        <h1 className="titulo-pagina" tabIndex={-1}>
-          Mapa de Benefícios
-        </h1>
-        {m ? (
-          <p className="pagina__sub">
-            Revisão <strong>{m.revisao}</strong> do Mapa. Benefícios da Zona Franca derivados do Perfil Fiscal.{" "}
-            <SeloSePresumido id={PRESUMIDO_BENEFICIOS} presumidos={m.presumidos} />
-          </p>
-        ) : null}
+      <CabecalhoPagina
+        titulo={NOMES_TELA.mapa}
+        sub={
+          m ? (
+            <>
+              Revisão <strong>{m.revisao}</strong> do Mapa. Benefícios da Zona Franca derivados do Perfil Fiscal.{" "}
+              <SeloSePresumido id={PRESUMIDO_BENEFICIOS} presumidos={m.presumidos} />
+            </>
+          ) : null
+        }
+      >
         <p className="nota">
           Mudança de status só por administradora, com justificativa e evidência de fonte oficial (voltar para “Em dúvida” só
           exige justificativa).
         </p>
-      </div>
+      </CabecalhoPagina>
 
       <div aria-live="polite">{mensagem ? <p className="mensagem mensagem--sucesso">{mensagem}</p> : null}</div>
       {recurso.estado === "carregando" ? <Carregando texto="Carregando o Mapa…" /> : null}
@@ -160,10 +163,13 @@ function CartaoSugestao({
   return (
     <article className="cartao" aria-labelledby={titulo}>
       <p className="selos">
-        <SeloTom rotulo="Sugestão da IA" tom="info" />
+        <SeloIa rotulo="Sugestão da IA" />
       </p>
       <h3 className="cartao__titulo" id={titulo}>
-        <LinkPainel href={s.beneficio_href}>{s.beneficio_codigo}</LinkPainel>: sugerido{" "}
+        <LinkPainel href={s.beneficio_href}>
+          {mapa.beneficios.find((x) => x.codigo === s.beneficio_codigo)?.nome || s.beneficio_codigo}
+        </LinkPainel>
+        : sugerido{" "}
         <SeloStatus status={s.status_sugerido} rotulo={s.status_rotulo} opcoes={mapa.status_opcoes} />
       </h3>
       <p className="nota">

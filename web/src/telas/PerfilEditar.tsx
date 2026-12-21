@@ -369,7 +369,7 @@ function Formulario({ secao, pagina, aoRecarregar }: { secao: string; pagina: Pa
           <div className="campo">
             <label htmlFor={`${b}-termos`}>Termos da trilha Zona Franca</label>
             <p className="campo__dica" id={`${b}-termos-dica`}>
-              Um termo por linha. “Crédito presumido” e “revenda presencial” sozinhos não disparam a trilha (D004-03).
+              Um termo por linha. “Crédito presumido” e “revenda presencial” sozinhos não disparam a trilha.
             </p>
             <textarea
               id={`${b}-termos`}

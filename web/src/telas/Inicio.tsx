@@ -96,7 +96,7 @@ export function Inicio() {
         <EstadoVazio>
           <p>{r.vazio_texto ?? "Nada novo que precise da sua atenção."}</p>
           <p>
-            <Link to="/feed">Abrir o feed</Link>
+            <Link to="/feed">Abrir as novidades</Link>
           </p>
         </EstadoVazio>
       ) : null}

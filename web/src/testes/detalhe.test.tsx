@@ -27,7 +27,7 @@ describe("Detalhe do item", () => {
     ).toBeTruthy();
     expect(screen.getByText("Prazo vencido em 30/11; rebaixar exige revisão")).toBeTruthy();
     expect(screen.getByText(/CGIBS — Resoluções/)).toBeTruthy();
-    for (const t of ["Motivos e regras (2)", "Classificação e avaliação", "Histórico de avaliações (1)"]) {
+    for (const t of ["Motivos da relevância (2)", "Classificação do documento", "Histórico de avaliações (1)"]) {
       expect((screen.getByText(t).closest("details") as HTMLDetailsElement).open).toBe(false);
     }
     expect(screen.getByText("vigencia_proxima/RN22@relevancia-1")).toBeTruthy();
@@ -51,7 +51,7 @@ describe("Detalhe do item", () => {
   it("CA008-08: versões arquivadas com hash, captura e original; HTML baixa, PDF abre; diagnóstico com link", async () => {
     instalarApi();
     renderApp(`/itens/${ID}`);
-    const secao = (await screen.findByRole("heading", { name: "Documento arquivado e diagnóstico" })).closest("section")!;
+    const secao = (await screen.findByRole("heading", { name: "Documento guardado e diagnóstico" })).closest("section")!;
     const lista = within(secao).getByRole("list", { name: "Versões arquivadas do documento" });
     const itens = within(lista).getAllByRole("listitem");
     expect(itens).toHaveLength(2);
@@ -64,6 +64,26 @@ describe("Detalhe do item", () => {
     expect(within(secao).getByText(/Aguardando revisão/)).toBeTruthy();
     const diag = within(secao).getByRole("link", { name: "Abrir o diagnóstico" });
     expect(diag.getAttribute("href")).toBe(`/app/revisao/${d.origem.diagnostico!.diagnostico_id}`);
+  });
+
+  it("linguagem de negócio: impressão digital e código da regra só em texto secundário/recolhido", async () => {
+    instalarApi();
+    const { container } = renderApp(`/itens/${ID}`);
+    await screen.findByRole("heading", { name: "Documento guardado e diagnóstico" });
+    const d = fixture<DetalheItem>("item");
+    const hash = screen.getByText(d.origem.versoes[0]!.sha256);
+    expect((hash.closest("details") as HTMLDetailsElement).open).toBe(false);
+    expect(hash.closest("details")!.querySelector("summary")!.textContent).toContain("Dados para auditoria");
+    // Fora dos blocos recolhidos, nada de "Hash", "SHA", "camada" ou "IA (camada".
+    const visivel = Array.from(container.querySelectorAll("main"))
+      .map((m) => {
+        const c = m.cloneNode(true) as HTMLElement;
+        c.querySelectorAll("details > :not(summary)").forEach((n) => n.remove());
+        return c.textContent ?? "";
+      })
+      .join(" ");
+    expect(visivel).not.toMatch(/Hash|SHA-256|camada/);
+    expect(screen.getByRole("link", { name: "Voltar às novidades" }).getAttribute("href")).toBe("/app/feed");
   });
 
   it("D008-15: o link principal é o documento; url_fonte vira 'Página da fonte'; 'Ler o texto arquivado' abre o visualizador", async () => {
@@ -175,7 +195,7 @@ describe("Detalhe do item", () => {
     expect(post.url).toBe(`/api/itens/${ID}/reclassificar`);
     expect(post.cabecalhos["X-CSRF-Token"]).toBe("token-csrf-de-exemplo");
     expect(post.corpo).toEqual(fixture("corpo_reclassificar"));
-    await waitFor(() => expect(screen.getByText(/avaliação nº 2/)).toBeTruthy());
+    await waitFor(() => expect(screen.getAllByText(/avaliação nº 2/).length).toBeGreaterThan(0));
   });
 
   it("409 diz que o item mudou e oferece recarregar", async () => {

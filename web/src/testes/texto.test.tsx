@@ -48,11 +48,15 @@ describe("Texto extraído do item", () => {
     expect(screen.getByText("CGIBS — Resoluções")).toBeTruthy();
     const aviso = screen.getByRole("note", { name: "Sobre este texto" });
     expect(
-      within(aviso).getByText("Texto extraído automaticamente do documento arquivado; o documento oficial é o original."),
+      within(aviso).getByText("Texto lido do documento guardado pelo Nemo. Em caso de dúvida, vale o documento original."),
     ).toBeTruthy();
-    expect(within(aviso).getByText(/Método: texto puro/)).toBeTruthy();
-    expect(within(aviso).getByText("semente-demo-1")).toBeTruthy();
-    expect(screen.getByText("fb04dcb6970e")).toBeTruthy();
+    expect(within(aviso).getByText(/Lido a partir de: texto puro/)).toBeTruthy();
+    // Detalhes técnicos (programa de leitura, impressão digital) ficam recolhidos em "Dados para auditoria".
+    const auditoria = screen.getByText("Dados para auditoria").closest("details") as HTMLDetailsElement;
+    expect(auditoria.open).toBe(false);
+    expect(within(auditoria).getByText("semente-demo-1")).toBeTruthy();
+    expect(within(auditoria).getByText("fb04dcb6970e")).toBeTruthy();
+    expect(within(aviso).queryByText("semente-demo-1")).toBeNull();
     expect(screen.getByText("Versão do documento").nextElementSibling?.textContent).toBe("2");
 
     const doc = screen.getByRole("link", { name: /Abrir o documento na fonte/ });
@@ -64,10 +68,10 @@ describe("Texto extraído do item", () => {
     expect(screen.queryByText(NOTA)).toBeNull();
     expect(screen.getByRole("link", { name: "Voltar ao item" }).getAttribute("href")).toBe(`/app/itens/${ID}`);
 
-    // Uma página só: sem sumário, título "Texto extraído", quebras preservadas.
+    // Uma página só: sem sumário, título "Texto do documento", quebras preservadas.
     expect(screen.queryByRole("navigation", { name: /Ir para a página/ })).toBeNull();
     const pagina = container.querySelector("#p1")!;
-    expect(within(pagina as HTMLElement).getByRole("heading", { level: 2, name: "Texto extraído" })).toBeTruthy();
+    expect(within(pagina as HTMLElement).getByRole("heading", { level: 2, name: "Texto do documento" })).toBeTruthy();
     expect(pagina.querySelector(".texto-extraido__corpo")!.textContent).toBe(fixture<TextoItem>("item_texto").paginas[0]!.texto);
     await semViolacoes(container);
   });

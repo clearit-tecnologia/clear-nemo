@@ -1,3 +1,5 @@
+import { CabecalhoPagina } from "../componentes/CabecalhoPagina";
+import { NOMES_TELA } from "../util/rotulos";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, ErroApi } from "../api/api";
@@ -170,12 +172,7 @@ export function Acoes() {
 
   return (
     <div className="pagina pagina--leitura">
-      <div className="abertura">
-        <h1 className="titulo-pagina abertura__titulo" tabIndex={-1}>
-          Plano de ação
-        </h1>
-        <p className="pagina__sub">As ações na ordem da regra: atrasadas primeiro, depois prazo e esforço.</p>
-      </div>
+      <CabecalhoPagina titulo={NOMES_TELA.acoes} sub="Atrasadas primeiro, depois por prazo e esforço." />
 
       <div aria-live="polite">{mensagem ? <p className="mensagem mensagem--sucesso">{mensagem}</p> : null}</div>
       {erro ? (

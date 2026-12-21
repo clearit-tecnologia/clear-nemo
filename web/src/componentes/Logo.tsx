@@ -4,7 +4,12 @@ import { Link } from "react-router-dom";
  * Marca "Nemo" (arte original; o tema é "navegar no mar de dados").
  * Símbolo: um peixinho geométrico (corpo em lente, cauda triangular, olho) com um traço de sonar à frente
  * e uma onda embaixo. Nada de personagem, peixe-palhaço ou listras: só formas simples nas cores da marca
- * (navy #292658, ciano #30AEE5, lavanda #8F8AE0).
+ * (paleta ClearIT: azul #0080C9/#164194 e laranja #EF7D00; cores em componentes.css, classes .logo--*).
+ *
+ * TROCA DA LOGO (21/12/2026: a logo oficial do Nemo está sendo feita à parte): este arquivo é o ÚNICO lugar da
+ * marca. Para trocar, substitua o <svg> de SimboloLogo pelo SVG oficial (inline, viewBox próprio, com
+ * aria-hidden e focusable=false) ou importe o arquivo (ex.: `import simbolo from "../marca/nemo.svg"` e
+ * `<img src={simbolo} alt="" className="logo__simbolo" />`). Casca (cabeçalho) e Entrar usam só <Logo/>.
  * O nome acessível vem do aria-label e contém o texto visível (WCAG 2.5.3).
  * Cores por classe (CSS), nunca por atributo style: `fundo="navy"` para o cabeçalho, `fundo="claro"` para fundo claro.
  */
@@ -26,7 +31,7 @@ function Marca() {
     <>
       <SimboloLogo />
       <span className="logo__texto">
-        <span className="logo__nome">Nemo</span>
+        <span className="logo__nome">Nemo</span>{" "}
         <span className="logo__assinatura">por ClearIT</span>
       </span>
     </>

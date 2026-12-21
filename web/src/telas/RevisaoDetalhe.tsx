@@ -194,7 +194,7 @@ export function RevisaoDetalhe() {
       conteudo: (
         <FormJustificativa
           titulo="Descartar o diagnóstico"
-          nota="O descarte fica registrado; o item continua no feed."
+          nota="O descarte fica registrado; o item continua nas novidades."
           rotuloBotao="Descartar"
           dica="Diga por que o diagnóstico não se aplica."
           enviar={(justificativa) => api.descartar(rv.diag.id, { justificativa, numero_base: rv.numero_base })}
@@ -210,7 +210,7 @@ export function RevisaoDetalhe() {
   return (
     <div className="pagina pagina--leitura">
       <p className="voltar">
-        <Link to="/revisao">Voltar aos diagnósticos</Link>
+        <Link to="/revisao">Voltar à revisão fiscal</Link>
       </p>
       <div className="abertura">
         {r ? (

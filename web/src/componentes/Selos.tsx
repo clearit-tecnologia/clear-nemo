@@ -1,5 +1,11 @@
 import type { Relevancia, Tom, Urgencia } from "../api/modelos";
-import { ROTULO_MARCA, ROTULO_RELEVANCIA } from "../util/formato";
+import { ROTULO_MARCA, ROTULO_RELEVANCIA, textoPrazo } from "../util/formato";
+
+/*
+ * Escala única de selos (rodada de UI de 21/12/2026): mesma altura, raio, tipo e espaçamento para relevância,
+ * urgência, PRESUMIDO, IA, prazo, origem e status. A cor só reforça; o significado está sempre no texto.
+ * Classes: .pilula (relevância/urgência, com ponto de forma própria) e .etiqueta (os demais); ver componentes.css.
+ */
 
 /**
  * Pílula semântica (alta/média/baixa/não se aplica): fundo tingido, ponto com forma própria
@@ -31,6 +37,28 @@ export function SeloPresumido({ id }: { id?: string }) {
       Presumido · aguardando validação fiscal
     </span>
   );
+}
+
+/** Selo da IA (violeta): marca o que foi escrito pela IA. */
+export function SeloIa({ rotulo = "Resumo gerado pela IA", id }: { rotulo?: string; id?: string }) {
+  return (
+    <span className="etiqueta etiqueta--ia" id={id}>
+      <span className="ponto-ia" aria-hidden="true" />
+      {rotulo}
+    </span>
+  );
+}
+
+/** Prazo/vigência como selo: vencido (tom de alerta), próximo (aviso), demais (neutro). */
+export function SeloPrazo({ data, tipo, dias }: { data?: string | null; tipo?: string | null; dias?: number | null }) {
+  const prazo = textoPrazo(data, tipo, dias);
+  return <span className={`etiqueta etiqueta--prazo prazo prazo--${prazo.tom}`}>{prazo.texto}</span>;
+}
+
+/** Origem da fonte: só a complementar (Mercado) ganha selo, porque não fundamenta diagnóstico. */
+export function SeloOrigem({ papel }: { papel?: string | null }) {
+  if (papel !== "complementar") return null;
+  return <span className="etiqueta etiqueta--origem">Fonte complementar</span>;
 }
 
 export function SeloMarca({ marca }: { marca: string }) {

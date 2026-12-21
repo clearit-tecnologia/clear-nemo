@@ -98,6 +98,25 @@ const TEXTO: Array<[string, string]> = [
   ["--cor-secundario-texto", "--cor-ia-fundo"],
   ["--cor-aviso-texto", "--cor-ia-fundo"],
   ["--cor-texto", "--cor-aviso-fundo"],
+  // Rodada de UI (21/12/2026): hover visível (linhas de tabela, menu, sublinks), zebra das tabelas e selos unificados
+  ["--cor-texto", "--cor-hover-fundo"],
+  ["--cor-texto-suave", "--cor-hover-fundo"],
+  ["--cor-link", "--cor-hover-fundo"],
+  ["--cor-secundario-texto", "--cor-hover-fundo"],
+  ["--cor-texto", "--cor-zebra"],
+  ["--cor-texto-suave", "--cor-zebra"],
+  ["--cor-link", "--cor-zebra"],
+  ["--cor-ia-texto", "--cor-superficie"],
+  ["--cor-sucesso-texto", "--cor-superficie"],
+  ["--cor-aviso-texto", "--cor-superficie"],
+  ["--cor-erro-texto", "--cor-superficie"],
+  ["--cor-nsa-texto", "--cor-superficie"],
+  ["--cor-texto-suave", "--cor-nsa-fundo"],
+  ["--cor-texto-suave", "--cor-superficie"],
+  // Identidade ClearIT (21/12/2026): texto do botão principal nas duas pontas do degradê azul
+  ["--cor-primario-texto", "--cor-primario-fundo-2"],
+  ["--cor-alta-texto", "--cor-media-fundo"],
+  ["--cor-aviso-texto", "--cor-media-fundo"],
 ];
 
 const NAO_TEXTO: Array<[string, string]> = [
@@ -125,6 +144,16 @@ const NAO_TEXTO: Array<[string, string]> = [
   // 008-T09: o botão pressionado (.grupo-botoes, "Minhas ações") se distingue pelo preenchimento (WCAG 1.4.11)
   ["--cor-primario-fundo", "--cor-superficie"],
   ["--cor-primario-fundo", "--cor-fundo"],
+  // Rodada de UI (21/12/2026): borda de realce ao passar o mouse/focar em cartões e foco sobre o hover
+  ["--cor-borda-hover", "--cor-superficie"],
+  ["--cor-borda-hover", "--cor-fundo"],
+  ["--cor-foco", "--cor-hover-fundo"],
+  ["--cor-borda-controle", "--cor-zebra"],
+  ["--cor-primario-fundo", "--cor-hover-fundo"],
+  ["--cor-ia-marca", "--cor-superficie"],
+  ["--cor-baixa-marca", "--cor-fundo"],
+  ["--cor-nsa-marca", "--cor-fundo"],
+  ["--cor-cabecalho-foco", "--cor-cabecalho-fundo"],
 ];
 
 describe.each([
@@ -139,6 +168,25 @@ describe.each([
   it.each(NAO_TEXTO)("%s sobre %s ≥ 3:1", (a, b) => {
     expect(razao(v[a]!, v[b]!)).toBeGreaterThanOrEqual(3);
   });
+});
+
+/** Matiz (0–360°) de uma cor #rrggbb. */
+function matiz(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
+  if (!d) return 0;
+  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return (h * 60 + 360) % 360;
+}
+
+it.each([
+  ["claro", ':root[data-tema="claro"]'],
+  ["escuro", ':root[data-tema="escuro"]'],
+])("tema %s: a cor da IA (verde ClearIT) se distingue do azul das ações", (_n, seletor) => {
+  const v = bloco(seletor);
+  expect(Math.abs(matiz(v["--cor-ia-marca"]!) - matiz(v["--cor-primario-fundo"]!))).toBeGreaterThanOrEqual(25);
+  expect(v["--cor-ia-fundo"]).not.toBe(v["--cor-superficie"]);
 });
 
 it("os dois blocos do tema escuro são iguais", () => {

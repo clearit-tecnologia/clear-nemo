@@ -108,7 +108,7 @@ function AreaLogada() {
           <Route path="referencias/tabelas/:tabela" element={<ReferenciaTabela />} />
           <Route
             path="auditoria"
-            element={<EmConstrucao titulo="Auditoria" aviso="esta área está prevista na spec 010 e ainda não tem tela." />}
+            element={<EmConstrucao titulo="Auditoria" aviso="esta área ainda não tem tela." />}
           />
           <Route path="*" element={<NaoEncontrada />} />
         </Route>

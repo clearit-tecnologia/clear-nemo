@@ -1,3 +1,5 @@
+import { CabecalhoPagina } from "../componentes/CabecalhoPagina";
+import { NOMES_TELA } from "../util/rotulos";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api/api";
 import type { LinhaRevisao, Relevancia } from "../api/modelos";
@@ -73,7 +75,7 @@ function CartaoRevisao({ d }: { d: LinhaRevisao }) {
 }
 
 export function Revisao() {
-  usarTituloDocumento("Diagnósticos");
+  usarTituloDocumento(NOMES_TELA.revisao);
   const [params, setParams] = useSearchParams();
   const estado = params.get("estado") ?? "";
   const relevancia = params.get("relevancia") ?? "";
@@ -82,12 +84,10 @@ export function Revisao() {
 
   return (
     <div className="pagina pagina--leitura">
-      <div className="abertura">
-        <h1 className="titulo-pagina abertura__titulo" tabIndex={-1}>
-          Diagnósticos
-        </h1>
-        <p className="pagina__sub">Pré-diagnósticos da IA para revisar: por que olhar, o que destaca e em que estado está.</p>
-      </div>
+      <CabecalhoPagina
+        titulo={NOMES_TELA.revisao}
+        sub="Pré-diagnósticos da IA para o time fiscal revisar: por que olhar, o que destacam e em que situação estão."
+      />
 
       <Filtros
         rotulo="Filtrar os diagnósticos"

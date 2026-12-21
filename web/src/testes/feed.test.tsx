@@ -195,10 +195,43 @@ describe("Feed", () => {
     f.paginacao = { ...f.paginacao, pagina: 2, paginas: 3, tem_anterior: true, tem_proxima: true, total: 50 };
     instalarApi({ "GET /api/feed": { corpo: f } });
     renderApp("/feed?pagina=2");
-    const nav = await screen.findByRole("navigation", { name: "Páginas do feed" });
+    const nav = await screen.findByRole("navigation", { name: "Páginas das novidades" });
     expect(within(nav).getByText("Página 2 de 3")).toBeTruthy();
     expect(within(nav).getByRole("link", { name: "Próxima página" }).getAttribute("href")).toBe("/app/feed?pagina=3");
     expect(within(nav).getByRole("link", { name: "Página anterior" }).getAttribute("href")).toBe("/app/feed");
+  });
+
+  it("filtros aplicados ficam visíveis acima da lista; cada um sai sozinho e “Limpar filtros” zera", async () => {
+    const f = fixture<Feed>("feed_governo");
+    const tema = f.temas[0]!;
+    const { container } = (instalarApi(), renderApp(`/feed?tema=${tema.codigo}&relevancia=alta`));
+    await cartoesPrincipais();
+    const status = screen.getByText("Filtros aplicados:").closest(".filtros-ativos") as HTMLElement;
+    const rel = within(status).getByRole("link", { name: "Remover o filtro Relevância: Alta" });
+    expect(rel.getAttribute("href")).toBe(`/app/feed?tema=${tema.codigo}`);
+    const t = within(status).getByRole("link", { name: `Remover o filtro Tema: ${tema.nome}` });
+    expect(t.getAttribute("href")).toBe("/app/feed?relevancia=alta");
+    const filtros = screen.getByRole("search", { name: "Filtrar as novidades" });
+    expect(within(filtros).getByRole("link", { name: "Limpar filtros" }).getAttribute("href")).toBe("/app/feed");
+    // Os filtros ficam agrupados numa coluna lateral, com o estado escolhido no select.
+    expect((within(filtros).getByLabelText("Relevância") as HTMLSelectElement).value).toBe("alta");
+    expect(filtros.closest("aside")).toBeTruthy();
+    await semViolacoes(container);
+  });
+
+  it("sem filtro, não há barra de filtros aplicados nem “Limpar filtros”", async () => {
+    instalarApi();
+    renderApp("/feed");
+    await cartoesPrincipais();
+    expect(screen.queryByText("Filtros aplicados:")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Limpar filtros" })).toBeNull();
+  });
+
+  it("título e menu usam o nome de negócio “Novidades”", async () => {
+    instalarApi();
+    renderApp("/feed");
+    expect(await screen.findByRole("heading", { level: 1, name: "Novidades" })).toBeTruthy();
+    await waitFor(() => expect(document.title).toBe("Novidades · Nemo"));
   });
 
   it("axe sem violações (fechado e aberto)", async () => {

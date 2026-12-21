@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { BarraAtualizacao } from "../componentes/BarraAtualizacao";
 import { api, caminhoSeguro, ENTRAR, ErroApi, navegador } from "../api/api";
 import { Logo } from "../componentes/Logo";
+import { NOMES_TELA } from "../util/rotulos";
 import { usarSessao, pode } from "../util/sessao";
 import { definirTema, temaEfetivo, type Tema } from "../util/tema";
 
@@ -10,25 +11,28 @@ type ItemNavegacao = { rotulo: string; para: string; permissao?: string };
 type GrupoNavegacao = { grupo: string; id: string; itens: ReadonlyArray<ItemNavegacao> };
 type EntradaNavegacao = ItemNavegacao | GrupoNavegacao;
 
+/**
+ * Menu com nomes de negócio do time fiscal (decisão de 21/12/2026); as rotas não mudam. Os rótulos vêm de
+ * NOMES_TELA, os mesmos dos títulos das páginas. A Auditoria saiu do menu (a rota /auditoria continua existindo).
+ */
 const NAVEGACAO: ReadonlyArray<EntradaNavegacao> = [
-  { rotulo: "Início", para: "/" },
-  { rotulo: "Painel", para: "/painel" },
-  { rotulo: "Feed", para: "/feed" },
-  { rotulo: "Descartados", para: "/descartados" },
-  { rotulo: "Diagnósticos", para: "/revisao" },
-  { rotulo: "Plano de ação", para: "/acoes" },
-  { rotulo: "Alertas", para: "/alertas" },
-  { rotulo: "Chatbot", para: "/chat", permissao: "usar_chatbot" },
+  { rotulo: NOMES_TELA.inicio, para: "/" },
+  { rotulo: NOMES_TELA.painel, para: "/painel" },
+  { rotulo: NOMES_TELA.novidades, para: "/feed" },
+  { rotulo: NOMES_TELA.descartados, para: "/descartados" },
+  { rotulo: NOMES_TELA.revisao, para: "/revisao" },
+  { rotulo: NOMES_TELA.acoes, para: "/acoes" },
+  { rotulo: NOMES_TELA.alertas, para: "/alertas" },
+  { rotulo: NOMES_TELA.chat, para: "/chat", permissao: "usar_chatbot" },
   {
-    grupo: "Configuração fiscal",
+    grupo: NOMES_TELA.configuracao,
     id: "nav-configuracao-fiscal",
     itens: [
-      { rotulo: "Perfil Fiscal", para: "/perfil", permissao: "ver" },
-      { rotulo: "Mapa de Benefícios", para: "/mapa", permissao: "ver" },
-      { rotulo: "Referências", para: "/referencias", permissao: "ver" },
+      { rotulo: NOMES_TELA.perfil, para: "/perfil", permissao: "ver" },
+      { rotulo: NOMES_TELA.mapa, para: "/mapa", permissao: "ver" },
+      { rotulo: NOMES_TELA.referencias, para: "/referencias", permissao: "ver" },
     ],
   },
-  { rotulo: "Auditoria", para: "/auditoria", permissao: "ver_auditoria" },
 ];
 
 function ehGrupo(e: EntradaNavegacao): e is GrupoNavegacao {

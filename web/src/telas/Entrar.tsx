@@ -115,7 +115,7 @@ export function Entrar() {
             {erros.geral ? <p className="mensagem mensagem--erro">{erros.geral}</p> : null}
           </div>
 
-          {recurso.estado === "carregando" || e?.ja_autenticado ? <Carregando texto="Preparando a entrada…" /> : null}
+          {recurso.estado === "carregando" || e?.ja_autenticado ? <Carregando texto="Preparando a entrada…" esqueleto={false} /> : null}
           {recurso.estado === "erro" ? <EstadoErro erro={recurso.erro} aoTentarDeNovo={recarregar} /> : null}
 
           {e && !e.ja_autenticado ? (

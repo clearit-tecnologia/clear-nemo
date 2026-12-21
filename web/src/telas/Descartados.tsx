@@ -1,3 +1,5 @@
+import { CabecalhoPagina } from "../componentes/CabecalhoPagina";
+import { NOMES_TELA, ROTULOS_AUDITORIA, rotuloEtapa } from "../util/rotulos";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api/api";
@@ -105,7 +107,7 @@ function CartaoDescartado({
       <p className="cartao__topo">
         <SeloRelevancia valor={item.relevancia} />
         {sinalizado ? <span className="etiqueta etiqueta--alerta">Sinalizado pela data</span> : null}
-        {prazo ? <span className={`prazo prazo--${prazo.tom}`}>{prazo.texto}</span> : null}
+        {prazo ? <span className={`etiqueta etiqueta--prazo prazo prazo--${prazo.tom}`}>{prazo.texto}</span> : null}
         {item.linha_de_base ? <span className="etiqueta">Linha de base</span> : null}
       </p>
       <h3 className="cartao__titulo" id={idTitulo}>
@@ -138,7 +140,7 @@ function CartaoDescartado({
       </div>
 
       <details className="divulgacao">
-        <summary>Fonte, regra e trecho</summary>
+        <summary>Fonte, motivo e trecho</summary>
         <div className="divulgacao__corpo">
           <dl className="pares">
             <div>
@@ -148,8 +150,8 @@ function CartaoDescartado({
               </dd>
             </div>
             {item.regra ? (
-              <div>
-                <dt>Regra</dt>
+              <div className="pares__auditoria">
+                <dt>{ROTULOS_AUDITORIA.regra}</dt>
                 <dd>
                   <code>{item.regra}</code>
                 </dd>
@@ -164,7 +166,7 @@ function CartaoDescartado({
             <div>
               <dt>Avaliado em</dt>
               <dd>
-                {dataHora(item.avaliado_em)} (camada {item.camada}, avaliação nº {item.numero})
+                {dataHora(item.avaliado_em)}, na {rotuloEtapa(item.camada)} <span className="nota">(avaliação nº {item.numero})</span>
               </dd>
             </div>
           </dl>
@@ -196,15 +198,10 @@ export function Descartados() {
 
   return (
     <div className="pagina pagina--leitura">
-      <div className="abertura">
-        <h1 className="titulo-pagina abertura__titulo" tabIndex={-1}>
-          Descartados
-        </h1>
-        <p className="pagina__sub">
-          Itens que as regras ou a IA marcaram como fora do interesse. Os sinalizados vêm primeiro: a data pede uma
-          segunda olhada.
-        </p>
-      </div>
+      <CabecalhoPagina
+        titulo={NOMES_TELA.descartados}
+        sub="Itens que as regras ou a IA marcaram como fora do interesse. Os sinalizados vêm primeiro: a data pede uma segunda olhada."
+      />
 
       <div aria-live="polite">{mensagem ? <p className="mensagem mensagem--sucesso">{mensagem}</p> : null}</div>
 

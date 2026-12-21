@@ -312,11 +312,12 @@ describe("Pendências e registros (dado individualizado)", () => {
 });
 
 describe("Auditoria", () => {
-  it("é um aviso de área em construção (spec 010), acessível", async () => {
+  it("é um aviso de área em construção, acessível, sem jargão técnico (fora do menu)", async () => {
     instalarApi();
     const { container } = renderApp("/auditoria");
     expect(await screen.findByRole("heading", { level: 1, name: "Auditoria" })).toBeTruthy();
-    expect(screen.getByText(/prevista na spec 010/)).toBeTruthy();
+    expect(screen.getByText(/ainda não tem tela/)).toBeTruthy();
+    expect(container.textContent).not.toMatch(/spec \d/);
     await semViolacoes(container);
   });
 });

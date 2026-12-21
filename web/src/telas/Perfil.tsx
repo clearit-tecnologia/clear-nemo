@@ -1,3 +1,5 @@
+import { CabecalhoPagina } from "../componentes/CabecalhoPagina";
+import { NOMES_TELA } from "../util/rotulos";
 import { useLocation } from "react-router-dom";
 import { api } from "../api/api";
 import { DocumentoPerfil } from "../componentes/DocumentoPerfil";
@@ -24,17 +26,18 @@ export function Perfil() {
 
   return (
     <div className="pagina pagina--leitura">
-      <div className="pagina__cabeca">
-        <h1 className="titulo-pagina" tabIndex={-1}>
-          Perfil Fiscal
-        </h1>
-        {p?.vigente ? (
-          <p className="pagina__sub">
-            Versão vigente <strong>{p.vigente.numero}</strong>, por {p.vigente.autor}, em {dataHora(p.vigente.criado_em)}.
-          </p>
-        ) : null}
+      <CabecalhoPagina
+        titulo={NOMES_TELA.perfil}
+        sub={
+          p?.vigente ? (
+            <>
+              Versão vigente <strong>{p.vigente.numero}</strong>, por {p.vigente.autor}, em {dataHora(p.vigente.criado_em)}.
+            </>
+          ) : null
+        }
+      >
         {p?.vigente?.justificativa ? <p className="nota">Justificativa: {p.vigente.justificativa}</p> : null}
-      </div>
+      </CabecalhoPagina>
 
       <div aria-live="polite">{mensagem ? <p className="mensagem mensagem--sucesso">{mensagem}</p> : null}</div>
       {recurso.estado === "carregando" ? <Carregando texto="Carregando o Perfil Fiscal…" /> : null}

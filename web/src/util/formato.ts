@@ -1,5 +1,6 @@
 // Formatação pt-BR no fuso do painel (America/Sao_Paulo, constituição 1.2).
 import type { Relevancia, Urgencia } from "../api/modelos";
+import { ROTULO_ORIGEM_DECISAO } from "./rotulos";
 
 const FUSO = "America/Sao_Paulo";
 
@@ -60,18 +61,14 @@ export const ROTULO_PAPEL: Record<string, string> = {
 
 export const ROTULO_MARCA: Record<string, string> = {
   trilha_zona_franca: "Zona Franca",
-  sinal_buscar_ato: "Sinal: buscar ato oficial",
+  sinal_buscar_ato: "Notícia: buscar o ato oficial",
   prazo_vencido: "Prazo vencido",
-  reavaliacao_diaria: "Elevado na reavaliação diária",
+  reavaliacao_diaria: "Subiu na revisão diária",
   em_avaliacao: "Em avaliação",
 };
 
-export const ROTULO_ORIGEM: Record<string, string> = {
-  regra: "Regra determinística",
-  ia: "IA (camada 2)",
-  humano: "Decisão de pessoa",
-  sistema: "Sistema",
-};
+/** Quem decidiu (avaliação, versão): rótulo de negócio do mapa central. */
+export const ROTULO_ORIGEM: Record<string, string> = ROTULO_ORIGEM_DECISAO;
 
 export const ROTULO_ATENCAO: Record<string, string> = { prioritaria: "Prioritária", normal: "Normal" };
 

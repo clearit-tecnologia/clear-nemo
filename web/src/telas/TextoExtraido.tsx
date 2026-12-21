@@ -8,6 +8,7 @@ import { api } from "../api/api";
 import { Carregando, EstadoErro, EstadoVazio } from "../componentes/Estados";
 import { Fonte } from "../componentes/Fonte";
 import { dataHora, plural } from "../util/formato";
+import { ROTULOS_AUDITORIA } from "../util/rotulos";
 import { usarTituloDocumento } from "../util/titulo";
 import { usarRecurso } from "../util/usarRecurso";
 import { NOTA_FICTICIA, caminhoInterno, urlExterna, urlFicticia } from "../util/url";
@@ -24,7 +25,7 @@ const MAXIMO_REALCES = 1000;
 const ROTULO_METODO: Record<string, string> = {
   html: "texto da página HTML",
   xml_inlabs: "XML do Diário Oficial (INLABS)",
-  pdf_texto: "camada de texto do PDF",
+  pdf_texto: "texto do PDF",
   pdf_ocr: "reconhecimento óptico (OCR) do PDF; pode haver erros de leitura",
   texto: "texto puro",
 };
@@ -102,7 +103,7 @@ function Aviso({ t }: { t: TextoItem }) {
   return (
     <div className="aviso texto-extraido__aviso" role="note" aria-label="Sobre este texto">
       <p>
-        <strong>Texto extraído automaticamente do documento arquivado; o documento oficial é o original.</strong>
+        <strong>Texto lido do documento guardado pelo Nemo. Em caso de dúvida, vale o documento original.</strong>
       </p>
       {t.origem_texto === "metadados_item" ? (
         <p>Este item não tem documento arquivado: o texto abaixo foi montado com os dados do próprio item.</p>
@@ -117,47 +118,60 @@ function Aviso({ t }: { t: TextoItem }) {
         <p>Este texto é um capítulo do texto compilado; o original arquivado é o documento inteiro.</p>
       ) : null}
       <p className="texto-extraido__metodo">
-        Método: {rotuloMetodo(t.metodo)} · extrator <code>{t.extrator_versao}</code> · extraído em{" "}
-        <time dateTime={t.extraido_em}>{dataHora(t.extraido_em)}</time>
+        Lido a partir de: {rotuloMetodo(t.metodo)} · em <time dateTime={t.extraido_em}>{dataHora(t.extraido_em)}</time>
       </p>
     </div>
   );
 }
 
+/** Capítulo (quando o texto é um capítulo) e, recolhidos em "Dados para auditoria", versão, captura, programa
+ *  de leitura e impressão digital do arquivo: detalhes técnicos só para conferência. */
 function Versao({ t }: { t: TextoItem }) {
   const v = t.versao;
-  if (!v && !t.capitulo) return null;
   return (
-    <dl className="pares texto-extraido__versao">
+    <>
       {t.capitulo ? (
-        <div>
-          <dt>Capítulo</dt>
-          <dd>
-            <span className="trecho-fonte">{[t.capitulo.rotulo, t.capitulo.titulo].filter(Boolean).join(" — ")}</span>
-          </dd>
-        </div>
-      ) : null}
-      {v ? (
-        <>
+        <dl className="pares texto-extraido__versao">
           <div>
-            <dt>Versão do documento</dt>
-            <dd>{v.numero}</dd>
-          </div>
-          <div>
-            <dt>Capturada em</dt>
+            <dt>Capítulo</dt>
             <dd>
-              <time dateTime={v.capturado_em}>{dataHora(v.capturado_em)}</time>
+              <span className="trecho-fonte">{[t.capitulo.rotulo, t.capitulo.titulo].filter(Boolean).join(" — ")}</span>
             </dd>
           </div>
+        </dl>
+      ) : null}
+      <details className="divulgacao auditoria">
+        <summary>{ROTULOS_AUDITORIA.titulo}</summary>
+        <dl className="pares divulgacao__corpo">
+          {v ? (
+            <>
+              <div>
+                <dt>Versão do documento</dt>
+                <dd>{v.numero}</dd>
+              </div>
+              <div>
+                <dt>Capturada em</dt>
+                <dd>
+                  <time dateTime={v.capturado_em}>{dataHora(v.capturado_em)}</time>
+                </dd>
+              </div>
+              <div>
+                <dt>{ROTULOS_AUDITORIA.impressao}</dt>
+                <dd>
+                  <code className="hash">{v.sha256_curto}</code>
+                </dd>
+              </div>
+            </>
+          ) : null}
           <div>
-            <dt>Hash (SHA-256)</dt>
+            <dt>{ROTULOS_AUDITORIA.extrator}</dt>
             <dd>
-              <code className="hash">{v.sha256_curto}</code>
+              <code>{t.extrator_versao}</code>
             </dd>
           </div>
-        </>
-      ) : null}
-    </dl>
+        </dl>
+      </details>
+    </>
   );
 }
 
@@ -308,7 +322,8 @@ function Conteudo({ t }: { t: TextoItem }) {
       <Acoes t={t} />
 
       {t.paginas.length ? (
-        <>
+        <div className={`texto-leitor${comSumario ? " texto-leitor--com-lateral" : ""}`}>
+          <aside className="texto-leitor__lateral" aria-label="Buscar e navegar no texto">
           <div className="texto-extraido__busca" role="search">
             <label htmlFor={idBusca}>Buscar no texto</label>
             <input
@@ -371,6 +386,7 @@ function Conteudo({ t }: { t: TextoItem }) {
           ) : t.paginas.length >= MUITAS_PAGINAS ? (
             <Sumario paginas={t.paginas} idSumario={idSumario} />
           ) : null}
+          </aside>
 
           <div className={`texto-extraido${capitulos ? " texto-extraido--capitulos" : ""}`}>
             {t.paginas.map((p, i) => (
@@ -384,7 +400,7 @@ function Conteudo({ t }: { t: TextoItem }) {
                   ) : varias ? (
                     `Página ${p.n} de ${t.paginas.length}`
                   ) : (
-                    "Texto extraído"
+                    "Texto do documento"
                   )}
                 </h2>
                 {/* Texto puro com quebras preservadas (pre-wrap); `trecho-fonte`: é texto da fonte, não do sistema. */}
@@ -399,7 +415,7 @@ function Conteudo({ t }: { t: TextoItem }) {
               </section>
             ))}
           </div>
-        </>
+        </div>
       ) : (
         <EstadoVazio>
           <p>O texto extraído deste documento está vazio. Abra o original para ler o documento.</p>
@@ -437,14 +453,17 @@ export function TextoExtraido() {
       ? pagina
       : null;
 
+  // Com sumário (lei por capítulos ou muitas páginas), a página fica larga: busca e sumário numa coluna lateral fixa.
+  const larga = t ? t.paginas.some((p) => p.rotulo) || t.paginas.length >= MUITAS_PAGINAS : false;
+
   return (
-    <div className="pagina pagina--leitura">
+    <div className={`pagina ${larga ? "pagina--texto" : "pagina--leitura"}`}>
       <p className="voltar">
         <Link to={item}>Voltar ao item</Link>
       </p>
 
       <div className="abertura abertura--item">
-        <p className="bloco__rotulo">Texto extraído</p>
+        <p className="bloco__rotulo">Texto do documento</p>
         <h1 className="titulo-pagina abertura__titulo" tabIndex={-1}>
           {t ? <span className="trecho-fonte">{t.titulo}</span> : "Texto do item"}
         </h1>

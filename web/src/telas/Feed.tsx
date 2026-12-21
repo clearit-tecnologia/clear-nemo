@@ -5,6 +5,8 @@ import type { Aba, Efeito, Feed as DadosFeed, NivelFiltro } from "../api/modelos
 import { CartaoDecisao } from "../componentes/CartaoDecisao";
 import { Carregando, EstadoErro, EstadoVazio } from "../componentes/Estados";
 import { Paginacao } from "../componentes/Paginacao";
+import { CabecalhoPagina } from "../componentes/CabecalhoPagina";
+import { NOMES_TELA } from "../util/rotulos";
 import { plural } from "../util/formato";
 import { usarTituloDocumento } from "../util/titulo";
 import { usarRecurso } from "../util/usarRecurso";
@@ -70,7 +72,7 @@ function Contagens({ c }: { c: DadosFeed["contagens"] }) {
 }
 
 export function Feed() {
-  usarTituloDocumento("Feed");
+  usarTituloDocumento(NOMES_TELA.novidades);
   const [params, setParams] = useSearchParams();
   const filtros = filtrosDaUrl(params);
   const { aba, tema } = filtros;
@@ -89,93 +91,134 @@ export function Feed() {
     setParams(new URLSearchParams(hrefFeed({ ...escolha, aba }).split("?")[1] ?? ""));
   }
 
+  /** Filtros aplicados (a URL é a fonte da verdade), com rótulo legível e o endereço sem aquele filtro. */
+  const ativos: Array<{ chave: string; rotulo: string; valor: string; semEle: string }> = [];
+  if (tema) ativos.push({ chave: "tema", rotulo: "Tema", valor: f?.temas.find((t) => t.codigo === tema)?.nome ?? tema, semEle: hrefFeed({ ...filtros, tema: null }) });
+  if (filtros.fonte)
+    ativos.push({ chave: "fonte", rotulo: "Fonte", valor: f?.fontes.find((t) => t.codigo === filtros.fonte)?.nome ?? filtros.fonte, semEle: hrefFeed({ ...filtros, fonte: null }) });
+  if (filtros.relevancia)
+    ativos.push({ chave: "relevancia", rotulo: "Relevância", valor: NIVEIS.find((n) => n.valor === filtros.relevancia)?.rotulo ?? filtros.relevancia, semEle: hrefFeed({ ...filtros, relevancia: null }) });
+  if (filtros.efeito)
+    ativos.push({ chave: "efeito", rotulo: "Efeito", valor: EFEITOS.find((x) => x.valor === filtros.efeito)?.rotulo ?? filtros.efeito, semEle: hrefFeed({ ...filtros, efeito: null }) });
+
   return (
-    <div className="pagina pagina--leitura">
-      <div className="pagina__cabeca">
-        <h1 className="titulo-pagina" tabIndex={-1}>
-          Feed
-        </h1>
-        <p className="pagina__sub">Cada item diz por que você precisa vê-lo, o que fazer e de onde veio.</p>
-      </div>
-
-      <nav className="abas segmentado" aria-label="Origem das fontes">
-        <ul>
-          {ABAS.map((a) => (
-            <li key={a.aba}>
-              <Link
-                to={hrefFeed({ aba: a.aba, tema, relevancia: filtros.relevancia })}
-                className="abas__link"
-                aria-current={a.aba === aba ? "page" : undefined}
-              >
-                {a.rotulo} <span className="abas__desc">({a.descricao})</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
-
-      <form className="filtro" onSubmit={aplicarFiltro} role="search" aria-label="Filtrar o feed">
-        <label htmlFor="filtro-tema">Tema</label>
-        <select id="filtro-tema" value={escolha.tema ?? ""} onChange={(e) => setEscolha({ ...escolha, tema: e.target.value || null })}>
-          <option value="">Todos os temas</option>
-          {(f?.temas ?? []).map((t) => (
-            <option key={t.codigo} value={t.codigo}>
-              {t.nome}
-            </option>
-          ))}
-        </select>
-        <label htmlFor="filtro-fonte">Fonte</label>
-        <select id="filtro-fonte" value={escolha.fonte ?? ""} onChange={(e) => setEscolha({ ...escolha, fonte: e.target.value || null })}>
-          <option value="">Todas as fontes</option>
-          {(f?.fontes ?? []).map((t) => (
-            <option key={t.codigo} value={t.codigo}>
-              {t.nome}
-            </option>
-          ))}
-        </select>
-        <label htmlFor="filtro-relevancia">Relevância</label>
-        <select
-          id="filtro-relevancia"
-          value={escolha.relevancia ?? ""}
-          onChange={(e) => setEscolha({ ...escolha, relevancia: NIVEIS.find((n) => n.valor === e.target.value)?.valor ?? null })}
-        >
-          <option value="">Todas</option>
-          {NIVEIS.map((n) => (
-            <option key={n.valor} value={n.valor}>
-              {n.rotulo}
-            </option>
-          ))}
-        </select>
-        {aba === "governo" ? (
-          <>
-            <label htmlFor="filtro-efeito">Efeito (diagnóstico aprovado)</label>
-            <select
-              id="filtro-efeito"
-              value={escolha.efeito ?? ""}
-              onChange={(e) => setEscolha({ ...escolha, efeito: EFEITOS.find((x) => x.valor === e.target.value)?.valor ?? null })}
-            >
-              <option value="">Todos</option>
-              {EFEITOS.map((x) => (
-                <option key={x.valor} value={x.valor}>
-                  {x.rotulo}
-                </option>
+    <div className="pagina feed">
+      <CabecalhoPagina
+        titulo={NOMES_TELA.novidades}
+        sub="O que chegou das fontes acompanhadas. Cada item diz por que você precisa vê-lo, o que fazer e de onde veio."
+        acoes={
+          <nav className="abas segmentado" aria-label="Origem das fontes">
+            <ul>
+              {ABAS.map((a) => (
+                <li key={a.aba}>
+                  <Link
+                    to={hrefFeed({ aba: a.aba, tema, relevancia: filtros.relevancia })}
+                    className="abas__link"
+                    aria-current={a.aba === aba ? "page" : undefined}
+                  >
+                    {a.rotulo} <span className="abas__desc">({a.descricao})</span>
+                  </Link>
+                </li>
               ))}
-            </select>
-          </>
-        ) : null}
-        <button type="submit" className="botao botao--secundario">
-          Aplicar
-        </button>
-        {filtrando ? (
-          <Link to={hrefFeed({ aba })} className="link-discreto">
-            Limpar filtros
-          </Link>
-        ) : null}
-      </form>
+            </ul>
+          </nav>
+        }
+      />
 
-      <p className="nota feed__descartados">
-        O que as regras descartaram fica em <Link to="/descartados">Descartados</Link>.
-      </p>
+      <div className="feed__colunas">
+        <aside className="feed__lateral" aria-label="Filtros das novidades">
+          <form className="filtro filtro--painel" onSubmit={aplicarFiltro} role="search" aria-label="Filtrar as novidades">
+            <h2 className="filtro__titulo">Filtrar</h2>
+            <div className="filtro__grupo">
+              <label htmlFor="filtro-relevancia">Relevância</label>
+              <select
+                id="filtro-relevancia"
+                value={escolha.relevancia ?? ""}
+                onChange={(e) => setEscolha({ ...escolha, relevancia: NIVEIS.find((n) => n.valor === e.target.value)?.valor ?? null })}
+              >
+                <option value="">Todas</option>
+                {NIVEIS.map((n) => (
+                  <option key={n.valor} value={n.valor}>
+                    {n.rotulo}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="filtro__grupo">
+              <label htmlFor="filtro-tema">Tema</label>
+              <select id="filtro-tema" value={escolha.tema ?? ""} onChange={(e) => setEscolha({ ...escolha, tema: e.target.value || null })}>
+                <option value="">Todos os temas</option>
+                {(f?.temas ?? []).map((t) => (
+                  <option key={t.codigo} value={t.codigo}>
+                    {t.nome}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="filtro__grupo">
+              <label htmlFor="filtro-fonte">Fonte</label>
+              <select id="filtro-fonte" value={escolha.fonte ?? ""} onChange={(e) => setEscolha({ ...escolha, fonte: e.target.value || null })}>
+                <option value="">Todas as fontes</option>
+                {(f?.fontes ?? []).map((t) => (
+                  <option key={t.codigo} value={t.codigo}>
+                    {t.nome}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {aba === "governo" ? (
+              <div className="filtro__grupo">
+                <label htmlFor="filtro-efeito">Efeito (diagnóstico aprovado)</label>
+                <select
+                  id="filtro-efeito"
+                  value={escolha.efeito ?? ""}
+                  onChange={(e) => setEscolha({ ...escolha, efeito: EFEITOS.find((x) => x.valor === e.target.value)?.valor ?? null })}
+                >
+                  <option value="">Todos</option>
+                  {EFEITOS.map((x) => (
+                    <option key={x.valor} value={x.valor}>
+                      {x.rotulo}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
+            <div className="filtro__botoes">
+              <button type="submit" className="botao botao--primario">
+                Aplicar
+              </button>
+              {filtrando ? (
+                <Link to={hrefFeed({ aba })} className="botao botao--secundario">
+                  Limpar filtros
+                </Link>
+              ) : null}
+            </div>
+          </form>
+          <p className="nota feed__descartados">
+            O que as regras descartaram fica em <Link to="/descartados">Descartados</Link>.
+          </p>
+        </aside>
+
+        <div className="feed__principal">
+          {ativos.length ? (
+            <div className="filtros-ativos" role="status">
+              <span className="filtros-ativos__rotulo">Filtros aplicados:</span>
+              <ul className="filtros-ativos__lista">
+                {ativos.map((a) => (
+                  <li key={a.chave}>
+                    <Link to={a.semEle} className="filtro-ativo" aria-label={`Remover o filtro ${a.rotulo}: ${a.valor}`}>
+                      <span>
+                        {a.rotulo}: <strong>{a.valor}</strong>
+                      </span>
+                      <span className="filtro-ativo__x" aria-hidden="true">
+                        ×
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
 
       {aba === "mercado" ? (
         <p className="aviso-discreto">
@@ -183,7 +226,7 @@ export function Feed() {
         </p>
       ) : null}
 
-      {recurso.estado === "carregando" ? <Carregando texto="Carregando o feed…" /> : null}
+      {recurso.estado === "carregando" ? <Carregando texto="Carregando as novidades…" /> : null}
       {recurso.estado === "erro" ? <EstadoErro erro={recurso.erro} aoTentarDeNovo={recarregar} /> : null}
 
       {f ? (
@@ -203,7 +246,7 @@ export function Feed() {
               ))}
             </ol>
           ) : null}
-          <Paginacao paginacao={f.paginacao} hrefDaPagina={(p) => hrefFeed(filtros, p)} rotulo="Páginas do feed" />
+          <Paginacao paginacao={f.paginacao} hrefDaPagina={(p) => hrefFeed(filtros, p)} rotulo="Páginas das novidades" />
           {f.baixa.length ? (
             <details className="divulgacao divulgacao--cartao divulgacao--leve">
               <summary>
@@ -220,6 +263,8 @@ export function Feed() {
           ) : null}
         </>
       ) : null}
+        </div>
+      </div>
     </div>
   );
 }

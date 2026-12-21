@@ -21,26 +21,27 @@ describe("casca do app", () => {
 
     const nav = screen.getByRole("navigation", { name: "Principal" });
     expect(within(nav).getByRole("link", { name: "Início" }).getAttribute("href")).toBe("/app");
-    expect(within(nav).getByRole("link", { name: "Feed" }).getAttribute("href")).toBe("/app/feed");
+    expect(within(nav).getByRole("link", { name: "Novidades" }).getAttribute("href")).toBe("/app/feed");
     expect(within(nav).getByRole("link", { name: "Painel" }).getAttribute("href")).toBe("/app/painel");
     expect(within(nav).getByRole("link", { name: "Descartados" }).getAttribute("href")).toBe("/app/descartados");
     expect(within(nav).queryByRole("link", { name: "Dashboard antigo" })).toBeNull();
     for (const [nome, href] of [
-      ["Diagnósticos", "/app/revisao"],
+      ["Revisão fiscal", "/app/revisao"],
       ["Plano de ação", "/app/acoes"],
       ["Alertas", "/app/alertas"],
-      ["Chatbot", "/app/chat"],
-      ["Auditoria", "/app/auditoria"],
+      ["Pergunte ao Nemo", "/app/chat"],
     ]) {
       expect(within(nav).getByRole("link", { name: nome! }).getAttribute("href")).toBe(href);
     }
+    // A Auditoria saiu do menu (decisão de 21/12/2026); a rota continua existindo.
+    expect(within(nav).queryByRole("link", { name: "Auditoria" })).toBeNull();
     // Perfil, Mapa e Referências ficam no grupo "Configuração fiscal" (fechado por padrão).
     expect(within(nav).queryByRole("link", { name: "Perfil Fiscal" })).toBeNull();
     await userEvent.click(within(nav).getByRole("button", { name: "Configuração fiscal" }));
     for (const [nome, href] of [
       ["Perfil Fiscal", "/app/perfil"],
       ["Mapa de Benefícios", "/app/mapa"],
-      ["Referências", "/app/referencias"],
+      ["Tabelas de referência", "/app/referencias"],
     ]) {
       expect(within(nav).getByRole("link", { name: nome! }).getAttribute("href")).toBe(href);
     }
@@ -59,17 +60,17 @@ describe("casca do app", () => {
     expect(screen.getByText(/2 fontes com falha na coleta/)).toBeTruthy();
   });
 
-  it("sem demo, sem faixa; perfil leitura não vê Chatbot", async () => {
+  it("sem demo, sem faixa; perfil leitura não vê “Pergunte ao Nemo”", async () => {
     const s = { ...fixture<Record<string, unknown>>("sessao"), demo: false, perfil: "leitura", permissoes: ["ver"] };
     instalarApi({ "GET /api/sessao": { corpo: s } });
     renderApp("/");
     await screen.findByText("Leitura");
     expect(screen.queryByText(/Ambiente de demonstração/)).toBeNull();
-    expect(screen.queryByRole("link", { name: "Chatbot" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Pergunte ao Nemo" })).toBeNull();
     // Perfil, Mapa e Referências exigem só `ver`; Auditoria só com ver_auditoria.
     const nav = screen.getByRole("navigation", { name: "Principal" });
     await userEvent.click(within(nav).getByRole("button", { name: "Configuração fiscal" }));
-    for (const nome of ["Perfil Fiscal", "Mapa de Benefícios", "Referências"]) expect(within(nav).getByRole("link", { name: nome })).toBeTruthy();
+    for (const nome of ["Perfil Fiscal", "Mapa de Benefícios", "Tabelas de referência"]) expect(within(nav).getByRole("link", { name: nome })).toBeTruthy();
     expect(within(nav).queryByRole("link", { name: "Auditoria" })).toBeNull();
   });
 
@@ -92,12 +93,12 @@ describe("casca do app", () => {
       await userEvent.click(botao);
       expect(botao.getAttribute("aria-expanded")).toBe("true");
       expect(lista.hidden).toBe(false);
-      expect(within(lista).getAllByRole("link").map((l) => l.textContent)).toEqual(["Perfil Fiscal", "Mapa de Benefícios", "Referências"]);
+      expect(within(lista).getAllByRole("link").map((l) => l.textContent)).toEqual(["Perfil Fiscal", "Mapa de Benefícios", "Tabelas de referência"]);
       await userEvent.click(botao);
       expect(botao.getAttribute("aria-expanded")).toBe("false");
       expect(lista.hidden).toBe(true);
-      // Auditoria continua item próprio, fora do grupo.
-      expect(within(nav).getByRole("link", { name: "Auditoria" }).closest("#" + lista.id)).toBeNull();
+      // A Auditoria não está no menu (nem no grupo nem fora dele).
+      expect(within(nav).queryByRole("link", { name: "Auditoria" })).toBeNull();
     });
 
     it("teclado: Enter e Espaço abrem, Tab percorre os links, Esc fecha e devolve o foco ao botão", async () => {
@@ -129,7 +130,7 @@ describe("casca do app", () => {
       await userEvent.tab();
       await userEvent.tab();
       await userEvent.tab();
-      expect(document.activeElement).toBe(screen.getByRole("link", { name: "Auditoria" }));
+      expect(botao.closest("li")!.contains(document.activeElement)).toBe(false);
       expect(botao.getAttribute("aria-expanded")).toBe("false");
     });
 
@@ -154,7 +155,7 @@ describe("casca do app", () => {
       expect(botao.classList.contains("navegacao__botao--ativo")).toBe(true);
     });
 
-    it("permissões: sem `ver` o grupo não aparece; Auditoria só com ver_auditoria", async () => {
+    it("permissões: sem `ver` o grupo não aparece; Auditoria fora do menu", async () => {
       const s = { ...fixture<Record<string, unknown>>("sessao"), demo: false, perfil: "leitura", permissoes: [] };
       instalarApi({ "GET /api/sessao": { corpo: s } });
       renderApp("/");
@@ -162,7 +163,7 @@ describe("casca do app", () => {
       const nav = screen.getByRole("navigation", { name: "Principal" });
       expect(within(nav).queryByRole("button", { name: "Configuração fiscal" })).toBeNull();
       expect(within(nav).queryByRole("link", { name: "Auditoria" })).toBeNull();
-      expect(within(nav).getByRole("link", { name: "Feed" })).toBeTruthy();
+      expect(within(nav).getByRole("link", { name: "Novidades" })).toBeTruthy();
     });
   });
 
@@ -178,8 +179,8 @@ describe("casca do app", () => {
     instalarApi();
     renderApp("/");
     await screen.findByRole("heading", { level: 1, name: "Boa tarde, Ana." });
-    await userEvent.click(screen.getByRole("link", { name: "Feed" }));
-    const h1 = await screen.findByRole("heading", { level: 1, name: "Feed" });
+    await userEvent.click(screen.getByRole("link", { name: "Novidades" }));
+    const h1 = await screen.findByRole("heading", { level: 1, name: "Novidades" });
     await waitFor(() => expect(document.activeElement).toBe(h1));
   });
 

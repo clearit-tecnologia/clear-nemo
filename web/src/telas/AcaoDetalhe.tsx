@@ -1,3 +1,4 @@
+import { ROTULOS_AUDITORIA } from "../util/rotulos";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, ErroApi } from "../api/api";
@@ -185,7 +186,7 @@ export function AcaoDetalhe() {
                         {e.sha256_curto ? (
                           <>
                             {" "}
-                            · SHA-256 <code>{e.sha256_curto}</code>
+                            · <span className="nota">impressão digital</span> <code title={ROTULOS_AUDITORIA.impressao}>{e.sha256_curto}</code>
                           </>
                         ) : null}
                       </p>

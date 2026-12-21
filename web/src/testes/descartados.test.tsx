@@ -84,11 +84,11 @@ describe("Descartados", () => {
     expect(screen.queryByRole("button", { name: "Reclassificar" })).toBeNull();
   });
 
-  it("o Feed leva aos Descartados", async () => {
+  it("as Novidades levam aos Descartados", async () => {
     instalarApi();
     renderApp("/feed");
-    await screen.findByRole("heading", { level: 1, name: "Feed" });
-    const links = screen.getAllByRole("link", { name: "Descartados" }); // navegação + atalho no Feed
+    await screen.findByRole("heading", { level: 1, name: "Novidades" });
+    const links = screen.getAllByRole("link", { name: "Descartados" }); // navegação + atalho nas Novidades
     expect(links.every((a) => a.getAttribute("href") === "/app/descartados")).toBe(true);
     expect(links.length).toBe(2);
   });

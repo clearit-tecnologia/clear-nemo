@@ -1,3 +1,5 @@
+import { CabecalhoPagina } from "../componentes/CabecalhoPagina";
+import { NOMES_TELA, ROTULOS_AUDITORIA } from "../util/rotulos";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, ErroApi, type EventoFluxo, type EventoTerminal } from "../api/api";
@@ -95,11 +97,6 @@ function DadosFonte({ f, n }: { f: FonteComum; n: number }) {
           ]
             .filter(Boolean)
             .join(" · ")}
-          {f.versao_hash ? (
-            <>
-              {" · "}SHA-256 <code>{f.versao_hash}</code>
-            </>
-          ) : null}
           {f.versao_href ? (
             <>
               {" · "}
@@ -118,6 +115,16 @@ function DadosFonte({ f, n }: { f: FonteComum; n: number }) {
           ) : null}
         </p>
       )}
+      {f.versao_hash ? (
+        <details className="divulgacao auditoria">
+          <summary>
+            {ROTULOS_AUDITORIA.titulo} <span className="sr-only">da fonte {n}</span>
+          </summary>
+          <p className="divulgacao__corpo">
+            {ROTULOS_AUDITORIA.impressao}: <code>{f.versao_hash}</code>
+          </p>
+        </details>
+      ) : null}
     </>
   );
 }
@@ -206,16 +213,16 @@ function Resposta({ r, n, base }: { r: ResultadoPergunta; n: number; base?: stri
 }
 
 function FontesHistorico({ fontes, base }: { fontes: FonteHistoricoChat[]; base: string }) {
-  if (!fontes.length) return <p className="nota">Nenhuma fonte recuperada.</p>;
+  if (!fontes.length) return <p className="nota">Nenhum documento consultado.</p>;
   return (
     <>
-      <p className="bloco__rotulo">Fontes recuperadas</p>
+      <p className="bloco__rotulo">Documentos consultados</p>
       <ol className="lista-citacoes">
         {fontes.map((f) => (
           <li key={f.n} id={`${base}-fonte-${f.n}`} tabIndex={-1}>
             <DadosFonte f={f} n={f.n} />
             <p className="nota">
-              <span className="etiqueta">{f.citado ? "Citada na resposta" : "Recuperada, não citada"}</span>
+              <span className="etiqueta">{f.citado ? "Citado na resposta" : "Consultado, não citado"}</span>
             </p>
           </li>
         ))}
@@ -228,8 +235,8 @@ function LinhaHistorico({ l, global }: { l: LinhaHistoricoChat; global: boolean 
   const base = `historico-${l.id}`;
   const versoes = [
     l.modelo ? `modelo ${l.modelo}` : null,
-    l.prompt_versao != null ? `prompt v${l.prompt_versao}` : null,
-    `limiares ${l.config_sha256.slice(0, 12)}`,
+    l.prompt_versao != null ? `instruções v${l.prompt_versao}` : null,
+    `${ROTULOS_AUDITORIA.configuracao.toLowerCase()} ${l.config_sha256.slice(0, 12)}`,
   ].filter(Boolean);
   return (
     <li className="cartao cartao--detalhe">
@@ -255,7 +262,10 @@ function LinhaHistorico({ l, global }: { l: LinhaHistoricoChat; global: boolean 
             <Frases frases={l.frases} ancora={(c) => `${base}-fonte-${c}`} />
             <LinkSvrs href={l.link_svrs} />
             <FontesHistorico fontes={l.fontes} base={base} />
-            <p className="nota">Versões usadas: {versoes.join(" · ")}</p>
+            <details className="divulgacao auditoria">
+              <summary>{ROTULOS_AUDITORIA.titulo}</summary>
+              <p className="divulgacao__corpo">Versões usadas: {versoes.join(" · ")}</p>
+            </details>
           </div>
         </details>
       </article>
@@ -366,7 +376,7 @@ function Historico({
   );
 }
 
-const INDISPONIVEL = "O chatbot está indisponível no momento. Nada foi gravado; tente novamente em instantes.";
+const INDISPONIVEL = "As perguntas ao Nemo estão indisponíveis no momento. Nada foi gravado; tente novamente em instantes.";
 /** Acompanhar a pergunta em andamento (aberta em outra aba ou recusada por `pergunta_em_andamento`). */
 const INTERVALO_ACOMPANHAR_MS = 3000;
 
@@ -438,7 +448,7 @@ function textoFase(a: Andamento): string {
 }
 
 function textoCancelada(c: EventoCancelada | null): string {
-  if (c?.por === "encerramento") return "O chatbot foi reiniciado e a pergunta foi cancelada. Envie a pergunta de novo.";
+  if (c?.por === "encerramento") return "O serviço de perguntas foi reiniciado e a pergunta foi cancelada. Envie a pergunta de novo.";
   if (c?.por === "desconexao") return "A conexão caiu e a pergunta foi cancelada. Envie a pergunta de novo.";
   if (c?.fase === "fila") return "A pergunta saiu da fila e ficou registrada no histórico como cancelada.";
   return "A geração foi interrompida e a pergunta ficou registrada no histórico como cancelada.";
@@ -776,7 +786,7 @@ function focarSePerdido(alvoId: string, origem: string) {
 }
 
 export function Chat() {
-  usarTituloDocumento("Chatbot");
+  usarTituloDocumento(NOMES_TELA.chat);
   const sessao = usarSessao();
   const b = useId();
   const [params] = useSearchParams();
@@ -968,7 +978,7 @@ export function Chat() {
             setEmAndamento({ id: corpo.em_andamento_id, mensagem: x.message, acompanhando: false, posicao: null, terminou: false });
             focarSePerdido("em-andamento-titulo", "formulario");
           } else {
-            setRecusa(x.message || "A fila do chatbot está cheia. Tente novamente em alguns minutos.");
+            setRecusa(x.message || "A fila de perguntas está cheia. Tente novamente em alguns minutos.");
           }
           setAtualizacao((n) => n + 1); // a recusa também fica no histórico
         } else if (x.status === 503) {
@@ -1062,16 +1072,12 @@ export function Chat() {
 
   return (
     <div className="pagina pagina--leitura">
-      <div className="abertura">
-        <h1 className="titulo-pagina abertura__titulo" tabIndex={-1}>
-          Chatbot
-        </h1>
-        <p className="pagina__sub">
-          Pergunte sobre as normas oficiais coletadas. A resposta é da IA e sempre traz os trechos e as fontes. CPF, CNPJ e
-          nomes de clientes e fornecedores são mascarados antes da busca e do registro.
-        </p>
+      <CabecalhoPagina
+        titulo={NOMES_TELA.chat}
+        sub="Pergunte sobre as normas oficiais coletadas. A resposta é da IA e sempre traz os trechos e as fontes. CPF, CNPJ e nomes de clientes e fornecedores são mascarados antes da busca e do registro."
+      >
         <SeloIa ia={ia} />
-      </div>
+      </CabecalhoPagina>
 
       {podePerguntar ? (
         <form className="formulario cartao cartao--detalhe" onSubmit={enviar} noValidate aria-label="Fazer uma pergunta" data-foco="formulario">
@@ -1102,12 +1108,12 @@ export function Chat() {
           </button>
         </form>
       ) : (
-        <p className="mensagem mensagem--aviso">O seu perfil não usa o chatbot.</p>
+        <p className="mensagem mensagem--aviso">O seu perfil não faz perguntas ao Nemo.</p>
       )}
 
       {indisponivel ? (
         <div className="estado estado--erro" role="alert">
-          <p className="estado__titulo">Chatbot indisponível</p>
+          <p className="estado__titulo">Perguntas indisponíveis</p>
           <p>{indisponivel}</p>
           <button type="button" className="botao botao--secundario" onClick={() => void perguntarAgora()} disabled={bloqueada}>
             Tentar de novo

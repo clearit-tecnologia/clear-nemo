@@ -17,7 +17,7 @@ describe("Mapa de Benefícios", () => {
     const { container } = renderApp("/mapa");
     expect(await screen.findByRole("heading", { level: 1, name: "Mapa de Benefícios" })).toBeTruthy();
     await carregado(container);
-    expect(screen.getByText("Revisão", { exact: false }).textContent).toContain("7");
+    expect(within(screen.getByRole("main")).getByText("Revisão", { exact: false }).textContent).toContain("7");
     const tabela = screen.getByRole("table");
     expect(within(tabela).getByRole("link", { name: "Isenção de IPI na ZFM" }).getAttribute("href")).toBe("/app/mapa/beneficios/zfm_ipi");
     expect(within(tabela).getByText("AM, RR")).toBeTruthy();

@@ -9,6 +9,7 @@ import { Citacao } from "../componentes/Citacao";
 import { Carregando, EstadoErro } from "../componentes/Estados";
 import { ROTULO_ESTADO_REVISAO, ROTULO_ORIGEM, ROTULO_RELEVANCIA, dataCurta, dataHora, textoPrazo } from "../util/formato";
 import { pode, usarSessao } from "../util/sessao";
+import { ROTULOS_AUDITORIA, rotuloEtapa } from "../util/rotulos";
 import { usarTituloDocumento } from "../util/titulo";
 import { usarRecurso } from "../util/usarRecurso";
 import { NOTA_FICTICIA, urlFicticia } from "../util/url";
@@ -33,15 +34,15 @@ function Sinalizacao({ s }: { s: NonNullable<Detalhe["sinalizacao"]> }) {
 function Motivos({ d }: { d: Detalhe }) {
   return (
     <details className="divulgacao divulgacao--cartao">
-      <summary>Motivos e regras ({d.motivos.length})</summary>
+      <summary>Motivos da relevância ({d.motivos.length})</summary>
       <ol className="lista-motivos">
         {d.motivos.map((m, i) => (
           <li key={`${m.codigo}-${i}`}>
             <p className="lista-motivos__texto">{m.texto}</p>
             <dl className="pares">
               {m.regra ? (
-                <div>
-                  <dt>Regra</dt>
+                <div className="pares__auditoria">
+                  <dt>{ROTULOS_AUDITORIA.regra}</dt>
                   <dd>
                     <code>{m.regra}</code>
                   </dd>
@@ -85,7 +86,7 @@ function Classificacao({ d }: { d: Detalhe }) {
   const a = d.avaliacao;
   return (
     <details className="divulgacao divulgacao--cartao">
-      <summary>Classificação e avaliação</summary>
+      <summary>Classificação do documento</summary>
       <dl className="pares">
         <div>
           <dt>Tipo</dt>
@@ -110,10 +111,13 @@ function Classificacao({ d }: { d: Detalhe }) {
           </dd>
         </div>
         <div>
-          <dt>Avaliação vigente</dt>
+          <dt>Relevância atual</dt>
           <dd>
-            nº {a.numero} · {ROTULO_ORIGEM[a.origem] ?? a.origem} · camada {a.camada} · relevância da camada{" "}
-            {ROTULO_RELEVANCIA[a.relevancia_camada]}, final {ROTULO_RELEVANCIA[a.relevancia_final]} · em {dataHora(a.avaliado_em)}
+            {ROTULO_RELEVANCIA[a.relevancia_final]} · {ROTULO_ORIGEM[a.origem] ?? a.origem}
+            {a.relevancia_camada !== a.relevancia_final
+              ? ` · a ${rotuloEtapa(a.camada)} indicou ${ROTULO_RELEVANCIA[a.relevancia_camada].toLowerCase()}`
+              : ""}
+            {" "}· em {dataHora(a.avaliado_em)} <span className="nota">(avaliação nº {a.numero})</span>
           </dd>
         </div>
         {a.justificativa ? (
@@ -150,7 +154,7 @@ function Historico({ d }: { d: Detalhe }) {
           <caption className="sr-only">Versões da avaliação deste item, da mais recente para a mais antiga</caption>
           <thead>
             <tr>
-              <th scope="col">Nº</th>
+              <th scope="col" className="tabela__numero">Nº</th>
               <th scope="col">Quando</th>
               <th scope="col">Quem</th>
               <th scope="col">Relevância</th>
@@ -160,7 +164,7 @@ function Historico({ d }: { d: Detalhe }) {
           <tbody>
             {d.historico.map((h) => (
               <tr key={h.numero}>
-                <td>{h.numero}</td>
+                <td className="tabela__numero">{h.numero}</td>
                 <td>{dataHora(h.criado_em)}</td>
                 <td>
                   {h.ator} <span className="nota">({ROTULO_ORIGEM[h.origem] ?? h.origem})</span>
@@ -183,15 +187,12 @@ function Origem({ d }: { d: Detalhe }) {
   const { versoes, diagnostico } = d.origem;
   return (
     <section className="secao secao--cartao" id="versoes" aria-labelledby="versoes-titulo">
-      <h2 id="versoes-titulo">Documento arquivado e diagnóstico</h2>
+      <h2 id="versoes-titulo">Documento guardado e diagnóstico</h2>
       {versoes.length ? (
         <ol className="lista-resumo" aria-label="Versões arquivadas do documento" reversed>
           {versoes.map((v) => (
             <li key={v.versao_id}>
               <strong>Versão {v.numero}</strong> · capturada em <time dateTime={v.capturado_em}>{dataHora(v.capturado_em)}</time>
-              <span className="lista-resumo__meta">
-                Hash (SHA-256): <code className="hash">{v.sha256}</code>
-              </span>
               <span className="lista-resumo__meta">
                 {v.texto_href ? (
                   <>
@@ -212,6 +213,14 @@ function Origem({ d }: { d: Detalhe }) {
                   <LinkPainel href={v.url}>Endereço na fonte</LinkPainel>
                 )}
               </span>
+              <details className="divulgacao auditoria lista-resumo__auditoria">
+                <summary>
+                  {ROTULOS_AUDITORIA.titulo} <span className="sr-only">(versão {v.numero})</span>
+                </summary>
+                <p className="divulgacao__corpo">
+                  {ROTULOS_AUDITORIA.impressao}: <code className="hash">{v.sha256}</code>
+                </p>
+              </details>
             </li>
           ))}
         </ol>
@@ -286,7 +295,7 @@ export function DetalheItem() {
   return (
     <div className="pagina pagina--leitura">
       <p className="voltar">
-        <Link to="/feed">Voltar ao feed</Link>
+        <Link to="/feed">Voltar às novidades</Link>
       </p>
 
       <Abertura d={d} idTitulo={idTitulo} />
@@ -299,7 +308,7 @@ export function DetalheItem() {
           {d.sinalizacao ? <Sinalizacao s={d.sinalizacao} /> : null}
           <Origem d={d} />
           <section className="secao" aria-labelledby="detalhes-titulo">
-            <h2 id="detalhes-titulo">Como o painel chegou a isso</h2>
+            <h2 id="detalhes-titulo">Como o Nemo chegou a isso</h2>
             <div className="pilha-cartoes">
               <Motivos d={d} />
               <Classificacao d={d} />

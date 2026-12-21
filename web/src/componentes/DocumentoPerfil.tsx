@@ -115,7 +115,7 @@ export function DocumentoPerfil({ documento: doc, rotulos, presumidos, editaveis
 
       <Secao {...props("temas")} titulo={titulo("temas", "Temas")}>
         <p className="nota">
-          Palavras-chave usadas na camada 1 do filtro de relevância. Tema nunca é apagado, só desativado.{" "}
+          Palavras-chave usadas na triagem pelas regras. Tema nunca é apagado, só desativado.{" "}
           <SeloSePresumido id={PRESUMIDO_PERFIL} presumidos={presumidos} />
         </p>
         <div className="tabela-rolavel" role="region" aria-label="Tabela de temas" tabIndex={0}>

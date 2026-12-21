@@ -1,3 +1,5 @@
+import { CabecalhoPagina } from "../componentes/CabecalhoPagina";
+import { NOMES_TELA } from "../util/rotulos";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, ErroApi } from "../api/api";
@@ -102,11 +104,7 @@ export function Alertas() {
 
   return (
     <div className="pagina pagina--leitura">
-      <div className="abertura">
-        <h1 className="titulo-pagina abertura__titulo" tabIndex={-1}>
-          Alertas
-        </h1>
-        <p className="pagina__sub">O que o painel avisou: relevância alta, prazos, diagnósticos e falhas de coleta.</p>
+      <CabecalhoPagina titulo={NOMES_TELA.alertas} sub="O que o Nemo avisou: relevância alta, prazos, diagnósticos e falhas de coleta.">
         {l?.falhas_envio?.map((aviso) => <p role="alert" key={aviso}>{aviso}</p>)}
         {l ? (
           <ul className="contagens" aria-label="Contagem de alertas">
@@ -119,7 +117,7 @@ export function Alertas() {
             </li>
           </ul>
         ) : null}
-      </div>
+      </CabecalhoPagina>
 
       <div aria-live="polite">{mensagem ? <p className="mensagem mensagem--sucesso">{mensagem}</p> : null}</div>
       {erro ? (

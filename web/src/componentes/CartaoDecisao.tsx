@@ -4,7 +4,7 @@ import type { ItemFeed } from "../api/modelos";
 import { dataCurta, textoPrazo } from "../util/formato";
 import { ListaTrechos } from "./Citacao";
 import { Fonte } from "./Fonte";
-import { SeloMarca, SeloPresumido, SeloRelevancia } from "./Selos";
+import { SeloIa, SeloMarca, SeloOrigem, SeloPrazo, SeloPresumido, SeloRelevancia } from "./Selos";
 import { SugestaoIa } from "./SugestaoIa";
 
 type Props = {
@@ -55,10 +55,7 @@ export function ResumoIa({ item, idSelo }: { item: ItemFeed; idSelo: string }) {
   return (
     <div className="resumo-ia">
       <p className="resumo-ia__selos">
-        <span className="etiqueta etiqueta--ia" id={idSelo}>
-          <span className="ponto-ia" aria-hidden="true" />
-          Resumo gerado pela IA
-        </span>
+        <SeloIa id={idSelo} />
         {item.presumidos.length ? null : <SeloPresumido id={PRESUMIDO_MANCHETE} />}
       </p>
       {r.impacto ? (
@@ -77,7 +74,8 @@ export function TopoItem({ item }: { item: ItemFeed }) {
   return (
     <p className="cartao__topo">
       <SeloRelevancia valor={item.relevancia} />
-      <span className={`prazo prazo--${prazo.tom}`}>{prazo.texto}</span>
+      <SeloPrazo data={item.data_referencia} tipo={item.tipo_data} dias={item.dias_ate_data} />
+      <SeloOrigem papel={item.papel} />
       {item.marcas
         .filter((m) => m !== "prazo_vencido" || prazo.tom !== "vencido")
         .map((m) => (

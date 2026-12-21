@@ -176,7 +176,7 @@ describe("Chatbot", () => {
     await userEvent.type(campo, "O split payment do IBS começa quando?");
     await userEvent.click(screen.getByRole("button", { name: "Perguntar" }));
     const alerta = await screen.findByRole("alert");
-    expect(within(alerta).getByText("Chatbot indisponível")).toBeTruthy();
+    expect(within(alerta).getByText("Perguntas indisponíveis")).toBeTruthy();
     expect(within(alerta).getByText(/Nada foi gravado/)).toBeTruthy();
     expect((campo as HTMLTextAreaElement).value).toBe("O split payment do IBS começa quando?");
     expect(campo.getAttribute("aria-invalid")).toBeNull();
@@ -184,7 +184,7 @@ describe("Chatbot", () => {
     await semViolacoes(container);
     await userEvent.click(within(alerta).getByRole("button", { name: "Tentar de novo" }));
     expect(await screen.findByRole("region", { name: "Respostas" })).toBeTruthy();
-    expect(screen.queryByText("Chatbot indisponível")).toBeNull();
+    expect(screen.queryByText("Perguntas indisponíveis")).toBeNull();
     expect(chamadas.filter((c) => c.metodo === "POST")).toHaveLength(2);
   });
 
@@ -211,13 +211,13 @@ describe("Chatbot", () => {
     const nt = container.querySelector('[id$="-fonte-2"]') as HTMLElement;
     expect(nt.textContent).toContain("versão 2");
     expect(nt.textContent).not.toContain("(vigente)");
-    expect(within(nt).getByText("Citada na resposta")).toBeTruthy();
+    expect(within(nt).getByText("Citado na resposta")).toBeTruthy();
     expect(within(nt).getByRole("link", { name: "Abrir o original arquivado da fonte 2" })).toBeTruthy();
     const diag = container.querySelector('[id$="-fonte-3"]') as HTMLElement;
     expect(within(diag).getByText("Diagnóstico aprovado por ana em 15/12/2026")).toBeTruthy();
-    expect(within(diag).getByText("Recuperada, não citada")).toBeTruthy();
+    expect(within(diag).getByText("Consultado, não citado")).toBeTruthy();
     expect(within(secao).getAllByText(/Disciplina o recolhimento/).length).toBeGreaterThan(0);
-    expect(within(secao).getAllByText(/Versões usadas: modelo fixo-demo · prompt v2/).length).toBe(2);
+    expect(within(secao).getAllByText(/Versões usadas: modelo fixo-demo · instruções v2/).length).toBe(2);
     await semViolacoes(container);
   });
 
@@ -263,7 +263,7 @@ describe("Chatbot", () => {
   it("sem usar_chatbot não há formulário nem histórico", async () => {
     const { chamadas } = instalarApi({ "GET /api/sessao": { corpo: sessaoSem("ver_auditoria", "usar_chatbot") } });
     renderApp("/chat");
-    expect(await screen.findByText("O seu perfil não usa o chatbot.")).toBeTruthy();
+    expect(await screen.findByText("O seu perfil não faz perguntas ao Nemo.")).toBeTruthy();
     expect(screen.queryByLabelText("Sua pergunta")).toBeNull();
     expect(screen.queryByRole("heading", { name: "Histórico de perguntas" })).toBeNull();
     await waitFor(() => expect(chamadas.some((c) => c.url.startsWith("/api/chat/historico"))).toBe(false));
@@ -517,7 +517,7 @@ describe("Chatbot em streaming", () => {
     await enviar("recebida", RECEBIDA);
     await enviar("cancelada", { por: "encerramento", fase: "fila" });
     expect(await screen.findByRole("heading", { name: "Pergunta cancelada" })).toBeTruthy();
-    expect(within(cartao()).getByText(/O chatbot foi reiniciado/)).toBeTruthy();
+    expect(within(cartao()).getByText(/O serviço de perguntas foi reiniciado/)).toBeTruthy();
   });
 
   it("429 fila_cheia: mensagem amigável, a pergunta fica no campo e dá para tentar de novo (CA007-11)", async () => {
