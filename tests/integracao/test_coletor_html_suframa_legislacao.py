@@ -338,3 +338,43 @@ def test_parametros_de_modelo_validados_na_sincronizacao():
         ParametrosHtml.model_validate(base | {"tipos_ato": [{"tipo": "Lei"}]})
     with pytest.raises(ValueError, match="expressão regular inválida"):
         ParametrosHtml.model_validate(base | {"nao_baixar_link": "("})
+
+
+class _WebComLinkQuebrado(_Web):
+    """O Planalto responde 404 para um ato da lista (captura real de 22/12/2026: dnn3581.htm)."""
+
+    def __init__(self, quebrado: str) -> None:
+        super().__init__()
+        self.quebrado = quebrado
+
+    def __call__(self, req: httpx.Request) -> httpx.Response:
+        if req.url.host == "www.planalto.gov.br" and self.quebrado in req.url.path:
+            self.pedidos.append(req)
+            return httpx.Response(404, text="Not Found")
+        return super().__call__(req)
+
+
+def test_link_quebrado_do_planalto_nao_derruba_a_fonte(banco, tmp_path):
+    web = _WebComLinkQuebrado("d11623.htm")
+    fonte(banco, "suframa-decretos", "html", f"{SUFRAMA}/decretos", parametros=_parametros("suframa-decretos"))
+    r = executor.executar(_ambiente(banco, tmp_path, web), "suframa-decretos")
+    assert (r.resultado, r.itens_novos) == ("sucesso", len(DECRETOS))
+    quebrado = f"{PLANALTO}/_ato2023-2026/2023/decreto/d11623.htm"
+    _conferir(_itens(banco, "suframa-decretos"), DECRETOS)  # o ato do link quebrado fica com o que a lista diz
+    docs = {d["url"] for d in consulta(banco, "SELECT url FROM coleta.documento")}
+    assert quebrado not in docs and docs  # sem documento só para ele
+
+
+def test_404_no_proprio_site_continua_falha(banco, tmp_path):
+    web = _Web()
+    web.paginas = {}  # a lista da Suframa some: falha da fonte, não item sem documento
+
+    def lista_some(req: httpx.Request) -> httpx.Response:
+        if req.url.host == "www.gov.br" and req.url.path != "/robots.txt":
+            return httpx.Response(404)
+        return _Web.__call__(web, req)
+
+    fonte(banco, "suframa-decretos", "html", f"{SUFRAMA}/decretos", parametros=_parametros("suframa-decretos"))
+    amb = dataclasses.replace(ambiente(banco, tmp_path), transporte=httpx.MockTransport(lista_some))
+    r = executor.executar(amb, "suframa-decretos")
+    assert r.resultado == "falha"

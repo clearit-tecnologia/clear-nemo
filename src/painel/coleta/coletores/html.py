@@ -256,6 +256,11 @@ class ColetorHtml:
             r = _get_link(ctx, url, proprios)
             if r is None:
                 return None
+        else:
+            r = None
+        if r is LINK_QUEBRADO:
+            r = None
+        if r is not None:
             nome = PurePosixPath(urlsplit(url).path).name or None
             anexo = Anexo(
                 url=url, conteudo=r.conteudo, tipo_mime=r.tipo_mime, nome_original=nome, metadados=_validadores(r)
@@ -304,7 +309,7 @@ class ColetorHtml:
             if info.get("last_modified"):
                 cab["If-Modified-Since"] = info["last_modified"]
             r = _get_link(ctx, url, proprios, cabecalhos=cab or None, aceitar=(200, 304))
-            if r is None:
+            if r is None or r is LINK_QUEBRADO:
                 continue
             val = _validadores(r)
             if r.status == 304:
@@ -477,13 +482,22 @@ def _mesmo_site(url: str, proprios: set[str], p: ParametrosHtml) -> bool:
     return any(host == d or host.endswith("." + d) for d in p.dominios_permitidos)
 
 
+LINK_QUEBRADO = object()  # sentinela: 404/410 em site de terceiro
+
+
 def _get_link(ctx: ContextoColeta, url: str, proprios: set[str], **kwargs):
     """GET de um link da página. robots.txt de terceiro (ex.: redirecionamento ou host em `dominios_permitidos`)
     que proíba o link só o descarta (None); o robots.txt do próprio host da fonte continua suspendendo-a."""
     try:
         return ctx.http.get(url, **kwargs)
     except FalhaColeta as falha:
-        if falha.tipo != "robots" or (falha.dominio or "").lower() in proprios:
+        terceiro = (falha.dominio or urlsplit(url).hostname or "").lower() not in proprios
+        if falha.tipo == "http" and falha.status in (404, 410) and terceiro:
+            # 22/12/2026: a lista da Suframa aponta para página do Planalto que não existe mais (HTTP 404). Link
+            # quebrado em site de terceiro não derruba a fonte: o item fica com o que a lista diz, sem documento.
+            log.warning("link de terceiro inexistente; item sem documento", extra={"status": falha.status, "url": url})
+            return LINK_QUEBRADO
+        if falha.tipo != "robots" or not terceiro:
             raise
         log.debug("link descartado: robots.txt de terceiro proíbe", extra={"dominio": falha.dominio, "url": url})
         return None
